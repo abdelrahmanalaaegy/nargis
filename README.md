@@ -34,3 +34,6 @@ Latest preview: https://1562e1bb.nargis-dev-preview.pages.dev — Cloudflare dep
 
 ## N11 — 2026-12-03
 Current preview: https://d8a6c2cb.nargis-dev-preview.pages.dev — Cloudflare deploy success; real browser and account acceptance pending. See docs/N11.md and docs/N11-tests.txt. Ninth migration already applied, do not repeat. Weighted estimate 69%.
+
+## N12 — Rapid Development Mode
+Development-only source; see docs/N12.md. Do not deploy until the staged SQL under `supabase/pending/` has been applied and validated on development, and owner-requested final integration acceptance has passed. Existing N11 preview is unchanged. No comprehensive tests or release performed in N12.
