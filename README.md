@@ -1,0 +1,15 @@
+# Nargis — Foundation N01
+Arabic RTL, mobile-first, zero-dependency PWA starter for Nargis 1 (645 feddans) and Nargis 2 (309 feddans).
+
+Run locally: `python3 -m http.server 8080` in this folder, then open http://localhost:8080. No dependencies or environment variables required. Static shell only; region selection and ad drafts are local storage. Search matches category names and aliases, not merchant records. Public publication, sign-in, reviews, merchant profiles, favorites, database, admin and deployment are not implemented. No fake shops, ratings or offers. Service worker caches shell only, not personal data.
+
+Brand and slogan provisional. See docs/PRODUCT.md. No relation to other projects. Do not commit service secrets; repo currently public. A real deployment requires GitHub Contents write access, backend RLS and acceptance review. Old site unchanged.
+
+## N02
+See docs/N02.md. Remote migration already applied; never rerun blindly.
+
+## N03 checkpoint
+See docs/N03.md. Both development migrations already applied. Serve the static files over HTTPS for full PWA and auth integration. Run `node --test tests/*.cjs`. No new preview or remote commit has been verified.
+
+## N04 checkpoint
+See docs/N04.md. Do not reapply migration 20261203123930.
