@@ -37,3 +37,6 @@ Current preview: https://d8a6c2cb.nargis-dev-preview.pages.dev — Cloudflare de
 
 ## N12 — Rapid Development Mode
 Development-only source; see docs/N12.md. Do not deploy until the staged SQL under `supabase/pending/` has been applied and validated on development, and owner-requested final integration acceptance has passed. Existing N11 preview is unchanged. No comprehensive tests or release performed in N12.
+
+## N13 — Rapid Development Mode
+See docs/N13.md. Source-only development with specialties, in-app notices, bulk catalog availability and simplified publishing. Apply pending N12 then N13 SQL during integration; do not deploy this version yet. No remote changes. Last verified baseline 69% (N11).
