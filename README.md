@@ -55,3 +55,6 @@ See `docs/RELEASE-V1.md` for approved release policy and `docs/N17.md` for sourc
 
 ## N18 integration acceptance
 See `docs/N18.md`, `docs/N18-tests.txt`, `docs/N18-migration-preflight.json`, and `docs/N18-db-reference-snapshot.json`. 76/76 automated tests passed. Seven pending migrations remain unapplied due to the backup gate; no deployment or launch. Reference snapshot is not a recoverable full backup.
+
+## N19 integration handoff
+See [docs/N19.md](docs/N19.md) and [scripts/n19-backup.sh](scripts/n19-backup.sh). Backup and real restore remain required before any pending migrations. No launch.
