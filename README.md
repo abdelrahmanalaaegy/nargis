@@ -40,3 +40,6 @@ Development-only source; see docs/N12.md. Do not deploy until the staged SQL und
 
 ## N13 — Rapid Development Mode
 See docs/N13.md. Source-only development with specialties, in-app notices, bulk catalog availability and simplified publishing. Apply pending N12 then N13 SQL during integration; do not deploy this version yet. No remote changes. Last verified baseline 69% (N11).
+
+## N14 — Rapid Development Mode
+See docs/N14.md. Local staged lifecycle, moderation reasons, appeals, admin queues and account privacy. Four pending SQL scripts; nine historical applied migrations unchanged. Do not deploy until functional scope and integration are approved. Last verified weighted baseline 69%.
