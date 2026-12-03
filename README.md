@@ -43,3 +43,6 @@ See docs/N13.md. Source-only development with specialties, in-app notices, bulk 
 
 ## N14 — Rapid Development Mode
 See docs/N14.md. Local staged lifecycle, moderation reasons, appeals, admin queues and account privacy. Four pending SQL scripts; nine historical applied migrations unchanged. Do not deploy until functional scope and integration are approved. Last verified weighted baseline 69%.
+
+## N15 — Rapid Development Mode
+See docs/N15.md for the scope audit and remaining decisions. Local staged account restriction/reinstatement, private verification details, exact-item review, pagination and RTL refinements. Five pending scripts; nine historical applied migrations unchanged. Do not deploy before remaining functional work and integration acceptance. Verified baseline remains 69% (N11).
