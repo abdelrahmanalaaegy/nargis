@@ -49,3 +49,6 @@ See docs/N15.md for the scope audit and remaining decisions. Local staged accoun
 
 ## N16 — Rapid Development Mode
 See docs/N16.md for local post expiry/renewal and review protection, merchant list pagination, exact-card search, consolidated navigation and the final scope disposition. Six pending SQL scripts, nine historical applied migrations unchanged. No deployment or integration; last verified weighted baseline remains 69%. Permanent deletion/retention and verification-document policy remain owner decisions, not automatically executed.
+
+## N17 — V1 functional scope frozen (local)
+See `docs/RELEASE-V1.md` for approved release policy and `docs/N17.md` for source review, safety fixes and deferred integration gates. Seven pending SQL scripts; nine historical migrations unchanged. Do not apply, test comprehensively, deploy or release without explicit owner authorization. Last verified baseline 69%; preview remains unchanged.
