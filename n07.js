@@ -24,7 +24,7 @@ function moderationSpec(table,state,page){
  const meta=moderationTables[table],states=table==='reports'?['pending','resolved','dismissed']:['pending','approved','rejected','suspended'];
  if(!['all',...states].includes(state))throw Error('invalid state');
  const n=Number(page);if(!Number.isSafeInteger(n)||n<0||n>10000)throw Error('invalid page');
- const params={select:meta.fields,order:'created_at.desc,'+meta.key+'.desc',limit:'31',offset:String(n*30)};
+ const params={select:meta.fields+',review_revision',order:'created_at.desc,'+meta.key+'.desc',limit:'31',offset:String(n*30)};
  if(state!=='all')params.status='eq.'+state;
  return {meta,states,params,n};
 }
@@ -35,22 +35,25 @@ async function moderate07(v,table,state='pending',page='0'){
  const link=(s,p)=>'#moderate/'+table+'/'+s+'/'+p;
  if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>إدارة ${esc(meta.label)}</h1><div class="chips">${['all',...states].map(s=>`<a class="chip" ${s===state?'aria-current="page"':''} href="${link(s,0)}">${esc(s==='all'?'الكل':n05Status(s))}</a>`).join('')}</div>${rows.length?rows.slice(0,30).map(r=>`<article class="panel"><h2>${esc(r.title||r.name||r.reward||meta.label)}</h2><p>${esc(r.description||r.message||r.reason||'')}</p><p class="muted">${esc(n05Status(r.status))}${r.closed?' · مغلق':''}</p><small>${esc(r[meta.key])}</small>${r.business_id?`<p><a class="back" href="#store/${esc(r.business_id)}">عرض النشاط</a></p>`:''}${r.post_id?`<p><a class="back" href="#post/${esc(r.post_id)}">عرض المنشور</a></p>`:''}${r.offer_id||r.catalog_id?`<p class="muted">معرف المحتوى: ${esc(r.offer_id||r.catalog_id)}</p>`:''}<div class="actions">${states.filter(s=>s!=='pending'&&s!==r.status).map(s=>`<button class="btn secondary" data-mod-id="${esc(r[meta.key])}" data-mod-status="${s}">${esc(n05Status(s))}</button>`).join('')}</div><p role="status" class="muted mod-note"></p></article>`).join(''):empty('لا توجد عناصر','جرب حالة أخرى.')}<div class="actions">${n>0?`<a class="btn secondary" href="${link(state,n-1)}">السابق</a>`:''}${rows.length>30?`<a class="btn secondary" href="${link(state,n+1)}">التالي</a>`:''}</div>`))return;
  main.querySelectorAll('[data-mod-id]').forEach(btn=>btn.onclick=async()=>{
-  const id=btn.dataset.modId,next=btn.dataset.modStatus;if(!validId(id)||!states.includes(next)||next==='pending')return;
+  const id=btn.dataset.modId,next=btn.dataset.modStatus,row=rows.find(r=>r[meta.key]===id);if(!row||!Number.isSafeInteger(row.review_revision)||!validId(id)||!states.includes(next)||next==='pending')return;
   if(!confirm('تأكيد تغيير حالة العنصر؟'))return;
-  btn.disabled=true;try{await write05(table,{status:next},{[meta.key]:'eq.'+id,status:'eq.'+state},'PATCH');if(current(v))route();}catch{btn.disabled=false;const note=btn.closest('article').querySelector('.mod-note');note.textContent='تعذر تحديث الحالة. راجع الصلاحية.';}
+  btn.disabled=true;try{await write05(table,{status:next},{[meta.key]:'eq.'+id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},'PATCH');if(current(v))route();}catch{btn.disabled=false;const note=btn.closest('article').querySelector('.mod-note');note.textContent='تعذر تحديث الحالة. راجع الصلاحية.';}
  });
 }
 async function admin07(v){
  if(!await needAdmin(v))return;
  setView(v,`<h1>إدارة النرجس</h1><p class="muted">راجع المحتوى المنشور والمعلق والمرفوض والموقوف.</p><div class="feature-grid">${Object.entries(moderationTables).map(([t,m])=>`<a class="panel" href="#moderate/${t}/pending/0"><h2>${esc(m.label)}</h2><span class="tag">مراجعة وإدارة</span></a>`).join('')}<a class="panel" href="#photo-review"><h2>مراجعة الصور</h2></a><a class="panel" href="#audit-log"><h2>سجل المراجعات</h2></a></div>`);
 }
+function wireResend11(){const f=main.querySelector('#resend-confirmation');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api.resendConfirmation(new FormData(f).get('email').trim());status('resend-status','لو الحساب بحاجة للتأكيد، راجع بريدك الإلكتروني.');}catch{status('resend-status','تعذر إرسال الطلب الآن. حاول لاحقًا.');}finally{b.disabled=false;}};}
 const route06=route;
 route=function(){
  const [page,kind,state='pending',offset='0']=(location.hash.slice(1)||'home').split('/');
+ if(['admin','review-items','review-community','review05'].includes(page)){location.hash='admin-center';return;}
  if(page==='moderate'||page==='admin-center'){const v=++viewVersion;main.textContent='جاري التحميل…';(page==='moderate'?moderate07(v,kind,state,offset):admin07(v)).catch(()=>fail(v));return;}
  if(page==='auth-return'){
   ++viewVersion;
-  main.innerHTML=`<section class="panel"><h1>${kind==='error'?'تعذر تأكيد الحساب':'أكمل تسجيل الدخول'}</h1><p>${kind==='error'?'قد يكون الرابط منتهيًا. راجع بريدك أو اطلب رابطًا جديدًا من الإدارة.':'رجعت من رابط تأكيد البريد. سجل دخولك بالبريد وكلمة المرور للتحقق من حسابك.'}</p><a class="btn" href="#account">حسابي</a></section>`;
+  main.innerHTML=`<section class="panel"><h1>${kind==='error'?'تعذر تأكيد الحساب':'أكمل تسجيل الدخول'}</h1><p>${kind==='error'?'قد يكون الرابط منتهيًا. راجع بريدك أو اطلب رابطًا جديدًا من الإدارة.':'رجعت من رابط تأكيد البريد. سجل دخولك بالبريد وكلمة المرور للتحقق من حسابك.'}</p><a class="btn" href="#account">حسابي</a><form id="resend-confirmation"><label class="field">البريد الإلكتروني<input type="email" name="email" autocomplete="email" required></label><button class="btn secondary">إعادة إرسال رسالة التأكيد</button><p role="status" id="resend-status"></p></form></section>`;
+  wireResend11();
   return;
  }
  return route06();

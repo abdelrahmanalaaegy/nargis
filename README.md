@@ -31,3 +31,6 @@ See docs/N09.md. Eight remote migrations applied; do not rerun. Cloudflare confi
 
 ## N10 — 2026-12-03
 Latest preview: https://1562e1bb.nargis-dev-preview.pages.dev — Cloudflare deploy success, real browser acceptance pending. See docs/N10.md and docs/N10-tests.txt. Weighted estimate 68%. No migration added.
+
+## N11 — 2026-12-03
+Current preview: https://d8a6c2cb.nargis-dev-preview.pages.dev — Cloudflare deploy success; real browser and account acceptance pending. See docs/N11.md and docs/N11-tests.txt. Ninth migration already applied, do not repeat. Weighted estimate 69%.
