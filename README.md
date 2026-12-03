@@ -22,3 +22,6 @@ See docs/N06.md. Five remote migrations applied; do not rerun. Use the N06 stati
 
 ## N07 checkpoint
 See docs/N07.md. Six migrations applied; do not rerun. Upload N07 preview ZIP to the existing nargis-dev-preview Pages project. Verify Auth URL configuration before actual signup. No deployment or live browser acceptance yet.
+
+## N08 checkpoint
+See docs/N08.md. Seven remote migrations applied; do not rerun. Owner invitation pending verified account. Demo fixtures are local and visibly labelled, not database records.
