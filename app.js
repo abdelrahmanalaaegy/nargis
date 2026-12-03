@@ -20,5 +20,5 @@ else if(page==='favorites'){main.innerHTML=`<h1>المفضلة</h1>${empty('مف
 else if(page==='account'){main.innerHTML=`<section class="panel"><h1>حسابي</h1><p class="muted">أنت تتصفح كزائر. تسجيل الدخول وحسابات التجار لم تُربط بعد.</p><div class="section-head"><h2>مسوداتي</h2></div><a class="btn secondary" href="#publish">${storage.get('nargis-draft',{}).title?'استكمل المسودة':'جهّز إعلانًا'}</a></section>`}
 else{main.innerHTML=empty('الصفحة غير موجودة','ارجع إلى الرئيسية.')+'<a class="btn" href="#home">الرئيسية</a>'}
 const form=document.querySelector('#search-form');if(form)form.addEventListener('submit',e=>{e.preventDefault();const q=new FormData(form).get('q').trim();location.hash=q?'search/'+encodeURIComponent(q):'explore'});}
-region.addEventListener('change',()=>{storage.set('nargis-region',region.value);route()});window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0);main.focus()});route();
+region.addEventListener('change',()=>{storage.set('nargis-region',region.value);route()});window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0);main.focus()});
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
