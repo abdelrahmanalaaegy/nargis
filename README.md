@@ -28,3 +28,6 @@ See docs/N08.md. Seven remote migrations applied; do not rerun. Owner invitation
 
 ## N09 checkpoint
 See docs/N09.md. Eight remote migrations applied; do not rerun. Cloudflare confirmed deploy success on the independent preview project and all 15 static assets present. Live browser and real auth/approval flows still require acceptance. Images and recovery are implemented; data remains demo-first in the development UI.
+
+## N10 — 2026-12-03
+Latest preview: https://1562e1bb.nargis-dev-preview.pages.dev — Cloudflare deploy success, real browser acceptance pending. See docs/N10.md and docs/N10-tests.txt. Weighted estimate 68%. No migration added.

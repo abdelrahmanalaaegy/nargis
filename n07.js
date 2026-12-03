@@ -37,7 +37,7 @@ async function moderate07(v,table,state='pending',page='0'){
  main.querySelectorAll('[data-mod-id]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.modId,next=btn.dataset.modStatus;if(!validId(id)||!states.includes(next)||next==='pending')return;
   if(!confirm('تأكيد تغيير حالة العنصر؟'))return;
-  btn.disabled=true;try{await write05(table,{status:next},{[meta.key]:'eq.'+id},'PATCH');if(current(v))route();}catch{btn.disabled=false;const note=btn.closest('article').querySelector('.mod-note');note.textContent='تعذر تحديث الحالة. راجع الصلاحية.';}
+  btn.disabled=true;try{await write05(table,{status:next},{[meta.key]:'eq.'+id,status:'eq.'+state},'PATCH');if(current(v))route();}catch{btn.disabled=false;const note=btn.closest('article').querySelector('.mod-note');note.textContent='تعذر تحديث الحالة. راجع الصلاحية.';}
  });
 }
 async function admin07(v){

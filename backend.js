@@ -1,7 +1,7 @@
 'use strict';
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
- let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null;
+ let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null,authAttempt=0;
  // Recovery credentials are kept only in memory; never adopt them as a login session.
  if(typeof location!=='undefined' && typeof history!=='undefined'){
   const params=new URLSearchParams(String(location.hash||'').replace(/^#/,''));
@@ -14,15 +14,15 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function request(path,{method='GET',body,token,prefer}={}){const headers={apikey:key,Accept:'application/json'};if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;const r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}if(!r.ok){const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e}return data;}
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});return true}
  async function access(){if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;if(!refreshing){const epoch=sessionEpoch,refreshToken=session.refresh_token;refreshing=(async()=>{try{const s=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:refreshToken}});if(epoch!==sessionEpoch)return null;if(!accept(s))throw Error('invalid session');return session.access_token}catch(e){if(epoch===sessionEpoch&&(e.status===400||e.status===401||e.status===403))save(null);throw e}finally{refreshing=null}})();}return refreshing;}
- async function signIn(email,password){const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
+ async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
  function confirmationURL(){return typeof location!=='undefined'&&location.protocol==='https:'?location.origin+location.pathname:null;}
- async function signUp(email,password){const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});return accept(s)}
+ async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
  async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
- async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken;await request('/auth/v1/user',{method:'PUT',token,body:{password}});recoveryToken=null;save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
+ async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken;await request('/auth/v1/user',{method:'PUT',token,body:{password}});recoveryToken=null;++authAttempt;save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
  function cancelRecovery(){recoveryToken=null}
- async function user(){const token=await access();if(!token)return null;try{return await request('/auth/v1/user',{token})}catch(e){if(e.status===401||e.status===403){save(null);return null}throw e}}
- async function signOut(){try{const token=await access();if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}finally{save(null)}}
+ async function user(){const token=await access();if(!token)return null;const epoch=sessionEpoch;try{const u=await request('/auth/v1/user',{token});return epoch===sessionEpoch?u:null}catch(e){if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}throw e}}
+ async function signOut(){++authAttempt;const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
  async function rest(table,params={},options={}){const q=new URLSearchParams(params);return request('/rest/v1/'+table+'?'+q,{...options,token:await access()});}
  async function rpc(name,body){if(!/^[a-z_]+$/.test(name))throw Error('invalid rpc');return request('/rest/v1/rpc/'+name,{method:'POST',body,token:await access()})}
  return {rest,rpc,user,signIn,signUp,signOut,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
