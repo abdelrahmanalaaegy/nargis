@@ -46,3 +46,6 @@ See docs/N14.md. Local staged lifecycle, moderation reasons, appeals, admin queu
 
 ## N15 — Rapid Development Mode
 See docs/N15.md for the scope audit and remaining decisions. Local staged account restriction/reinstatement, private verification details, exact-item review, pagination and RTL refinements. Five pending scripts; nine historical applied migrations unchanged. Do not deploy before remaining functional work and integration acceptance. Verified baseline remains 69% (N11).
+
+## N16 — Rapid Development Mode
+See docs/N16.md for local post expiry/renewal and review protection, merchant list pagination, exact-card search, consolidated navigation and the final scope disposition. Six pending SQL scripts, nine historical applied migrations unchanged. No deployment or integration; last verified weighted baseline remains 69%. Permanent deletion/retention and verification-document policy remain owner decisions, not automatically executed.

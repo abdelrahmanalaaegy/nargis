@@ -12,7 +12,7 @@ const moderationTables={
  businesses:{label:'الأنشطة',key:'id',fields:'id,name,description,status,created_at,public_location,hours_text,service_mode,public_phone,area_id,category_id,business_subcategories(name)'},
  catalog_items:{label:'المنتجات والخدمات',key:'id',fields:'id,business_id,name,description,status,created_at,kind,price,available'},
  offers:{label:'العروض',key:'id',fields:'id,business_id,title,description,status,created_at,price,old_price,starts_at,ends_at'},
- community_posts:{label:'المنشورات',key:'id',fields:'id,title,description,status,closed,created_at,kind,area_id,price,source,contact_phone'},
+ community_posts:{label:'المنشورات',key:'id',fields:'id,title,description,status,closed,created_at,kind,area_id,price,source,contact_phone,expires_at'},
  request_replies:{label:'الردود',key:'id',fields:'id,post_id,business_id,message,status,created_at,price'},
  business_verifications:{label:'التوثيق',key:'business_id',fields:'business_id,status,created_at'},
  reports:{label:'البلاغات',key:'id',fields:'id,reason,status,created_at,business_id,post_id,offer_id,catalog_id'},
@@ -25,7 +25,7 @@ function moderationSpec(table,state,page){
  if(!['all',...states].includes(state))throw Error('invalid state');
  const n=Number(page);if(!Number.isSafeInteger(n)||n<0||n>10000)throw Error('invalid page');
  const params={select:meta.fields+',review_revision,review_reason',order:'created_at.desc,'+meta.key+'.desc',limit:'31',offset:String(n*30)};
- if(state!=='all')params.status='eq.'+state;
+ if(state!=='all')params.status='eq.'+state;if(table==='community_posts'&&state==='pending'){params.closed='eq.false';params.expires_at='gt.'+new Date().toISOString();}
  return {meta,states,params,n};
 }
 async function moderate07(v,table,state='pending',page='0'){
@@ -33,7 +33,7 @@ async function moderate07(v,table,state='pending',page='0'){
  const {meta,states,params,n}=moderationSpec(table,state,page);
  const rows=await api.rest(table,params);
  const link=(s,p)=>'#moderate/'+table+'/'+s+'/'+p;
- if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>إدارة ${esc(meta.label)}</h1><div class="chips">${['all',...states].map(s=>`<a class="chip" ${s===state?'aria-current="page"':''} href="${link(s,0)}">${esc(s==='all'?'الكل':n05Status(s))}</a>`).join('')}</div>${rows.length?rows.slice(0,30).map(r=>`<article class="panel"><h2>${esc(r.title||r.name||r.reward||meta.label)}</h2><p>${esc(r.description||r.message||r.reason||'')}</p>${typeof reviewDetails12==='function'?reviewDetails12(r):''}${r.business_subcategories?.name?`<p>التخصص: ${esc(r.business_subcategories.name)}</p>`:''}<p class="muted">${esc(n05Status(r.status))}${r.closed?' · مغلق':''}</p><small>${esc(r[meta.key])}</small>${r.business_id?`<p><a class="back" href="#store/${esc(r.business_id)}">عرض النشاط</a></p>`:''}${r.post_id?`<p><a class="back" href="#post/${esc(r.post_id)}">عرض المنشور</a></p>`:''}${r.offer_id||r.catalog_id?`<p class="muted">معرف المحتوى: ${esc(r.offer_id||r.catalog_id)}</p>`:''}${table==='business_verifications'?`<a class="btn" href="#exact-review/business_verifications/${esc(r[meta.key])}">فتح تفاصيل التوثيق واتخاذ القرار</a>`:reasonField14(r.review_reason)}<div class="actions">${(table==='business_verifications'?[]:states).filter(s=>s!=='pending'&&s!==r.status).map(s=>`<button class="btn secondary" data-mod-id="${esc(r[meta.key])}" data-mod-status="${s}">${esc(n05Status(s))}</button>`).join('')}</div><p role="status" class="muted mod-note"></p></article>`).join(''):empty('لا توجد عناصر','جرب حالة أخرى.')}<div class="actions">${n>0?`<a class="btn secondary" href="${link(state,n-1)}">السابق</a>`:''}${rows.length>30?`<a class="btn secondary" href="${link(state,n+1)}">التالي</a>`:''}</div>`))return;
+ if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>إدارة ${esc(meta.label)}</h1><div class="chips">${['all',...states].map(s=>`<a class="chip" ${s===state?'aria-current="page"':''} href="${link(s,0)}">${esc(s==='all'?'الكل':n05Status(s))}</a>`).join('')}</div>${rows.length?rows.slice(0,30).map(r=>`<article class="panel"><h2>${esc(r.title||r.name||r.reward||meta.label)}</h2><p>${esc(r.description||r.message||r.reason||'')}</p>${typeof reviewDetails12==='function'?reviewDetails12(r):''}${r.business_subcategories?.name?`<p>التخصص: ${esc(r.business_subcategories.name)}</p>`:''}<p class="muted">${esc(n05Status(r.status))}${r.closed?' · مغلق':postExpired16(r)?' · انتهت الصلاحية':''}</p><small>${esc(r[meta.key])}</small>${r.business_id?`<p><a class="back" href="#store/${esc(r.business_id)}">عرض النشاط</a></p>`:''}${r.post_id?`<p><a class="back" href="#post/${esc(r.post_id)}">عرض المنشور</a></p>`:''}${r.offer_id||r.catalog_id?`<p class="muted">معرف المحتوى: ${esc(r.offer_id||r.catalog_id)}</p>`:''}${table==='business_verifications'?`<a class="btn" href="#exact-review/business_verifications/${esc(r[meta.key])}">فتح تفاصيل التوثيق واتخاذ القرار</a>`:reasonField14(r.review_reason)}<div class="actions">${(table==='business_verifications'?[]:states).filter(s=>s!=='pending'&&s!==r.status&&!(table==='community_posts'&&s==='approved'&&(r.closed||postExpired16(r)))).map(s=>`<button class="btn secondary" data-mod-id="${esc(r[meta.key])}" data-mod-status="${s}">${esc(n05Status(s))}</button>`).join('')}</div><p role="status" class="muted mod-note"></p></article>`).join(''):empty('لا توجد عناصر','جرب حالة أخرى.')}<div class="actions">${n>0?`<a class="btn secondary" href="${link(state,n-1)}">السابق</a>`:''}${rows.length>30?`<a class="btn secondary" href="${link(state,n+1)}">التالي</a>`:''}</div>`))return;
  main.querySelectorAll('[data-mod-id]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.modId,next=btn.dataset.modStatus,row=rows.find(r=>r[meta.key]===id);if(!row||!Number.isSafeInteger(row.review_revision)||!validId(id)||!states.includes(next)||next==='pending')return;
   if(!confirm('تأكيد تغيير حالة العنصر؟'))return;
@@ -58,4 +58,3 @@ route=function(){
  }
  return route06();
 };
-route();
