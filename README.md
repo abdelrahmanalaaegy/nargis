@@ -13,3 +13,6 @@ See docs/N03.md. Both development migrations already applied. Serve the static f
 
 ## N04 checkpoint
 See docs/N04.md. Do not reapply migration 20261203123930.
+
+## N05 checkpoint
+See docs/N05.md. Four migrations are applied; do not rerun. Run `node --test tests/*.cjs`. Use the separate static preview ZIP with Cloudflare Pages Direct Upload project `nargis-dev-preview`; no deployment yet. Full package contains source and SQL, not secrets.
