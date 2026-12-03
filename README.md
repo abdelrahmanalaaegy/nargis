@@ -19,3 +19,6 @@ See docs/N05.md. Four migrations are applied; do not rerun. Run `node --test tes
 
 ## N06 checkpoint
 See docs/N06.md. Five remote migrations applied; do not rerun. Use the N06 static preview archive for direct upload to the existing development-only Cloudflare Pages project. No real deployment or auth acceptance yet.
+
+## N07 checkpoint
+See docs/N07.md. Six migrations applied; do not rerun. Upload N07 preview ZIP to the existing nargis-dev-preview Pages project. Verify Auth URL configuration before actual signup. No deployment or live browser acceptance yet.
