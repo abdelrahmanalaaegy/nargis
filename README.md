@@ -25,3 +25,6 @@ See docs/N07.md. Six migrations applied; do not rerun. Upload N07 preview ZIP to
 
 ## N08 checkpoint
 See docs/N08.md. Seven remote migrations applied; do not rerun. Owner invitation pending verified account. Demo fixtures are local and visibly labelled, not database records.
+
+## N09 checkpoint
+See docs/N09.md. Eight remote migrations applied; do not rerun. Cloudflare confirmed deploy success on the independent preview project and all 15 static assets present. Live browser and real auth/approval flows still require acceptance. Images and recovery are implemented; data remains demo-first in the development UI.
