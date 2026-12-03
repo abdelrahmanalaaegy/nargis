@@ -7,5 +7,5 @@ test('both regions covered and filtered',()=>{assert.equal(run("region.value='n1
 test('search finds provider',()=>assert.equal(run("demoSearch('سباك').length"),1));
 test('detail sample has no tel or Whatsapp links',()=>{const html=run('demoCard(demoData[0],true)');assert.match(html,/disabled/);assert.doesNotMatch(html,/tel:|wa\.me/)});
 test('sample contacts absent from dataset',()=>assert.equal(run("demoData.some(x=>'public_phone' in x)"),false));
-test('own preview wired into live business form',()=>assert.match(fs.readFileSync('n02.js','utf8'),/attachBusinessPreview\(document.querySelector\('#biz-form'\)\)/));
+test('own preview wired into live business form',()=>assert.match(fs.readFileSync('n02.js','utf8'),/const bizForm=document.querySelector\('#biz-form'\)[\s\S]*attachBusinessPreview\(bizForm\)/));
 test('admin invitation uses confirmed email and single claim, not frontend email',()=>{let sql=fs.readFileSync('supabase/migrations/20261203132220_nargis_n08_verified_owner_invitation.sql','utf8');assert.match(sql,/u.email_confirmed_at is not null/);assert.match(sql,/i.claimed_at is null/);assert.match(sql,/u.id=uid/);assert.doesNotMatch(source,/@gmail\.com/)});
