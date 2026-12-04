@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Isolated PostgreSQL 17 rehearsal ONLY. Never connects to the hosted database.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+for cmd in docker python3 sha256sum timeout; do
+  command -v "$cmd" >/dev/null || { echo "BLOCKED: $cmd missing"; exit 2; }
+done
+docker info >/dev/null 2>&1 || { echo 'BLOCKED: Docker daemon unavailable'; exit 2; }
+work=$(mktemp -d "$HOME/nargis-rehearsal.XXXXXXXX")
+name="nargis-rehearsal-$(basename "$work" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]')"
+cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+exec > >(tee "$work/report.txt") 2>&1
+printf 'ISOLATED ONLY; private output: %s\n' "$work"
+python3 - <<'PY'
+import json, hashlib, pathlib
+p=pathlib.Path('supabase/pending')
+m=json.loads(pathlib.Path('docs/N18-migration-preflight.json').read_text())['pending_order']
+assert len(m)==7 and {x['name'] for x in m}=={f.name for f in p.glob('*.sql')}
+for item in m:
+    assert hashlib.sha256((p/item['name']).read_bytes()).hexdigest()==item['sha256'], item['name']
+print('PASS: all seven pending migration hashes')
+PY
+# No published port, no remote networking inside the database container, no real credentials.
+timeout 300 docker pull postgres:17 >/dev/null
+docker image inspect postgres:17 --format '{{index .RepoDigests 0}}'
+docker run -d --name "$name" --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17 >/dev/null
+for i in $(seq 1 60); do
+  if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+psql_db() { docker exec -i "$name" psql -X -U postgres -v ON_ERROR_STOP=1 -d "$1" "${@:2}"; }
+psql_db postgres -Atc 'select version();'
+psql_db postgres <<'SQL'
+create role anon nologin;
+create role authenticated nologin;
+create database nargis_baseline;
+create database nargis_rehearsal;
+SQL
+# Emulates the narrow SQL auth interface solely for local RLS testing; not real Supabase Auth.
+psql_db nargis_baseline <<'SQL'
+create schema auth;
+create table auth.users(id uuid primary key,email text unique,email_confirmed_at timestamptz,created_at timestamptz default now());
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+grant usage on schema auth to anon,authenticated;
+grant execute on function auth.uid() to anon,authenticated;
+SQL
+mapfile -t applied < <(find supabase/migrations -maxdepth 1 -name '*.sql' | sort)
+[[ ${#applied[@]} == 9 ]] || { echo 'BLOCKED: unexpected applied-file count'; exit 2; }
+for f in "${applied[@]}"; do
+  printf 'LOCAL BASELINE %s\n' "$f"
+  psql_db nargis_baseline < "$f" >/dev/null
+done
+# Actual pg_dump/pg_restore round trip of reconstructed baseline only.
+docker exec "$name" pg_dump -U postgres -Fc nargis_baseline > "$work/baseline.dump"
+(cd "$work"; sha256sum baseline.dump > SHA256SUMS; sha256sum -c SHA256SUMS)
+docker exec -i "$name" pg_restore -U postgres --exit-on-error -d nargis_rehearsal < "$work/baseline.dump"
+for db in nargis_baseline nargis_rehearsal; do
+  psql_db "$db" -Atc "select (select count(*) from public.areas),(select count(*) from public.categories),(select count(*) from auth.users),(select count(*) from pg_tables where schemaname='public');" > "$work/$db.counts"
+  docker exec "$name" pg_dump -U postgres --schema-only --no-owner "$db" | sed '/^\\restrict /d; /^\\unrestrict /d' > "$work/$db.schema"
+done
+cmp "$work/nargis_baseline.counts" "$work/nargis_rehearsal.counts"
+cmp "$work/nargis_baseline.schema" "$work/nargis_rehearsal.schema"
+[[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|20' ]]
+echo 'PASS: isolated baseline dump/restore, counts and schema match'
+mapfile -t pending < <(python3 -c 'import json; print("\n".join("supabase/pending/"+x["name"] for x in json.load(open("docs/N18-migration-preflight.json"))["pending_order"]))')
+for f in "${pending[@]}"; do
+  printf 'LOCAL PENDING %s\n' "$f"
+  psql_db nargis_rehearsal < "$f" >/dev/null
+  echo 'PASS: migration committed in isolated PostgreSQL'
+done
+psql_db nargis_rehearsal < scripts/n21-role-smoke.sql
+# No production data, no hosted backup, no hosted migration. Report does not certify release.
+echo 'PASS: isolated PostgreSQL rehearsal complete'
+echo 'REMOTE_BACKUP=NOT_VERIFIED; REMOTE_MIGRATIONS=0; RELEASE_READINESS=BLOCKED'
