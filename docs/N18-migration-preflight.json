@@ -1,5 +1,5 @@
 {
-  "status": "STATIC ONLY - not PostgreSQL syntax or execution validation",
+  "status": "STATIC ONLY - N21 nullability correction staged; PostgreSQL execution pending",
   "applied_files": 9,
   "pending_order": [
     {
@@ -40,8 +40,8 @@
     },
     {
       "name": "N17_release_privacy.sql",
-      "sha256": "cd84274f99fd5dd99e70ae03ff0cc5ae2526167a46639f320d5af20c39ce8a8c",
-      "bytes": 3213,
+      "sha256": "9b5aac66435b80884668bd2e9fef84089b12e30deaa770ce275f77310a72af22",
+      "bytes": 3759,
       "explicit_transaction": true
     }
   ],
