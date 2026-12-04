@@ -4,13 +4,20 @@
 set +x
 set -euo pipefail
 umask 077
-for c in docker openssl timeout sha256sum; do
+# Verify a completed archive before Docker startup; no credential prompt.
+command -v python3 >/dev/null || { echo 'BLOCKED: python3 missing'; exit 2; }
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+dir=$(python3 "$script_dir/n23-select-backup.py")
+echo 'PASS: completed private archive checksum verified'
+if [[ ${1:-} == --preflight ]]; then
+  echo 'REMOTE_RESTORE=NOT_VERIFIED; REMOTE_MIGRATIONS=0'
+  exit 0
+fi
+if [[ $# != 0 ]]; then echo 'BLOCKED: unexpected argument'; exit 2; fi
+for c in docker openssl timeout; do
   command -v "$c" >/dev/null || { echo "BLOCKED: $c missing"; exit 2; }
 done
 docker info >/dev/null
-dir=$(ls -td "$HOME"/nargis-hosted-backup.* 2>/dev/null | head -1)
-test -n "$dir" && test -s "$dir/database.dump" && test -s "$dir/SHA256SUMS" || { echo 'BLOCKED: no completed backup archive'; exit 2; }
-(cd "$dir"; sha256sum -c SHA256SUMS)
 image=supabase/postgres:17.6.1.136
 name="nargis-hosted-restore-$(openssl rand -hex 6)"
 pw=$(openssl rand -hex 32)
