@@ -106,10 +106,10 @@ async function videoHome(v){
  const out=main.querySelector('#video-featured');
  try{const rows=demoOn()?demoSearch().slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});if(!current(v))return;out.innerHTML=rows.length?(demoOn()?demoGrid(rows):cardsBusinesses(rows)):videoEmpty();if(!demoOn()){wireStores();wireFavorites();}videoCardDecor(out);}catch{if(current(v))out.textContent='تعذر تحميل الأنشطة. افتح الدليل للمحاولة مرة أخرى.';}finally{videoReturnScroll(v);}
 }
-function videoFilterOpen(trigger){const d=videoDialog('اختار اللي يناسبك','تصفية النتائج','<form id="video-filter-form"><label class="field">ترتيب حسب<select name="sort">'+videoOption(videoSorts,videoState.sort)+'</select></label><label class="field">الفئة<select name="cat">'+videoOption(videoCats,videoState.cat)+'</select></label><label class="field">المنطقة<select name="area">'+videoOption(videoAreas,region.value)+'</select></label><div class="video-filter-actions"><button type="button" class="btn secondary" id="video-clear">مسح الفلاتر</button><button class="btn" type="submit">عرض النتائج '+refIcon('arrow',18)+'</button></div></form>',trigger);
- const f=d.querySelector('form');d.querySelector('#video-clear').onclick=()=>{f.elements.sort.value='auto';f.elements.cat.value='';f.elements.area.value='all';};f.onsubmit=e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f));videoState.sort=videoSorts.some(a=>a[0]===x.sort)?x.sort:'auto';videoState.cat=videoCats.some(a=>a[0]===x.cat)?x.cat:'';videoState.page=0;videoSetArea(x.area);d.close();route();};}
+function videoFilterOpen(trigger,onApply=route){const d=videoDialog('اختار اللي يناسبك','تصفية النتائج','<form id="video-filter-form"><label class="field">ترتيب حسب<select name="sort">'+videoOption(videoSorts,videoState.sort)+'</select></label><label class="field">الفئة<select name="cat">'+videoOption(videoCats,videoState.cat)+'</select></label><label class="field">المنطقة<select name="area">'+videoOption(videoAreas,region.value)+'</select></label><div class="video-filter-actions"><button type="button" class="btn secondary" id="video-clear">مسح الفلاتر</button><button class="btn" type="submit">عرض النتائج '+refIcon('arrow',18)+'</button></div></form>',trigger);
+ const f=d.querySelector('form');d.querySelector('#video-clear').onclick=()=>{f.elements.sort.value='auto';f.elements.cat.value='';f.elements.area.value='all';};f.onsubmit=e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f));videoState.sort=videoSorts.some(a=>a[0]===x.sort)?x.sort:'auto';videoState.cat=videoCats.some(a=>a[0]===x.cat)?x.cat:'';videoState.page=0;videoSetArea(x.area);d.close();onApply();};}
 function videoChipList(list,val,attr){return list.map(([id,label])=>'<button type="button" class="video-chip" '+attr+'="'+esc(id)+'" aria-pressed="'+String(id===val)+'">'+esc(label)+'</button>').join('');}
-async function videoDirectoryRows(state){
+async function videoDirectoryRows(state,stillCurrent=()=>true){
  const selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];const [,label,cat,sub]=selected;
  if(demoOn()){
   let rows=demoSearch(state.q,cat);
@@ -118,29 +118,33 @@ async function videoDirectoryRows(state){
   if(sub){const terms=aliases[state.cat]||[sub,label];rows=rows.filter(r=>terms.some(term=>normalize(r.name).includes(normalize(term))));}
   return rows.slice(state.page*24,state.page*24+25);
  }
- const params=queryParams('businesses',{q:state.q,area:region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:'eq.'+sub,enabled:'eq.true',limit:'10'});const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
+ const params=queryParams('businesses',{q:state.q,area:region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:'eq.'+sub,enabled:'eq.true',limit:'10'});if(!stillCurrent())return [];const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
 }
 async function videoDirectory(v){
  const s={...videoState};if(!setView(v,videoIntro('دليلك المحلي','أماكن قريبة، ناس بتحب<br>شغلها.','كل اللي محتاجه حواليك، من المطاعم المفضلة للخدمات اليومية.')+'<a class="btn video-wide" href="#business/new">'+refIcon('plus',21)+' أضف نشاطك</a><div class="video-divider"></div><form class="video-directory-search" id="video-directory-search"><div class="video-search-field">'+refIcon('search',22)+'<input type="search" name="q" maxlength="80" aria-label="بحث الدليل" placeholder="اسم مكان، خدمة، أو كلمة مفتاحية" value="'+esc(s.q)+'"></div><button type="button" class="btn secondary" id="video-filter">'+refIcon('filter',22)+' تصفية النتائج</button><button type="submit" class="video-sr">بحث</button></form><div class="video-area-chips">'+videoChipList(videoAreas,region.value,'data-area')+'</div><div class="video-category-rail">'+videoChipList(videoCats,s.cat,'data-cat')+'</div><div class="video-result-head"><span id="video-result-count" role="status">جاري التحميل…</span><button type="button" id="video-sort">'+refIcon('sort',20)+esc(videoSorts.find(x=>x[0]===s.sort)?.[1]||'تلقائي')+'</button></div><div id="video-directory-results" class="video-directory-results" aria-live="polite"></div><div id="video-notice-slot"></div><a class="video-advanced" id="video-advanced-search" href="#discover">بحث متقدم في المنتجات والخدمات '+refIcon('arrow',16)+'</a>'))return;
  videoMoveNotice(main.querySelector('#video-notice-slot'));
- main.querySelector('#video-filter').onclick=e=>{videoState.q=main.querySelector('#video-directory-search').elements.q.value.trim();videoFilterOpen(e.currentTarget);};main.querySelector('#video-sort').onclick=e=>{videoState.q=main.querySelector('#video-directory-search').elements.q.value.trim();videoFilterOpen(e.currentTarget);};
  const form=main.querySelector('#video-directory-search'),input=form.elements.q,out=main.querySelector('#video-directory-results'),count=main.querySelector('#video-result-count');
  let searchTimer,seq=0;
+ const areaChips=[...main.querySelectorAll('[data-area]')],catChips=[...main.querySelectorAll('[data-cat]')],sortButton=main.querySelector('#video-sort');
  const advanced=main.querySelector('#video-advanced-search');const syncAdvanced=()=>{advanced.href=input.value.trim()?'#search/'+encodeURIComponent(input.value.trim().slice(0,80)):'#discover';};syncAdvanced();
  const load=async()=>{
-   if(!current(v))return;const request=++seq,query={...videoState};count.textContent='جاري التحميل…';out.setAttribute('aria-busy','true');
-   try{const rows=await videoDirectoryRows(query);if(!current(v)||request!==seq)return;const shown=rows.slice(0,24);count.textContent=shown.length+' نشاط محلي'+(rows.length>24?' في هذه الصفحة':'')+(demoOn()?' · أمثلة':'');
+   if(!current(v))return;const request=++seq,query={...videoState};count.textContent='جاري التحميل…';out.setAttribute('aria-busy','true');out.querySelectorAll('[data-page]').forEach(x=>x.disabled=true);
+   try{const rows=await videoDirectoryRows(query,()=>current(v)&&request===seq);if(!current(v)||request!==seq)return;const shown=rows.slice(0,24);count.textContent=shown.length+' نشاط محلي'+(rows.length>24?' في هذه الصفحة':'')+(demoOn()?' · أمثلة':'');
     out.innerHTML=(shown.length?(demoOn()?demoGrid(shown):cardsBusinesses(shown)):videoEmpty()+'<button type="button" class="btn secondary video-wide" id="video-reset-results">مسح البحث والفلاتر</button>')+'<div class="video-page-controls">'+(query.page?'<button class="btn secondary" data-page="-1">السابق</button>':'')+(rows.length>24?'<button class="btn secondary" data-page="1">التالي</button>':'')+'</div>';
     if(!demoOn()){wireStores();wireFavorites();}videoCardDecor(out);
-    const reset=out.querySelector('#video-reset-results');if(reset)reset.onclick=()=>{clearTimeout(searchTimer);videoSetArea('all');videoOpenDirectory();};
-    out.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>{videoState.page=Math.max(0,query.page+Number(x.dataset.page));load();});
+    const reset=out.querySelector('#video-reset-results');if(reset)reset.onclick=()=>{input.value='';videoState.cat='';videoState.sort='auto';videoSetArea('all');applyFilters();input.focus({preventScroll:true});};
+    out.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>{if(!current(v)||request!==seq)return;videoState.page=Math.max(0,query.page+Number(x.dataset.page));load();});
    }catch{if(current(v)&&request===seq){count.textContent='تعذر التحميل';out.innerHTML='<button class="btn" id="video-retry">حاول مرة أخرى</button>';out.querySelector('button').onclick=load;}}
    finally{if(current(v)&&request===seq)out.removeAttribute('aria-busy');}
  };
- const searchNow=()=>{clearTimeout(searchTimer);if(!current(v))return;videoState.q=input.value.trim();videoState.page=0;load();};
- form.onsubmit=e=>{e.preventDefault();searchNow();};input.addEventListener('input',()=>{syncAdvanced();clearTimeout(searchTimer);++seq;searchTimer=setTimeout(searchNow,300);});
- main.querySelectorAll('[data-area]').forEach(x=>x.onclick=()=>{clearTimeout(searchTimer);videoState.q=input.value.trim();videoSetArea(x.dataset.area);route();});
- main.querySelectorAll('[data-cat]').forEach(x=>x.onclick=()=>{clearTimeout(searchTimer);videoState.q=input.value.trim();videoState.cat=x.dataset.cat;videoState.page=0;route();});
+ const syncFilters=()=>{for(const x of areaChips)x.setAttribute('aria-pressed',String(x.dataset.area===region.value));for(const x of catChips)x.setAttribute('aria-pressed',String(x.dataset.cat===videoState.cat));sortButton.innerHTML=refIcon('sort',20)+esc(videoSorts.find(x=>x[0]===videoState.sort)?.[1]||'تلقائي');};
+ const applyFilters=()=>{clearTimeout(searchTimer);if(!current(v))return;videoState.q=input.value.trim();videoState.page=0;syncAdvanced();syncFilters();return load();};
+ const openFilters=e=>videoFilterOpen(e.currentTarget,applyFilters);
+ main.querySelector('#video-filter').onclick=openFilters;sortButton.onclick=openFilters;
+ form.onsubmit=e=>{e.preventDefault();applyFilters();};
+ input.addEventListener('input',()=>{if(!current(v))return;syncAdvanced();clearTimeout(searchTimer);videoState.q=input.value.trim();videoState.page=0;++seq;out.querySelectorAll('[data-page]').forEach(x=>x.disabled=true);searchTimer=setTimeout(applyFilters,300);});
+ areaChips.forEach(x=>x.onclick=()=>{videoSetArea(x.dataset.area);applyFilters();});
+ catChips.forEach(x=>x.onclick=()=>{videoState.cat=x.dataset.cat;applyFilters();});
  await load();videoReturnScroll(v);
 }
 function videoOfferData(x,isDemo){return isDemo?{title:x.item,description:x.description,name:x.name,area:x.area_id,price:x.price,old:x.price+Math.ceil(x.price*.2),url:'#demo-store/'+esc(x.id),demo:true}:{title:x.title,description:x.description,name:x.businesses?.name||'نشاط محلي',area:x.businesses?.area_id,price:x.price,old:x.old_price,url:'#store/'+esc(x.business_id),report:'#report/offer_id/'+esc(x.id),bid:x.business_id,cat:x.businesses?.category_id};}
