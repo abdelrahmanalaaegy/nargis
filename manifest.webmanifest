@@ -1,13 +1,13 @@
 {
-  "name": "النرجس | دليل لكل احتياجاتك",
+  "name": "النرجس | قريب منك، كل يوم",
   "short_name": "النرجس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fafafa",
-  "theme_color": "#2e7461",
+  "background_color": "#FDF8F5",
+  "theme_color": "#503958",
   "icons": [
     {
       "src": "icon.svg",
