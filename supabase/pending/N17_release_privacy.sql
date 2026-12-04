@@ -1,5 +1,12 @@
 -- STAGED ONLY: after N16. Do not apply until integration is authorized.
 begin;
+-- N21 integration finding: PostgreSQL CHECK treats NULL AND FALSE as FALSE.
+-- Optional fields must be absent or valid for the permitted kind. Existing restrictions remain.
+alter table public.community_posts
+ drop constraint community_posts_check,
+ add constraint community_posts_check check(price is null or (price>=0 and kind='used')),
+ drop constraint community_posts_check1,
+ add constraint community_posts_check1 check(contact_phone is null or (contact_phone ~ '^01[0125][0-9]{8}$' and kind in ('lost','found','used','job','initiative')));
 -- Explicit consent is mandatory for a community post's public phone. Never infer it for historical rows.
 alter table public.community_posts add column contact_consent boolean not null default false;
 grant select(contact_consent) on public.community_posts to anon,authenticated;
