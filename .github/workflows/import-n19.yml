@@ -1,0 +1,29 @@
+name: Import verified Nargis N19 original history
+on:
+  push:
+    branches:
+      - transfer/nargis-n19
+    paths:
+      - .github/workflows/import-n19.yml
+permissions:
+  contents: write
+jobs:
+  import-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify bundle and import exact original commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '7f7f9192c9cb94c0578c116397cc55629b473f95a3595abcfeb69475963f5aa2  nargis-n19.git.bundle' | sha256sum -c -
+          git bundle verify nargis-n19.git.bundle
+          git fetch --no-tags ./nargis-n19.git.bundle HEAD
+          expected=e12293308b2135eee0edf887129309c44a54e121
+          test "$(git rev-parse FETCH_HEAD)" = "$expected"
+          test "$(git rev-list --count "$expected")" = 16
+          test "$(git ls-tree -r --name-only "$expected" | wc -l)" = 83
+          git fsck --full "$expected"
+          git push origin "$expected:refs/heads/work/nargis-n19-original"
+          test "$(git ls-remote origin refs/heads/work/nargis-n19-original | cut -f1)" = "$expected"
