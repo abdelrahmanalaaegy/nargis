@@ -1,8 +1,15 @@
 'use strict';
 // Preview only: keep all transient intent/draft data in memory; persist no entered values.
 const previewMemory=new Map();
+// Remove only legacy preview drafts/intents on preview subdomains. Never clear unrelated storage or the stable site.
+if(location.hostname.endsWith('.nargis-dev-preview.pages.dev')){
+ for(const key of ['nargis-preview-draft','nargis-preview-intent','nargis-auth-intent13']){
+  try{localStorage.removeItem(key);}catch{}
+ }
+}
 const previewGet=storage.get.bind(storage),previewSet=storage.set.bind(storage);
-storage.get=(key,fallback)=>key==='nargis-demo'?true:key==='nargis-region'?previewGet(key,fallback):previewMemory.has(key)?previewMemory.get(key):fallback;
+function previewRegion(fallback){const value=previewGet('nargis-region',fallback);return ['all','n1','n2'].includes(value)?value:'all';}
+storage.get=(key,fallback)=>key==='nargis-demo'?true:key==='nargis-region'?previewRegion(fallback):previewMemory.has(key)?previewMemory.get(key):fallback;
 storage.set=(key,value)=>{if(key==='nargis-demo')return false;if(key==='nargis-region'&&['all','n1','n2'].includes(value))return previewSet(key,value);if(key==='nargis-region')return false;previewMemory.set(key,value);return true;};
 const previewAuthForms='#auth-form,#resend-confirmation,#recover-form,#reset-form';
 // Block sensitive form events before original submit handlers, even if triggered programmatically.
