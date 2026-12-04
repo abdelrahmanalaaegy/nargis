@@ -36,4 +36,4 @@ const route15=route;route=function(){const [k,id='']=(location.hash.slice(1)||'h
  const v=++viewVersion;main.innerHTML='<p role="status">جاري التحميل…</p>';memberSearch16(v,id).catch(()=>fail(v));
  }else route15();activeNav16();pageTitle16();};
 document.querySelector('#skip16')?.addEventListener('click',()=>main.focus());
-route();
+// Final presentation layer starts the router once after all scripts load.
