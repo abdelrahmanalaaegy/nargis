@@ -26,4 +26,5 @@ function ui05Decorate(){ui05Mark();const {p,group}=ui05Route();if(!group||main.q
 const ui05BeforeView=setView,ui05BeforeRoute=route;
 setView=function(v,html){const ok=ui05BeforeView(v,html);if(ok)ui05Decorate();return ok;};
 route=function(){ui05Mark();ui05BeforeRoute();ui05Decorate();};
-ui05Decorate();
+// All routes, navigation and presentation layers are ready.
+route();
