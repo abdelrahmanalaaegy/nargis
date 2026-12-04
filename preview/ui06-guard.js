@@ -4,7 +4,7 @@ const previewGet=storage.get.bind(storage),previewSet=storage.set.bind(storage);
 storage.get=(key,fallback)=>key==='nargis-demo'?true:previewGet(key,fallback);
 storage.set=(key,value)=>key==='nargis-demo'?false:previewSet(key,value);
 function previewMark(){
- for(const el of document.querySelectorAll('#switch-demo,#video-toggle-demo')){el.disabled=true;el.textContent='معاينة فقط';}
+ for(const el of document.querySelectorAll('#switch-demo,#video-toggle-demo')){if(el.dataset.previewGuard)continue;el.dataset.previewGuard='true';el.disabled=true;el.textContent='معاينة فقط';}
  for(const f of document.querySelectorAll('#auth-form,#resend-confirmation,#recover-form,#reset-form')){
   if(f.dataset.previewGuard)continue;f.dataset.previewGuard='true';
   for(const el of f.querySelectorAll('input,button')){el.disabled=true;}
