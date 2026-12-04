@@ -111,7 +111,13 @@ function videoFilterOpen(trigger){const d=videoDialog('اختار اللي ين�
 function videoChipList(list,val,attr){return list.map(([id,label])=>'<button type="button" class="video-chip" '+attr+'="'+esc(id)+'" aria-pressed="'+String(id===val)+'">'+esc(label)+'</button>').join('');}
 async function videoDirectoryRows(state){
  const selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];const [,label,cat,sub]=selected;
- if(demoOn()){let rows=demoSearch(state.q,cat);if(sub)rows=rows.filter(r=>normalize([r.name,r.description,r.item].join(' ')).includes(normalize(sub))||normalize([r.name,r.description,r.item].join(' ')).includes(normalize(label)));return rows.slice(state.page*24,state.page*24+25);}
+ if(demoOn()){
+  let rows=demoSearch(state.q,cat);
+  // These aliases apply to the existing fictional names only, never to real taxonomy or records.
+  const aliases={restaurants:['مطعم','مطاعم'],cafes:['كافيه','كافيهات','مقهى','مقاهي'],bakery:['مخبز','مخابز','مخبوزات'],pharmacy:['صيدلية','صيدليات'],market:['سوبر ماركت'],beauty:['عناية وجمال','صالون','كوافير']};
+  if(sub){const terms=aliases[state.cat]||[sub,label];rows=rows.filter(r=>terms.some(term=>normalize(r.name).includes(normalize(term))));}
+  return rows.slice(state.page*24,state.page*24+25);
+ }
  const params=queryParams('businesses',{q:state.q,area:region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:'eq.'+sub,enabled:'eq.true',limit:'10'});const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
 }
 async function videoDirectory(v){
@@ -124,8 +130,9 @@ async function videoDirectory(v){
  const load=async()=>{
    if(!current(v))return;const request=++seq,query={...videoState};count.textContent='جاري التحميل…';out.setAttribute('aria-busy','true');
    try{const rows=await videoDirectoryRows(query);if(!current(v)||request!==seq)return;const shown=rows.slice(0,24);count.textContent=shown.length+' نشاط محلي'+(rows.length>24?' في هذه الصفحة':'')+(demoOn()?' · أمثلة':'');
-    out.innerHTML=(shown.length?(demoOn()?demoGrid(shown):cardsBusinesses(shown)):videoEmpty())+'<div class="video-page-controls">'+(query.page?'<button class="btn secondary" data-page="-1">السابق</button>':'')+(rows.length>24?'<button class="btn secondary" data-page="1">التالي</button>':'')+'</div>';
+    out.innerHTML=(shown.length?(demoOn()?demoGrid(shown):cardsBusinesses(shown)):videoEmpty()+'<button type="button" class="btn secondary video-wide" id="video-reset-results">مسح البحث والفلاتر</button>')+'<div class="video-page-controls">'+(query.page?'<button class="btn secondary" data-page="-1">السابق</button>':'')+(rows.length>24?'<button class="btn secondary" data-page="1">التالي</button>':'')+'</div>';
     if(!demoOn()){wireStores();wireFavorites();}videoCardDecor(out);
+    const reset=out.querySelector('#video-reset-results');if(reset)reset.onclick=()=>{clearTimeout(searchTimer);videoSetArea('all');videoOpenDirectory();};
     out.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>{videoState.page=Math.max(0,query.page+Number(x.dataset.page));load();});
    }catch{if(current(v)&&request===seq){count.textContent='تعذر التحميل';out.innerHTML='<button class="btn" id="video-retry">حاول مرة أخرى</button>';out.querySelector('button').onclick=load;}}
    finally{if(current(v)&&request===seq)out.removeAttribute('aria-busy');}
