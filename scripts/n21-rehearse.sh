@@ -61,7 +61,56 @@ for db in nargis_baseline nargis_rehearsal; do
   docker exec "$name" pg_dump -U postgres --schema-only --no-owner "$db" | sed '/^\\restrict /d; /^\\unrestrict /d' > "$work/$db.schema"
 done
 cmp "$work/nargis_baseline.counts" "$work/nargis_rehearsal.counts"
-cmp "$work/nargis_baseline.schema" "$work/nargis_rehearsal.schema"
+# PostgreSQL 17 can flatten nested AND nodes when a CHECK is dumped/restored.
+# Allow only the exact, reviewed parenthesis-only variant from N21 diagnostics.
+# Never discard other constraints, policies, grants, or schema differences.
+python3 - "$work" <<'PY'
+from pathlib import Path
+import difflib
+import sys
+work = Path(sys.argv[1])
+old = "    CONSTRAINT entity_photos_image_b64_check CHECK ((((length(image_b64) >= 16) AND (length(image_b64) <= 128000)) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}
+[[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|20' ]]
+echo 'PASS: isolated baseline dump/restore, counts and schema match'
+mapfile -t pending < <(python3 -c 'import json; print("\n".join("supabase/pending/"+x["name"] for x in json.load(open("docs/N18-migration-preflight.json"))["pending_order"]))')
+for f in "${pending[@]}"; do
+  printf 'LOCAL PENDING %s\n' "$f"
+  psql_db nargis_rehearsal < "$f" >/dev/null
+  echo 'PASS: migration committed in isolated PostgreSQL'
+done
+psql_db nargis_rehearsal < scripts/n21-role-smoke.sql
+# No production data, no hosted backup, no hosted migration. Report does not certify release.
+echo 'PASS: isolated PostgreSQL rehearsal complete'
+echo 'REMOTE_BACKUP=NOT_VERIFIED; REMOTE_MIGRATIONS=0; RELEASE_READINESS=BLOCKED'
+::text))),"
+canonical = "    CONSTRAINT entity_photos_image_b64_check CHECK (((length(image_b64) >= 16) AND (length(image_b64) <= 128000) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}
+[[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|20' ]]
+echo 'PASS: isolated baseline dump/restore, counts and schema match'
+mapfile -t pending < <(python3 -c 'import json; print("\n".join("supabase/pending/"+x["name"] for x in json.load(open("docs/N18-migration-preflight.json"))["pending_order"]))')
+for f in "${pending[@]}"; do
+  printf 'LOCAL PENDING %s\n' "$f"
+  psql_db nargis_rehearsal < "$f" >/dev/null
+  echo 'PASS: migration committed in isolated PostgreSQL'
+done
+psql_db nargis_rehearsal < scripts/n21-role-smoke.sql
+# No production data, no hosted backup, no hosted migration. Report does not certify release.
+echo 'PASS: isolated PostgreSQL rehearsal complete'
+echo 'REMOTE_BACKUP=NOT_VERIFIED; REMOTE_MIGRATIONS=0; RELEASE_READINESS=BLOCKED'
+::text))),"
+def normalize(path):
+    lines = path.read_text().splitlines(keepends=True)
+    matches = [i for i, line in enumerate(lines) if line.rstrip("\n") in (old, canonical)]
+    if len(matches) != 1:
+        raise SystemExit("BLOCKED: expected exactly one known image CHECK representation")
+    lines[matches[0]] = canonical + "\n"
+    return lines
+a = normalize(work / "nargis_baseline.schema")
+b = normalize(work / "nargis_rehearsal.schema")
+if a != b:
+    sys.stderr.writelines(difflib.unified_diff(a, b, fromfile="baseline", tofile="restored"))
+    raise SystemExit("BLOCKED: schema mismatch beyond the reviewed CHECK representation")
+print("PASS: full schema comparison with exact CHECK normalization")
+PY
 [[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|20' ]]
 echo 'PASS: isolated baseline dump/restore, counts and schema match'
 mapfile -t pending < <(python3 -c 'import json; print("\n".join("supabase/pending/"+x["name"] for x in json.load(open("docs/N18-migration-preflight.json"))["pending_order"]))')
