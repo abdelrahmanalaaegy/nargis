@@ -1,0 +1,11 @@
+--- baseline
++++ restored
+@@ -368,7 +368,7 @@
+     created_at timestamp with time zone DEFAULT now() NOT NULL,
+     review_revision bigint DEFAULT 1 NOT NULL,
+     CONSTRAINT entity_photos_check CHECK ((num_nonnulls(business_id, post_id) = 1)),
+-    CONSTRAINT entity_photos_image_b64_check CHECK ((((length(image_b64) >= 16) AND (length(image_b64) <= 128000)) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}$'::text))),
++    CONSTRAINT entity_photos_image_b64_check CHECK (((length(image_b64) >= 16) AND (length(image_b64) <= 128000) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}$'::text))),
+     CONSTRAINT entity_photos_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'suspended'::text])))
+ );
+ 
