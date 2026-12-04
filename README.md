@@ -1,7 +1,7 @@
-# Nargis
+# Nargis N19 original history transfer
 
-Development repository — Nargis V1.
+This branch holds the original self-contained Git bundle, not a deployed application.
 
-Original checkpoint: `NARGIS-N19-v1` (`e12293308b2135eee0edf887129309c44a54e121`).
-
-This initial commit prepares the repository for importing the original Git bundle. The application source and original history have not yet been imported. No deployment is authorized by this commit.
+Checkpoint: e12293308b2135eee0edf887129309c44a54e121
+SHA-256: 7f7f9192c9cb94c0578c116397cc55629b473f95a3595abcfeb69475963f5aa2
+83 tracked files; 16 original commits.
