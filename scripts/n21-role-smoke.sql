@@ -41,14 +41,43 @@ do $$ begin
  begin
   insert into public.community_posts(kind,area_id,title,description,contact_phone,contact_consent) values('lost','n1','Fixture lost','Isolated test only','01000000000',false);
   raise exception 'phone accepted without consent';
- exception when check_violation then null; end;
+ exception when check_violation then if SQLERRM <> 'public phone consent required' then raise; end if; end;
 end $$;
-insert into public.community_posts(kind,area_id,title,description) values('request','n1','Fixture request','Isolated test only');
+-- Every approved V1 post type must accept omitted optional fields.
+insert into public.community_posts(kind,area_id,title,description,source)
+select k,'n1','Fixture '||k,'Isolated test only',case when k='news' then 'Isolated source' else null end
+from unnest(array['request','urgent_service','news','lost','found','used','job','initiative']) k;
+insert into public.community_posts(kind,area_id,title,description,price,contact_phone,contact_consent)
+values('used','n1','Fixture valid optional fields','Isolated test only',25,'01000000000',true);
+do $$ declare actual text; begin
+ if (select count(*) from public.community_posts where title like 'Fixture %')<>9 then raise exception 'optional-field fixture count mismatch'; end if;
+ begin
+  insert into public.community_posts(kind,area_id,title,description,price) values('request','n1','Invalid price kind','Isolated test only',10);
+  raise exception 'price accepted on request';
+ exception when check_violation then get stacked diagnostics actual=CONSTRAINT_NAME; if actual<>'community_posts_check' then raise; end if; end;
+ begin
+  insert into public.community_posts(kind,area_id,title,description,price) values('used','n1','Invalid negative price','Isolated test only',-1);
+  raise exception 'negative price accepted';
+ exception when check_violation then get stacked diagnostics actual=CONSTRAINT_NAME; if actual<>'community_posts_check' then raise; end if; end;
+ begin
+  insert into public.community_posts(kind,area_id,title,description,contact_phone,contact_consent) values('request','n1','Invalid phone kind','Isolated test only','01000000000',true);
+  raise exception 'phone accepted on request';
+ exception when check_violation then get stacked diagnostics actual=CONSTRAINT_NAME; if actual<>'community_posts_check1' then raise; end if; end;
+ begin
+  insert into public.community_posts(kind,area_id,title,description,contact_phone,contact_consent) values('lost','n1','Invalid phone format','Isolated test only','123',true);
+  raise exception 'invalid phone accepted';
+ exception when check_violation then get stacked diagnostics actual=CONSTRAINT_NAME; if actual<>'community_posts_check1' then raise; end if; end;
+ begin
+  insert into public.community_posts(kind,area_id,title,description) values('news','n1','Missing news source','Isolated test only');
+  raise exception 'news accepted without source';
+ exception when check_violation then get stacked diagnostics actual=CONSTRAINT_NAME; if actual<>'community_posts_check2' then raise; end if; end;
+end $$;
+\echo PASS: eight post kinds, optional fields, price/phone restrictions and news source
 do $$ declare p public.community_posts%rowtype; begin
  select * into p from public.community_posts where title='Fixture request';
  if not found or p.expires_at<>now()+interval '7 days' then raise exception 'request lifetime mismatch'; end if;
  if not public.change_post_lifecycle(p.id,'close',p.review_revision) then raise exception 'close failed'; end if;
- select * into p from public.community_posts where id=p.id;
+ select cp.* into p from public.community_posts cp where cp.id=p.id;
  if not p.closed or not public.change_post_lifecycle(p.id,'renew',p.review_revision) then raise exception 'renew failed'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
