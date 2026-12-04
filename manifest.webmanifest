@@ -1,1 +1,19 @@
-{"name":"النرجس | كل اللي محتاجه حواليك","short_name":"نرجس","lang":"ar","dir":"rtl","start_url":"./#home","scope":"./","display":"standalone","background_color":"#fafaf7","theme_color":"#205b44","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "النرجس | دليل لكل احتياجاتك",
+  "short_name": "النرجس",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#2e7461",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
