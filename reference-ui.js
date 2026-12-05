@@ -84,7 +84,9 @@ function videoIntro(kicker,title,sub){return '<section class="video-intro"><div 
 // Photo-only crops from the supplied video; never store a screenshot as a working UI.
 function videoEditorial(kind){
  const merchant=kind==='merchant';
- const photo='<img class="video-recovered-photo" src="assets/video-'+(merchant?'merchant':'hero')+'-crop.svg" alt="" width="'+(merchant?'176':'195')+'" height="'+(merchant?'247':'216')+'" '+(merchant?'loading="lazy"':'fetchpriority="high"')+' decoding="async">';
+ // Generated editorial illustrations, not photos of actual listed businesses.
+ const name=merchant?'merchant':'hero',stem='assets/editorial-'+name;
+ const photo='<img class="video-recovered-photo" src="'+stem+'-640.webp" srcset="'+stem+'-640.webp 640w, '+stem+'-960.webp 960w" sizes="'+(merchant?'(max-width: 619px) 48vw, 240px':'(max-width: 619px) 60vw, 340px')+'" alt="" width="640" height="800" '+(merchant?'loading="lazy"':'fetchpriority="high"')+' decoding="async">';
  if(merchant)return '<div class="video-editorial merchant"><div class="video-arch">'+photo+'</div><span class="video-local-badge">'+refIcon('shop',28)+'<b>محلي<br>ومميز</b></span><span class="video-peach-dot" aria-hidden="true"></span><span class="video-merchant-note">من قلب النرجس ♡</span></div>';
  return '<div class="video-editorial video-hero-art"><div class="video-arch">'+photo+'</div><span class="video-editorial-label">'+refIcon('spark',20)+'<span>اختيارات محلية<small>منتقاة ليك</small></span></span><span class="video-rotated">هنا بتحلى الحكاية</span><a class="video-editorial-caption" href="#directory-ui"><span class="video-round-icon">'+refIcon('cup',22)+'</span><span><b>روتين صباحي أحلى</b><small>اختيارات من النرجس</small></span>'+refIcon('arrow',18)+'</a></div>';
 }
