@@ -17,6 +17,9 @@ if [[ $# != 0 ]]; then echo 'BLOCKED: unexpected argument'; exit 2; fi
 for c in docker openssl timeout; do
   command -v "$c" >/dev/null || { echo "BLOCKED: $c missing"; exit 2; }
 done
+for required in n24-fingerprint.sql n24-source-fingerprint.json n24-compare-fingerprint.py; do
+  test -s "$script_dir/$required" || { echo "BLOCKED: missing N24 fingerprint input: $required"; exit 2; }
+done
 docker info >/dev/null
 image=supabase/postgres:17.6.1.136
 name="nargis-hosted-restore-$(openssl rand -hex 6)"
@@ -80,6 +83,14 @@ docker exec "$name" psql -X -U "$role" -d nargis_archive_test -v ON_ERROR_STOP=1
 printf '%s\n' 20261203104203 20261203105200 20261203123930 20261203124818 20261203130153 20261203131708 20261203132220 20261203133007 20261203161659 >"$dir/expected-migrations.txt"
 cmp "$dir/restored-migrations.txt" "$dir/expected-migrations.txt"
 echo 'PASS: actual hosted archive restored; selected counts, RLS and migration history match.'
+# N24: fail closed on definition or public taxonomy drift, even when row counts match.
+# --single-transaction makes SET LOCAL deterministic; -qAt emits only the JSON row.
+docker exec -i "$name" psql -X -qAt -U "$role" -d nargis_archive_test \
+  -v ON_ERROR_STOP=1 --single-transaction --file=- \
+  <"$script_dir/n24-fingerprint.sql" >"$dir/restored-fingerprint.json"
+python3 "$script_dir/n24-compare-fingerprint.py" \
+  "$script_dir/n24-source-fingerprint.json" "$dir/restored-fingerprint.json"
+echo 'PASS: archive matches the recorded N24 source fingerprint; refresh the live source before remote apply.'
 echo 'Global roles/settings and managed-service recovery are not certified by a database archive alone.'
 echo 'REMOTE_MIGRATIONS=0; RELEASE_READINESS=BLOCKED'
 echo 'Keep backup and all logs private, outside GitHub.'
