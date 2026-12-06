@@ -154,6 +154,28 @@ function ResidentDirectory({active,ready}) {
     {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>setPage(x=>{const next=Math.max(0,x-1);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>السابق</button>:<span/>}{result.hasMore?<button type="button" className="btn" onClick={()=>setPage(x=>{const next=x+1;window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>نتائج أكثر</button>:null}</div>:null}
   </div>;
 }
+function ResidentOffers({active,ready}) {
+  const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
+  const [refresh,setRefresh]=useState(0);
+  const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
+    let cancelled=false;setFeed(old=>({...old,state:'loading'}));
+    window.nargisOffersFeed().then(data=>{if(!cancelled)setFeed({state:'ready',...data});})
+      .catch(()=>{if(!cancelled)setFeed({state:'error',offers:[],demo:false});});
+    return()=>{cancelled=true;};
+  },[active,ready,refresh,areaVersion]);
+  if(!active)return null;
+  const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
+  return <div className="resident-offers">
+    <section className="offers-heading"><div><small>منشورة من أصحاب الأنشطة</small><h1>عروض النرجس</h1><p>العروض المتاحة من الأنشطة القريبة. الاتفاق والتواصل مباشرة مع صاحب النشاط.</p></div><span><Icon name="tag" size={26}/></span></section>
+    {feed.state==='loading'?<div className="offers-grid" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><div className="offer-skeleton" key={i}/>)}</div>:null}
+    {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></section>:null}
+    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map(offer=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2>{offer.title}</h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>عرض النشاط</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></article>)}</div></>:null}
+    {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
+  </div>;
+}
 const controlLinks=[['#admin','مراجعة الأنشطة','shop'],['#review-items','المنتجات والعروض','tag'],['#review-community','المنشورات والردود','list'],['#review05/business_verifications','طلبات التوثيق','check'],['#review05/reports','البلاغات','bell'],['#audit-log','سجل القرارات','list'],['#admin-accounts/0','حسابات الإدارة','user']];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
 function RoleHome({role,active,ready}) {
@@ -272,6 +294,7 @@ function AppShell() {
       <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
+      {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
@@ -280,6 +303,6 @@ function AppShell() {
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#category/offers')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
 
 createRoot(document.getElementById('root')).render(<AppShell/>);

@@ -227,3 +227,10 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  const demo=demoOn();
  return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),demo}))};
 };
+window.nargisOffersFeed=async function(){
+ const demo=demoOn();
+ let rows;
+ if(demo)rows=demoSearch().filter(row=>row.price!=null).slice(0,25);
+ else {const params=queryParams('offers',{area:region.value});params.limit='25';rows=await api.rest('offers',params);}
+ return {demo,hasMore:rows.length>24,offers:rows.slice(0,24).map(row=>demo?{id:String(row.id),title:String(row.item||''),description:String(row.description||''),business:String(row.name||''),area:areaName(row.area_id),price:row.price,oldPrice:null,url:'#demo-store/'+encodeURIComponent(row.id),report:null}:{id:String(row.id),title:String(row.title||''),description:String(row.description||''),business:String(row.businesses?.name||'نشاط محلي'),area:areaName(row.businesses?.area_id),price:row.price,oldPrice:row.old_price,url:'#store/'+encodeURIComponent(row.business_id),report:'#report/offer_id/'+encodeURIComponent(row.id)})};
+};

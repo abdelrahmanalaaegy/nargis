@@ -67,6 +67,9 @@ test('resident discovery uses six primary categories and vector category icons',
   assert.match(read('src/main.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
   assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
+  assert.match(read('src/main.jsx'),/function ResidentOffers/);
+  assert.match(read('reference-ui.js'),/window\.nargisOffersFeed=async function/);
+  assert.match(read('reference-ui.js'),/oldPrice:null/);
 });
 
 test('new labels replace previous business and admin labels in shipped source',()=>{
