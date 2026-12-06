@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `work/nargis-reference-ui`
+- Current deployed checkpoint before this change: `d32f830762a8771dfe37d59383874e727ca4482f`
 - Starting commit: `a3bcf36d454a0dbdba11bc5ed6e79d757326eb25`
 - Stack: React 19 + Vite, three independent Arabic RTL PWA entries.
 - Development database: the seven N12–N17 migrations are applied. Keep the canonical SQL files under `supabase/migrations/`; never replay them. Duplicate pending copies were removed in the cleanup that follows this checkpoint.
@@ -32,4 +33,12 @@
 
 ## Release status
 
-No production or main-branch changes. No database mutation, migration replay, paid service, or deployment was performed. The latest React/Vite source has not yet been deployed as a fresh Cloudflare Pages preview. Real-browser, PWA installation, hosted refresh/session, and cross-app operational acceptance remain open. Do not assign a weighted completion percentage until those checks are evidenced.
+Three independent Cloudflare Pages development preview aliases are deployed from the work branch:
+
+- Resident: `https://nargis-resident.nargis-dev-preview.pages.dev/`
+- Business: `https://nargis-business.nargis-dev-preview.pages.dev/business`
+- Control: `https://nargis-control.nargis-dev-preview.pages.dev/control`
+
+Most recent preview browser checks verified role entry screens, internal hash navigation, refresh on those routes, and login gates without an authenticated session. Build and source suite passed 91/91 before this privacy fix; current verification passes 92/92 and a fresh Vite build. The community post detail now exposes contact actions only when the author explicitly consented and a phone exists.
+
+No production or main-branch changes. No database mutation, migration replay, or paid service was used. Full authenticated business-to-control-to-resident acceptance, PWA installation, real session testing, and broad visual comparison remain open. Do not assign a weighted completion percentage until those checks are evidenced.
