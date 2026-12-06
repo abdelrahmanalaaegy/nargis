@@ -206,3 +206,13 @@ window.nargisHomeFeed=async function(){
  return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id)}))};
 };
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
+
+window.nargisRoleHomeFeed=async function(role){
+ const user=await api.user();if(!user)return {state:'signed-out'};
+ if(role==='business'){
+  const rows=await api.rest('businesses',{select:'id,name,status,category_id,area_id,paused',owner_id:'eq.'+user.id,order:'created_at.desc,id.desc',limit:'25'});
+  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id)}))};
+ }
+ const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'});
+ return admins.length?{state:'ready'}:{state:'unauthorized'};
+};

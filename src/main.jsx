@@ -112,16 +112,49 @@ function ResidentHome({active,ready}) {
     <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
   </div>;
 }
+const controlLinks=[['#admin','مراجعة الأنشطة','shop'],['#review-items','المنتجات والعروض','tag'],['#review-community','المنشورات والردود','list'],['#review05/business_verifications','طلبات التوثيق','check'],['#review05/reports','البلاغات','bell'],['#audit-log','سجل القرارات','list'],['#admin-accounts/0','حسابات الإدارة','user']];
+const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
+function RoleHome({role,active,ready}) {
+  const [feed,setFeed]=useState({state:'loading'});
+  const [reload,setReload]=useState(0);
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisRoleHomeFeed!=='function')return;
+    let cancelled=false;setFeed({state:'loading'});
+    window.nargisRoleHomeFeed(role).then(result=>{if(!cancelled)setFeed(result);})
+      .catch(()=>{if(!cancelled)setFeed({state:'error'});});
+    return()=>{cancelled=true;};
+  },[role,active,ready,reload]);
+  if(!active)return null;
+  const control=role==='control';
+  const title=control?'لوحة المراجعة':'إدارة نشاطك';
+  const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'تحتاج صلاحية إدارة معتمدة لعرض قوائم المراجعة.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'العودة لتسجيل الدخول':'تسجيل الدخول'}</a></section>;
+  return <div className={`role-home ${control?'control-home':'business-home'}`}>
+    <section className="role-home-hero"><span className="role-home-kicker">{control?'إدارة النرجس':'النرجس بيزنس'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
+    {feed.state==='loading'?<div className="role-home-skeletons" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><div key={i}/>)}</div>:null}
+    {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section>:null}
+    {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
+    {feed.state==='ready'&&!control?<>
+      <div className="role-home-section-title"><div><small>مرتبطة بحسابك</small><h2>أنشطتك</h2></div><a href="#business/new">إضافة نشاط</a></div>
+      {feed.businesses.length?<div className="owned-businesses">{feed.businesses.map(b=><article className="owned-business" key={b.id}><span className="owned-business-icon"><Icon name="shop" size={23}/></span><div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.status}`}>{businessState[b.status]||'الحالة قيد التحقق'}{b.paused?' · متوقف مؤقتًا':''}</span></div><a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>{b.status==='rejected'?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}</article>)}</div>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
+      <div className="role-home-shortcuts"><a href="#notices"><Icon name="bell" size={20}/> الإشعارات</a><a href="#business/new"><Icon name="plus" size={20}/> أضف نشاطًا آخر</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
+    </>:null}
+    {feed.state==='ready'&&control?<>
+      <div className="role-home-section-title"><div><small>قوائم العمل</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
+      <div className="control-queue-grid">{controlLinks.map(([href,label,icon],i)=><a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b><small>فتح القائمة</small></a>)}</div>
+      <div className="role-home-shortcuts"><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
+    </>:null}
+  </div>;
+}
 const legacyScripts = ['backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js','n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','video-ui05.js','n29-roles.js'];
 
 function AppShell() {
   const installPrompt = useRef(null);
   const navRef = useRef(null);
-  const [routeHash,setRouteHash]=useState(()=>location.hash||'#home');
+  const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
   const [legacyReady,setLegacyReady]=useState(false);
   const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
-  useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#home');window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);
+  useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(() => {
     const button = document.getElementById('install-app');
     if (!button) return;
@@ -196,12 +229,14 @@ function AppShell() {
       </div></header>
       <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
+      {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
+      {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
     <div className="app-splash" role="status" aria-live="polite"><img src={app.logo} alt=""/><span>{app.tagline}</span></div>
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>document.body.dataset.appRole==='resident'&&(!location.hash||location.hash==='#home');
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
 
 createRoot(document.getElementById('root')).render(<AppShell/>);

@@ -34,6 +34,18 @@ test('React owns the role navigation and legacy UI binds without replacing the s
   assert.doesNotMatch(roles,/document\.querySelector\('#ref-head-actions'\)\.innerHTML/);
 });
 
+test('role landing pages are React owned and use scoped or verified account data',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
+  assert.match(app,/role==='business'&&<RoleHome/);
+  assert.match(app,/role==='control'&&<RoleHome/);
+  assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\)/);
+  assert.match(app,/role==='control'&&\(!hash\|\|hash==='#admin-center'\)/);
+  assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
+  assert.match(legacy,/admin_members/);
+  assert.match(roles,/main\.hidden=true;return/);
+  assert.match(app,/state==='unauthorized'/);
+});
+
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
