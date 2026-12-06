@@ -235,6 +235,16 @@ window.nargisOffersFeed=async function(){
  else {const params=queryParams('offers',{area:region.value});params.limit='25';rows=await api.rest('offers',params);}
  return {demo,hasMore:rows.length>24,offers:rows.slice(0,24).map(row=>demo?{id:String(row.id),title:String(row.item||''),description:String(row.description||''),business:String(row.name||''),area:areaName(row.area_id),price:row.price,oldPrice:null,url:'#demo-store/'+encodeURIComponent(row.id),report:null}:{id:String(row.id),title:String(row.title||''),description:String(row.description||''),business:String(row.businesses?.name||'نشاط محلي'),area:areaName(row.businesses?.area_id),price:row.price,oldPrice:row.old_price,url:'#store/'+encodeURIComponent(row.business_id),report:'#report/offer_id/'+encodeURIComponent(row.id)})};
 };
+window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0){
+ if(!validId(id))return {state:'unavailable'};
+ const page=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=10000?Number(value):0;
+ const ip=page(itemPage),op=page(offerPage),businesses=await api.rest('businesses',{select:businessFields,id:'eq.'+id,status:'eq.approved',paused:'eq.false',limit:'1'});
+ if(!businesses.length)return {state:'unavailable'};
+ const params=(type,offset)=>({...queryParams(type,{area:region?.value||'all'}),business_id:'eq.'+id,limit:'25',offset:String(offset*24)});
+ const [items,offers,photos]=await Promise.all([api.rest('catalog_items',params('catalog_items',ip)),api.rest('offers',params('offers',op)),api.rest('entity_photos',{select:'image_b64,business_id',business_id:'eq.'+id,status:'eq.approved',limit:'1'}).catch(()=>[])]);
+ return {state:'ready',business:businesses[0],items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photo:photos[0]?.image_b64||null};
+};
+window.nargisRecordStoreInteraction=(id,event)=>record05(id,event);
 window.nargisBusinessFormData=async function(id=''){
  const user=await api.user();if(!user)return {state:'signed-out'};
  const allowed=new Set(['shops','food','services','homebiz','delivery','property','health','education']);

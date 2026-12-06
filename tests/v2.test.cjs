@@ -79,6 +79,19 @@ test('business dashboard shows only owner-scoped 30-day interaction metrics',()=
   assert.match(app,/\['view','مشاهدات'\]/);
 });
 
+test('resident activity detail uses approved local data and consented contact actions',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  assert.match(app,/function ResidentStore/);
+  assert.match(app,/hash\.startsWith\('#store\/'\)/);
+  assert.match(app,/role==='resident'&&<ResidentStore/);
+  assert.match(app,/href=\{`tel:\$\{encodeURIComponent\(result\.business\.public_phone\)\}`\}/);
+  assert.match(app,/https:\/\/wa\.me\/20/);
+  assert.match(legacy,/window\.nargisResidentStoreData=async function/);
+  assert.match(legacy,/status:'eq\.approved',paused:'eq\.false'/);
+  assert.match(legacy,/status:'eq\.approved',limit:'1'/);
+  assert.match(legacy,/queryParams\(type,\{area:region\?\.value\|\|'all'\}\)/);
+});
+
 test('control dashboard counts only the authenticated reviewer queue',()=>{
   const app=read('src/main.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);
