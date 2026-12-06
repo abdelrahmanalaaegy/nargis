@@ -43,6 +43,7 @@ jobs:
           node --check dist/sw.js
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
           import fs from 'node:fs';
           const root='dist';
           for(const [file,role,label,route,manifest] of [
@@ -62,5 +63,8 @@ jobs:
           assert.doesNotMatch(all,/النرجس أعمال|النرجس إدارة/);
           const sw=fs.readFileSync(`${root}/sw.js`,'utf8');
           assert.match(sw,/business\.html/);assert.match(sw,/control\.html/);assert.match(sw,/navigationResponse/);
+          const shellFiles=fs.readdirSync(root,{recursive:true}).map(String).filter(file=>file!=='sw.js'&&fs.statSync(`${root}/${file}`).isFile()).sort();
+          const digest=createHash('sha256');for(const file of shellFiles)digest.update(file).update('\0').update(fs.readFileSync(`${root}/${file}`));
+          assert.ok(sw.includes(`nargis-shell-react-v2-${digest.digest('hex').slice(0,10)}`),'service worker cache key must change with any shell file');
           console.log('PASS React/Vite build, three role entries, new app labels/manifests, role icons, and reload shell.');
           NODE

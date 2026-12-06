@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,10 @@ function legacyShell() {
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
-      const version = createHash('sha256').update(buildFiles.join('\n')).digest('hex').slice(0, 10);
+      const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();
+      const digest = createHash('sha256');
+      for (const file of shellFiles) digest.update(file).update('\0').update(readFileSync(path.join(out, file)));
+      const version = digest.digest('hex').slice(0, 10);
       let sw = readFileSync(path.join(out, 'sw.js'), 'utf8');
       sw = sw.replace(/const CACHE='[^']+';/, `const CACHE='nargis-shell-react-v2-${version}';`);
       sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html','./business.html','./control.html','./business.webmanifest','./control.webmanifest',${buildFiles.map(x => `'./build/${x}'`).join(',')},`);
