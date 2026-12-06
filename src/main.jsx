@@ -176,6 +176,43 @@ function ResidentOffers({active,ready}) {
     {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
   </div>;
 }
+function BusinessForm({active,ready,routeHash}) {
+  const editId=(()=>{try{return routeHash.startsWith('#edit/')?decodeURIComponent(routeHash.slice(6)):'';}catch{return '';}})();
+  const [state,setState]=useState('loading');
+  const [config,setConfig]=useState({categories:[],specialties:[],modes:{}});
+  const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',contact_consent:false});
+  const [notice,setNotice]=useState('');
+  const [saving,setSaving]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
+    let cancelled=false;setState('loading');setNotice('');
+    window.nargisBusinessFormData(editId).then(data=>{if(cancelled)return;if(data.state==='signed-out'||data.state==='error'){setState(data.state);return;}setConfig({categories:data.categories,specialties:data.specialties,modes:data.modes});setForm(data.business);setState('ready');})
+      .catch(()=>{if(!cancelled)setState('error');});
+    return()=>{cancelled=true;};
+  },[active,ready,editId,attempt]);
+  if(!active)return null;
+  const set=(key,value)=>setForm(current=>({...current,[key]:value}));
+  const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);setNotice('تم إرسال النشاط للمراجعة.');setTimeout(()=>{location.hash='#mine';},650);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  return <div className="business-form-page">
+    <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
+    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>املأ بيانات النشاط العامة. سيظهر للجيران بعد مراجعة الإدارة.</p></header>
+    {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
+    {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
+    {state==='error'?<section className="role-home-message" role="status"><b>تعذر تجهيز النموذج</b><p>قد يكون النشاط غير متاح للتعديل أو تعذر الاتصال.</p><button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة المحاولة</button></section>:null}
+    {state==='ready'?<form className="business-form-card" onSubmit={submit}>
+      <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="80" value={form.name} onChange={e=>set('name',e.target.value)}/></label>
+      <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><label className="field">التخصص <small>اختياري</small><select name="subcategory_id" value={form.subcategory_id||''} onChange={e=>set('subcategory_id',e.target.value)}><option value="">بدون تخصص</option>{specialties.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label></div>
+      <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
+      <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
+      <div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div>
+      <label className="field">رقم التواصل المعلن<input name="public_phone" type="tel" inputMode="numeric" pattern="01[0125][0-9]{8}" maxLength="11" required value={form.public_phone||''} onChange={e=>set('public_phone',e.target.value.replace(/[^0-9]/g,'').slice(0,11))} placeholder="01xxxxxxxxx"/><small>لن يظهر الرقم للجمهور إلا بعد اعتماد النشاط وموافقتك.</small></label>
+      <label className="business-consent"><input type="checkbox" checked={form.contact_consent} onChange={e=>set('contact_consent',e.target.checked)} required/><span>أوافق على نشر رقم التواصل للجمهور بعد اعتماد النشاط. لن أضع عنوان منزلي أو بيانات خاصة بالآخرين.</span></label>
+      <button className="btn business-submit" type="submit" disabled={saving}>{saving?'جارٍ الإرسال…':editId?'إعادة الإرسال للمراجعة':'إرسال للمراجعة'}</button><p className="business-form-status" role="status" aria-live="polite">{notice}</p>
+    </form>:null}
+  </div>;
+}
 const controlLinks=[['#admin','مراجعة الأنشطة','shop'],['#review-items','المنتجات والعروض','tag'],['#review-community','المنشورات والردود','list'],['#review05/business_verifications','طلبات التوثيق','check'],['#review05/reports','البلاغات','bell'],['#audit-log','سجل القرارات','list'],['#admin-accounts/0','حسابات الإدارة','user']];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
 function RoleHome({role,active,ready}) {
@@ -296,6 +333,7 @@ function AppShell() {
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
+      {role==='business'&&<BusinessForm active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
@@ -303,6 +341,6 @@ function AppShell() {
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#category/offers')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#category/offers')||role==='business'&&(!hash||hash==='#mine'||hash==='#business/new'||hash.startsWith('#edit/'))||role==='control'&&(!hash||hash==='#admin-center');};
 
 createRoot(document.getElementById('root')).render(<AppShell/>);

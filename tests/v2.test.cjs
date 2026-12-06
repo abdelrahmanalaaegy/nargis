@@ -38,12 +38,23 @@ test('role landing pages are React owned and use scoped or verified account data
   const app=read('src/main.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
   assert.match(app,/role==='business'&&<RoleHome/);
   assert.match(app,/role==='control'&&<RoleHome/);
-  assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\)/);
+  assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#business\/new'/);
   assert.match(app,/role==='control'&&\(!hash\|\|hash==='#admin-center'\)/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
   assert.match(roles,/main\.hidden=true;return/);
   assert.match(app,/state==='unauthorized'/);
+});
+
+test('business submission is React owned, consent gated and owner scoped',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  assert.match(app,/function BusinessForm/);
+  assert.match(app,/role==='business'&&<BusinessForm/);
+  assert.match(app,/window\.nargisSaveBusiness\(editId,form\)/);
+  assert.match(legacy,/window\.nargisBusinessFormData=async function/);
+  assert.match(legacy,/if\(!form\.contact_consent\)/);
+  assert.match(legacy,/owner_id:'eq.'\+user\.id/);
+  assert.match(legacy,/status:'pending'/);
 });
 
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
