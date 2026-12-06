@@ -31,7 +31,8 @@
   const h=location.hash,p=pageOf(h);
   if(!p||(p==='home'&&role!=='resident')){history.replaceState(null,'',location.pathname+location.search+'#'+entry[role]);}
   else if(!permits(p)){transfer(h,destination(p));return}
-  previous();decorate();
+  if(window.nargisReactOwnsRoute?.()){main.hidden=true;return;}
+  main.hidden=false;previous();decorate();
  };
  chrome();
  new MutationObserver(()=>decorate()).observe(main,{childList:true,subtree:true});

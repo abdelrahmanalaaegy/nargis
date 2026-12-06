@@ -198,3 +198,11 @@ if(!window.nargisReactShell){
 const menuButton=document.querySelector('#video-menu');
 if(menuButton)menuButton.onclick=e=>videoMenuOpen(e.currentTarget);
 // Initial navigation is owned by the final UI layer.
+
+// React resident home consumes the same live public feed and directory navigation as the legacy app.
+window.nargisHomeFeed=async function(){
+ const demo=demoOn();
+ const rows=demo?demoRegion(demoData).slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});
+ return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id)}))};
+};
+window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);

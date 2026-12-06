@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -7,6 +7,7 @@ import '../video-ui02.css';
 import '../video-ui03.css';
 import '../video-ui05.css';
 import './vibrant-v2.css';
+import './resident-home.css';
 
 window.nargisReactShell = true;
 
@@ -25,7 +26,10 @@ const iconPaths = {
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
   check: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></>,
   list: <><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></>,
-  menu: <path d="M4 6h16M4 12h16M4 18h16"/>
+  menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
+  cup: <><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a3 3 0 1 1 0 6h-2M7 3v2m5-2v2"/></>,
+  tag: <><path d="M20 13 11 4H4v7l9 9a2 2 0 0 0 3 0l4-4a2 2 0 0 0 0-3z"/><circle cx="8.5" cy="8.5" r="1"/></>,
+  wrench: <path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>
 };
 function Icon({name,size=23}) { return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]||iconPaths.list}</svg>; }
 function selectedNav(role,hash) {
@@ -48,13 +52,76 @@ function selectedNav(role,hash) {
   if(['account','recover','reset-password','auth-return'].includes(page))return '#account';
   return '#admin-center';
 }
+const homeCategories=[['restaurants','مطاعم','cup'],['cafes','كافيهات','cup'],['market','سوبر ماركت','shop'],['bakery','مخبوزات','cup'],['services','خدمات ومهن','wrench'],['offers','العروض','tag']];
+function ResidentHome({active,ready}) {
+  const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
+  const [reload,setReload]=useState(0);
+  const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{
+    const region=document.getElementById('region');
+    if(!region)return;
+    const changed=()=>setAreaVersion(x=>x+1);
+    region.addEventListener('change',changed);
+    return()=>region.removeEventListener('change',changed);
+  },[]);
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
+    let cancelled=false;
+    setFeed(old=>({...old,state:'loading'}));
+    window.nargisHomeFeed().then(result=>{if(!cancelled)setFeed({state:'ready',rows:result.rows,demo:result.demo});})
+      .catch(()=>{if(!cancelled)setFeed({state:'error',rows:[],demo:false});});
+    return()=>{cancelled=true;};
+  },[active,ready,reload,areaVersion]);
+  if(!active)return null;
+  const search=e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();window.nargisOpenDirectory?.(q);};
+  const openCategory=id=>{
+    if(id==='offers'){location.hash='#offers-ui';return;}
+    window.nargisOpenDirectory?.('',id);
+  };
+  return <div className="resident-home" aria-label="اكتشف النرجس">
+    <section className="resident-hero">
+      <div className="resident-hero-copy">
+        <span className="resident-kicker"><i/> من قلب النرجس</span>
+        <h1>كل اللي بتحبه،<br/><em>أقرب مما تتخيّل.</em></h1>
+        <p>اكتشف أنشطة وخدمات الحي وتواصل مع أصحابها مباشرة.</p>
+        <form className="resident-search" role="search" onSubmit={search}>
+          <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="بتدور على إيه النهارده؟"/>
+          <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
+        </form>
+        <div className="resident-location"><Icon name="home" size={16}/> النرجس 1 و2</div>
+      </div>
+      <div className="resident-hero-art"><img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 90vw, 440px" alt="" width="640" height="800" fetchPriority="high" decoding="async"/><span>صورة توضيحية</span></div>
+    </section>
+    <a className="resident-offer-link" href="#offers-ui"><span><small>من أصحاب الأنشطة المعتمدة</small><b>شوف أحدث العروض المتاحة</b></span><span className="resident-offer-action">اكتشف العروض <Icon name="search" size={17}/></span></a>
+    <section className="resident-section">
+      <div className="resident-section-head"><div><small>اختار اللي محتاجه</small><h2>استكشف الأقسام</h2></div><a href="#directory-ui">كل الأنشطة</a></div>
+      <div className="resident-category-grid">{homeCategories.map(([id,label,icon],i)=><button type="button" key={id} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span><Icon name={icon} size={25}/></span><b>{label}</b></button>)}</div>
+    </section>
+    <section className="resident-section resident-featured">
+      <div className="resident-section-head"><div><small>بيانات منشورة من أصحاب الأنشطة</small><h2>أنشطة قريبة منك</h2></div><a href="#directory-ui">افتح الدليل</a></div>
+      {feed.state==='loading'?<div className="resident-business-grid" aria-label="جاري تحميل الأنشطة">{[0,1,2].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
+      {feed.state==='error'?<div className="resident-empty" role="status"><b>تعذر تحميل الأنشطة</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></div>:null}
+      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span></a>)}</div>:null}
+      {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش أنشطة منشورة في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
+    </section>
+    <section className="resident-community-grid">
+      <a href="#category/requests"><span className="resident-community-icon"><Icon name="search" size={24}/></span><span><small>اسأل جيرانك</small><b>مين عنده؟</b><i>اطلب منتج أو خدمة وابحث عن ردود أصحاب الأنشطة.</i></span></a>
+      <a href="#category/food"><span className="resident-community-icon pink"><Icon name="cup" size={24}/></span><span><small>من مطابخ الحي</small><b>أكل بيتي</b><i>اكتشف الأكل المنزلي المنشور في المنطقة.</i></span></a>
+      <a href="#category/news"><span className="resident-community-icon blue"><Icon name="list" size={24}/></span><span><small>مساحتنا المشتركة</small><b>أخبار المنطقة</b><i>تابع المنشورات المحلية بعد مراجعتها.</i></span></a>
+    </section>
+    <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
+  </div>;
+}
 const legacyScripts = ['backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js','n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','video-ui05.js','n29-roles.js'];
 
 function AppShell() {
   const installPrompt = useRef(null);
   const navRef = useRef(null);
+  const [routeHash,setRouteHash]=useState(()=>location.hash||'#home');
+  const [legacyReady,setLegacyReady]=useState(false);
   const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
+  useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#home');window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);
   useEffect(() => {
     const button = document.getElementById('install-app');
     if (!button) return;
@@ -104,6 +171,7 @@ function AppShell() {
       }
       const root=document.getElementById('main');
       if(root)root.setAttribute('aria-busy','false');
+      setLegacyReady(true);
       window.setTimeout(() => { if (!stopped) document.querySelector('.app-splash')?.remove(); }, 260);
     };
     load().catch(error => {
@@ -127,11 +195,13 @@ function AppShell() {
         <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت التطبيق</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={24}/></button><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a><a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
       <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
-      <main id="main" tabIndex="-1" aria-label="محتوى التطبيق" aria-busy="true"><section className="boot-fallback" role="status">جاري تجهيز مساحتك…</section></main>
+      {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
     <div className="app-splash" role="status" aria-live="polite"><img src={app.logo} alt=""/><span>{app.tagline}</span></div>
   </>;
 }
+
+window.nargisReactOwnsRoute=()=>document.body.dataset.appRole==='resident'&&(!location.hash||location.hash==='#home');
 
 createRoot(document.getElementById('root')).render(<AppShell/>);
