@@ -69,6 +69,16 @@ test('business item and offer management is approval gated and owner scoped',()=
   assert.match(legacy,/status:'pending'/);
 });
 
+test('business dashboard shows only owner-scoped 30-day interaction metrics',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),migration=read('supabase/migrations/20261203130153_nargis_n06_audit_privacy_limits.sql');
+  assert.match(legacy,/api\.rpc\('merchant_metrics',\{p_business:id\}\)/);
+  assert.match(migration,/b\.id=p_business and b\.owner_id=auth\.uid\(\)/);
+  assert.match(migration,/e\.day>=current_date-29/);
+  assert.match(app,/data\.metrics===null\?/);
+  assert.match(app,/تفاعلات النشاط المسجلة خلال آخر 30 يومًا/);
+  assert.match(app,/\['view','مشاهدات'\]/);
+});
+
 test('control dashboard counts only the authenticated reviewer queue',()=>{
   const app=read('src/main.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);

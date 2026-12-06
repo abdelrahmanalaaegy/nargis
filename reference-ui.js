@@ -261,8 +261,9 @@ window.nargisSaveBusiness=async function(id,form){
 window.nargisBusinessManageFeed=async function(id){
  const user=await api.user();if(!user)return {state:'signed-out'};if(!validId(id))return {state:'unavailable'};
  const businesses=await api.rest('businesses',{select:'id,name,description,status,category_id,area_id,paused',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'});if(!businesses.length)return {state:'unavailable'};
- const [items,offers]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'})]);
- return {state:'ready',business:businesses[0],items,offers};
+ const [items,offers,metrics]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'}),api.rpc('merchant_metrics',{p_business:id}).catch(()=>null)]);
+ const metricRows=Array.isArray(metrics)?metrics:null;
+ return {state:'ready',business:businesses[0],items,offers,metrics:metricRows};
 };
 window.nargisBusinessItemFormData=async function(type,businessId,itemId=''){
  const user=await api.user();if(!user)return {state:'signed-out'};if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))return {state:'unavailable'};
