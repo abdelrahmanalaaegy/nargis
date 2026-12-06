@@ -1,5 +1,5 @@
 'use strict';
-// N14 local-only: requires all staged SQL through N14 before serving.
+// N14 routes use the canonical development schema already applied in N25.
 const dayNames14=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
 const requestStates14={pending:'قيد المراجعة',accepted:'مقبول للمتابعة',declined:'مرفوض',cancelled:'ملغى'};
 const subjectLabels14={...Object.fromEntries(Object.entries(moderationTables).map(([k,x])=>[k,x.label])),entity_photos:'الصور'};

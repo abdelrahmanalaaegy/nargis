@@ -13,15 +13,6 @@ cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 exec > >(tee "$work/report.txt") 2>&1
 printf 'ISOLATED ONLY; private output: %s\n' "$work"
-python3 - <<'PY'
-import json, hashlib, pathlib
-p=pathlib.Path('supabase/pending')
-m=json.loads(pathlib.Path('docs/N18-migration-preflight.json').read_text())['pending_order']
-assert len(m)==7 and {x['name'] for x in m}=={f.name for f in p.glob('*.sql')}
-for item in m:
-    assert hashlib.sha256((p/item['name']).read_bytes()).hexdigest()==item['sha256'], item['name']
-print('PASS: all seven pending migration hashes')
-PY
 # No published port, no remote networking inside the database container, no real credentials.
 timeout 300 docker pull postgres:17 >/dev/null
 docker image inspect postgres:17 --format '{{index .RepoDigests 0}}'
@@ -47,9 +38,9 @@ grant usage on schema auth to anon,authenticated;
 grant execute on function auth.uid() to anon,authenticated;
 SQL
 mapfile -t applied < <(find supabase/migrations -maxdepth 1 -name '*.sql' | sort)
-[[ ${#applied[@]} == 9 ]] || { echo 'BLOCKED: unexpected applied-file count'; exit 2; }
+[[ ${#applied[@]} == 16 ]] || { echo 'BLOCKED: unexpected applied migration-file count'; exit 2; }
 for f in "${applied[@]}"; do
-  printf 'LOCAL BASELINE %s\n' "$f"
+  printf 'ISOLATED CANONICAL SCHEMA %s\n' "$f"
   psql_db nargis_baseline < "$f" >/dev/null
 done
 # Actual pg_dump/pg_restore round trip of reconstructed baseline only.
@@ -84,15 +75,9 @@ if a != b:
     raise SystemExit("BLOCKED: schema mismatch beyond the reviewed CHECK representation")
 print("PASS: full schema comparison with exact CHECK normalization")
 PY
-[[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|20' ]]
+[[ $(cat "$work/nargis_rehearsal.counts") == '2|15|0|26' ]]
 echo 'PASS: isolated baseline dump/restore, counts and schema match'
-mapfile -t pending < <(python3 -c 'import json; print("\n".join("supabase/pending/"+x["name"] for x in json.load(open("docs/N18-migration-preflight.json"))["pending_order"]))')
-for f in "${pending[@]}"; do
-  printf 'LOCAL PENDING %s\n' "$f"
-  psql_db nargis_rehearsal < "$f" >/dev/null
-  echo 'PASS: migration committed in isolated PostgreSQL'
-done
 psql_db nargis_rehearsal < scripts/n21-role-smoke.sql
-# No production data, no hosted backup, no hosted migration. Report does not certify release.
+# This verifies the canonical applied-schema snapshot locally only. No remote migration runs here.
 echo 'PASS: isolated PostgreSQL rehearsal complete'
-echo 'REMOTE_BACKUP=NOT_VERIFIED; REMOTE_MIGRATIONS=0; RELEASE_READINESS=BLOCKED'
+echo 'REMOTE_MIGRATIONS=0; RELEASE_READINESS=NOT_ASSESSED'

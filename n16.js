@@ -1,5 +1,5 @@
 'use strict';
-// Shared navigation and post lifecycle. SQL under supabase/pending must be integrated first.
+// Shared navigation and post lifecycle over the canonical N16 development schema.
 function postExpired16(p,now=Date.now()){return Number.isFinite(Date.parse(p.expires_at))&&Date.parse(p.expires_at)<=now;}
 function postLifetime16(kind){return ({urgent_service:'يوم واحد',request:'7 أيام',news:'14 يومًا',lost:'30 يومًا',found:'30 يومًا',used:'30 يومًا',job:'30 يومًا',initiative:'30 يومًا'})[kind]||'7 أيام';}
 function postActions16(p){
