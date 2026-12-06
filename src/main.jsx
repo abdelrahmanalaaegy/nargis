@@ -112,6 +112,48 @@ function ResidentHome({active,ready}) {
     <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
   </div>;
 }
+function ResidentDirectory({active,ready}) {
+  const [q,setQ]=useState('');
+  const [cat,setCat]=useState('');
+  const [sort,setSort]=useState('auto');
+  const [page,setPage]=useState(0);
+  const [filters,setFilters]=useState([]);
+  const [result,setResult]=useState({state:'idle',items:[],hasMore:false,demo:false});
+  const [refresh,setRefresh]=useState(0);
+  const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{
+    const region=document.getElementById('region');if(!region)return;
+    const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);
+    return()=>region.removeEventListener('change',changed);
+  },[]);
+  useEffect(()=>{
+    if(!active||!ready)return;
+    const selection=window.nargisDirectorySelection?.();
+    if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
+    setFilters(window.nargisDirectoryFilters?.()||[]);
+  },[active,ready]);
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
+    let cancelled=false;setResult(old=>({...old,state:'loading'}));
+    const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area:document.getElementById('region')?.value||'all'})
+      .then(data=>{if(!cancelled)setResult({state:'ready',...data});})
+      .catch(()=>{if(!cancelled)setResult({state:'error',items:[],hasMore:false,demo:false});}),180);
+    return()=>{cancelled=true;window.clearTimeout(timer);};
+  },[active,ready,q,cat,sort,page,refresh,areaVersion]);
+  if(!active)return null;
+  return <div className="resident-directory">
+    <header className="directory-heading"><div><small>دليل الأنشطة والخدمات</small><h1>استكشف النرجس</h1><p>ابحث عن مكان أو خدمة، وتواصل مباشرة مع صاحب النشاط.</p></div><span className="directory-heading-icon"><Icon name="search" size={26}/></span></header>
+    <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
+    <div className="directory-filter-label">اختار القسم</div>
+    <div className="directory-filter-rail" aria-label="تصفية حسب القسم"><button type="button" aria-pressed={!cat} onClick={()=>{setCat('');setPage(0);window.nargisDirectoryUpdate?.({q,cat:'',sort,page:0});}}>الكل</button>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={cat===id} onClick={()=>{setCat(id);setPage(0);window.nargisDirectoryUpdate?.({q,cat:id,sort,page:0});}}>{label}</button>)}</div>
+    <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
+    {result.state==='loading'?<div className="directory-result-grid" aria-label="جاري تحميل النتائج">{[0,1,2,3,4,5].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
+    {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
+    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span><Icon name="search" size={17}/></a>)}</div>:null}
+    {result.state==='ready'&&!result.items.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
+    {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>setPage(x=>{const next=Math.max(0,x-1);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>السابق</button>:<span/>}{result.hasMore?<button type="button" className="btn" onClick={()=>setPage(x=>{const next=x+1;window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>نتائج أكثر</button>:null}</div>:null}
+  </div>;
+}
 const controlLinks=[['#admin','مراجعة الأنشطة','shop'],['#review-items','المنتجات والعروض','tag'],['#review-community','المنشورات والردود','list'],['#review05/business_verifications','طلبات التوثيق','check'],['#review05/reports','البلاغات','bell'],['#audit-log','سجل القرارات','list'],['#admin-accounts/0','حسابات الإدارة','user']];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
 function RoleHome({role,active,ready}) {
@@ -229,6 +271,7 @@ function AppShell() {
       </div></header>
       <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
+      {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
@@ -237,6 +280,6 @@ function AppShell() {
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui')||role==='business'&&(!hash||hash==='#mine')||role==='control'&&(!hash||hash==='#admin-center');};
 
 createRoot(document.getElementById('root')).render(<AppShell/>);

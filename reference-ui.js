@@ -114,13 +114,13 @@ function videoChipList(list,val,attr){return list.map(([id,label])=>'<button typ
 async function videoDirectoryRows(state,stillCurrent=()=>true){
  const selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];const [,label,cat,sub]=selected;
  if(demoOn()){
-  let rows=demoSearch(state.q,cat);
+  let rows=demoSearch(state.q,cat);if(state.area&&state.area!=='all')rows=rows.filter(row=>row.area_id===state.area);
   // These aliases apply to the existing fictional names only, never to real taxonomy or records.
   const aliases={restaurants:['مطعم','مطاعم'],cafes:['كافيه','كافيهات','مقهى','مقاهي'],bakery:['مخبز','مخابز','مخبوزات'],pharmacy:['صيدلية','صيدليات'],market:['سوبر ماركت'],beauty:['عناية وجمال','صالون','كوافير']};
   if(sub){const terms=aliases[state.cat]||[sub,label];rows=rows.filter(r=>terms.some(term=>normalize(r.name).includes(normalize(term))));}
   return rows.slice(state.page*24,state.page*24+25);
  }
- const params=queryParams('businesses',{q:state.q,area:region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:'eq.'+sub,enabled:'eq.true',limit:'10'});if(!stillCurrent())return [];const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
+ const params=queryParams('businesses',{q:state.q,area:state.area||region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:'eq.'+sub,enabled:'eq.true',limit:'10'});if(!stillCurrent())return [];const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
 }
 async function videoDirectory(v){
  const s={...videoState};if(!setView(v,videoIntro('دليلك المحلي','أماكن قريبة، ناس بتحب<br>شغلها.','كل اللي محتاجه حواليك، من المطاعم المفضلة للخدمات اليومية.')+'<a class="btn video-wide" href="#business/new">'+refIcon('plus',21)+' أضف نشاطك</a><div class="video-divider"></div><form class="video-directory-search" id="video-directory-search"><div class="video-search-field">'+refIcon('search',22)+'<input type="search" name="q" maxlength="80" aria-label="بحث الدليل" placeholder="اسم مكان، خدمة، أو كلمة مفتاحية" value="'+esc(s.q)+'"></div><button type="button" class="btn secondary" id="video-filter">'+refIcon('filter',22)+' تصفية النتائج</button><button type="submit" class="video-sr">بحث</button></form><div class="video-area-chips">'+videoChipList(videoAreas,region.value,'data-area')+'</div><div class="video-category-rail">'+videoChipList(videoCats,s.cat,'data-cat')+'</div><div class="video-result-head"><span id="video-result-count" role="status">جاري التحميل…</span><button type="button" id="video-sort">'+refIcon('sort',20)+esc(videoSorts.find(x=>x[0]===s.sort)?.[1]||'تلقائي')+'</button></div><div id="video-directory-results" class="video-directory-results" aria-live="polite"></div><div id="video-notice-slot"></div><a class="video-advanced" id="video-advanced-search" href="#discover">بحث متقدم في المنتجات والخدمات '+refIcon('arrow',16)+'</a>'))return;
@@ -215,4 +215,15 @@ window.nargisRoleHomeFeed=async function(role){
  }
  const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'});
  return admins.length?{state:'ready'}:{state:'unauthorized'};
+};
+
+window.nargisDirectorySelection=()=>({q:videoState.q||'',cat:videoState.cat||'',sort:videoState.sort||'auto',page:videoState.page||0});
+window.nargisDirectoryUpdate=({q=videoState.q,cat=videoState.cat,sort=videoState.sort,page=videoState.page}={})=>{videoState.q=String(q||'').trim().slice(0,80);videoState.cat=videoCats.some(row=>row[0]===cat)?cat:'';videoState.sort=sort==='latest'?'latest':'auto';videoState.page=Number.isInteger(page)&&page>=0?Math.min(page,100):0;};
+window.nargisDirectoryFilters=()=>videoCats.filter(row=>row[0]).map(([id,label])=>[id,label]);
+window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='all'}={}){
+ const safeCat=videoCats.some(row=>row[0]===cat)?cat:'';
+ const safePage=Number.isInteger(page)&&page>=0?Math.min(page,100):0;
+ const rows=await videoDirectoryRows({q:String(q).trim().slice(0,80),cat:safeCat,sort:sort==='latest'?'latest':'auto',page:safePage,area:area==='n1'||area==='n2'?area:'all'});
+ const demo=demoOn();
+ return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),demo}))};
 };

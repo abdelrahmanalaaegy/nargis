@@ -63,6 +63,10 @@ test('resident discovery uses six primary categories and vector category icons',
   assert.match(read('reference-ui.js'),/filter\(x=>x\[0\]\)\.slice\(0,6\)/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(read('reference-ui.js'),/video-v2-offer/);
+  assert.match(read('src/main.jsx'),/function ResidentDirectory/);
+  assert.match(read('src/main.jsx'),/aria-label="ترتيب النتائج"/);
+  assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
+  assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
 });
 
 test('new labels replace previous business and admin labels in shipped source',()=>{
