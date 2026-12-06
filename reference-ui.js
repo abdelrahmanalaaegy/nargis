@@ -240,7 +240,7 @@ window.nargisOffersFeed=async function(){
  let rows;
  if(demo)rows=demoSearch().filter(row=>row.price!=null).slice(0,25);
  else {const params=queryParams('offers',{area:region.value});params.limit='25';rows=await api.rest('offers',params);}
- return {demo,hasMore:rows.length>24,offers:rows.slice(0,24).map(row=>demo?{id:String(row.id),title:String(row.item||''),description:String(row.description||''),business:String(row.name||''),area:areaName(row.area_id),price:row.price,oldPrice:null,url:'#demo-store/'+encodeURIComponent(row.id),report:null}:{id:String(row.id),title:String(row.title||''),description:String(row.description||''),business:String(row.businesses?.name||'نشاط محلي'),area:areaName(row.businesses?.area_id),price:row.price,oldPrice:row.old_price,url:'#store/'+encodeURIComponent(row.business_id),report:'#report/offer_id/'+encodeURIComponent(row.id)})};
+ return {demo,hasMore:rows.length>24,offers:rows.slice(0,24).map(row=>demo?{id:String(row.id),title:String(row.item||''),description:String(row.description||''),business:String(row.name||''),area:areaName(row.area_id),price:row.price,oldPrice:null,url:'#demo-store/'+encodeURIComponent(row.id),report:null}:{id:String(row.id),businessId:String(row.business_id||''),title:String(row.title||''),description:String(row.description||''),business:String(row.businesses?.name||'نشاط محلي'),area:areaName(row.businesses?.area_id),price:row.price,oldPrice:row.old_price,url:'#store/'+encodeURIComponent(row.business_id),report:'#report/offer_id/'+encodeURIComponent(row.id)})};
 };
 window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0){
  if(!validId(id))return {state:'unavailable'};

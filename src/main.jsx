@@ -8,6 +8,7 @@ import '../video-ui03.css';
 import '../video-ui05.css';
 import './vibrant-v2.css';
 import './resident-home.css';
+import './resident-discovery-v2.css';
 
 window.nargisReactShell = true;
 
@@ -69,18 +70,22 @@ function CategoryArt({name}) {
   const colors={basket:['#C8FF00','#71B700'],offer:['#FF008A','#9200FF'],store:['#FFE000','#FF6B00'],tools:['#00CFFF','#005CD9'],bowl:['#FF6B00','#FF008A'],coffee:['#9200FF','#FF008A']}[name]||['#9200FF','#FF008A'];
   return <svg className={`category-art art-${name}`} aria-hidden="true" viewBox="0 0 48 52" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop stopColor={colors[0]}/><stop offset="1" stopColor={colors[1]}/></linearGradient></defs>{shapes[name]}<circle className="category-art-glow" cx="38" cy="11" r="4" fill={colors[0]} stroke="white" strokeWidth="2"/></svg>;
 }
-function ApprovedBusinessCard({row,index}) {
+function ApprovedBusinessPhoto({businessId,index=0,className=''}) {
   const card=useRef(null);
   const [photo,setPhoto]=useState('');
   useEffect(()=>{
-    if(row.demo||typeof window.nargisApprovedBusinessPhoto!=='function')return;
+    if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
     const target=card.current;if(!target)return;let cancelled=false;
-    const load=()=>window.nargisApprovedBusinessPhoto(row.id).then(src=>{if(!cancelled&&src)setPhoto(src);}).catch(()=>{});
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId).then(src=>{if(!cancelled&&src)setPhoto(src);}).catch(()=>{});
     if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'120px'});observer.observe(target);return()=>{cancelled=true;observer.disconnect();};}
     load();return()=>{cancelled=true;};
-  },[row.id,row.demo]);
-  return <a ref={card} className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`}>
-    {photo?<img className="resident-business-photo" src={photo} alt="" width="640" height="400" loading="lazy" decoding="async"/>:<span className={`resident-business-photo-fallback tone-${index%6+1}`}><CategoryArt name={['store','coffee','basket','tools','bowl','offer'][index%6]}/></span>}
+  },[businessId]);
+  if(photo)return <img ref={card} className={className} src={photo} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
+  return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><CategoryArt name={['store','coffee','basket','tools','bowl','offer'][index%6]}/></span>;
+}
+function ApprovedBusinessCard({row,index}) {
+  return <a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`}>
+    <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/>
     <span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span>
   </a>;
 }
@@ -175,7 +180,7 @@ function ResidentDirectory({active,ready}) {
     <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
     {result.state==='loading'?<div className="directory-result-grid" aria-label="جاري تحميل النتائج">{[0,1,2,3,4,5].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
-    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span><Icon name="search" size={17}/></a>)}</div>:null}
+    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
     {result.state==='ready'&&!result.items.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
     {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>setPage(x=>{const next=Math.max(0,x-1);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>السابق</button>:<span/>}{result.hasMore?<button type="button" className="btn" onClick={()=>setPage(x=>{const next=x+1;window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>نتائج أكثر</button>:null}</div>:null}
   </div>;
@@ -198,7 +203,7 @@ function ResidentOffers({active,ready}) {
     <section className="offers-heading"><div><small>منشورة من أصحاب الأنشطة</small><h1>عروض النرجس</h1><p>العروض المتاحة من الأنشطة القريبة. الاتفاق والتواصل مباشرة مع صاحب النشاط.</p></div><span><Icon name="tag" size={26}/></span></section>
     {feed.state==='loading'?<div className="offers-grid" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><div className="offer-skeleton" key={i}/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></section>:null}
-    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map(offer=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2>{offer.title}</h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>عرض النشاط</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></article>)}</div></>:null}
+    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map((offer,index)=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><ApprovedBusinessPhoto businessId={feed.demo?'':offer.businessId} index={index} className="offer-card-photo"/><div className="offer-card-content"><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2>{offer.title}</h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>عرض النشاط</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></div></article>)}</div></>:null}
     {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
   </div>;
 }
