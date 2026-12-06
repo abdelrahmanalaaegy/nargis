@@ -63,4 +63,16 @@ See docs/N13.md. Source-only development with specialties, in-app notices, bulk 
 See docs/N14.md. Local staged lifecycle, moderation reasons, appeals, admin queues and account privacy. Four pending SQL scripts; nine historical applied migrations unchanged. Do not deploy until functional scope and integration are approved. Last verified weighted baseline 69%.
 
 ## N15 — Rapid Development Mode
-See docs/N15.md for the scope audit and remaining decisions. Local staged account restriction/reinstatement, private verification details, exact-item review, pagination and RTL refinements. Five pending scripts; nine historical applied migrations unchanged. Do not deploy b
+See docs/N15.md for the scope audit and remaining decisions. Local staged account restriction/reinstatement, private verification details, exact-item review, pagination and RTL refinements. Five pending scripts; nine historical applied migrations unchanged. Do not deploy before remaining functional work and integration acceptance. Verified baseline remains 69% (N11).
+
+## N16 — Rapid Development Mode
+See docs/N16.md for local post expiry/renewal and review protection, merchant list pagination, exact-card search, consolidated navigation and the final scope disposition. Six pending SQL scripts, nine historical applied migrations unchanged. No deployment or integration; last verified weighted baseline remains 69%. Permanent deletion/retention and verification-document policy remain owner decisions, not automatically executed.
+
+## N17 — V1 functional scope frozen (local)
+See `docs/RELEASE-V1.md` for approved release policy and `docs/N17.md` for source review, safety fixes and deferred integration gates. Seven pending SQL scripts; nine historical migrations unchanged. Do not apply, test comprehensively, deploy or release without explicit owner authorization. Last verified baseline 69%; preview remains unchanged.
+
+## N18 integration acceptance
+See `docs/N18.md`, `docs/N18-tests.txt`, `docs/N18-migration-preflight.json`, and `docs/N18-db-reference-snapshot.json`. 76/76 automated tests passed. Seven pending migrations remain unapplied due to the backup gate; no deployment or launch. Reference snapshot is not a recoverable full backup.
+
+## N19 integration handoff
+See [docs/N19.md](docs/N19.md) and [scripts/n19-backup.sh](scripts/n19-backup.sh). Backup and real restore remain required before any pending migrations. No launch.

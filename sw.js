@@ -12,4 +12,7 @@ async function shellResponse(key,request){try{const c=await caches.open(CACHE);c
 async function navigationResponse(key,request){try{const response=await fetch(request);if(response.ok)return response;}catch{}try{const c=await caches.open(CACHE);const hit=await c.match(key);if(hit)return hit;}catch{}return new Response('<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>النرجس</title><h1>أنت غير متصل</h1><p>افتح التطبيق مرة أخرى عند توفر الإنترنت.</p></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});}
 async function hdImageResponse(request,fallback){const c=await caches.open(CACHE);const cached=await c.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}return await c.match(fallback)||response;}catch(error){const offline=await c.match(fallback);if(offline)return offline;throw error;}}
 self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==ROOT.origin)return;
- if(req.m
+ if(req.mode==='navigate'){const pages=['index.html','business.html','control.html'].map(p=>new URL(p,ROOT));const target=u.pathname===ROOT.pathname?new URL(INDEX):pages.find(p=>p.pathname===u.pathname);if(target)e.respondWith(navigationResponse(target.href,req));return;}
+ if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
+ if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
+});

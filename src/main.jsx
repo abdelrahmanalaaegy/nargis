@@ -73,4 +73,8 @@ function AppShell() {
       <main id="main" tabIndex="-1" aria-label="محتوى التطبيق" aria-busy={!booted&&!bootError}><section className="boot-fallback" role="status">جاري تجهيز مساحتك…</section></main>
       <nav aria-label="القائمة الرئيسية" id="nav">{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
-    <div className="app-splash" role="status" aria-live="polite
+    <div className="app-splash" role="status" aria-live="polite"><img src={app.logo} alt=""/><span>{app.tagline}</span></div>
+  </>;
+}
+
+createRoot(document.getElementById('root')).render(<AppShell/>);
