@@ -57,6 +57,14 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
   assert.match(legacy,/status:'pending'/);
 });
 
+test('control dashboard counts only the authenticated reviewer queue',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  assert.match(legacy,/admin_members/);
+  assert.match(legacy,/api\.rpc\('admin_queue_counts',\{\}\)/);
+  assert.match(app,/control-live-total/);
+  assert.match(app,/feed\.queue\?\./);
+});
+
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));

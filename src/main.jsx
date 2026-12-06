@@ -213,7 +213,7 @@ function BusinessForm({active,ready,routeHash}) {
     </form>:null}
   </div>;
 }
-const controlLinks=[['#admin','مراجعة الأنشطة','shop'],['#review-items','المنتجات والعروض','tag'],['#review-community','المنشورات والردود','list'],['#review05/business_verifications','طلبات التوثيق','check'],['#review05/reports','البلاغات','bell'],['#audit-log','سجل القرارات','list'],['#admin-accounts/0','حسابات الإدارة','user']];
+const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#review-items','المنتجات والعروض','tag',['catalog_items','offers']],['#review-community','المنشورات والردود','list',['community_posts','request_replies']],['#review05/business_verifications','طلبات التوثيق','check',['business_verifications']],['#review05/reports','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','الصور','list',['entity_photos']],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
 function RoleHome({role,active,ready}) {
   const [feed,setFeed]=useState({state:'loading'});
@@ -240,8 +240,9 @@ function RoleHome({role,active,ready}) {
       <div className="role-home-shortcuts"><a href="#notices"><Icon name="bell" size={20}/> الإشعارات</a><a href="#business/new"><Icon name="plus" size={20}/> أضف نشاطًا آخر</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
     {feed.state==='ready'&&control?<>
-      <div className="role-home-section-title"><div><small>قوائم العمل</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
-      <div className="control-queue-grid">{controlLinks.map(([href,label,icon],i)=><a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b><small>فتح القائمة</small></a>)}</div>
+      <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
+      <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
+      <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b>{keys.length?<strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong>:null}<small>{keys.length?'عنصر بانتظار الإجراء':'فتح القائمة'}</small></a>;})}</div>
       <div className="role-home-shortcuts"><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
   </div>;
