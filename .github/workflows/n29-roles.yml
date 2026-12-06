@@ -1,0 +1,37 @@
+name: N29 refresh diagnostics and role entry build
+on:
+  push:
+    branches: [work/nargis-reference-ui]
+    paths: ['.github/workflows/n29-roles.yml','scripts/build-n29-apps.py','scripts/n29-roles.js']
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.repository == 'abdelrahmanalaaegy/nargis' && github.ref == 'refs/heads/work/nargis-reference-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and check three entries
+        run: |
+          python3 scripts/build-n29-apps.py . /tmp/nargis-n29
+          find /tmp/nargis-n29 -name '*.js' -exec node --check {} \;
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path('/tmp/nargis-n29')
+          for role,entry,manifest,route in [('resident','index.html','manifest.webmanifest','home'),('business','business.html','business.webmanifest','mine'),('control','control.html','control.webmanifest','admin-center')]:
+              assert 'data-app-role="'+role+'"' in (p/entry).read_text()
+              assert json.loads((p/manifest).read_text())['start_url']=='./'+entry+'#'+route
+              assert entry in (p/'sw.js').read_text()
+          assert len(list(x for x in p.rglob('*') if x.is_file()))==36
+          print('PASS three distinct app entry points, manifest IDs, JS syntax, and navigation cache entries')
+          PY
+      - name: Diagnose existing hosted URLs without changing network or DNS
+        run: |
+          for host in preview-n26-live.nargis-dev-preview.pages.dev 303a3aae.nargis-dev-preview.pages.dev; do
+            echo "Host: $host"
+            getent ahosts "$host" || true
+            curl --connect-timeout 8 --max-time 15 -sS -o /dev/null -w 'status=%{http_code} dns=%{time_namelookup} total=%{time_total}\n' "https://$host/?utm_source=chatgpt.com" || true
+          done
