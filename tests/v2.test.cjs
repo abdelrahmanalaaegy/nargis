@@ -57,6 +57,18 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
   assert.match(legacy,/status:'pending'/);
 });
 
+test('business item and offer management is approval gated and owner scoped',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  assert.match(app,/function BusinessManage/);
+  assert.match(app,/role==='business'&&<BusinessManage/);
+  assert.match(legacy,/window\.nargisBusinessManageFeed=async function/);
+  assert.match(legacy,/window\.nargisBusinessItemFormData=async function/);
+  assert.match(legacy,/businesses\[0\]\.status!=='approved'/);
+  assert.match(legacy,/window\.nargisSaveBusinessItem=async function/);
+  assert.match(legacy,/business_id:'eq.'\+businessId/);
+  assert.match(legacy,/status:'pending'/);
+});
+
 test('control dashboard counts only the authenticated reviewer queue',()=>{
   const app=read('src/main.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);
