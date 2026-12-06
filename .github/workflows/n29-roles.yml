@@ -29,6 +29,7 @@ jobs:
           print('PASS three distinct app entry points, manifest IDs, JS syntax, and navigation cache entries')
           PY
       - name: Diagnose existing hosted URLs without changing network or DNS
+        if: always()
         run: |
           for host in preview-n26-live.nargis-dev-preview.pages.dev 303a3aae.nargis-dev-preview.pages.dev; do
             echo "Host: $host"
