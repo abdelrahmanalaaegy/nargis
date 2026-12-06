@@ -8,6 +8,7 @@ Base: `906139790898c00a4da0116eb4f3f218e2a6f22a` on `work/nargis-reference-ui`.
 - React 19 app shell; role-specific Arabic branding, splash transition, header and navigation.
 - Distinct SVG logo/icon/maskable/splash assets built around the Nargis flower and the approved home/store/shield motifs.
 - Role manifests now include 192×192 and 512×512 raster PWA icons alongside the SVGs.
+- The React shell exposes a per-app install button when the browser fires `beforeinstallprompt` and hides it after installation.
 - Vibrant V2 tokens and responsive styles; six main discovery shortcuts, an offers entry, and SVG category glyphs.
 - Role routing now runs after the existing route/presentation layers. The React host suppresses the earlier default route call to avoid the duplicated startup read it would otherwise cause.
 - The service-worker cache revision is derived from every public build file, including stable-name SVG, PNG, and legacy assets. Navigation fallback serves the correct role entry; private API responses are never cached.

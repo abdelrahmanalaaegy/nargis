@@ -15,6 +15,14 @@ test('V2 is a React and Vite multi-entry app with independent role names',()=>{
   }
 });
 
+test('each role offers the browser native install prompt without sharing its manifest',()=>{
+  const shell=read('src/main.jsx');
+  assert.match(shell,/beforeinstallprompt/);
+  assert.match(shell,/appinstalled/);
+  assert.match(shell,/id="install-app"/);
+  for(const file of ['index.html','business.html','control.html'])assert.match(read(file),/<link rel="manifest"/);
+});
+
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));

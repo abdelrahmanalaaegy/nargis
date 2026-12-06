@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -30,8 +30,30 @@ function Icon({name,size=23}) { return <svg aria-hidden="true" focusable="false"
 const legacyScripts = ['backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js','n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','video-ui05.js','n29-roles.js'];
 
 function AppShell() {
+  const installPrompt = useRef(null);
   const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
+  useEffect(() => {
+    const button = document.getElementById('install-app');
+    if (!button) return;
+    const beforeInstall = event => { event.preventDefault(); installPrompt.current = event; button.hidden = false; };
+    const installed = () => { installPrompt.current = null; button.hidden = true; };
+    const install = async () => {
+      const event = installPrompt.current;
+      if (!event) return;
+      button.disabled = true;
+      try { await event.prompt(); await event.userChoice; }
+      finally { installPrompt.current = null; button.hidden = true; button.disabled = false; }
+    };
+    button.addEventListener('click', install);
+    window.addEventListener('beforeinstallprompt', beforeInstall);
+    window.addEventListener('appinstalled', installed);
+    return () => {
+      button.removeEventListener('click', install);
+      window.removeEventListener('beforeinstallprompt', beforeInstall);
+      window.removeEventListener('appinstalled', installed);
+    };
+  }, []);
   useEffect(() => {
     let stopped = false;
     const load = async () => {
@@ -68,7 +90,7 @@ function AppShell() {
           <img className="video-header-mark" src={app.icon} alt="" width="42" height="42" />
           <span className="video-brand-copy"><b>{app.name}</b><small>{app.tagline}</small></span>
         </a>
-        <div id="ref-head-actions"><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a>{role==='resident'&&<a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a>}{role!=='resident'&&<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
+        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت التطبيق</button><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a>{role==='resident'&&<a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a>}{role!=='resident'&&<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
       <div className="ref-region-wrap"><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       <main id="main" tabIndex="-1" aria-label="محتوى التطبيق" aria-busy="true"><section className="boot-fallback" role="status">جاري تجهيز مساحتك…</section></main>
