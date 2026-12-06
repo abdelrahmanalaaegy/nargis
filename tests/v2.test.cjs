@@ -18,6 +18,10 @@ test('V2 is a React and Vite multi-entry app with independent role names',()=>{
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
+    for(const size of [192,512])assert.ok(fs.existsSync(`assets/brand/${role}-maskable-${size}.png`));
+    const manifest=JSON.parse(read(role==='resident'?'manifest.webmanifest':role==='business'?'business.webmanifest':'control.webmanifest'));
+    assert.ok(manifest.icons.some(icon=>icon.sizes==='192x192'&&icon.purpose==='any'));
+    assert.ok(manifest.icons.some(icon=>icon.sizes==='512x512'&&icon.purpose.includes('maskable')));
   }
   assert.match(read('assets/brand/resident-full.svg'),/زهرة النرجس وبيت الحي/);
   assert.match(read('assets/brand/business-full.svg'),/نشاط محلي/);
