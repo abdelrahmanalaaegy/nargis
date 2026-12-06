@@ -98,6 +98,9 @@ test('control dashboard counts only the authenticated reviewer queue',()=>{
   assert.match(legacy,/api\.rpc\('admin_queue_counts',\{\}\)/);
   assert.match(app,/control-live-total/);
   assert.match(app,/feed\.queue\?\./);
+  for(const table of ['catalog_items','offers','community_posts','request_replies'])assert.match(app,new RegExp(`#moderate/${table}/pending/0`));
+  assert.doesNotMatch(app,/#review-items|#review-community/);
+  assert.match(read('n07.js'),/\['admin','review-items','review-community','review05'\]\.includes\(page\)/);
 });
 
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
