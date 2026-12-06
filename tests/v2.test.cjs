@@ -23,6 +23,17 @@ test('each role offers the browser native install prompt without sharing its man
   for(const file of ['index.html','business.html','control.html'])assert.match(read(file),/<link rel="manifest"/);
 });
 
+test('React owns the role navigation and legacy UI binds without replacing the shell',()=>{
+  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
+  assert.match(app,/navRef/);
+  assert.match(app,/selectedNav\(role,location\.hash/);
+  assert.match(app,/id="video-menu"/);
+  assert.match(legacy,/if\(!window\.nargisReactShell\)/);
+  assert.match(legacy,/if\(menuButton\)menuButton\.onclick/);
+  assert.doesNotMatch(roles,/document\.querySelector\('#nav'\)\.innerHTML/);
+  assert.doesNotMatch(roles,/document\.querySelector\('#ref-head-actions'\)\.innerHTML/);
+});
+
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));

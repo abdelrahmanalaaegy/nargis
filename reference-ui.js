@@ -191,7 +191,10 @@ route=function(){
  }
  videoBeforeRoute();videoDecor();
 };
-document.querySelector('#nav').innerHTML=videoTabs.map(([url,label,icon])=>'<a href="'+url+'">'+refIcon(icon,24)+'<span>'+label+'</span></a>').join('');
-document.querySelector('#ref-head-actions').innerHTML='<button class="video-circle" id="video-menu" type="button" aria-label="فتح القائمة">'+refIcon('menu',24)+'</button>';
-document.querySelector('#video-menu').onclick=e=>videoMenuOpen(e.currentTarget);
+if(!window.nargisReactShell){
+ document.querySelector('#nav').innerHTML=videoTabs.map(([url,label,icon])=>'<a href="'+url+'">'+refIcon(icon,24)+'<span>'+label+'</span></a>').join('');
+ document.querySelector('#ref-head-actions').innerHTML='<button class="video-circle" id="video-menu" type="button" aria-label="فتح القائمة">'+refIcon('menu',24)+'</button>';
+}
+const menuButton=document.querySelector('#video-menu');
+if(menuButton)menuButton.onclick=e=>videoMenuOpen(e.currentTarget);
 // Initial navigation is owned by the final UI layer.
