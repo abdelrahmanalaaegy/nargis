@@ -52,6 +52,7 @@ function AppShell() {
     };
     load().catch(error => {
       if(stopped)return;
+      document.getElementById('main')?.setAttribute('aria-busy','false');
       const splash=document.querySelector('.app-splash');
       const message=splash?.querySelector('span');
       if(message)message.textContent=error.message;
@@ -70,7 +71,7 @@ function AppShell() {
         <div id="ref-head-actions"><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a>{role==='resident'&&<a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a>}{role!=='resident'&&<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
       <div className="ref-region-wrap"><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
-      <main id="main" tabIndex="-1" aria-label="محتوى التطبيق" aria-busy={!booted&&!bootError}><section className="boot-fallback" role="status">جاري تجهيز مساحتك…</section></main>
+      <main id="main" tabIndex="-1" aria-label="محتوى التطبيق" aria-busy="true"><section className="boot-fallback" role="status">جاري تجهيز مساحتك…</section></main>
       <nav aria-label="القائمة الرئيسية" id="nav">{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
     <div className="app-splash" role="status" aria-live="polite"><img src={app.logo} alt=""/><span>{app.tagline}</span></div>
