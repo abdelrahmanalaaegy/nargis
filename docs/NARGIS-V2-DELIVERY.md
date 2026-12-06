@@ -7,9 +7,10 @@ Base: `906139790898c00a4da0116eb4f3f218e2a6f22a` on `work/nargis-reference-ui`.
 - Three independent Vite entry pages and app manifests: resident, business, and control.
 - React 19 app shell; role-specific Arabic branding, splash transition, header and navigation.
 - Distinct SVG logo/icon/maskable/splash assets built around the Nargis flower and the approved home/store/shield motifs.
+- Role manifests now include 192×192 and 512×512 raster PWA icons alongside the SVGs.
 - Vibrant V2 tokens and responsive styles; six main discovery shortcuts, an offers entry, and SVG category glyphs.
 - Role routing now runs after the existing route/presentation layers. The React host suppresses the earlier default route call to avoid the duplicated startup read it would otherwise cause.
-- Hashed Vite assets are included in the public-only service-worker shell. Navigation fallback serves the correct role entry; private API responses are never cached.
+- The service-worker cache revision is derived from every public build file, including stable-name SVG, PNG, and legacy assets. Navigation fallback serves the correct role entry; private API responses are never cached.
 - Free GitHub Actions workflow builds all three entry points, checks source syntax and role manifests, and runs the existing unit suite.
 
 ## Verification evidence
@@ -20,6 +21,7 @@ Base: `906139790898c00a4da0116eb4f3f218e2a6f22a` on `work/nargis-reference-ui`.
 - `npm audit --audit-level=high`: zero vulnerabilities reported.
 - `git diff --check`: passed.
 - An external build directory was produced with `scripts/build-n29-apps.py`.
+- PNG app icons verified at 192×192 and 512×512; CI checks each manifest icon and verifies the generated shell-cache digest.
 
 ## Scope and release state
 
