@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -52,7 +52,38 @@ function selectedNav(role,hash) {
   if(['account','recover','reset-password','auth-return'].includes(page))return '#account';
   return '#admin-center';
 }
-const homeCategories=[['restaurants','مطاعم','cup'],['cafes','كافيهات','cup'],['market','سوبر ماركت','shop'],['bakery','مخبوزات','cup'],['services','خدمات ومهن','wrench'],['offers','العروض','tag']];
+const homeCategories=[
+  ['shops','البقالة والتموين','basket'],['offers','العروض والخصومات','offer'],['shops','المحلات والأنشطة','store'],
+  ['services','الصنايعية والخدمات','tools'],['homebiz','الأكل البيتي','bowl'],['food','مطاعم وكافيهات','coffee']
+];
+function CategoryArt({name}) {
+  const gradientId=`category-${name}-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+  const shapes={
+    basket:<><path d="M14 31 25 16l11 15"/><path d="M14 31h22l-3 16H17z"/><path d="M20 35v8m6-8v8m6-8v8"/><circle cx="19" cy="13" r="4"/><circle cx="29" cy="10" r="4"/><path d="M19 9c-2-4 1-6 4-6m6 3c1-4 5-4 7-2"/></>,
+    offer:<><path d="m13 14 17-7 10 10-7 18-17 7-9-10z"/><circle cx="16" cy="18" r="2"/><path d="m22 28 10-10m-9 1h.1m8 8h.1"/></>,
+    store:<><path d="M10 22h28v23H10z"/><path d="m8 22 4-12h24l4 12"/><path d="M8 22a5 5 0 0 0 10 0 5 5 0 0 0 10 0 5 5 0 0 0 10 0"/><path d="M16 45V31h8v14m5-14h5v6h-5z"/></>,
+    tools:<><path d="M29 10a11 11 0 0 0-12 14L7 34l7 7 10-10a11 11 0 0 0 14-12l-7 7-8-8z"/><path d="m11 34 6 6"/></>,
+    bowl:<><path d="M9 27h30a15 15 0 0 1-30 0Z"/><path d="M14 25c0-4 4-4 4-8m7 8c0-4 4-4 4-8m3 8c0-4 4-4 4-8"/><path d="M13 45h22"/><circle cx="17" cy="22" r="2"/><circle cx="34" cy="22" r="2"/></>,
+    coffee:<><path d="M10 20h23v13a10 10 0 0 1-10 10h-3a10 10 0 0 1-10-10z"/><path d="M33 23h4a5 5 0 0 1 0 10h-4M15 14c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7"/><path d="M12 47h23"/></>
+  };
+  const colors={basket:['#C8FF00','#71B700'],offer:['#FF008A','#9200FF'],store:['#FFE000','#FF6B00'],tools:['#00CFFF','#005CD9'],bowl:['#FF6B00','#FF008A'],coffee:['#9200FF','#FF008A']}[name]||['#9200FF','#FF008A'];
+  return <svg className={`category-art art-${name}`} aria-hidden="true" viewBox="0 0 48 52" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop stopColor={colors[0]}/><stop offset="1" stopColor={colors[1]}/></linearGradient></defs>{shapes[name]}<circle className="category-art-glow" cx="38" cy="11" r="4" fill={colors[0]} stroke="white" strokeWidth="2"/></svg>;
+}
+function ApprovedBusinessCard({row,index}) {
+  const card=useRef(null);
+  const [photo,setPhoto]=useState('');
+  useEffect(()=>{
+    if(row.demo||typeof window.nargisApprovedBusinessPhoto!=='function')return;
+    const target=card.current;if(!target)return;let cancelled=false;
+    const load=()=>window.nargisApprovedBusinessPhoto(row.id).then(src=>{if(!cancelled&&src)setPhoto(src);}).catch(()=>{});
+    if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'120px'});observer.observe(target);return()=>{cancelled=true;observer.disconnect();};}
+    load();return()=>{cancelled=true;};
+  },[row.id,row.demo]);
+  return <a ref={card} className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`}>
+    {photo?<img className="resident-business-photo" src={photo} alt="" width="640" height="400" loading="lazy" decoding="async"/>:<span className={`resident-business-photo-fallback tone-${index%6+1}`}><CategoryArt name={['store','coffee','basket','tools','bowl','offer'][index%6]}/></span>}
+    <span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span>
+  </a>;
+}
 function ResidentHome({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
   const [reload,setReload]=useState(0);
@@ -79,29 +110,24 @@ function ResidentHome({active,ready}) {
     window.nargisOpenDirectory?.('',id);
   };
   return <div className="resident-home" aria-label="اكتشف النرجس">
-    <section className="resident-hero">
-      <div className="resident-hero-copy">
-        <span className="resident-kicker"><i/> من قلب النرجس</span>
-        <h1>كل اللي بتحبه،<br/><em>أقرب مما تتخيّل.</em></h1>
-        <p>اكتشف أنشطة وخدمات الحي وتواصل مع أصحابها مباشرة.</p>
-        <form className="resident-search" role="search" onSubmit={search}>
-          <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="بتدور على إيه النهارده؟"/>
-          <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
-        </form>
-        <div className="resident-location"><Icon name="home" size={16}/> النرجس 1 و2</div>
-      </div>
-      <div className="resident-hero-art"><img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 90vw, 440px" alt="" width="640" height="800" fetchPriority="high" decoding="async"/><span>صورة توضيحية</span></div>
-    </section>
-    <a className="resident-offer-link" href="#offers-ui"><span><small>من أصحاب الأنشطة المعتمدة</small><b>شوف أحدث العروض المتاحة</b></span><span className="resident-offer-action">اكتشف العروض <Icon name="search" size={17}/></span></a>
+    <form className="resident-search" role="search" onSubmit={search}>
+      <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="ابحث عن محل، نشاط، أو خدمة في النرجس…"/>
+      <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
+    </form>
+    <a className="resident-offer-link" href="#offers-ui">
+      <img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 42vw, 280px" alt="صورة توضيحية لمخبوزات ومقهى" width="640" height="800" fetchPriority="high" decoding="async"/>
+      <span className="resident-offer-copy"><small>كل اللي حواليك في مكان واحد</small><b>اكتشف النرجس<br/><strong>أقرب وأسهل</strong></b><i>أنشطة وخدمات من منطقتك</i></span>
+      <span className="resident-offer-action">استكشف الآن <Icon name="search" size={17}/></span>
+    </a>
     <section className="resident-section">
-      <div className="resident-section-head"><div><small>اختار اللي محتاجه</small><h2>استكشف الأقسام</h2></div><a href="#directory-ui">كل الأنشطة</a></div>
-      <div className="resident-category-grid">{homeCategories.map(([id,label,icon],i)=><button type="button" key={id} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span><Icon name={icon} size={25}/></span><b>{label}</b></button>)}</div>
+      <div className="resident-section-head"><div><small>اكتشف اللي محتاجه</small><h2>أقسام النرجس</h2></div><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
+      <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CategoryArt name={art}/></span><b>{label}</b></button>)}</div>
     </section>
     <section className="resident-section resident-featured">
       <div className="resident-section-head"><div><small>بيانات منشورة من أصحاب الأنشطة</small><h2>أنشطة قريبة منك</h2></div><a href="#directory-ui">افتح الدليل</a></div>
       {feed.state==='loading'?<div className="resident-business-grid" aria-label="جاري تحميل الأنشطة">{[0,1,2].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
       {feed.state==='error'?<div className="resident-empty" role="status"><b>تعذر تحميل الأنشطة</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></div>:null}
-      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span></a>)}</div>:null}
+      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
       {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش أنشطة منشورة في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
     </section>
     <section className="resident-community-grid">
@@ -416,14 +442,13 @@ function AppShell() {
   return <>
     <button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>
     <div className="shell">
-      <header id="ref-header"><div className="ref-header-inner">
+      <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
-          <img className="video-header-mark" src={app.icon} alt="" width="42" height="42" />
-          <span className="video-brand-copy"><b>{app.name}</b><small>{app.tagline}</small></span>
+          <img className="video-header-mark app-full-logo" src={app.logo} alt={app.name} width="142" height="44" />
         </a>
-        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت التطبيق</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={24}/></button><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a><a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
+        {role==='resident'&&<div className="ref-region-wrap"><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
-      <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}

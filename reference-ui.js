@@ -203,7 +203,14 @@ if(menuButton)menuButton.onclick=e=>videoMenuOpen(e.currentTarget);
 window.nargisHomeFeed=async function(){
  const demo=demoOn();
  const rows=demo?demoRegion(demoData).slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});
- return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id)}))};
+ return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),demo}))};
+};
+// The React discovery cards request one approved public cover only when visible.
+window.nargisApprovedBusinessPhoto=async function(id){
+ if(demoOn()||!validId(id))return '';
+ const [photo]=await api.rest('entity_photos',{select:'image_b64',business_id:'eq.'+id,status:'eq.approved',limit:'1'});
+ const data=photo?.image_b64;
+ return typeof data==='string'&&data.length>=16&&data.length<=128000&&data.length%4===0&&/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(data)?'data:image/jpeg;base64,'+data:'';
 };
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
 
