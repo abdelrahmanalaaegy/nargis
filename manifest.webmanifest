@@ -1,19 +1,20 @@
 {
-  "name": "النرجس | قريب منك، كل يوم",
+  "name": "النرجس",
   "short_name": "النرجس",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./#home",
+  "id": "./index.html",
+  "start_url": "./index.html#home",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FDF8F5",
-  "theme_color": "#503958",
+  "background_color": "#FFFFFF",
+  "theme_color": "#9200FF",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "assets/brand/resident-maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

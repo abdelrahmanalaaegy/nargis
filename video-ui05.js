@@ -27,4 +27,4 @@ const ui05BeforeView=setView,ui05BeforeRoute=route;
 setView=function(v,html){const ok=ui05BeforeView(v,html);if(ok)ui05Decorate();return ok;};
 route=function(){ui05Mark();ui05BeforeRoute();ui05Decorate();};
 // All routes, navigation and presentation layers are ready.
-route();
+if(!window.nargisReactShell)route();

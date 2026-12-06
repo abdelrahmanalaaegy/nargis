@@ -1,0 +1,39 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=p=>fs.readFileSync(p,'utf8');
+
+test('V2 is a React and Vite multi-entry app with independent role names',()=>{
+  const pkg=JSON.parse(read('package.json'));
+  assert.ok(pkg.dependencies.react&&pkg.dependencies['react-dom']);
+  assert.ok(pkg.devDependencies.vite&&pkg.devDependencies['@vitejs/plugin-react']);
+  for(const [page,role,label,manifest] of [['index.html','resident','النرجس','manifest.webmanifest'],['business.html','business','النرجس بيزنس','business.webmanifest'],['control.html','control','إدارة النرجس','control.webmanifest']]){
+    const html=read(page),pwa=JSON.parse(read(manifest));
+    assert.match(html,new RegExp(`data-app-role="${role}"`));
+    assert.equal(pwa.name,label);
+    assert.equal(pwa.start_url.includes(role==='resident'?'#home':role==='business'?'#mine':'#admin-center'),true);
+  }
+});
+
+test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
+  for(const role of ['resident','business','control']){
+    for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
+  }
+  assert.match(read('assets/brand/resident-full.svg'),/زهرة النرجس وبيت الحي/);
+  assert.match(read('assets/brand/business-full.svg'),/نشاط محلي/);
+  assert.match(read('assets/brand/control-full.svg'),/درع تحكم/);
+});
+
+test('resident discovery uses six primary categories and vector category icons',()=>{
+  assert.match(read('reference-ui.js'),/filter\(x=>x\[0\]\)\.slice\(0,6\)/);
+  assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
+  assert.match(read('reference-ui.js'),/video-v2-offer/);
+});
+
+test('new labels replace previous business and admin labels in shipped source',()=>{
+  const sources=['index.html','business.html','control.html','business.webmanifest','control.webmanifest','scripts/n29-roles.js','src/main.jsx'];
+  const text=sources.map(read).join('\n');
+  assert.match(text,/النرجس بيزنس/);
+  assert.match(text,/إدارة النرجس/);
+  assert.doesNotMatch(text,/النرجس أعمال|النرجس إدارة/);
+});

@@ -9,4 +9,4 @@ test('image policy permits local blob decoding without opening script policy',()
 test('demo category search remains in category and filters offers',()=>{const s=file('demo.js');assert.match(s,/if\(cat\)\{demoBrowse\(term,cat\)\}/);assert.match(s,/demoSearch\(q\)\.filter/)});
 test('draft saved locally, resumed after login and cleared after confirmed save',()=>{assert.match(file('demo.js'),/nargis-preview-draft/);const s=file('n02.js');assert.match(s,/nargis-preview-intent/);assert.match(s,/if\(!saved\?\.length\)throw/);assert.match(s,/if\(!b.id\)storage.set\('nargis-preview-draft',\{\}\)/)});
 test('photo moderation compares expected state',()=>assert.match(file('n09.js'),/id:'eq.'\+btn.dataset.photoReview,status:'eq.'\+filter/));
-test('service worker shell version updated',()=>assert.match(file('sw.js'),/nargis-shell-v18/));
+test('service worker shell is versioned for the React/Vite migration and supports three app entries',()=>{const sw=file('sw.js');assert.match(sw,/nargis-shell-react-vite-v2/);assert.match(sw,/business\.html/);assert.match(sw,/control\.html/);assert.match(sw,/navigationResponse/)});
