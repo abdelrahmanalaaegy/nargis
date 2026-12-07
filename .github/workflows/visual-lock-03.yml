@@ -2,7 +2,7 @@ name: Visual Lock 03 isolated inner screens
 on:
   push:
     branches: [work/nargis-reference-ui]
-    paths: ['.github/workflows/visual-lock-03.yml','scripts/visual-lock-03.cjs']
+    paths: ['.github/workflows/visual-lock-03.yml','scripts/visual-lock-03.cjs','demo.js']
 permissions:
   contents: read
   actions: read
