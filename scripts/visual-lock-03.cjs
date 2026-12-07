@@ -88,7 +88,11 @@ async function main(){
     await shot('control-'+name+'-fixture');
     await page.goto(origin+'/'+entry+'#admin-center');await page.locator('.control-queue-grid').waitFor();
    }
-   assert.equal(await page.locator('.role-home-shortcuts a[href="#taxonomy"]').count(),1);
+   const taxonomy=page.locator('.role-home-shortcuts a[href="#taxonomy"]');
+   await taxonomy.waitFor({state:'visible',timeout:12000});
+   await taxonomy.click();
+   await page.locator('#tax-add13').waitFor({timeout:12000});
+   await shot('control-taxonomy-fixture');
    await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
    console.log('PASS isolated control verification, reports and account routes');
   }
