@@ -203,7 +203,7 @@ if(menuButton)menuButton.onclick=e=>videoMenuOpen(e.currentTarget);
 window.nargisHomeFeed=async function(){
  const demo=demoOn();
  const rows=demo?demoRegion(demoData).slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});
- return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),demo}))};
+ return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),publicPhone:demo?'':String(row.public_phone||''),demo}))};
 };
 // The React discovery cards request one approved public cover only when visible.
 window.nargisApprovedBusinessPhoto=async function(id){
@@ -213,6 +213,12 @@ window.nargisApprovedBusinessPhoto=async function(id){
  return typeof data==='string'&&data.length>=16&&data.length<=128000&&data.length%4===0&&/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(data)?'data:image/jpeg;base64,'+data:'';
 };
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
+window.nargisSaveFavorite=async function(id){
+ if(!validId(id)||demoOn())return 'invalid';
+ if(!api.hasSession()){storage.set('nargis-auth-intent13','#store/'+id);location.hash='account';return 'signed-out';}
+ try{await api.rest('favorites',{}, {method:'POST',body:{business_id:id},prefer:'return=minimal'});return 'saved';}
+ catch(e){if(e.status===409)return 'saved';throw e;}
+};
 
 window.nargisRoleHomeFeed=async function(role){
  const user=await api.user();if(!user)return {state:'signed-out'};
@@ -233,7 +239,7 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  const safePage=Number.isInteger(page)&&page>=0?Math.min(page,100):0;
  const rows=await videoDirectoryRows({q:String(q).trim().slice(0,80),cat:safeCat,sort:sort==='latest'?'latest':'auto',page:safePage,area:area==='n1'||area==='n2'?area:'all'});
  const demo=demoOn();
- return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),demo}))};
+ return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),publicPhone:demo?'':String(row.public_phone||''),demo}))};
 };
 window.nargisOffersFeed=async function(){
  const demo=demoOn();

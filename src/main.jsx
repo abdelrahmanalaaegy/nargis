@@ -10,6 +10,7 @@ import './vibrant-v2.css';
 import './resident-home.css';
 import './resident-discovery-v2.css';
 import './role-experiences-v2.css';
+import './visual-lock.css';
 
 window.nargisReactShell = true;
 
@@ -56,9 +57,15 @@ function selectedNav(role,hash) {
   return '#admin-center';
 }
 const homeCategories=[
-  ['shops','البقالة والتموين','basket'],['offers','العروض والخصومات','offer'],['shops','المحلات والأنشطة','store'],
+  ['market','البقالة والتموين','basket'],['offers','العروض والخصومات','offer'],['shops','المحلات والأنشطة','store'],
   ['services','الصنايعية والخدمات','tools'],['homebiz','الأكل البيتي','bowl'],['food','مطاعم وكافيهات','coffee']
 ];
+const referenceArt='assets/visual-lock/';
+function BrandLock({role,large=false}) {
+ const app=applications[role];
+ return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
+}
+function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={referenceArt+'category-'+name+'.webp'} width="176" height="102" alt="" decoding="async"/>;}
 function CategoryArt({name}) {
   const gradientId=`category-${name}-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const shapes={
@@ -86,10 +93,18 @@ function ApprovedBusinessPhoto({businessId,index=0,className=''}) {
   return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><CategoryArt name={['store','coffee','basket','tools','bowl','offer'][index%6]}/></span>;
 }
 function ApprovedBusinessCard({row,index}) {
-  return <a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`}>
-    <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/>
-    <span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span>
-  </a>;
+ const [saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
+ const links=!row.demo?window.nargisPublicContactLinks?.(row.publicPhone):null;
+ const record=()=>window.nargisRecordStoreInteraction?.(row.id,'contact');
+ const save=async()=>{if(busy||saved)return;setBusy(true);setNotice('');try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved')setSaved(true);else if(status!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.');}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.');}finally{setBusy(false);}};
+ return <article className="resident-business-card lock-business-card">
+  <div className="lock-card-cover"><a href={href} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/></a>
+  {!row.demo&&<button className={'lock-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved} aria-label={saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={20}/></button>}</div>
+  <a className="resident-business-copy" href={href}><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></a>
+  {links?<div className="lock-card-actions"><a href={`tel:${links.tel}`} onClick={record}><Icon name="phone" size={15}/> اتصال</a><a href={`https://wa.me/${links.whatsapp}`} onClick={record} target="_blank" rel="noopener noreferrer">واتساب</a></div>:null}
+  {notice&&<small className="lock-card-notice" role="status">{notice}</small>}
+ </article>;
 }
 function ResidentHome({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
@@ -122,16 +137,16 @@ function ResidentHome({active,ready}) {
       <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
     </form>
     <a className="resident-offer-link" href="#offers-ui">
-      <img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 42vw, 280px" alt="صورة توضيحية لمخبوزات ومقهى" width="640" height="800" fetchPriority="high" decoding="async"/>
-      <span className="resident-offer-copy"><small>كل اللي حواليك في مكان واحد</small><b>اكتشف النرجس<br/><strong>أقرب وأسهل</strong></b><i>أنشطة وخدمات من منطقتك</i></span>
-      <span className="resident-offer-action">استكشف الآن <Icon name="search" size={17}/></span>
+      <img src={referenceArt+'hero-food.webp'} alt="" width="300" height="188" fetchPriority="high" decoding="async"/>
+      <span className="resident-offer-copy"><b>اكتشف<br/><strong>أقوى العروض</strong></b></span>
+      <span className="resident-offer-action">في النرجس</span>
     </a>
     <section className="resident-section">
-      <div className="resident-section-head"><div><small>اكتشف اللي محتاجه</small><h2>أقسام النرجس</h2></div><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
-      <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CategoryArt name={art}/></span><b>{label}</b></button>)}</div>
+      <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
+      <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><ReferenceCategoryArt name={art}/></span><b>{label}</b></button>)}</div>
     </section>
     <section className="resident-section resident-featured">
-      <div className="resident-section-head"><div><small>بيانات منشورة من أصحاب الأنشطة</small><h2>أنشطة قريبة منك</h2></div><a href="#directory-ui">افتح الدليل</a></div>
+      <div className="resident-section-head"><h2>أبرز الأماكن القريبة</h2><a href="#directory-ui">عرض الكل</a></div>
       {feed.state==='loading'?<div className="resident-business-grid" aria-label="جاري تحميل الأنشطة">{[0,1,2].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
       {feed.state==='error'?<div className="resident-empty" role="status"><b>تعذر تحميل الأنشطة</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></div>:null}
       {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
@@ -359,7 +374,7 @@ function RoleHome({role,active,ready}) {
   const title=control?'لوحة المراجعة':'إدارة نشاطك';
   const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'تحتاج صلاحية إدارة معتمدة لعرض قوائم المراجعة.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'العودة لتسجيل الدخول':'تسجيل الدخول'}</a></section>;
   return <div className={`role-home ${control?'control-home':'business-home'}`}>
-    <section className="role-home-hero"><div className="role-home-brand"><img src={branding.icon} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
+    <section className="role-home-hero"><div className="role-home-brand"><img src={referenceArt+role+"-symbol.webp"} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
     {feed.state==='loading'?<div className="role-home-skeletons" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><div key={i}/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
@@ -453,7 +468,7 @@ function AppShell() {
     <div className="shell">
       <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
-          <img className="video-header-mark app-full-logo" src={app.logo} alt={app.name} width="142" height="44" />
+          <BrandLock role={role}/>
         </a>
         {role==='resident'&&<div className="ref-region-wrap"><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
         <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
@@ -468,7 +483,7 @@ function AppShell() {
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
-    <div className="app-splash" role="status" aria-live="polite"><img src={app.logo} alt=""/><span>{app.tagline}</span></div>
+    <div className="app-splash" role="status" aria-live="polite"><BrandLock role={role} large/><span>{app.tagline}</span></div>
   </>;
 }
 

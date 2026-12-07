@@ -20,7 +20,7 @@ function legacyShell() {
     closeBundle() {
       const out = outputDirectory;
       for (const file of legacyFiles) copyFileSync(path.join(root, file === 'n29-roles.js' ? 'scripts/n29-roles.js' : file), path.join(out, file));
-      for (const dir of ['assets/brand']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
+      for (const dir of ['assets/brand','assets/visual-lock']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
       const buildDir = path.join(out, 'build');

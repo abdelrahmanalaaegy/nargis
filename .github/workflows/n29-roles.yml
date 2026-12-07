@@ -6,6 +6,7 @@ on:
       - '.github/workflows/n29-roles.yml'
       - 'src/**'
       - 'assets/brand/**'
+      - 'assets/visual-lock/**'
       - 'index.html'
       - 'business.html'
       - 'control.html'

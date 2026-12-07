@@ -151,3 +151,7 @@ test('new labels replace previous business and admin labels in shipped source',(
   assert.match(text,/إدارة النرجس/);
   assert.doesNotMatch(text,/النرجس أعمال|النرجس إدارة/);
 });
+
+
+test('visual lock uses the six exact reference art crops and role brand motifs',()=>{const app=read('src/main.jsx');for(const name of ['category-basket','category-offer','category-store','category-tools','category-bowl','category-coffee','resident-logo','business-symbol','control-symbol','hero-food']){const bytes=fs.readFileSync('assets/visual-lock/'+name+'.webp');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.match(app,/ReferenceCategoryArt name=\{art\}/);assert.match(app,/\['market','البقالة والتموين','basket'\]/);assert.match(app,/BrandLock role=\{role\}/);assert.match(read('vite.config.js'),/assets\/visual-lock/);});
+test('visual lock live cards guard contact and favorite actions from demo data',()=>{const app=read('src/main.jsx'),legacy=read('reference-ui.js');assert.match(app,/!row.demo\?window.nargisPublicContactLinks/);assert.match(legacy,/publicPhone:demo\?'':String\(row.public_phone/);assert.match(legacy,/if\(!validId\(id\)\|\|demoOn\(\)\)return 'invalid'/);assert.match(app,/lock-card-actions/);assert.match(app,/window.nargisSaveFavorite/);});
