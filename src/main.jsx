@@ -31,7 +31,8 @@ const iconPaths = {
   menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
   cup: <><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a3 3 0 1 1 0 6h-2M7 3v2m5-2v2"/></>,
   tag: <><path d="M20 13 11 4H4v7l9 9a2 2 0 0 0 3 0l4-4a2 2 0 0 0 0-3z"/><circle cx="8.5" cy="8.5" r="1"/></>,
-  wrench: <path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>
+  wrench: <path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>,
+  phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.62 2.65a2 2 0 0 1-.45 2.11L8 9.76a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.86.29 1.75.5 2.65.62a2 2 0 0 1 1.97 2.26z"/>
 };
 function Icon({name,size=23}) { return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]||iconPaths.list}</svg>; }
 function selectedNav(role,hash) {
@@ -224,6 +225,7 @@ function ResidentStore({active,ready,routeHash}) {
   if(!active)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const pageLink=(items,offset)=>`#store/${encodeURIComponent(id)}/${items?offset:itemPage}/${items?offerPage:offset}`;
+  const publicContact=window.nargisPublicContactLinks?.(result.business?.public_phone);
   const contact=()=>window.nargisRecordStoreInteraction?.(id,'contact');
   return <main className="resident-store">
     <a className="form-back" href="#directory-ui">‹ رجوع إلى الاستكشاف</a>
@@ -234,7 +236,7 @@ function ResidentStore({active,ready,routeHash}) {
       <header className="resident-store-hero">
         {result.photo?<img className="resident-store-photo" src={`data:image/jpeg;base64,${result.photo}`} alt={`صورة ${result.business.name}`} width="720" height="420"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>نشاط محلي معتمد</span></div>}
         <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><h1>{result.business.name}</h1><p>{result.business.description}</p><div className="resident-store-meta">{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
-          <div className="resident-store-actions"><a className="btn" href={`tel:${encodeURIComponent(result.business.public_phone)}`} onClick={contact}><Icon name="user" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/20${encodeURIComponent(String(result.business.public_phone||'').replace(/^0/,''))}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a><a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
+          <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a></>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
         </div>
       </header>
       <section className="resident-section"><div className="resident-section-head"><div><small>معلومات منشورة من صاحب النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div><span>{result.items.length}{result.hasMoreItems?'+':''}</span></div>

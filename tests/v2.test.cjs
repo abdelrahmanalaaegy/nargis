@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8');
 
 test('V2 is a React and Vite multi-entry app with independent role names',()=>{
@@ -84,12 +85,26 @@ test('resident activity detail uses approved local data and consented contact ac
   assert.match(app,/function ResidentStore/);
   assert.match(app,/hash\.startsWith\('#store\/'\)/);
   assert.match(app,/role==='resident'&&<ResidentStore/);
-  assert.match(app,/href=\{`tel:\$\{encodeURIComponent\(result\.business\.public_phone\)\}`\}/);
-  assert.match(app,/https:\/\/wa\.me\/20/);
+  assert.match(app,/window\.nargisPublicContactLinks\?\.\(result\.business\?\.public_phone\)/);
+  assert.match(app,/publicContact\?<><a className="btn" href=\{`tel:\$\{publicContact\.tel\}`} /);
+  assert.match(app,/https:\/\/wa\.me\/\$\{publicContact\.whatsapp\}/);
+  assert.match(read('n02.js'),/const contact=window\.nargisPublicContactLinks\?\.\(b\.public_phone\)/);
   assert.match(legacy,/window\.nargisResidentStoreData=async function/);
   assert.match(legacy,/status:'eq\.approved',paused:'eq\.false'/);
   assert.match(legacy,/status:'eq\.approved',limit:'1'/);
   assert.match(legacy,/queryParams\(type,\{area:region\?\.value\|\|'all'\}\)/);
+});
+
+test('public contact links reject missing or malformed Egyptian phone numbers',()=>{
+  const backend=read('backend.js');
+  const helper=backend.match(/function nargisPublicContactLinks\(value\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper,'shared contact link helper exists');
+  const linksFn=vm.runInNewContext(`${helper};nargisPublicContactLinks`,{});
+  const links=value=>JSON.parse(JSON.stringify(linksFn(value)));
+  assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678'});
+  assert.equal(links(''),null);
+  assert.equal(links('not a phone'),null);
+  assert.equal(links('02012345678'),null);
 });
 
 test('control dashboard counts only the authenticated reviewer queue',()=>{
