@@ -152,13 +152,10 @@ function ResidentHome({active,ready}) {
       <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
       <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><ReferenceCategoryArt name={art}/></span><b>{label}</b></button>)}</div>
     </section>
-    <section className="resident-section resident-featured">
-      <div className="resident-section-head"><h2>أبرز الأماكن القريبة</h2><a href="#directory-ui">عرض الكل</a></div>
-      {feed.state==='loading'?<div className="resident-business-grid" aria-label="جاري تحميل الأنشطة">{[0,1,2].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
-      {feed.state==='error'?<div className="resident-empty" role="status"><b>تعذر تحميل الأنشطة</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></div>:null}
-      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
-      {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش أنشطة منشورة في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
-    </section>
+    {feed.state==='ready'&&!feed.demo&&feed.rows.length>0&&<section className="resident-section resident-featured">
+      <div className="resident-section-head"><h2>اكتشف منطقتك</h2><a href="#directory-ui">عرض الكل</a></div>
+      <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={row.id}/>)}</div>
+    </section>}
     <section className="community-hub" aria-label="مجتمع النرجس">
       <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
       <a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>

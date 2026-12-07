@@ -13,7 +13,7 @@ async function main(){
  try{
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),errors=[],unexpected=[];
+  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated';
   page.on('pageerror',e=>errors.push(e.message));
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
   // All Supabase requests are intercepted. No real auth token, DB writes, or real account.
@@ -23,7 +23,7 @@ async function main(){
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     let data;
     if(method==='GET'&&p==='/auth/v1/user')data={id:uid,email:'fixture@example.invalid'};
-    else if(method==='GET'&&p==='/rest/v1/businesses')data=[business];
+    else if(method==='GET'&&p==='/rest/v1/businesses'){if(u.searchParams.get('limit')==='6'&&homeFeedMode==='error')return route.fulfill({status:503,headers,contentType:'application/json',body:'{"message":"isolated error"}'});data=u.searchParams.get('limit')==='6'&&homeFeedMode==='empty'?[]:[business];}
     else if(method==='GET'&&p==='/rest/v1/catalog_items')data=[item];
     else if(method==='GET'&&p==='/rest/v1/offers')data=[offer];
     else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
@@ -56,6 +56,18 @@ async function main(){
   await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms intro and refresh without branding');
   if(role==='resident'){
    await page.locator('.community-hub').waitFor();
+   await page.locator('.resident-featured .resident-business-card').waitFor();
+   assert.equal(await page.locator('.resident-featured h2').innerText(),'اكتشف منطقتك');
+   assert.equal(await page.locator('.resident-featured .resident-business-copy').getAttribute('href'),'#store/'+bid);
+   await shot('discover-populated-fixture');
+   for(const mode of ['empty','error','populated']){
+    homeFeedMode=mode;
+    const response=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/rest/v1/businesses'&&u.searchParams.get('limit')==='6'});
+    await page.evaluate(()=>window.dispatchEvent(new Event('nargis-demo-change')));
+    await response;
+    if(mode==='populated'){await page.locator('.resident-featured .resident-business-card').waitFor();}else{await page.locator('.resident-featured').waitFor({state:'detached'});assert.equal(await page.locator('.resident-featured').count(),0);await shot('discover-'+mode+'-fixture');}
+   }
+   console.log('PASS discover section hidden when empty or unavailable and visible with real-feed fixture');
    await page.locator('.home-ad-frame').waitFor();await page.locator('.ad-controls button[aria-label="الإعلان 2"]').click();await page.locator('.home-ad-frame').click();await page.locator('.listing-panel').waitFor();assert.equal(new URL(page.url()).hash,'#listing/product/'+iid);await page.locator('.listing-detail .form-back').click();await page.locator('.home-ad-frame').waitFor();await page.locator('.ad-controls button[aria-label="الإعلان 1"]').click();await page.locator('.home-ad-frame').click();await page.locator('.listing-panel').waitFor();assert.equal(new URL(page.url()).hash,'#listing/offer/'+offer.id);await go('listing/product/'+iid,'.listing-panel');assert.match(await page.locator('.listing-panel h1').innerText(),/عنصر اختباري/);await go('listing/offer/'+offer.id,'.listing-panel');assert.match(await page.locator('.listing-panel h1').innerText(),/عرض اختباري/);await go('home','.community-hub');
    for(const img of await page.locator('.resident-category img').all()){await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>=500));}
    await page.locator('.community-request-hero').click();await page.locator('.community-page-hero').waitFor();
