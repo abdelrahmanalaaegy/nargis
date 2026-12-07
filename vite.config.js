@@ -9,7 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const legacyFiles = [
   'backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js',
   'n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','video-ui05.js','n29-roles.js',
-  'sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
+  'startup.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
 ];
 
 function legacyShell() {
@@ -20,7 +20,10 @@ function legacyShell() {
     closeBundle() {
       const out = outputDirectory;
       for (const file of legacyFiles) copyFileSync(path.join(root, file === 'n29-roles.js' ? 'scripts/n29-roles.js' : file), path.join(out, file));
-      for (const dir of ['assets/brand','assets/visual-lock']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
+      const ordered=legacyFiles.slice(0,legacyFiles.indexOf('startup.js'));
+      const runtime=ordered.map(file=>readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8')).join('\n;\n');
+      writeFileSync(path.join(out,'legacy-runtime.js'),runtime);
+      for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
       const buildDir = path.join(out, 'build');

@@ -12,6 +12,7 @@ import './resident-discovery-v2.css';
 import './role-experiences-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
+import './startup-community.css';
 
 window.nargisReactShell = true;
 
@@ -66,7 +67,7 @@ function BrandLock({role,large=false}) {
  const app=applications[role];
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
-function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={referenceArt+'category-'+name+'.webp'} width="176" height="102" alt="" decoding="async"/>;}
+function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" decoding="async"/>;}
 function CategoryArt({name}) {
   const gradientId=`category-${name}-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const shapes={
@@ -139,7 +140,7 @@ function ResidentHome({active,ready}) {
       <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
     </form>
     <a className="resident-offer-link" href="#offers-ui">
-      <img src={referenceArt+'hero-food.webp'} alt="" width="300" height="188" fetchPriority="high" decoding="async"/>
+      <img src="assets/editorial-hero-960.webp" alt="" width="960" height="640" fetchPriority="high" decoding="async"/>
       <span className="resident-offer-copy"><b>اكتشف<br/><strong>أقوى العروض</strong></b></span>
       <span className="resident-offer-action">في النرجس</span>
     </a>
@@ -154,10 +155,10 @@ function ResidentHome({active,ready}) {
       {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
       {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش أنشطة منشورة في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
     </section>
-    <section className="resident-community-grid">
-      <a href="#category/requests"><span className="resident-community-icon"><Icon name="search" size={24}/></span><span><small>اسأل جيرانك</small><b>مين عنده؟</b><i>اطلب منتج أو خدمة وابحث عن ردود أصحاب الأنشطة.</i></span></a>
-      <a href="#category/food"><span className="resident-community-icon pink"><Icon name="cup" size={24}/></span><span><small>من مطابخ الحي</small><b>أكل بيتي</b><i>اكتشف الأكل المنزلي المنشور في المنطقة.</i></span></a>
-      <a href="#category/news"><span className="resident-community-icon blue"><Icon name="list" size={24}/></span><span><small>مساحتنا المشتركة</small><b>أخبار المنطقة</b><i>تابع المنشورات المحلية بعد مراجعتها.</i></span></a>
+    <section className="community-hub" aria-label="مجتمع النرجس">
+      <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
+      <a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>
+      <div className="community-hub-grid">{[['used','سوق المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
     </section>
     <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
   </div>;
@@ -403,7 +404,7 @@ function RoleHome({role,active,ready}) {
     </>:null}
   </div>;
 }
-const legacyScripts = ['backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js','n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','video-ui05.js','n29-roles.js'];
+const legacyScripts = ['legacy-runtime.js'];
 
 function AppShell() {
   const installPrompt = useRef(null);
@@ -463,15 +464,12 @@ function AppShell() {
       const root=document.getElementById('main');
       if(root)root.setAttribute('aria-busy','false');
       setLegacyReady(true);
-      window.setTimeout(() => { if (!stopped) document.querySelector('.app-splash')?.remove(); }, 260);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;document.body.removeAttribute('data-booting');document.getElementById('boot-splash')?.remove();window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
     load().catch(error => {
       if(stopped)return;
       document.getElementById('main')?.setAttribute('aria-busy','false');
-      const splash=document.querySelector('.app-splash');
-      const message=splash?.querySelector('span');
-      if(message)message.textContent=error.message;
-      if(splash&&!splash.querySelector('button')){const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='إعادة المحاولة';retry.addEventListener('click',()=>location.reload());splash.append(retry);}
+      window.dispatchEvent(new Event('nargis-boot-failed'));
     });
     return () => { stopped = true; };
   }, []);
@@ -495,7 +493,7 @@ function AppShell() {
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
-    <div className="app-splash" role="status" aria-live="polite"><BrandLock role={role} large/><span>{app.tagline}</span></div>
+
   </>;
 }
 
