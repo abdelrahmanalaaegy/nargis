@@ -254,7 +254,7 @@ function ResidentStore({active,ready,routeHash}) {
     {result.state==='ready'?<>
       <header className="resident-store-hero">
         {result.photo?<img className="resident-store-photo" src={`data:image/jpeg;base64,${result.photo}`} alt={`صورة ${result.business.name}`} width="720" height="420"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>نشاط محلي معتمد</span></div>}
-        <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><h1>{result.business.name}</h1><p>{result.business.description}</p><div className="resident-store-meta">{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
+        <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><h1>{result.business.name}</h1><p>{result.business.description}</p><div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
           <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a></>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
         </div>
       </header>
@@ -343,6 +343,11 @@ function BusinessManage({active,ready,routeHash}) {
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل بيانات النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {state==='ready'&&mode==='manage'?<>
       <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {businessState[data.business?.status]||data.business?.status}</small><h1>{data.business?.name}</h1><p>{data.business?.description}</p><div className="business-manage-actions"><a className="btn secondary" href={`#edit/${encodeURIComponent(businessId)}`}>تعديل بيانات النشاط</a>{data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج أو منيو</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}</div></header>
+      <section className="lock-tools" aria-label="أدوات النشاط"><h2>أدوات النشاط</h2><div className="lock-tools-grid">
+        <a href={`#business-life/${encodeURIComponent(businessId)}`}><Icon name="home" size={21}/><span>الحالة والمواعيد</span></a>
+        {data.business?.status!=='suspended'?<a href={`#photo/business/${encodeURIComponent(businessId)}`}><Icon name="shop" size={21}/><span>صورة النشاط</span></a>:null}
+        {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات السكان</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>إدارة المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
+        </div></section>
       {data.business?.status==='approved'?<section className="business-metrics" aria-label="تفاعلات النشاط المسجلة خلال آخر 30 يومًا"><div><small>آخر 30 يومًا · تفاعلات مسجلة</small><b>حضور نشاطك</b></div>{data.metrics===null?<p role="status">الإحصاءات غير متاحة حاليًا.</p>:<div className="business-metrics-grid">{[['view','مشاهدات'],['contact','نقرات التواصل'],['catalog','فتح المنتجات']].map(([key,label])=><article key={key}><strong>{metricValue(key)}</strong><span>{label}</span></article>)}</div>}</section>:null}
       {data.business?.status!=='approved'?<section className="role-home-message"><b>إضافة المنتجات والعروض متاحة بعد اعتماد النشاط</b><p>تقدر تعديل بيانات النشاط وإعادة تقديمه للمراجعة من هنا.</p></section>:null}
       <div className="role-home-section-title"><div><small>عناصر مرتبطة بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
@@ -394,7 +399,7 @@ function RoleHome({role,active,ready}) {
       <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
       <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
       <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b>{keys.length?<strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong>:null}<small>{keys.length?'عنصر بانتظار الإجراء':'فتح القائمة'}</small></a>;})}</div>
-      <div className="role-home-shortcuts"><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
+      <div className="role-home-shortcuts"><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#taxonomy"><Icon name="list" size={20}/> التصنيفات والتخصصات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
   </div>;
 }
@@ -485,8 +490,8 @@ function AppShell() {
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentStore active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
-      {role==='business'&&<BusinessForm active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
-      {role==='business'&&<BusinessManage active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='business'&&<BusinessForm key={routeHash} active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='business'&&<BusinessManage key={routeHash} active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>

@@ -31,6 +31,8 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/reports')data=[{id:iid,business_id:bid,reason:'بلاغ اختباري',status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/entity_photos')data=[];
+    else if(method==='GET'&&p==='/rest/v1/business_availability')data=[{state:'available',expires_at:new Date(Date.now()+3600000).toISOString()}];
+    else if(method==='GET'&&p==='/rest/v1/request_replies')data=[];
     else if(method==='POST'&&p==='/rest/v1/rpc/admin_queue_counts')data=[{entity_type:'business_verifications',total:1},{entity_type:'reports',total:1}];
     else if(method==='POST'&&p==='/rest/v1/rpc/merchant_metrics')data=[];
     else if(method==='POST'&&p==='/rest/v1/rpc/admin_accounts')data=[];
@@ -45,6 +47,7 @@ async function main(){
    assert.equal(await page.locator('.resident-store-item .lock-category-image').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="tel:"]').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="https://wa.me/"]').count(),1);
+   assert.match(await page.locator('.lock-availability').innerText(),/متاح حسب آخر تحديث/);
    await shot('resident-store-fixture');
    console.log('PASS isolated resident store, items, offers and contact link rendering');
   }else if(role==='business'){
@@ -56,7 +59,21 @@ async function main(){
    await shot('business-form-fixture');
    await go('manage/'+bid,'.managed-item');
    assert.equal(await page.locator('.managed-item .lock-category-image').count(),2);
+   assert.equal(await page.locator('.lock-tools-grid a').count(),5);
    await shot('business-manage-fixture');
+   await page.locator('.lock-tools-grid a[href^="#business-life/"]').click();
+   await page.locator('#availability-form12').waitFor({timeout:10000});
+   assert.equal(await page.locator('#hours-form14').count(),1);
+   await page.waitForFunction(()=>document.querySelector('#availability12')?.textContent?.includes('متاح حسب آخر تحديث'));
+   await shot('business-life-fixture');
+   await go('manage/'+bid,'.lock-tools');
+   await page.locator('.lock-tools-grid a[href^="#merchant-inbox/"]').click();
+   await page.locator('#main h1').filter({hasText:'ردود'}).waitFor({timeout:10000});
+   await shot('business-inbox-fixture');
+   await go('manage/'+bid,'.lock-tools');
+   await page.locator('.lock-tools-grid a[href^="#photo/business/"]').click();
+   await page.locator('#photo-form').waitFor({timeout:10000});
+   await shot('business-photo-fixture');
    await go('item/catalog_items/'+bid,'.business-form-card');
    await shot('business-product-fixture');
    await go('item/offers/'+bid,'.business-form-card');
@@ -71,6 +88,7 @@ async function main(){
     await shot('control-'+name+'-fixture');
     await page.goto(origin+'/'+entry+'#admin-center');await page.locator('.control-queue-grid').waitFor();
    }
+   assert.equal(await page.locator('.role-home-shortcuts a[href="#taxonomy"]').count(),1);
    await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
    console.log('PASS isolated control verification, reports and account routes');
   }
