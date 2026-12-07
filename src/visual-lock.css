@@ -11,3 +11,28 @@
 
 /* Compatibility state for shared modules is not a visible role navigation control. */
 .ref-region-wrap[hidden]{display:none!important}
+
+/* Keep the legacy content surface in the same visual flow as the React header.
+   Never reserve an entire empty viewport above an account or moderation route. */
+body:has(#main:not([hidden])) #root{min-height:0}
+body:has(#main:not([hidden])) #root .shell{padding-bottom:0}
+body:has(#main:not([hidden])) #main{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+#main[data-ui05] .panel{border-radius:20px;padding:clamp(15px,3vw,22px);border-color:#ebe8f0;background:white;box-shadow:0 4px 14px #1713210b}
+#main[data-ui05] .field input,#main[data-ui05] .field select,#main[data-ui05] .field textarea{min-height:44px;border-radius:13px}
+#main[data-ui05] .btn{border-radius:13px}
+#main[data-ui05] .tag{border-radius:999px;background:#f2e5ff}
+body[data-app-role=business] #main[data-ui05] .tag{background:#fff0d9;color:#9a3900}
+body[data-app-role=control] #main[data-ui05] .tag{background:#e7f6ff;color:#0051bf}
+body[data-app-role=business] #main[data-ui05] .video-kicker{color:#9a3900}
+body[data-app-role=control] #main[data-ui05] .video-kicker{color:#0051bf}
+#main[data-ui05-page=account]:has(.lock-auth-brand){max-width:520px;padding-top:12px}
+#main[data-ui05-page=account] .lock-auth-brand{margin-bottom:14px}
+#main[data-ui05-page=account] .lock-auth-brand ~ h1{margin-bottom:10px}
+.resident-offer-link{display:block;position:relative;isolation:isolate;min-height:174px;background:linear-gradient(112deg,#7500bd,#a500d5 55%,#e00087);overflow:hidden}
+.resident-offer-link:after{display:none}
+.resident-offer-link>img{position:absolute;left:0;right:auto;top:0;bottom:0;width:50%;height:100%;mask-image:linear-gradient(to right,#000 84%,transparent 100%);object-fit:cover}
+.resident-offer-link .resident-offer-copy{position:absolute;right:16px;left:auto;top:17px;max-width:46%;width:46%;padding:0;text-align:right}
+.resident-offer-copy>b{font-size:clamp(21px,5.6vw,34px);line-height:1.27}
+.resident-offer-action{right:16px;left:auto;bottom:13px;max-width:44%;white-space:nowrap}
+#nav a[href="#publish"]>svg{background:#e00077;color:#fff;border-radius:50%;padding:7px;width:35px;height:35px;box-sizing:border-box}
+@media(max-width:560px){.resident-offer-link{min-height:148px}.resident-offer-link .resident-offer-copy{right:13px;top:15px}.resident-offer-action{right:13px;bottom:12px}.resident-offer-copy>b{font-size:clamp(19px,5.6vw,27px)}}

@@ -162,3 +162,6 @@ test('live records are the default and visual assets are cached only as static f
 
 test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
 test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['food','الأكل البيتي','bowl'\]/);assert.match(app,/\['dining','مطاعم وكافيهات','coffee'\]/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});
+
+
+test('visual lock keeps legacy content below header and caches extensionless role navigation',()=>{const css=read('src/visual-lock.css'),sw=read('sw.js');assert.ok(css.includes('body:has(#main:not([hidden])) #root{min-height:0}'));assert.ok(css.includes('body:has(#main:not([hidden])) #root .shell{padding-bottom:0}'));assert.ok(sw.includes("p.pathname.replace(/\\.html$/,'')===u.pathname"));});
