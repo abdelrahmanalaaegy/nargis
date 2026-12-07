@@ -168,3 +168,5 @@ test('visual lock keeps legacy content below header and caches extensionless rol
 
 
 test('visual lock 03 scopes internal surfaces by role and keeps approved images bound to their business',()=>{const css=read('src/visual-lock-inner.css'),app=read('src/main.jsx');assert.match(css,/body\[data-app-role=business\]\{--lock-accent:#b74400/);assert.match(css,/body\[data-app-role=control\]\{--lock-accent:#0051bf/);assert.ok(app.includes("setPhoto({id:businessId,src})"));assert.ok(app.includes("photo?.id===businessId&&photo.src"));assert.ok(app.includes('lock-form-section'));assert.ok(app.includes('art="offer"'));});
+
+ test('control verification and report cards target supported moderation routes',()=>{const app=read('src/main.jsx');assert.ok(app.includes('#moderate/business_verifications/pending/0'));assert.ok(app.includes('#moderate/reports/pending/0'));assert.doesNotMatch(app,/#review05\//);});

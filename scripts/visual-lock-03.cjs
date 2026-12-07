@@ -1,0 +1,83 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const origin='http://127.0.0.1:4173',api='https://bgvexegmjzzwjnovikqx.supabase.co';
+const bid='11111111-1111-4111-8111-111111111111',uid='22222222-2222-4222-8222-222222222222',iid='33333333-3333-4333-8333-333333333333';
+const business={id:bid,owner_id:uid,name:'نشاط اختباري معزول',description:'بيانات واجهة اصطناعية للاختبار فقط',category_id:'shops',area_id:'n1',status:'approved',paused:false,public_phone:'01000000000',public_location:'مكان اختباري',hours_text:'10 ص - 8 م',service_mode:'contact',created_at:'2026-12-01T00:00:00Z',review_revision:1};
+const item={id:iid,business_id:bid,kind:'product',name:'عنصر اختباري',description:'واجهة فقط',price:25,available:true,status:'approved'};
+const offer={id:'44444444-4444-4444-8444-444444444444',business_id:bid,title:'عرض اختباري',description:'واجهة فقط',price:20,old_price:25,starts_at:'2026-12-01T00:00:00Z',ends_at:'2026-12-31T00:00:00Z',status:'approved'};
+fs.mkdirSync('inner-evidence',{recursive:true});
+async function main(){
+ const browser=await chromium.launch();
+ try{
+ for(const role of ['resident','business','control']){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await ctx.newPage(),errors=[],unexpected=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
+  // All Supabase requests are intercepted. No real auth token, DB writes, or real account.
+  await ctx.route(api+'/**',async route=>{
+    const req=route.request(),u=new URL(req.url()),p=u.pathname,method=req.method();
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+    if(method==='OPTIONS')return route.fulfill({status:204,headers});
+    let data;
+    if(method==='GET'&&p==='/auth/v1/user')data={id:uid,email:'fixture@example.invalid'};
+    else if(method==='GET'&&p==='/rest/v1/businesses')data=[business];
+    else if(method==='GET'&&p==='/rest/v1/catalog_items')data=[item];
+    else if(method==='GET'&&p==='/rest/v1/offers')data=[offer];
+    else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
+    else if(method==='GET'&&p==='/rest/v1/business_subcategories')data=[];
+    else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
+    else if(method==='GET'&&p==='/rest/v1/reports')data=[{id:iid,business_id:bid,reason:'بلاغ اختباري',status:'pending',review_revision:1,created_at:business.created_at}];
+    else if(method==='GET'&&p==='/rest/v1/entity_photos')data=[];
+    else if(method==='POST'&&p==='/rest/v1/rpc/admin_queue_counts')data=[{entity_type:'business_verifications',total:1},{entity_type:'reports',total:1}];
+    else if(method==='POST'&&p==='/rest/v1/rpc/merchant_metrics')data=[];
+    else if(method==='POST'&&p==='/rest/v1/rpc/admin_accounts')data=[];
+    else {unexpected.push(method+' '+p);return route.fulfill({status:403,headers,body:'{}'});}
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(data)});
+  });
+  const entry=role==='resident'?'index.html':role+'.html';
+  const go=async(hash,selector)=>{await page.goto(origin+'/'+entry+'#'+hash);await page.locator('.app-splash').waitFor({state:'detached',timeout:20000});await page.locator(selector).first().waitFor({timeout:12000});};
+  const shot=async(name)=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+name);await page.screenshot({path:'inner-evidence/'+name+'.png',fullPage:true,animations:'disabled'});};
+  if(role==='resident'){
+   await go('store/'+bid,'.resident-store-item');
+   assert.equal(await page.locator('.resident-store-item .lock-category-image').count(),1);
+   assert.equal(await page.locator('.resident-store-actions a[href^="tel:"]').count(),1);
+   assert.equal(await page.locator('.resident-store-actions a[href^="https://wa.me/"]').count(),1);
+   await shot('resident-store-fixture');
+   console.log('PASS isolated resident store, items, offers and contact link rendering');
+  }else if(role==='business'){
+   await go('business/new','.business-form-card');
+   assert.equal(await page.locator('.lock-form-section').count(),3);
+   await page.locator('input[name=name]').fill('اسم اختبار واجهة');
+   await page.locator('textarea[name=description]').fill('وصف اختبار واجهة');
+   assert.equal(await page.locator('input[name=name]').inputValue(),'اسم اختبار واجهة');
+   await shot('business-form-fixture');
+   await go('manage/'+bid,'.managed-item');
+   assert.equal(await page.locator('.managed-item .lock-category-image').count(),2);
+   await shot('business-manage-fixture');
+   await go('item/catalog_items/'+bid,'.business-form-card');
+   await shot('business-product-fixture');
+   await go('item/offers/'+bid,'.business-form-card');
+   await shot('business-offer-fixture');
+   console.log('PASS isolated business form, manage, catalog and offer routes');
+  }else{
+   await go('admin-center','.control-queue-grid');
+   for(const [name,hash,selector] of [['verification','moderate/business_verifications/pending/0','a[href^="#exact-review/business_verifications/"]'],['reports','moderate/reports/pending/0','a[href^="#exact-review/businesses/"]']]){
+    await page.locator('.control-queue[href="#'+hash+'"]').click();
+    await page.locator(selector).waitFor({timeout:10000});
+    assert.equal(new URL(page.url()).hash,'#'+hash);
+    await shot('control-'+name+'-fixture');
+    await page.goto(origin+'/'+entry+'#admin-center');await page.locator('.control-queue-grid').waitFor();
+   }
+   await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
+   console.log('PASS isolated control verification, reports and account routes');
+  }
+  assert.deepEqual(errors,[],'page errors '+role);
+  assert.deepEqual(unexpected,[],'unexpected API requests '+role);
+  await ctx.close();
+ }
+ }finally{await browser.close();}
+}
+main().catch(e=>{console.error(e.stack);process.exitCode=1});
