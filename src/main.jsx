@@ -464,7 +464,7 @@ function AppShell() {
       const root=document.getElementById('main');
       if(root)root.setAttribute('aria-busy','false');
       setLegacyReady(true);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;document.body.removeAttribute('data-booting');document.getElementById('boot-splash')?.remove();window.dispatchEvent(new Event('nargis-boot-ready'));}));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
     load().catch(error => {
       if(stopped)return;
