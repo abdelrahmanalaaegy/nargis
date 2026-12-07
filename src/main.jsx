@@ -110,6 +110,7 @@ function ResidentHome({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
   const [reload,setReload]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{
     const region=document.getElementById('region');
     if(!region)return;
@@ -169,6 +170,7 @@ function ResidentDirectory({active,ready}) {
   const [result,setResult]=useState({state:'idle',items:[],hasMore:false,demo:false});
   const [refresh,setRefresh]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{
     const region=document.getElementById('region');if(!region)return;
     const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);
@@ -206,6 +208,7 @@ function ResidentOffers({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
   const [refresh,setRefresh]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
+  useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
