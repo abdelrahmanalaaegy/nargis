@@ -31,6 +31,7 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/reports')data=[{id:iid,business_id:bid,reason:'بلاغ اختباري',status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/entity_photos')data=[];
+    else if(method==='GET'&&p==='/rest/v1/home_ad_slots')data=[];
     else if(method==='GET'&&p==='/rest/v1/business_availability')data=[{state:'available',expires_at:new Date(Date.now()+3600000).toISOString()}];
     else if(method==='GET'&&p==='/rest/v1/request_replies')data=[];
     else if(method==='GET'&&p==='/rest/v1/community_posts'){const filter=u.searchParams.get('kind')||'';const kind=['request','used','news','lost','urgent_service','job','initiative'].find(k=>filter.includes(k))||'request';data=[{id:iid,kind,area_id:'n1',title:'منشور اختباري معزول',description:'بيانات واجهة للاختبار فقط',price:kind==='used'?350:null,status:'approved',closed:false,created_at:business.created_at,expires_at:new Date(Date.now()+86400000).toISOString()}];}
@@ -55,6 +56,7 @@ async function main(){
   await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms intro and refresh without branding');
   if(role==='resident'){
    await page.locator('.community-hub').waitFor();
+   await go('listing/product/'+iid,'.listing-panel');assert.match(await page.locator('.listing-panel h1').innerText(),/عنصر اختباري/);await go('listing/offer/'+offer.id,'.listing-panel');assert.match(await page.locator('.listing-panel h1').innerText(),/عرض اختباري/);await go('home','.community-hub');
    for(const img of await page.locator('.resident-category img').all()){await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>=500));}
    await page.locator('.community-request-hero').click();await page.locator('.community-page-hero').waitFor();
    await page.locator('.community-results article').first().waitFor();await shot('community-request-fixture');
@@ -109,6 +111,7 @@ async function main(){
    await taxonomy.click();
    await page.locator('#tax-add13').waitFor({timeout:12000});
    await shot('control-taxonomy-fixture');
+   await go('ads-admin','.ad-editor');assert.equal(await page.locator('.ad-editor').count(),3);await shot('admin-ads-fixture');
    await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
    console.log('PASS isolated control verification, reports and account routes');
   }

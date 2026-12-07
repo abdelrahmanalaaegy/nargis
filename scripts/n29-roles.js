@@ -3,7 +3,7 @@
 (()=>{
  const role=document.body.dataset.appRole||'resident', entry={resident:'home',business:'mine',control:'admin-center'}, label={resident:'النرجس',business:'النرجس بيزنس',control:'إدارة النرجس'};
  const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business']);
- const admin=new Set(['admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05']);
+ const admin=new Set(['ads-admin','admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05']);
  const shared=new Set(['account','recover','reset-password','auth-return','notices','decisions','my-appeals','account-requests','account-export','store','post','activity','my-reports']);
  const appPage={resident:'index.html',business:'business.html',control:'control.html'};
  const pageOf=h=>String(h).replace(/^#/,'').split('/')[0];
