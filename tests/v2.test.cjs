@@ -158,3 +158,7 @@ test('visual lock live cards guard contact and favorite actions from demo data',
 
 
 test('live records are the default and visual assets are cached only as static files',()=>{assert.match(read('demo.js'),/storage.get\('nargis-demo',false\)===true/);assert.match(read('src/main.jsx'),/nargis-demo-change/);for(const n of ['category-basket','resident-logo','business-symbol','control-symbol','hero-food'])assert.ok(read('sw.js').includes('assets/visual-lock/'+n+'.webp'));assert.match(read('reference-ui.js'),/lock-auth-brand/);});
+
+
+test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
+test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['food','الأكل البيتي','bowl'\]/);assert.match(app,/\['dining','مطاعم وكافيهات','coffee'\]/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});

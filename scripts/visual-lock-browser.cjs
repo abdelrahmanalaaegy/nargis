@@ -34,12 +34,14 @@ async function main(){
      await page.locator('.role-home-message').waitFor({timeout:15000});assert.match(await page.locator('.role-home-message').innerText(),/سجّل الدخول|الحساب غير/);
      assert.ok(await page.locator('.lock-role-brand').innerText()===label);
      await page.screenshot({path:path.join(out,role+'-signedout.png'),fullPage:true,animations:'disabled'});
+     assert.equal(await page.locator('#region').count(),1);assert.equal(await page.locator('#region').isVisible(),false);
      await page.goto(origin+'/'+entry+'#account');await page.locator('#auth-form').waitFor({timeout:20000});await page.locator('.lock-auth-brand').waitFor();
      assert.equal(await page.locator('.lock-auth-brand strong').innerText(),label);
      if(role==='control')assert.equal(await page.locator('#auth-form button[value=signup]').count(),0);
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
      await page.screenshot({path:path.join(out,role+'-login.png'),fullPage:true,animations:'disabled'});
      await page.reload();await page.locator('#auth-form').waitFor({timeout:20000});
+     assert.deepEqual(errors,[],'uncaught browser errors in '+role);
      console.log('PASS '+role+' branded signed-out and login views, refresh (no actual login)');
     }
    }

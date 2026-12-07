@@ -58,7 +58,7 @@ function selectedNav(role,hash) {
 }
 const homeCategories=[
   ['market','البقالة والتموين','basket'],['offers','العروض والخصومات','offer'],['shops','المحلات والأنشطة','store'],
-  ['services','الصنايعية والخدمات','tools'],['homebiz','الأكل البيتي','bowl'],['food','مطاعم وكافيهات','coffee']
+  ['services','الصنايعية والخدمات','tools'],['food','الأكل البيتي','bowl'],['dining','مطاعم وكافيهات','coffee']
 ];
 const referenceArt='assets/visual-lock/';
 function BrandLock({role,large=false}) {
@@ -473,7 +473,7 @@ function AppShell() {
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
           <BrandLock role={role}/>
         </a>
-        {role==='resident'&&<div className="ref-region-wrap"><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
         <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}

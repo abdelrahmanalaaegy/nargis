@@ -8,3 +8,6 @@
 
 /* Account surfaces use distinct role identity without changing authentication. */
 .lock-auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:12px;border-radius:18px;background:#fff5e7}.lock-auth-brand img{width:60px;height:60px;border-radius:15px;object-fit:cover}.lock-auth-brand strong{font-size:23px;color:#9a3900;font-weight:900}body[data-app-role=control] .lock-auth-brand{background:#e9f7ff}body[data-app-role=control] .lock-auth-brand strong{color:#0051bf}body[data-app-role=business] #main .btn{background:#b74400;border-color:#b74400}body[data-app-role=control] #main .btn{background:#005cd9;border-color:#005cd9}body[data-app-role=business] #main .btn.secondary,body[data-app-role=control] #main .btn.secondary{background:white;color:#171321;border-color:#ddd}body[data-app-role=business] .app-splash{background:#fff5e9}body[data-app-role=control] .app-splash{background:#edf8ff}
+
+/* Compatibility state for shared modules is not a visible role navigation control. */
+.ref-region-wrap[hidden]{display:none!important}
