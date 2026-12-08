@@ -1,0 +1,58 @@
+name: Nargis recovery asset transfer
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-recovery-transfer.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    steps:
+      - name: Transfer public build files only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16123549608/zip > tested.zip
+          echo '6b80c357497dd23c45eba415256df07e8d5a675847c24381e7d067cb243356a9  tested.zip' | sha256sum -c -
+          python -m pip install --quiet blake3==1.0.8
+          python - <<'PY'
+          import zipfile,hashlib,base64,json,os,mimetypes
+          from pathlib import PurePosixPath
+          from blake3 import blake3
+          groups=[[]]
+          size=0
+          manifest={}
+          with zipfile.ZipFile('tested.zip') as z:
+            for name in sorted(n for n in z.namelist() if not n.endswith('/')):
+              p=PurePosixPath(name)
+              assert not name.startswith('/') and '..' not in p.parts
+              data=z.read(name)
+              b64=base64.b64encode(data).decode()
+              key=blake3((b64+p.suffix[1:]).encode()).hexdigest()[:32]
+              if name not in ('_headers','_redirects','_routes.json','_worker.js'):
+                manifest['/'+name]=key
+              mime=mimetypes.guess_type(name)[0] or 'application/octet-stream'
+              if name.endswith('.js'): mime='application/javascript'
+              if name.endswith('.webmanifest'): mime='application/manifest+json'
+              if size+len(b64)>220000 and groups[-1]:
+                groups.append([])
+                size=0
+              groups[-1].append((name,key,b64,mime))
+              size+=len(b64)
+            assert len(groups)<=15, len(groups)
+            group=int(os.environ['GROUP'])
+            if group==0: print('NARGIS_MANIFEST '+json.dumps(manifest,separators=(',',':')))
+            for name,key,b64,mime in (groups[group] if group<len(groups) else []):
+              print('NARGIS_META '+json.dumps(dict(path=name,key=key,mime=mime,length=len(b64))))
+              for i in range(0,len(b64),8000): print('NARGIS_CHUNK '+b64[i:i+8000])
+              print('NARGIS_END '+name)
+          PY
