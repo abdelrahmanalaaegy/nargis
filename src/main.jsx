@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -8,6 +8,9 @@ import '../video-ui03.css';
 import '../video-ui05.css';
 import './vibrant-v2.css';
 import './resident-home.css';
+import './resident-discovery-v2.css';
+import './role-experiences-v2.css';
+import './home-ads.css';
 
 window.nargisReactShell = true;
 
@@ -29,7 +32,8 @@ const iconPaths = {
   menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
   cup: <><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a3 3 0 1 1 0 6h-2M7 3v2m5-2v2"/></>,
   tag: <><path d="M20 13 11 4H4v7l9 9a2 2 0 0 0 3 0l4-4a2 2 0 0 0 0-3z"/><circle cx="8.5" cy="8.5" r="1"/></>,
-  wrench: <path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>
+  wrench: <path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>,
+  phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.62 2.65a2 2 0 0 1-.45 2.11L8 9.76a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.86.29 1.75.5 2.65.62a2 2 0 0 1 1.97 2.26z"/>
 };
 function Icon({name,size=23}) { return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]||iconPaths.list}</svg>; }
 function selectedNav(role,hash) {
@@ -52,7 +56,152 @@ function selectedNav(role,hash) {
   if(['account','recover','reset-password','auth-return'].includes(page))return '#account';
   return '#admin-center';
 }
-const homeCategories=[['restaurants','مطاعم','cup'],['cafes','كافيهات','cup'],['market','سوبر ماركت','shop'],['bakery','مخبوزات','cup'],['services','خدمات ومهن','wrench'],['offers','العروض','tag']];
+const homeCategories=[
+  ['shops','البقالة والتموين','basket'],['offers','العروض والخصومات','offer'],['shops','المحلات والأنشطة','store'],
+  ['services','الصنايعية والخدمات','tools'],['homebiz','الأكل البيتي','bowl'],['food','مطاعم وكافيهات','coffee']
+];
+function CategoryArt({name}) {
+  const gradientId=`category-${name}-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+  const shapes={
+    basket:<g stroke="none"><path d="M14 31 24 16l11 15" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2"/><path d="M11 29h28l-4 18H15z" fill="#73bd05"/><path d="M14 33h22M20 33v11m7-11v11m7-11v11" fill="none" stroke="#eaffb1" strokeWidth="2"/><circle cx="18" cy="17" r="6" fill="#ff455f"/><circle cx="29" cy="14" r="6" fill="#ffe000"/><path d="M16 11c0-5 4-7 7-5m4 3c2-5 7-5 9-1" fill="none" stroke="#317f00" strokeWidth="2.5"/><ellipse cx="17" cy="16" rx="2" ry="3" fill="#ff9bad"/><ellipse cx="28" cy="12" rx="2" ry="3" fill="#fff2a0"/></g>,
+    offer:<g stroke="none" transform="rotate(-12 24 26)"><path d="m11 12 18-6 11 11-7 20-18 7-8-10z" fill="#e50080"/><path d="m13 13 16-5 8 9-6 18-16 6-6-8z" fill="#ff278d"/><circle cx="15" cy="17" r="2" fill="#ffd8eb"/><path d="m21 30 11-12" stroke="#fff" strokeWidth="3" strokeLinecap="round"/><circle cx="22" cy="20" r="2.5" fill="#fff"/><circle cx="31" cy="29" r="2.5" fill="#fff"/><path d="m34 5 2-4m3 9 4-1" stroke="#ffe000" strokeWidth="3" strokeLinecap="round"/></g>,
+    store:<g stroke="none"><path d="M10 21h28v25H10z" fill="#75c5ff"/><path d="M12 24h24v20H12z" fill="#e8f7ff"/><path d="M18 31h8v15h-8z" fill="#005cd9"/><path d="M29 30h5v6h-5z" fill="#fff"/><path d="m7 23 5-13h24l5 13z" fill="#ff4a72"/><path d="m12 10 4 0-2 13h-7zm9 0h5v13h-5zm10 0h5l5 13h-7z" fill="#ffe000"/><path d="M7 23a5 5 0 0 0 10 0 5 5 0 0 0 10 0 5 5 0 0 0 10 0" fill="#ff78a0" stroke="#fff" strokeWidth="1"/></g>,
+    tools:<g stroke="none"><path d="m27 9 6 2 2 7-8 8-3-4 6-7-4-2z" fill="#1a2430"/><path d="m8 16 10-8 8 3-4 5-5-1-5 5z" fill="#ffe000"/><path d="m18 19 9 9-13 14-7-7z" fill="#005cd9"/><path d="m14 23 7 7m-11-1 7 7m1-11 7 7" stroke="#f8fbff" strokeWidth="2.2" strokeLinecap="round"/><path d="m25 15 3 3" stroke="#ff6b00" strokeWidth="2.5"/></g>,
+    bowl:<g stroke="none"><ellipse cx="24" cy="42" rx="17" ry="4" fill="#a94808"/><path d="M8 27h32c-1 12-7 17-16 17S9 39 8 27" fill="#e56419"/><path d="M11 28c2 8 6 11 13 11s11-3 13-11" fill="#a83a20"/><ellipse cx="24" cy="26" rx="15" ry="7" fill="#47251e"/><ellipse cx="24" cy="25" rx="12" ry="5" fill="#f4c85b"/><circle cx="18" cy="25" r="3" fill="#f05c33"/><circle cx="27" cy="23" r="3" fill="#72b600"/><circle cx="31" cy="27" r="2.5" fill="#ffdc35"/><path d="M18 21c-2-6 2-8 5-5m6 5c2-5 6-4 7-1" fill="none" stroke="#3c9412" strokeWidth="2.5" strokeLinecap="round"/></g>,
+    coffee:<g stroke="none"><path d="M10 18h22v16a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10z" fill="#fff"/><path d="M32 22h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#fff" strokeWidth="4"/><path d="M12 22h18v11H12z" fill="#8b4b2e"/><path d="M16 26c3-4 8 4 12 0" fill="none" stroke="#ffe1b6" strokeWidth="2" strokeLinecap="round"/><path d="M8 46h30" stroke="#795342" strokeWidth="3" strokeLinecap="round"/><path d="M12 12c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7" fill="none" stroke="#9200ff" strokeWidth="2.5" strokeLinecap="round"/><path d="M32 38c-5-5-3-10 3-11 6 3 7 8 2 12l-5-1" fill="#f3a33d"/><path d="m33 34 6 2" stroke="#ffe0a2" strokeWidth="2"/></g>
+  };
+  const colors={basket:['#C8FF00','#71B700'],offer:['#FF008A','#9200FF'],store:['#FFE000','#FF6B00'],tools:['#00CFFF','#005CD9'],bowl:['#FF6B00','#FF008A'],coffee:['#9200FF','#FF008A']}[name]||['#9200FF','#FF008A'];
+  return <svg className={`category-art art-${name}`} aria-hidden="true" viewBox="0 0 48 52" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop stopColor={colors[0]}/><stop offset="1" stopColor={colors[1]}/></linearGradient></defs>{shapes[name]}<circle className="category-art-glow" cx="38" cy="11" r="4" fill={colors[0]} stroke="white" strokeWidth="2"/></svg>;
+}
+function ApprovedBusinessPhoto({businessId,index=0,className=''}) {
+  const card=useRef(null);
+  const [photo,setPhoto]=useState('');
+  useEffect(()=>{
+    if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
+    const target=card.current;if(!target)return;let cancelled=false;
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId).then(src=>{if(!cancelled&&src)setPhoto(src);}).catch(()=>{});
+    if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'120px'});observer.observe(target);return()=>{cancelled=true;observer.disconnect();};}
+    load();return()=>{cancelled=true;};
+  },[businessId]);
+  if(photo)return <img ref={card} className={className} src={photo} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
+  return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><CategoryArt name={['store','coffee','basket','tools','bowl','offer'][index%6]}/></span>;
+}
+function ApprovedBusinessCard({row,index}) {
+  return <a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`}>
+    <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/>
+    <span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span>
+  </a>;
+}
+function ResidentHomeAds({active,ready}) {
+  const [feed,setFeed]=useState({state:'idle',rows:[]});
+  const [opening,setOpening]=useState(0);
+  const [message,setMessage]=useState('');
+  useEffect(()=>{
+    if(!active||!ready||typeof window.nargisHomeAdsFeed!=='function')return;
+    let cancelled=false;setFeed({state:'loading',rows:[]});
+    window.nargisHomeAdsFeed().then(rows=>{if(!cancelled)setFeed({state:'ready',rows:Array.isArray(rows)?rows:[]});})
+      .catch(()=>{if(!cancelled)setFeed({state:'ready',rows:[]});});
+    return()=>{cancelled=true;};
+  },[active,ready]);
+  if(!active||feed.state!=='ready'||!feed.rows.length)return null;
+  const open=async ad=>{
+    if(opening)return;setOpening(ad.slot);setMessage('');
+    try{const hash=await window.nargisResolveHomeAdTarget?.(ad);if(!hash)throw new Error('الإعلان أو وجهته لم تعد متاحة.');window.nargisRememberResidentOrigin?.();location.hash=hash;}
+    catch(error){setMessage(error?.message||'تعذر فتح الإعلان. حاول مرة أخرى.');}
+    finally{setOpening(0);}
+  };
+  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  const media=ad=>ad.media_type==='video/mp4'
+    ?<video src={`data:${ad.media_type};base64,${ad.media_b64}`} muted autoPlay={!reduceMotion} loop playsInline aria-label={ad.title}/>
+    :<img src={`data:${ad.media_type};base64,${ad.media_b64}`} alt="" loading="lazy" decoding="async"/>;
+  return <section className="resident-home-ads" aria-label="إعلانات النرجس">
+    <div className="resident-section-head"><div><small>أنشطة وعروض منشورة</small><h2>إعلانات المنطقة</h2></div></div>
+    <div className="resident-home-ad-rail">{feed.rows.map((ad,index)=>{
+      const content=<><span className="resident-ad-media">{media(ad)}</span><span className="resident-ad-copy"><small>إعلان {index+1}</small><b>{ad.title}</b><span>اعرف التفاصيل</span></span></>;
+      if(ad.externalUrl)return <a className={`resident-home-ad tone-${index+1}`} href={ad.externalUrl} key={ad.slot} target="_blank" rel="noopener noreferrer">{content}</a>;
+      return <button className={`resident-home-ad tone-${index+1}`} type="button" key={ad.slot} onClick={()=>open(ad)} disabled={opening===ad.slot} aria-label={`فتح الإعلان: ${ad.title}`}>{content}</button>;
+    })}</div>
+    {message?<p className="resident-ad-message" role="status">{message}</p>:null}
+  </section>;
+}
+const homeAdTargetLabels={business:'نشاط',product:'منتج',offer:'عرض',post:'منشور',external:'رابط خارجي'};
+function emptyHomeAdSlots(){
+  const now=new Date(),ends=new Date(now.getTime()+30*24*60*60*1000);
+  const local=value=>new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  return [1,2,3].map(slot=>({slot,title:'',media_type:'image/webp',media_b64:'',target_kind:'business',target_value:'',enabled:false,starts_at:local(now),ends_at:local(ends)}));
+}
+function HomeAdsAdmin({active}) {
+  const [opened,setOpened]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [saving,setSaving]=useState(0);
+  const [slots,setSlots]=useState(emptyHomeAdSlots);
+  const [targets,setTargets]=useState([]);
+  const [status,setStatus]=useState('');
+  useEffect(()=>{if(!active){setOpened(false);setLoaded(false);}},[active]);
+  const patchSlot=(slot,patch)=>setSlots(current=>current.map(row=>row.slot===slot?{...row,...patch}:row));
+  const load=async()=>{
+    if(loading||loaded)return;setLoading(true);setStatus('');
+    try{
+      const [rows,choices]=await Promise.all([window.nargisHomeAdsAdminFeed(),window.nargisHomeAdTargets()]);
+      const bySlot=new Map((rows||[]).map(row=>[Number(row.slot),row]));
+      setSlots(current=>current.map(row=>{const saved=bySlot.get(row.slot);if(!saved)return row;const local=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?row.starts_at:new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};return {...row,...saved,starts_at:local(saved.starts_at),ends_at:local(saved.ends_at)};}));
+      setTargets(Array.isArray(choices)?choices:[]);setLoaded(true);
+    }catch(error){setStatus(error?.message||'تعذر تحميل الإعلانات. تحقق من صلاحيات حساب الإدارة.');}
+    finally{setLoading(false);}
+  };
+  const onToggle=e=>{const value=e.currentTarget.open;setOpened(value);if(value)load();};
+  const chooseMedia=(slot,file)=>{
+    if(!file)return;
+    const supported=['image/jpeg','image/png','image/webp','image/gif','video/mp4'];
+    if(!supported.includes(file.type)||file.size>1450000){setStatus('استخدم صورة JPEG أو PNG أو WebP أو GIF أو فيديو MP4 بحجم لا يتجاوز 1.45 ميجابايت.');return;}
+    const reader=new FileReader();reader.onload=()=>{const match=String(reader.result||'').match(/^data:([^;]+);base64,([A-Za-z0-9+/]+={0,2})$/);if(!match){setStatus('تعذر قراءة الملف.');return;}patchSlot(slot,{media_type:match[1],media_b64:match[2]});setStatus('تم تجهيز الوسيط. احفظ الإعلان لتطبيق التغيير.');};reader.onerror=()=>setStatus('تعذر قراءة الملف.');reader.readAsDataURL(file);
+  };
+  const save=async slot=>{
+    const row=slots.find(item=>item.slot===slot);if(!row||saving)return;
+    if(!row.title.trim()||!row.media_b64||!row.target_value){setStatus(`أكمل العنوان والوسيط والوجهة في الإعلان ${slot}.`);return;}
+    const start=new Date(row.starts_at),end=new Date(row.ends_at);
+    if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||end<=start){setStatus(`تأكد من وقت البداية والنهاية في الإعلان ${slot}.`);return;}
+    if(row.target_kind==='external'){
+      try{const url=new URL(row.target_value);if(url.protocol!=='https:'||url.username||url.password||row.target_value.includes('@')||!/^https:\/\/[^\s/@]+(?:\/[^\s]*)?$/.test(row.target_value)){setStatus('الرابط الخارجي يجب أن يستخدم HTTPS وبصيغة آمنة.');return;}}
+      catch{setStatus('اكتب رابطًا خارجيًا صحيحًا يبدأ بـ https.');return;}
+    }
+    setSaving(slot);setStatus('');
+    try{
+      const payload={slot,title:row.title.trim(),media_type:row.media_type,media_b64:row.media_b64,target_kind:row.target_kind,target_value:row.target_value,enabled:!!row.enabled,starts_at:start.toISOString(),ends_at:end.toISOString()};
+      await window.nargisSaveHomeAd(payload);patchSlot(slot,{enabled:payload.enabled});setStatus(`تم حفظ الإعلان ${slot}.`);
+    }catch(error){setStatus(error?.message||`تعذر حفظ الإعلان ${slot}.`);}
+    finally{setSaving(0);}
+  };
+  if(!active)return null;
+  const targetValue=row=>`${row.target_kind}:${row.target_value}`;
+  return <details className="home-ads-admin" onToggle={onToggle}>
+    <summary><span>إعلانات الصفحة الرئيسية</span><small>إدارة 3 مواضع ثابتة</small></summary>
+    {opened?<div className="home-ads-admin-body">
+      <p className="home-ads-admin-note">تظهر الإعلانات المنشورة فقط، وتُفتح وجهتها داخل التطبيق. الصور والفيديوهات تُحفظ في قاعدة تطوير النرجس.</p>
+      {loading?<div className="role-home-skeletons" aria-label="جاري تحميل الإعلانات"><div/><div/><div/></div>:null}
+      {loaded?slots.map(row=>{
+        const hasTarget=targets.some(item=>item.target_kind===row.target_kind&&item.target_value===row.target_value);
+        const chosen=targetValue(row);
+        return <form className="home-ad-editor" key={row.slot} onSubmit={e=>{e.preventDefault();save(row.slot);}}>
+          <header><b>الإعلان {row.slot}</b><label><input type="checkbox" checked={!!row.enabled} onChange={e=>patchSlot(row.slot,{enabled:e.target.checked})}/> مفعّل</label></header>
+          <label className="home-ad-field">عنوان الإعلان<input value={row.title} maxLength={80} required onChange={e=>patchSlot(row.slot,{title:e.target.value})} placeholder="مثال: عرض نهاية الأسبوع"/></label>
+          <label className="home-ad-field">الصورة أو الفيديو<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" onChange={e=>chooseMedia(row.slot,e.target.files?.[0])}/><small>{row.media_b64?'يوجد وسيط محفوظ — اختيار ملف يستبدله.':'JPEG أو PNG أو WebP أو GIF أو MP4، حتى 1.45 ميجابايت.'}</small></label>
+          <label className="home-ad-field">الوجهة<select value={row.target_kind==='external'?'external':chosen} onChange={e=>{if(e.target.value==='external')patchSlot(row.slot,{target_kind:'external',target_value:''});else{const [kind,...id]=e.target.value.split(':');patchSlot(row.slot,{target_kind:kind,target_value:id.join(':')});}}}>
+            <option value="">اختر وجهة داخل التطبيق</option>
+            {['business','product','offer','post'].map(kind=><optgroup key={kind} label={homeAdTargetLabels[kind]}>{targets.filter(item=>item.target_kind===kind).map(item=><option key={item.target_value} value={targetValue(item)}>{item.label}</option>)}</optgroup>)}
+            {row.target_kind!=='external'&&row.target_value&&!hasTarget?<option value={chosen} disabled>الوجهة المحفوظة غير متاحة</option>:null}
+            <option value="external">رابط خارجي آمن (HTTPS)</option>
+          </select></label>
+          {row.target_kind==='external'?<label className="home-ad-field">الرابط الخارجي<input type="url" value={row.target_value} onChange={e=>patchSlot(row.slot,{target_value:e.target.value})} placeholder="https://example.com"/></label>:null}
+          <div className="home-ad-dates"><label className="home-ad-field">يبدأ في<input type="datetime-local" value={row.starts_at} onChange={e=>patchSlot(row.slot,{starts_at:e.target.value})}/></label><label className="home-ad-field">ينتهي في<input type="datetime-local" value={row.ends_at} onChange={e=>patchSlot(row.slot,{ends_at:e.target.value})}/></label></div>
+          <button className="btn home-ad-save" type="submit" disabled={saving===row.slot}>{saving===row.slot?'جارٍ الحفظ…':'حفظ الإعلان'}</button>
+        </form>;
+      }):null}
+      {status?<p className="home-ads-admin-status" role="status">{status}</p>:null}
+    </div>:null}
+  </details>;
+}
 function ResidentHome({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
   const [reload,setReload]=useState(0);
@@ -73,36 +222,33 @@ function ResidentHome({active,ready}) {
     return()=>{cancelled=true;};
   },[active,ready,reload,areaVersion]);
   if(!active)return null;
-  const search=e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();window.nargisOpenDirectory?.(q);};
+  const search=e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();window.nargisRememberResidentOrigin?.();window.nargisOpenDirectory?.(q);};
   const openCategory=id=>{
+    window.nargisRememberResidentOrigin?.();
     if(id==='offers'){location.hash='#offers-ui';return;}
     window.nargisOpenDirectory?.('',id);
   };
   return <div className="resident-home" aria-label="اكتشف النرجس">
-    <section className="resident-hero">
-      <div className="resident-hero-copy">
-        <span className="resident-kicker"><i/> من قلب النرجس</span>
-        <h1>كل اللي بتحبه،<br/><em>أقرب مما تتخيّل.</em></h1>
-        <p>اكتشف أنشطة وخدمات الحي وتواصل مع أصحابها مباشرة.</p>
-        <form className="resident-search" role="search" onSubmit={search}>
-          <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="بتدور على إيه النهارده؟"/>
-          <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
-        </form>
-        <div className="resident-location"><Icon name="home" size={16}/> النرجس 1 و2</div>
-      </div>
-      <div className="resident-hero-art"><img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 90vw, 440px" alt="" width="640" height="800" fetchPriority="high" decoding="async"/><span>صورة توضيحية</span></div>
-    </section>
-    <a className="resident-offer-link" href="#offers-ui"><span><small>من أصحاب الأنشطة المعتمدة</small><b>شوف أحدث العروض المتاحة</b></span><span className="resident-offer-action">اكتشف العروض <Icon name="search" size={17}/></span></a>
+    <form className="resident-search" role="search" onSubmit={search}>
+      <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="ابحث عن محل، نشاط، أو خدمة في النرجس…"/>
+      <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
+    </form>
+    <a className="resident-offer-link" href="#offers-ui">
+      <img src="assets/editorial-hero-640.webp" srcSet="assets/editorial-hero-640.webp 640w, assets/editorial-hero-960.webp 960w" sizes="(max-width: 700px) 42vw, 280px" alt="صورة توضيحية لمخبوزات ومقهى" width="640" height="800" fetchPriority="high" decoding="async"/>
+      <span className="resident-offer-copy"><small>كل اللي حواليك في مكان واحد</small><b>اكتشف النرجس<br/><strong>أقرب وأسهل</strong></b><i>أنشطة وخدمات من منطقتك</i></span>
+      <span className="resident-offer-action">استكشف الآن <Icon name="search" size={17}/></span>
+    </a>
+    <ResidentHomeAds active={active} ready={ready}/>
     <section className="resident-section">
-      <div className="resident-section-head"><div><small>اختار اللي محتاجه</small><h2>استكشف الأقسام</h2></div><a href="#directory-ui">كل الأنشطة</a></div>
-      <div className="resident-category-grid">{homeCategories.map(([id,label,icon],i)=><button type="button" key={id} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span><Icon name={icon} size={25}/></span><b>{label}</b></button>)}</div>
+      <div className="resident-section-head"><div><small>اكتشف اللي محتاجه</small><h2>أقسام النرجس</h2></div><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
+      <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CategoryArt name={art}/></span><b>{label}</b></button>)}</div>
     </section>
     <section className="resident-section resident-featured">
-      <div className="resident-section-head"><div><small>بيانات منشورة من أصحاب الأنشطة</small><h2>أنشطة قريبة منك</h2></div><a href="#directory-ui">افتح الدليل</a></div>
+      <div className="resident-section-head"><div><small>تتغير حسب المنطقة المختارة بالأعلى</small><h2>أماكن وخدمات من منطقتك</h2></div><a href="#directory-ui">افتح الدليل</a></div>
       {feed.state==='loading'?<div className="resident-business-grid" aria-label="جاري تحميل الأنشطة">{[0,1,2].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
       {feed.state==='error'?<div className="resident-empty" role="status"><b>تعذر تحميل الأنشطة</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></div>:null}
-      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span></a>)}</div>:null}
-      {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش أنشطة منشورة في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
+      {feed.state==='ready'&&feed.rows.length?<div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
+      {feed.state==='ready'&&!feed.rows.length?<div className="resident-empty"><b>مفيش نشاط معتمد منشور في المنطقة دي لسه</b><p>تقدر تستكشف الأقسام أو ترجع بعدين.</p><a className="btn secondary" href="#directory-ui">افتح الدليل</a></div>:null}
     </section>
     <section className="resident-community-grid">
       <a href="#category/requests"><span className="resident-community-icon"><Icon name="search" size={24}/></span><span><small>اسأل جيرانك</small><b>مين عنده؟</b><i>اطلب منتج أو خدمة وابحث عن ردود أصحاب الأنشطة.</i></span></a>
@@ -149,7 +295,7 @@ function ResidentDirectory({active,ready}) {
     <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
     {result.state==='loading'?<div className="directory-result-grid" aria-label="جاري تحميل النتائج">{[0,1,2,3,4,5].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
-    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map(row=><a className="resident-business-card" href={`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`} key={`${row.demo?'demo-':''}${row.id}`}><span className="resident-business-icon"><Icon name="shop" size={23}/></span><span className="resident-business-copy"><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span></span><Icon name="search" size={17}/></a>)}</div>:null}
+    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
     {result.state==='ready'&&!result.items.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
     {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>setPage(x=>{const next=Math.max(0,x-1);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>السابق</button>:<span/>}{result.hasMore?<button type="button" className="btn" onClick={()=>setPage(x=>{const next=x+1;window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>نتائج أكثر</button>:null}</div>:null}
   </div>;
@@ -172,29 +318,40 @@ function ResidentOffers({active,ready}) {
     <section className="offers-heading"><div><small>منشورة من أصحاب الأنشطة</small><h1>عروض النرجس</h1><p>العروض المتاحة من الأنشطة القريبة. الاتفاق والتواصل مباشرة مع صاحب النشاط.</p></div><span><Icon name="tag" size={26}/></span></section>
     {feed.state==='loading'?<div className="offers-grid" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><div className="offer-skeleton" key={i}/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></section>:null}
-    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map(offer=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2>{offer.title}</h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>عرض النشاط</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></article>)}</div></>:null}
+    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map((offer,index)=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><ApprovedBusinessPhoto businessId={feed.demo?'':offer.businessId} index={index} className="offer-card-photo"/><div className="offer-card-content"><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2>{offer.title}</h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>عرض النشاط</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></div></article>)}</div></>:null}
     {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
   </div>;
 }
-function ResidentStore({active,ready,routeHash}) {
+function ResidentStore({active,ready,routeHash,backTarget='#directory-ui'}) {
   const parts=routeHash.slice(1).split('/');
   const id=(()=>{try{return decodeURIComponent(parts[1]||'');}catch{return '__invalid__';}})();
   const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
   const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
+  const itemIndex=parts.indexOf('item'),offerIndex=parts.indexOf('offer');
+  const selectedItem=(()=>{try{return itemIndex>=0?decodeURIComponent(parts[itemIndex+1]||''):'';}catch{return '';}})();
+  const selectedOffer=(()=>{try{return offerIndex>=0?decodeURIComponent(parts[offerIndex+1]||''):'';}catch{return '';}})();
   const [result,setResult]=useState({state:'loading'});
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
     let cancelled=false;setResult({state:'loading'});
-    window.nargisResidentStoreData(id,itemPage,offerPage).then(data=>{if(!cancelled){setResult(data);if(data.state==='ready'){window.nargisRecordStoreInteraction?.(id,'view');if(data.items.length||data.offers.length)window.nargisRecordStoreInteraction?.(id,'catalog');}}}).catch(()=>{if(!cancelled)setResult({state:'error'});});
+    window.nargisResidentStoreData(id,itemPage,offerPage,selectedItem,selectedOffer).then(data=>{if(!cancelled){setResult(data);if(data.state==='ready'){window.nargisRecordStoreInteraction?.(id,'view');if(data.items.length||data.offers.length)window.nargisRecordStoreInteraction?.(id,'catalog');}}}).catch(()=>{if(!cancelled)setResult({state:'error'});});
     return()=>{cancelled=true;};
-  },[active,ready,id,itemPage,offerPage,retry]);
+  },[active,ready,id,itemPage,offerPage,selectedItem,selectedOffer,retry]);
+  useEffect(()=>{
+    if(!active||result.state!=='ready'||!result.business?.id||result.business.id!==id)return;
+    const key=selectedItem?`product-${selectedItem}`:selectedOffer?`offer-${selectedOffer}`:'';
+    if(!key)return;
+    const frame=requestAnimationFrame(()=>{const node=document.getElementById(key);if(node){node.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});node.focus({preventScroll:true});}});
+    return()=>cancelAnimationFrame(frame);
+  },[active,result.state,result.business?.id,selectedItem,selectedOffer,id]);
   if(!active)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const pageLink=(items,offset)=>`#store/${encodeURIComponent(id)}/${items?offset:itemPage}/${items?offerPage:offset}`;
+  const publicContact=window.nargisPublicContactLinks?.(result.business?.public_phone);
   const contact=()=>window.nargisRecordStoreInteraction?.(id,'contact');
   return <main className="resident-store">
-    <a className="form-back" href="#directory-ui">‹ رجوع إلى الاستكشاف</a>
+    <a className="form-back" href={backTarget}>‹ رجوع</a>
     {result.state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
     {result.state==='error'?<section className="resident-empty" role="status"><b>تعذر تحميل النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setRetry(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {result.state==='unavailable'?<section className="resident-empty"><b>النشاط غير متاح</b><p>قد يكون غير منشور حاليًا أو انتهت إتاحته.</p><a className="btn secondary" href="#directory-ui">العودة للاستكشاف</a></section>:null}
@@ -202,15 +359,15 @@ function ResidentStore({active,ready,routeHash}) {
       <header className="resident-store-hero">
         {result.photo?<img className="resident-store-photo" src={`data:image/jpeg;base64,${result.photo}`} alt={`صورة ${result.business.name}`} width="720" height="420"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>نشاط محلي معتمد</span></div>}
         <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><h1>{result.business.name}</h1><p>{result.business.description}</p><div className="resident-store-meta">{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
-          <div className="resident-store-actions"><a className="btn" href={`tel:${encodeURIComponent(result.business.public_phone)}`} onClick={contact}><Icon name="user" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/20${encodeURIComponent(String(result.business.public_phone||'').replace(/^0/,''))}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a><a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
+          <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a></>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
         </div>
       </header>
       <section className="resident-section"><div className="resident-section-head"><div><small>معلومات منشورة من صاحب النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div><span>{result.items.length}{result.hasMoreItems?'+':''}</span></div>
-        {result.items.length?<div className="resident-store-items">{result.items.map(item=><article className="resident-store-item" key={item.id}><span className="resident-store-item-icon"><Icon name={item.kind==='service'?'wrench':item.kind==='menu'?'cup':'tag'} size={21}/></span><div><small>{item.kind==='menu'?'منيو':item.kind==='service'?'خدمة':'منتج'}</small><h3>{item.name}</h3><p>{item.description}</p></div><strong>{money(item.price)}</strong></article>)}</div>:<div className="resident-empty"><b>لا توجد منتجات أو خدمات منشورة</b><p>يمكنك التواصل مع النشاط للاستفسار.</p></div>}
+        {result.items.length?<div className="resident-store-items">{result.items.map(item=><article id={`product-${item.id}`} tabIndex={-1} className={`resident-store-item${item.id===selectedItem?' is-ad-target':''}`} key={item.id}><span className="resident-store-item-icon"><Icon name={item.kind==='service'?'wrench':item.kind==='menu'?'cup':'tag'} size={21}/></span><div><small>{item.kind==='menu'?'منيو':item.kind==='service'?'خدمة':'منتج'}</small><h3>{item.name}</h3><p>{item.description}</p></div><strong>{money(item.price)}</strong></article>)}</div>:<div className="resident-empty"><b>لا توجد منتجات أو خدمات منشورة</b><p>يمكنك التواصل مع النشاط للاستفسار.</p></div>}
         {result.itemPage>0||result.hasMoreItems?<div className="directory-pagination">{result.itemPage>0?<a className="btn secondary" href={pageLink(true,result.itemPage-1)}>السابق</a>:<span/>}{result.hasMoreItems?<a className="btn" href={pageLink(true,result.itemPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
       <section className="resident-section"><div className="resident-section-head"><div><small>عروض حالية من النشاط</small><h2>العروض</h2></div><span>{result.offers.length}{result.hasMoreOffers?'+':''}</span></div>
-        {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3>{offer.title}</h3><p>{offer.description}</p><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
+        {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article id={`offer-${offer.id}`} tabIndex={-1} className={`offer-card${offer.id===selectedOffer?' is-ad-target':''}`} key={offer.id}><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3>{offer.title}</h3><p>{offer.description}</p><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
         {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
     </>:null}
@@ -321,22 +478,24 @@ function RoleHome({role,active,ready}) {
   },[role,active,ready,reload]);
   if(!active)return null;
   const control=role==='control';
+  const branding=applications[role];
   const title=control?'لوحة المراجعة':'إدارة نشاطك';
   const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'تحتاج صلاحية إدارة معتمدة لعرض قوائم المراجعة.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'العودة لتسجيل الدخول':'تسجيل الدخول'}</a></section>;
   return <div className={`role-home ${control?'control-home':'business-home'}`}>
-    <section className="role-home-hero"><span className="role-home-kicker">{control?'إدارة النرجس':'النرجس بيزنس'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
+    <section className="role-home-hero"><div className="role-home-brand"><img src={branding.icon} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
     {feed.state==='loading'?<div className="role-home-skeletons" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><div key={i}/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
     {feed.state==='ready'&&!control?<>
       <div className="role-home-section-title"><div><small>مرتبطة بحسابك</small><h2>أنشطتك</h2></div><a href="#business/new">إضافة نشاط</a></div>
-      {feed.businesses.length?<div className="owned-businesses">{feed.businesses.map(b=><article className="owned-business" key={b.id}><span className="owned-business-icon"><Icon name="shop" size={23}/></span><div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.status}`}>{businessState[b.status]||'الحالة قيد التحقق'}{b.paused?' · متوقف مؤقتًا':''}</span></div><a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>{b.status==='rejected'?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}</article>)}</div>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
+      {feed.businesses.length?<div className="owned-businesses">{feed.businesses.map((b,i)=><article className="owned-business" key={b.id}><ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/><div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.status}`}>{businessState[b.status]||'الحالة قيد التحقق'}{b.paused?' · متوقف مؤقتًا':''}</span></div><a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>{b.status==='rejected'?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}</article>)}</div>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
       <div className="role-home-shortcuts"><a href="#notices"><Icon name="bell" size={20}/> الإشعارات</a><a href="#business/new"><Icon name="plus" size={20}/> أضف نشاطًا آخر</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
     {feed.state==='ready'&&control?<>
       <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
       <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
       <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b>{keys.length?<strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong>:null}<small>{keys.length?'عنصر بانتظار الإجراء':'فتح القائمة'}</small></a>;})}</div>
+      <HomeAdsAdmin active={feed.state==='ready'&&control}/>
       <div className="role-home-shortcuts"><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
   </div>;
@@ -346,11 +505,31 @@ const legacyScripts = ['backend.js','app.js','n02.js','n03.js','n04.js','n05.js'
 function AppShell() {
   const installPrompt = useRef(null);
   const navRef = useRef(null);
+  const residentOrigin = useRef(null);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
   const [legacyReady,setLegacyReady]=useState(false);
   const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
+  useEffect(()=>{
+    if(role!=='resident')return;
+    const rememberOrigin=()=>{residentOrigin.current={hash:location.hash||'#home',x:window.scrollX,y:window.scrollY};};
+    window.nargisRememberResidentOrigin=rememberOrigin;
+    const remember=e=>{
+      if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      const link=e.target instanceof Element?e.target.closest('a[href^="#"]'):null;
+      const href=link?.getAttribute('href');if(!href||href===(location.hash||'#home')||href===residentOrigin.current?.hash)return;
+      rememberOrigin();
+    };
+    document.addEventListener('click',remember);
+    return()=>{document.removeEventListener('click',remember);if(window.nargisRememberResidentOrigin===rememberOrigin)delete window.nargisRememberResidentOrigin;};
+  },[role]);
+  useEffect(()=>{
+    const origin=residentOrigin.current;
+    if(role!=='resident'||!origin||routeHash!==origin.hash)return;
+    const frame=requestAnimationFrame(()=>{window.scrollTo(origin.x,origin.y);residentOrigin.current=null;});
+    return()=>cancelAnimationFrame(frame);
+  },[role,routeHash]);
   useEffect(() => {
     const button = document.getElementById('install-app');
     if (!button) return;
@@ -416,18 +595,17 @@ function AppShell() {
   return <>
     <button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>
     <div className="shell">
-      <header id="ref-header"><div className="ref-header-inner">
+      <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
-          <img className="video-header-mark" src={app.icon} alt="" width="42" height="42" />
-          <span className="video-brand-copy"><b>{app.name}</b><small>{app.tagline}</small></span>
+          <img className="video-header-mark app-full-logo" src={app.logo} alt={app.name} width="142" height="44" />
         </a>
-        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت التطبيق</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={24}/></button><a className="header-action" href="#notices"><Icon name="bell" size={20}/><span>الإشعارات</span></a><a className="header-action" href="#account"><Icon name="user" size={20}/><span>حسابي</span></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
+        {role==='resident'&&<div className="ref-region-wrap"><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href="index.html#home">تطبيق السكان</a>}</div>
       </div></header>
-      <div className="ref-region-wrap" hidden={role!=='resident'}><label className="region"><span aria-hidden="true">⌖</span><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label></div>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
-      {role==='resident'&&<ResidentStore active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='resident'&&<ResidentStore active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash} backTarget={residentOrigin.current?.hash||'#directory-ui'}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
       {role==='business'&&<BusinessForm active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<BusinessManage active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}

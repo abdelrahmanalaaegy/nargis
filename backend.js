@@ -1,4 +1,10 @@
 'use strict';
+function nargisPublicContactLinks(value){
+ const local=String(value||'').replace(/\D/g,'');
+ if(!/^01[0125]\d{8}$/.test(local))return null;
+ return {tel:local,whatsapp:'20'+local.slice(1)};
+}
+if(typeof window!=='undefined')window.nargisPublicContactLinks=nargisPublicContactLinks;
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null,authAttempt=0;

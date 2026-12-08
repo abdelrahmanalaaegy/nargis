@@ -1,0 +1,46 @@
+.resident-home-ads{margin:20px 0 25px;min-width:0}
+.resident-home-ads .resident-section-head{margin-bottom:10px}
+.resident-home-ad-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.resident-home-ad{position:relative;display:grid;grid-template-rows:auto 1fr;min-width:0;overflow:hidden;padding:0;border:1px solid #ece7f1;border-radius:19px;background:#fff;color:#171321;text-align:right;text-decoration:none;box-shadow:0 6px 17px #17132112;transition:transform .18s ease,box-shadow .18s ease}
+.resident-home-ad:hover{transform:translateY(-2px);box-shadow:0 10px 23px #1713211c}
+.resident-home-ad:focus-visible{outline:3px solid #005cd9;outline-offset:3px}
+.resident-home-ad:disabled{opacity:.72}
+.resident-home-ad.tone-1{--ad-accent:#9200ff}.resident-home-ad.tone-2{--ad-accent:#e50080}.resident-home-ad.tone-3{--ad-accent:#005cd9}
+.resident-ad-media{display:block;aspect-ratio:1.8/1;overflow:hidden;background:linear-gradient(135deg,#f2e5ff,#fff0f8)}
+.resident-ad-media img,.resident-ad-media video{display:block;width:100%;height:100%;object-fit:cover}
+.resident-ad-copy{display:grid;align-content:start;gap:4px;padding:9px 10px 11px}
+.resident-ad-copy small{color:var(--ad-accent);font-size:9px;font-weight:900}
+.resident-ad-copy b{display:-webkit-box;overflow:hidden;font-size:12px;font-weight:900;line-height:1.4;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.resident-ad-copy>span{color:#6e6875;font-size:10px}
+.resident-ad-message{margin:8px 2px 0;color:#a21a38;font-size:12px}
+.home-ads-admin{margin:18px 0;padding:0 15px;border:1px solid #e8e2ee;border-radius:17px;background:#fff}
+.home-ads-admin>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;cursor:pointer;list-style:none;font-weight:900}
+.home-ads-admin>summary::-webkit-details-marker{display:none}
+.home-ads-admin>summary:after{content:'⌄';color:#7900d5;font-size:20px}
+.home-ads-admin[open]>summary:after{content:'⌃'}
+.home-ads-admin>summary small{margin-inline-start:auto;color:#756e7d;font-size:11px;font-weight:700}
+.home-ads-admin-body{padding:0 0 14px}
+.home-ads-admin-note{margin:0 0 14px;color:#6e6875;font-size:12px;line-height:1.7}
+.home-ad-editor{display:grid;gap:12px;margin:12px 0;padding:15px;border:1px solid #eee8f3;border-radius:16px;background:#fcfbfd}
+.home-ad-editor>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-ad-editor>header>b{font-size:15px}
+.home-ad-editor>header>label{display:flex;align-items:center;gap:7px;color:#554e5d;font-size:12px;font-weight:800}
+.home-ad-editor input[type=checkbox]{width:18px;height:18px;accent-color:#9200ff}
+.home-ad-field{display:grid;gap:6px;color:#494452;font-size:12px;font-weight:800}
+.home-ad-field input,.home-ad-field select{width:100%;min-height:43px;padding:9px 11px;border:1px solid #e3dce9;border-radius:11px;background:#fff;color:#201b27;font:inherit;font-weight:500}
+.home-ad-field input[type=file]{height:auto;min-height:0;padding:10px;font-size:11px}
+.home-ad-field small{color:#77717e;font-size:10px;font-weight:500}
+.home-ad-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-ad-save{min-height:42px;background:#7900d5!important;border-color:#7900d5!important}
+.home-ad-save:disabled{opacity:.65}
+.home-ads-admin-status{margin:10px 1px 2px;color:#5d267f;font-size:12px;font-weight:800}
+.resident-store-item.is-ad-target,.offer-card.is-ad-target{outline:3px solid #c8ff00;outline-offset:2px;scroll-margin-block:100px}
+@media(max-width:620px){
+ .resident-home-ad-rail{display:flex;overflow-x:auto;gap:9px;padding:2px 2px 9px;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+ .resident-home-ad{flex:0 0 min(78vw,330px);scroll-snap-align:start}
+ .resident-ad-media{aspect-ratio:2/1}
+ .home-ads-admin{padding-inline:12px}
+ .home-ad-editor{padding:12px}
+}
+@media(max-width:360px){.resident-home-ad{flex-basis:82vw}.home-ad-dates{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.resident-home-ad{transition:none}.resident-home-ad:hover{transform:none}}
