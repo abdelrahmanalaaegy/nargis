@@ -5,6 +5,10 @@ function nargisPublicContactLinks(value){
  return {tel:local,whatsapp:'20'+local.slice(1)};
 }
 if(typeof window!=='undefined')window.nargisPublicContactLinks=nargisPublicContactLinks;
+function nargisEgyptianMobile(value){
+ if(typeof value!=='string'||!/^01[0125][0-9]{8}$/.test(value)||value.length!==11)throw Error('أدخل رقم موبايل مصري من 11 رقمًا بالإنجليزية.');
+ return '+20'+value.slice(1);
+}
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null,authAttempt=0;
@@ -29,6 +33,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  // Never send a deferred request using an earlier account's credentials after a session switch.
  function assertCurrentToken(hadSession,token,required=false){if((token&&token!==session?.access_token)||(hadSession&&!token)||(required&&!token))throw Error('تغيرت جلسة الدخول. أعد المحاولة.');}
  async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
+ async function signInPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
+ async function signUpPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/signup',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  function confirmationURL(){return typeof location!=='undefined'&&location.protocol==='https:'?(/^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname):null;}
  async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
@@ -40,5 +46,5 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function signOut(){++authAttempt;const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
  async function rest(table,params={},options={}){const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
  async function rpc(name,body){if(!/^[a-z_]+$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
- return {rest,rpc,user,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
+ return {rest,rpc,user,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
