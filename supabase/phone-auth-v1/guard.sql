@@ -8,7 +8,9 @@ declare p text := nullif(new.phone, ''); e text := nullif(new.email, '');
 begin
   if tg_op = 'UPDATE' then
     -- No unverified phone/email reassignment via the public Auth API.
-    if nullif(old.phone,'') is distinct from p or nullif(old.email,'') is distinct from e then
+    if nullif(old.phone,'') is distinct from p or nullif(old.email,'') is distinct from e
+       or (nullif(new.phone_change,'') is not null and new.phone_change is distinct from old.phone_change)
+       or (nullif(new.email_change,'') is not null and new.email_change is distinct from old.email_change) then
       raise exception 'Identity changes require reviewed recovery' using errcode='23514';
     end if;
     return new;
@@ -27,6 +29,6 @@ begin
   return new;
 end $$;
 revoke all on function nargis_private.guard_phone_auth_v1() from public, anon, authenticated;
-create trigger nargis_guard_phone_auth_v1 before insert or update of phone,email on auth.users
+create trigger nargis_guard_phone_auth_v1 before insert or update of phone,email,phone_change,email_change on auth.users
 for each row execute function nargis_private.guard_phone_auth_v1();
 commit;
