@@ -1,4 +1,4 @@
-name: Nargis premium visual lock V4 isolated acceptance
+name: Nargis premium visual lock V5 acceptance and isolated staging
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -59,7 +59,55 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nargis-v4-mobile-evidence
+          name: nargis-v5-mobile-evidence
           path: inner-evidence/
           if-no-files-found: warn
           retention-days: 1
+  staging:
+    needs: acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NARGIS_PHONE_STAGING: '1'
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Build strictly for approved staging backend
+        run: |
+          set -euo pipefail
+          npm run build
+          node --check dist/legacy-runtime.js
+          for f in dist/backend.js dist/legacy-runtime.js dist/_headers; do
+            grep -q 'tvjghotcgsdzafnkeudn.supabase.co' "$f"
+            ! grep -Eq 'bgvexegmjzzwjnovikqx.supabase.co|aaaaaaaaaaaaaaaaaaaa.supabase.co' "$f"
+          done
+          for entry in index business control; do test -s "dist/$entry.html"; done
+      - name: Preserve staging-only build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-v5-staging-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Deploy only to existing isolated Pages preview if authorized
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 743fb82cdba6863f3c4bb114354764ba
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No preconfigured Cloudflare deploy credential; isolated build artifact is ready, but no deployment performed."
+            exit 0
+          fi
+          project=nargis-dev-preview
+          branch=nargis-visual-v5
+          curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" >/tmp/nargis-project.json
+          node -e 'const p=require("/tmp/nargis-project.json");if(!p.success||p.result.name!=="nargis-dev-preview"||p.result.production_branch!=="preview"||p.result.source)process.exit(1)'
+          npx --yes wrangler@4.50.0 pages deploy dist --project-name "$project" --branch "$branch" --commit-hash "$GITHUB_SHA"
