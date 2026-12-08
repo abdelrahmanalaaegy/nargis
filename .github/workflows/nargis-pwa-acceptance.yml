@@ -1,0 +1,79 @@
+name: Nargis live PWA acceptance
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-pwa-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  pwa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Real deployed service worker and offline navigation
+        run: |
+          npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
+          /tmp/nargis-browser/node_modules/.bin/playwright install chromium
+          NODE_PATH=/tmp/nargis-browser/node_modules node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const base='https://82b88744.nargis-dev-preview.pages.dev';
+          (async()=>{
+            const browser=await chromium.launch();
+            const ids=new Set();
+            let failed=0;
+            try{
+              for(const [entry,role,expected] of [['/','resident','index.html'],['/business','business','business.html'],['/control','control','control.html']]){
+                const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
+                const page=await ctx.newPage(),errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                try{
+                  assert.equal((await page.goto(base+entry)).status(),200);
+                  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{},{timeout:25000});
+                  const manifestURL=await page.locator('link[rel=manifest]').evaluate(e=>e.href);
+                  const response=await ctx.request.get(manifestURL);
+                  assert.equal(response.status(),200);
+                  const m=await response.json();
+                  assert.equal(m.lang,'ar');assert.equal(m.dir,'rtl');assert.equal(m.display,'standalone');
+                  assert.equal(new URL(m.id,manifestURL).pathname,'/'+expected);
+                  assert.equal(new URL(m.start_url,manifestURL).pathname,'/'+expected);
+                  ids.add(new URL(m.id,manifestURL).href);
+                  for(const icon of m.icons){
+                    const iconURL=new URL(icon.src,manifestURL).href;
+                    const res=await ctx.request.get(iconURL);
+                    assert.equal(res.status(),200,iconURL);
+                    if(icon.sizes!=='any'){
+                      const dimensions=await page.evaluate(async(url)=>{
+                        const image=new Image();image.src=url;await image.decode();return [image.naturalWidth,image.naturalHeight];
+                      },iconURL);
+                      const size=Number(icon.sizes.split('x')[0]);assert.deepEqual(dimensions,[size,size]);
+                    }
+                  }
+                  console.log('PASS manifest and icons '+role);
+                  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:25000});
+                  const cache=await page.evaluate(async()=>{const keys=await caches.keys();const name=keys.find(k=>k.startsWith('nargis-shell-react-v2-'));if(!name)return null;return {name,urls:(await (await caches.open(name)).keys()).map(r=>r.url)}});
+                  assert.ok(cache&&cache.urls.length>20,'missing shell cache');
+                  assert.ok(cache.urls.every(u=>new URL(u).origin===locationOrigin()),'cross-origin cache');
+                  function locationOrigin(){return base}
+                  assert.ok(cache.urls.some(u=>new URL(u).pathname==='/'+expected));
+                  console.log('PASS service worker and static-only cache '+role+' '+cache.urls.length);
+                  await ctx.setOffline(true);
+                  const offline=await page.reload({timeout:25000});
+                  assert.equal(offline.status(),200);
+                  assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
+                  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{},{timeout:25000});
+                  assert.ok((await page.locator('body').innerText()).trim().length>30);
+                  assert.deepEqual(errors,[]);
+                  console.log('PASS offline startup '+role);
+                }catch(e){failed++;console.error('FAIL '+role+' '+e.message)}
+                finally{await ctx.close()}
+              }
+              assert.equal(ids.size,3,'manifest identity collision');
+              console.log('PASS three independent manifest identities');
+            }finally{await browser.close()}
+            if(failed)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
