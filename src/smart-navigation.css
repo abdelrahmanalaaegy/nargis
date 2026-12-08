@@ -34,7 +34,6 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
 .video-sheet[open]::backdrop{animation:ux-backdrop-in 180ms ease-out both}
 @keyframes ux-sheet-in{from{transform:translateY(24px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @keyframes ux-backdrop-in{from{opacity:0}to{opacity:1}}
-@keyframes ux-press{from{transform:scale(.97)}to{transform:scale(1)}}
 @keyframes ux-scroll-in{from{opacity:.75;translate:0 8px}to{opacity:1;translate:0 0}}
 @keyframes ux-boot-brand{0%{transform:scale(.84);opacity:.35}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:no-preference){
@@ -49,5 +48,5 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
 }
 @media(max-width:380px){.shell :is(.directory-result-grid,.resident-category-grid,.community-hub-grid,.control-queue-grid){gap:var(--ux-2)}.shell .lock-card-actions a{padding-inline:4px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){
- .shell :is(.resident-business-skeleton,.resident-business-skeleton:before,.resident-business-skeleton:after,.offer-skeleton,.role-home-skeletons>div,.business-form-skeleton i),.video-sheet[open],.video-sheet[open]::backdrop{animation:none!important}
+ .shell :is(.resident-business-skeleton,.offer-skeleton,.role-home-skeletons>div,.business-form-skeleton i),.shell .resident-business-skeleton::before,.shell .resident-business-skeleton::after,.video-sheet[open],.video-sheet[open]::backdrop{animation:none!important}
 }
