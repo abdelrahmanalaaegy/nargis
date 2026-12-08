@@ -1,4 +1,4 @@
-name: Nargis UI UX evolution V3 isolated acceptance
+name: Nargis premium visual lock V4 isolated acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -55,3 +55,11 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node scripts/visual-lock-03.cjs
+      - name: Preserve mobile browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-v4-mobile-evidence
+          path: inner-evidence/
+          if-no-files-found: warn
+          retention-days: 1
