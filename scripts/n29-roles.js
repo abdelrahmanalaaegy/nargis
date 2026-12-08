@@ -24,13 +24,6 @@
    b.onclick=async()=>{b.disabled=true;try{const ok=await api.rpc('claim_first_admin',{});if(ok===true)location.hash='admin-center';else status.textContent='لا توجد دعوة صالحة لهذا الحساب.'}catch{status.textContent='تعذر التفعيل. تحقق من تأكيد بريدك.'}finally{b.disabled=false}};
    main.append(panel);
   }
-  if(role==='control'&&pageOf(location.hash)==='account'&&main.querySelector('#profile-form')&&!main.querySelector('#phone-recovery-admin')){
-   const panel=document.createElement('section');panel.id='phone-recovery-admin';panel.className='panel';panel.hidden=true;
-   panel.innerHTML='<h2>استعادة حساب بالموبايل</h2><form><label class="field">رقم الموبايل المصري<input name="phone" type="tel" inputmode="numeric" dir="ltr" pattern="01[0125][0-9]{8}" minlength="11" maxlength="11" required></label><label class="consent"><input name="reviewed" type="checkbox" required> تحققت من ملكية الرقم ومن صلة الشخص بالحساب الأصلي، وليس من الرقم وحده.</label><button class="btn secondary">إصدار رمز لمرة واحدة (15 دقيقة)</button><p role="status"></p><output dir="ltr" style="overflow-wrap:anywhere"></output></form>';
-   main.append(panel);
-   api.user().then(async u=>{if(!u)return;const rows=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+u.id});if(panel.isConnected&&rows.length)panel.hidden=false}).catch(()=>{});
-   const f=panel.querySelector('form');f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)),b=f.querySelector('button'),msg=f.querySelector('[role=status]'),out=f.querySelector('output');out.textContent='';b.disabled=true;try{nargisEgyptianMobile(d.phone);const code=await api.rpc('issue_phone_recovery_v1',{p_phone:d.phone,p_reviewed:d.reviewed==='on'});if(typeof code!=='string'||code.length!==64)throw Error('Invalid code');out.textContent=code;msg.textContent='شارك الرمز مع صاحب الحساب فقط عبر قناة خاصة وآمنة. ينتهي بعد 15 دقيقة.';f.reset()}catch{msg.textContent='تعذر إصدار الرمز. تأكد من الصلاحية والرقم والمراجعة.'}finally{b.disabled=false}};
-  }
   document.title=label[role];
  }
  const previous=route;
