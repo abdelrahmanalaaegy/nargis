@@ -171,3 +171,43 @@ body[data-app-role=business] .shell :is(.business-form-heading,.business-manage-
 body[data-app-role=business] .shell .business-manage-heading .business-manage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
 body[data-app-role=business] .shell .business-manage-heading .business-manage-actions>.btn:first-child{grid-column:1/-1}
 body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0051bf;border-color:#0051bf;color:white}
+
+
+/* Installation invitation: a real native PWA prompt or browser-specific guidance. */
+#ref-header .app-header-resident .ref-region-wrap{width:100%;max-width:180px;min-width:0}
+#ref-header .app-header-resident .region{width:100%;max-width:100%;min-width:0;padding:4px 8px;gap:4px;justify-content:center}
+#ref-header .app-header-resident .region select{width:100%;min-width:0;max-width:100%;border-radius:999px;outline-offset:0;min-height:32px}
+#ref-header .app-header-resident .region select:focus,#ref-header .app-header-resident .region select:focus-visible{outline:none;box-shadow:none}
+#ref-header .app-header-resident .region:has(select:focus-visible){box-shadow:0 0 0 2px #7900d5}
+#ref-header .app-header-resident #ref-head-actions{min-width:0;flex-wrap:nowrap;gap:3px}
+#ref-header .app-header-resident #ref-head-actions>*{flex:none}
+@media(max-width:420px){#ref-header .app-header-resident .region>svg{display:none}#ref-header .app-header-resident .region{padding-inline:5px}#ref-header .app-header-resident .region select{font-size:11px}}
+@media(max-width:345px){#ref-header .ref-header-inner.app-header-resident{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto;gap:6px!important}#ref-header .app-header-resident .brand{grid-column:1;grid-row:1}#ref-header .app-header-resident #ref-head-actions{grid-column:2;grid-row:1;justify-self:end}#ref-header .app-header-resident .ref-region-wrap{grid-column:1/-1;grid-row:2;max-width:none}#ref-header .app-header-resident .region select{font-size:12px}}
+.install-entry{max-width:620px;margin:0 auto;padding:5px 14px 0;display:flex;justify-content:flex-end}
+.install-entry>button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--lock-outline,#e8e1f1);border-radius:999px;background:#fff;color:var(--lock-accent,#7900d5);font:inherit;font-size:12px;font-weight:800;min-height:38px;padding:5px 12px}
+.install-offer{--install-accent:#7900d5;--install-soft:#f4e8ff;--install-highlight:#c8ff00;position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;width:min(calc(100% - 24px),410px);max-width:none;max-height:calc(100dvh - 32px);margin:0 auto;padding:0;border:0;border-radius:28px;background:#fff;color:#171321;box-shadow:0 24px 80px #17132145;overflow:auto;direction:rtl}
+.install-offer[open]{animation:install-rise .28s cubic-bezier(.2,.8,.2,1) both}
+.install-offer::backdrop{background:#17132185;backdrop-filter:blur(3px)}
+.install-offer-business{--install-accent:#ad4700;--install-soft:#fff0e1;--install-highlight:#ffe000}
+.install-offer-control{--install-accent:#0055bf;--install-soft:#e9f2ff;--install-highlight:#bde4ff}
+.install-offer-body{position:relative;display:grid;justify-items:center;gap:10px;padding:24px 22px 18px;text-align:center}
+.install-offer-close{position:absolute;inset-block-start:10px;inset-inline-start:10px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#f6f5f8;color:#413a49;font-size:25px;line-height:1}
+.install-offer-art{position:relative;display:grid;place-items:center;width:122px;height:112px;margin:1px auto 5px;border-radius:36px;background:var(--install-soft)}
+.install-offer-device{display:grid;place-items:center;width:89px;height:89px;border:5px solid #fff;border-radius:25px;background:white;box-shadow:0 8px 20px #17132120;transform:rotate(-6deg)}
+.install-offer-device img{width:100%;height:100%;object-fit:contain;border-radius:18px}
+.install-offer-bolt{position:absolute;inset-inline-end:-5px;bottom:1px;display:grid;place-items:center;width:37px;height:37px;border:3px solid white;border-radius:50%;background:var(--install-highlight);color:#171321;font-size:29px;font-weight:900}
+.install-offer-kicker{font-size:12px;font-weight:800;color:var(--install-accent)}
+.install-offer h2{margin:0;font-size:clamp(22px,6vw,28px);line-height:1.25;font-weight:900;letter-spacing:0}
+.install-offer p{margin:0;color:#625c69;font-size:14px;line-height:1.7}
+.install-offer-benefits{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-block:3px}
+.install-offer-benefits span{border-radius:999px;background:var(--install-soft);color:var(--install-accent);font-weight:800;font-size:11px;padding:5px 8px}
+.install-offer-primary,.install-offer-later{width:100%;min-height:48px;border:0;border-radius:15px;font:inherit;font-weight:900}
+.install-offer-primary{background:var(--install-accent);color:white;font-size:16px}
+.install-offer-later{background:#f7f6f8;color:#625c69;font-size:14px}
+.install-offer-guide{width:100%;padding:12px;background:var(--install-soft);border-radius:15px;text-align:right}
+.install-offer-guide strong{color:var(--install-accent)}
+.install-offer button:focus-visible{outline:2px solid var(--install-accent);outline-offset:2px}
+.install-offer button:disabled{opacity:.65;cursor:wait}
+@keyframes install-rise{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(min-width:700px){.install-offer{inset:0;margin:auto;height:max-content}}
+@media(prefers-reduced-motion:reduce){.install-offer[open]{animation:none}}
