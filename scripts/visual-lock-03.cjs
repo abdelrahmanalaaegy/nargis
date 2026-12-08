@@ -13,8 +13,46 @@ fs.mkdirSync('inner-evidence',{recursive:true});
 async function main(){
  const browser=await chromium.launch();
  try{
+ // Exercise the invitation separately so the other acceptance cases start with it dismissed.
+ for(const role of ['resident','business','control']){
+  const ctx=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await ctx.route(api+'/**',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:'[]'}));
+  const page=await ctx.newPage(),entry=role==='resident'?'index.html':role+'.html',start={resident:'home',business:'mine',control:'admin-center'}[role];
+  await page.goto(origin+'/'+entry+'#'+start);
+  const sheet=page.locator('.install-offer[open]');
+  await sheet.waitFor({timeout:20000});
+  assert.equal(await page.locator('body[data-booting]').count(),0);
+  assert.match(await sheet.locator('h2').innerText(),/النرجس/);
+  await page.screenshot({path:'inner-evidence/'+role+'-install-offer.png',animations:'disabled'});
+  await sheet.locator('.install-offer-primary').click();
+  await sheet.locator('.install-offer-guide').waitFor();
+  await sheet.locator('.install-offer-later').click();
+  await sheet.waitFor({state:'detached'});
+  await page.reload();await page.locator('body:not([data-booting])').waitFor();await page.waitForTimeout(700);
+  assert.equal(await sheet.count(),0,'offer must not repeat on refresh');
+  if(role==='resident'){
+   for(const width of [320,360,390,430]){
+    await page.setViewportSize({width,height:800});
+    const result=await page.locator('#region').evaluate(select=>{select.focus();const region=select.closest('.region'),actions=document.querySelector('#ref-head-actions'),a=region.getBoundingClientRect(),b=actions.getBoundingClientRect();return {outline:getComputedStyle(select).outlineStyle,radius:getComputedStyle(region).borderRadius,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top,overflow:document.documentElement.scrollWidth>innerWidth+1};});
+    assert.equal(result.outline,'none');assert.equal(result.overlap,false);assert.equal(result.overflow,false);
+    await page.screenshot({path:'inner-evidence/resident-header-'+width+'.png',animations:'disabled'});
+   }
+  }
+  await page.locator('#install-app').click();
+  await sheet.waitFor();
+  await page.evaluate(()=>{window.__installCalls=0;const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__installCalls++};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e)});
+  await sheet.locator('.install-offer-primary').click();
+  await sheet.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>window.__installCalls),1);
+  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+  await page.locator('#install-app').waitFor({state:'detached'});
+  console.log('PASS '+role+' branded install offer, manual guidance, no repeat, native prompt and installed suppression');
+  await ctx.close();
+ }
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])localStorage.setItem('nargis-install-offer-v1:'+r,'1')});
   const page=await ctx.newPage(),requests=[];let successfulLogin=false,savedProfile=null;
   await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await ctx.route(api+'/**',async route=>{
@@ -75,6 +113,7 @@ async function main(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;
   page.on('pageerror',e=>errors.push(e.message));
+  await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])localStorage.setItem('nargis-install-offer-v1:'+r,'1')});
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
   // Block every non-local network request except the explicitly intercepted fixture API.
   await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
