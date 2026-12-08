@@ -12,16 +12,41 @@ const legacyFiles = [
   'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
 ];
 
+// A dedicated staging build must never target the already published backend.
+const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
+function phoneStagingConfig() {
+  if(process.env.NARGIS_PHONE_STAGING!=='1')return null;
+  const url=process.env.NARGIS_PHONE_STAGING_URL||'',key=process.env.NARGIS_PHONE_STAGING_KEY||'';
+  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||url===sharedBackend)throw Error('Dedicated Supabase staging URL required; shared backend forbidden');
+  if(!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key))throw Error('A public publishable key is required; secret keys are forbidden');
+  return {url,key};
+}
 function legacyShell() {
   let outputDirectory = path.join(root, 'dist');
   return {
     name: 'nargis-safe-static-shell',
     configResolved(config) { outputDirectory = config.build.outDir; },
     closeBundle() {
-      const out = outputDirectory;
-      for (const file of legacyFiles) copyFileSync(path.join(root, file === 'n29-roles.js' ? 'scripts/n29-roles.js' : file), path.join(out, file));
+      const out = outputDirectory, staging=phoneStagingConfig();
+      const readLegacy=file=>{
+        let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
+        if(staging&&file==='backend.js'){
+          const marker=/const url='https:\/\/[^']+',key='[^']+'/;
+          if(!marker.test(content))throw Error('Backend configuration marker missing');
+          content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
+        }
+        if(staging&&file==='_headers'){
+          if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
+          content=content.replaceAll(sharedBackend,staging.url);
+        }
+        return content;
+      };
+      for (const file of legacyFiles) {
+        if(staging&&['backend.js','_headers'].includes(file))writeFileSync(path.join(out,file),readLegacy(file));
+        else copyFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),path.join(out,file));
+      }
       const ordered=legacyFiles.slice(0,legacyFiles.indexOf('startup.js'));
-      const runtime=ordered.map(file=>readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8')).join('\n;\n');
+      const runtime=ordered.map(readLegacy).join('\n;\n');
       writeFileSync(path.join(out,'legacy-runtime.js'),runtime);
       for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
