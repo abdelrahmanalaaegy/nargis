@@ -5,16 +5,15 @@
  const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business']);
  const admin=new Set(['ads-admin','admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05']);
  const shared=new Set(['account','recover','reset-password','auth-return','notices','decisions','my-appeals','account-requests','account-export','store','post','activity','my-reports']);
- const appPage={resident:'index.html',business:'business.html',control:'control.html'};
  const pageOf=h=>String(h).replace(/^#/,'').split('/')[0];
  function destination(p){if(merchant.has(p))return 'business';if(admin.has(p))return 'control';return 'resident'}
  function permits(p){return shared.has(p)||destination(p)===role}
- function transfer(h,r){location.replace(appPage[r]+(h||'#'+entry[r]))}
+ function transfer(h,r){location.replace(nargisAppHref(r,h||'#'+entry[r]))}
  function chrome(){document.title=label[role];}
  function decorate(){
   for(const a of main.querySelectorAll('a[href^="#"]')){
    const h=a.getAttribute('href'),p=pageOf(h);if(p==='home'&&role!=='resident')a.href='#'+entry[role];
-   else if(!permits(p))a.href=appPage[destination(p)]+h;
+   else if(!permits(p))a.href=nargisAppHref(destination(p),h);
   }
   // Only an explicit owner action may consume the existing server-side invitation.
   if(role==='control'&&pageOf(location.hash)==='account'&&main.querySelector('#profile-form')&&!main.querySelector('#owner-invite29')){
