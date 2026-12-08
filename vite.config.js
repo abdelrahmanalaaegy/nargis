@@ -26,6 +26,15 @@ function legacyShell() {
       for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
+      // Vite rewrites manifest links into build/; their relative start_url, id and icons
+      // must resolve from the site root instead. Use the canonical copied manifests.
+      for (const [entry, manifest] of [['index.html','manifest.webmanifest'],['business.html','business.webmanifest'],['control.html','control.webmanifest']]) {
+        const file = path.join(out, entry);
+        const html = readFileSync(file, 'utf8');
+        const link = /<link\b[^>]*\brel="manifest"[^>]*>/g;
+        if ((html.match(link) || []).length !== 1) throw new Error('Invalid manifest link: ' + entry);
+        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">'));
+      }
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
       const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();
