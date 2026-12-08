@@ -40,10 +40,10 @@ function legacyRuntime(readLegacy) {
   return legacyFiles.slice(0,legacyFiles.indexOf('startup.js')).map(readLegacy).join('\n;\n');
 }
 function legacyShell() {
-  let outputDirectory = path.join(root, 'dist');
+  let outputDirectory = path.join(root, 'dist'), building=false;
   return {
     name: 'nargis-safe-static-shell',
-    configResolved(config) { outputDirectory = config.build.outDir; },
+    configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; },
     configureServer(server) {
       const staging=phoneStagingConfig();
       if(!staging)throw Error('Development requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)');
@@ -51,13 +51,14 @@ function legacyShell() {
       server.middlewares.use((req,res,next)=>{
         if(req.url?.split('?')[0]!=='/legacy-runtime.js')return next();
         if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;res.end();return;}
-        const runtime='window.nargisDevRuntime=true;\n'+legacyRuntime(readLegacy);
+        const runtime="'use strict';\nwindow.nargisDevRuntime=true;\n"+legacyRuntime(readLegacy);
         res.setHeader('Content-Type','application/javascript; charset=utf-8');
         res.setHeader('Cache-Control','no-store');
         res.end(req.method==='HEAD'?undefined:runtime);
       });
     },
     closeBundle() {
+      if(!building)return;
       const out = outputDirectory, staging=phoneStagingConfig();
       const readLegacy=legacyReader(staging);
       for (const file of legacyFiles) {
