@@ -13,4 +13,7 @@ function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
 const value=bytes.toString('base64'),key=Buffer.from(blake3(value+ext)).toString('hex').slice(0,32);index.manifest['/'+rel]=key;if(index.assets[key])continue;index.assets[key]={contentType:mime[ext],parts:Math.ceil(value.length/40000)||1,length:value.length};
 for(let pos=0,part=0;pos<Math.max(1,value.length);pos+=40000,part++){const item={key,part,value:value.slice(pos,pos+40000)};const size=JSON.stringify(item).length;if(length+size>85000)flush();batch.push(item);length+=size;}
 }}
-walk(root);flush();assert.ok(index.manifest['/index.html']&&index.manifest['/business.html']&&index.manifest['/control.html']);fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(index));console.log('Prepared',Object.keys(index.manifest).length,'static files and',index.batches.length,'transfer batches; no credentials');
+walk(root);flush();assert.ok(index.manifest['/index.html']&&index.manifest['/business.html']&&index.manifest['/control.html']);
+const named={resident:{project:'elnargis',entry:'index.html'},business:{project:'nargis-business',entry:'business.html'},control:{project:'nargis-admin',entry:'control.html'}};
+index.named=Object.fromEntries(Object.entries(named).map(([role,{project,entry}])=>[role,{project,branch:'main',manifest:{...index.manifest,'/index.html':index.manifest['/'+entry]}}]));
+fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(index));console.log('Prepared',Object.keys(index.manifest).length,'static files and',index.batches.length,'transfer batches; no credentials');
