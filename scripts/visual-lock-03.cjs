@@ -14,6 +14,40 @@ async function main(){
  const browser=await chromium.launch();
  try{
  for(const role of ['resident','business','control']){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await ctx.newPage(),requests=[];
+  await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await ctx.route(api+'/**',async route=>{
+    const req=route.request(),p=new URL(req.url()).pathname;
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(req.method()==='POST'&&['/auth/v1/token','/auth/v1/signup','/auth/v1/recover'].includes(p)){
+      requests.push({p,body:req.postDataJSON()});
+      return route.fulfill({status:p==='/auth/v1/token'?400:200,headers,contentType:'application/json',body:'{}'});
+    }
+    return route.fulfill({status:200,headers,contentType:'application/json',body:'[]'});
+  });
+  const entry=role==='resident'?'index.html':role+'.html';
+  await page.goto(origin+'/'+entry+'#account');
+  await page.locator('#auth-form input[name=email]').waitFor({timeout:20000});
+  assert.equal(await page.locator('#auth-form input[name=phone]').count(),0);
+  await page.locator('#auth-form input[name=email]').fill('qa@example.invalid');
+  await page.locator('#auth-form input[name=password]').fill('FixturePass123!');
+  await page.locator('#auth-form button[value=signin]').click();
+  await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('البريد'));
+  assert.deepEqual(requests[0],{p:'/auth/v1/token',body:{email:'qa@example.invalid',password:'FixturePass123!'}});
+  await page.locator('#auth-form button[value=signup]').click();
+  await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('تأكيد الحساب'));
+  assert.deepEqual(requests[1],{p:'/auth/v1/signup',body:{email:'qa@example.invalid',password:'FixturePass123!'}});
+  await page.locator('a[href="#recover"]').click();
+  await page.locator('#recover-form input[name=email]').waitFor();
+  assert.equal(await page.locator('#phone-recovery-form').count(),0);
+  await page.locator('#recover-form input[name=email]').fill('qa@example.invalid');
+  // Local HTTP cannot send recovery links by design; verify the correct UI without mail.
+  console.log('PASS '+role+' email login/signup payload and email recovery form');
+  await ctx.close();
+ }
+ for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;
   page.on('pageerror',e=>errors.push(e.message));
