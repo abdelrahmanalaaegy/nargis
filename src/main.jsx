@@ -272,7 +272,7 @@ function ResidentStore({active,ready,routeHash}) {
   </main>;
 }
 function BusinessForm({active,ready,routeHash}) {
-  const editId=(()=>{try{return routeHash.startsWith('#edit/')?decodeURIComponent(routeHash.slice(6)):'';}catch{return '';}})();
+  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [config,setConfig]=useState({categories:[],specialties:[],modes:{}});
   const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',contact_consent:false});
@@ -289,7 +289,7 @@ function BusinessForm({active,ready,routeHash}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);setNotice('تم إرسال النشاط للمراجعة.');setTimeout(()=>{location.hash='#mine';},650);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){setNotice('تم إرسال النشاط للمراجعة.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>املأ بيانات النشاط العامة. سيظهر للجيران بعد مراجعة الإدارة.</p></header>
@@ -314,7 +314,7 @@ function BusinessForm({active,ready,routeHash}) {
 function BusinessManage({active,ready,routeHash}) {
   const parts=routeHash.slice(1).split('/');
   const mode=parts[0]==='manage'?'manage':parts[0]==='item'?'item':'';
-  const type=parts[1]==='offers'?'offers':'catalog_items';
+  const type=mode==='item'?(parts[1]==='offers'||parts[1]==='catalog_items'?parts[1]:'__invalid__'):'catalog_items';
   const businessId=(()=>{try{return decodeURIComponent(mode==='manage'?parts[1]||'':parts[2]||'');}catch{return '__invalid__';}})();
   const itemId=(()=>{try{return mode==='item'?decodeURIComponent(parts[3]||''):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
@@ -327,7 +327,7 @@ function BusinessManage({active,ready,routeHash}) {
     if(!active||!ready||!mode)return;
     let cancelled=false;setState('loading');setNotice('');
     const load=mode==='manage'?window.nargisBusinessManageFeed?.(businessId):window.nargisBusinessItemFormData?.(type,businessId,itemId);
-    if(typeof load!=='object'&&typeof load!=='function'){setState('error');return;}
+    if(!load||typeof load.then!=='function'){setState('error');return;}
     Promise.resolve(load).then(result=>{if(cancelled)return;if(result.state!=='ready'){setState(result.state||'error');return;}if(mode==='manage'){setData(result);setState('ready');}else{setData({business:result.business,items:[],offers:[]});setItem(result.item);setState('ready');}}).catch(()=>{if(!cancelled)setState('error');});
     return()=>{cancelled=true;};
   },[active,ready,mode,type,businessId,itemId,attempt]);
@@ -336,7 +336,7 @@ function BusinessManage({active,ready,routeHash}) {
   const metricValue=event=>{const row=data.metrics?.find(item=>item.event===event);return row?new Intl.NumberFormat('ar-EG').format(Number(row.total)||0):'٠';};
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusinessItem(type,businessId,itemId,item);location.hash='#manage/'+encodeURIComponent(businessId);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash)location.hash='#manage/'+encodeURIComponent(businessId);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-manage-page">
     <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
@@ -360,7 +360,7 @@ function BusinessManage({active,ready,routeHash}) {
     {state==='ready'&&mode==='item'?<>
       <header className="business-form-heading"><small>{data.business?.name}</small><h1>{type==='offers'?(itemId?'تعديل العرض':'إنشاء عرض'):(itemId?'تعديل عنصر':'إضافة منتج أو خدمة')}</h1><p>التغييرات تُرسل للمراجعة قبل ظهورها للناس.</p></header>
       <form className="business-form-card" onSubmit={submit}>
-        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input required minLength="2" maxLength="100" value={item.title??item.name??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value)}/></label>
+        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input required minLength="2" maxLength="100" value={(type==='offers'?item.title:item.name)??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value)}/></label>
         {type==='catalog_items'?<label className="field">نوع العنصر<select value={item.kind||'product'} onChange={e=>set('kind',e.target.value)}><option value="product">منتج</option><option value="menu">منيو</option><option value="service">خدمة</option></select></label>:null}
         <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength="500" value={item.description||''} onChange={e=>set('description',e.target.value)}/></label>
         <div className="business-form-row"><label className="field">السعر بالجنيه<input type="number" min="0" max="9999999999" step="0.01" required={type==='offers'} value={item.price??''} onChange={e=>set('price',e.target.value)}/></label>{type==='offers'?<label className="field">السعر السابق <small>اختياري</small><input type="number" min="0" max="9999999999" step="0.01" value={item.old_price??''} onChange={e=>set('old_price',e.target.value)}/></label>:null}</div>
