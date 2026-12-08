@@ -21,8 +21,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GROUP: ${{ matrix.group }}
         run: |
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16123549608/zip > tested.zip
-          echo '6b80c357497dd23c45eba415256df07e8d5a675847c24381e7d067cb243356a9  tested.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16139615721/zip > tested.zip
+          echo '4aced9aeb238d5424585f503f73aa984e30746c48c4eef18d8ce866f255fcc7f  tested.zip' | sha256sum -c -
           python -m pip install --quiet blake3==1.0.8
           python - <<'PY'
           import zipfile,hashlib,base64,json,os,mimetypes
