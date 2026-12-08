@@ -1,0 +1,83 @@
+name: Nargis corrected PWA acceptance
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-pwa-fix-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b56ce515fa511e5b443e4e3f97ec793184728dfc
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Correct manifest paths and offline boot in Chromium
+        run: |
+          npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
+          /tmp/nargis-browser/node_modules/.bin/playwright install chromium
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/nargis-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ -o /dev/null && break; sleep 1; done
+          NODE_PATH=/tmp/nargis-browser/node_modules node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const base='http://127.0.0.1:4173';
+          (async()=>{
+            const browser=await chromium.launch();let failed=0;const ids=new Set();
+            try{
+              for(const [entry,role,expected] of [['/','resident','index.html'],['/business.html','business','business.html'],['/control.html','control','control.html']]){
+                const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
+                const page=await ctx.newPage(),errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                try{
+                  assert.equal((await page.goto(base+entry)).status(),200);
+                  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{},{timeout:25000});
+                  const manifestURL=await page.locator('link[rel=manifest]').evaluate(e=>e.href);
+                  const response=await ctx.request.get(manifestURL);assert.equal(response.status(),200);
+                  const m=await response.json();
+                  assert.equal(new URL(m.id,manifestURL).pathname,'/'+expected);
+                  assert.equal(new URL(m.start_url,manifestURL).pathname,'/'+expected);
+                  ids.add(new URL(m.id,manifestURL).href);
+                  for(const icon of m.icons){
+                    const url=new URL(icon.src,manifestURL).href;
+                    assert.equal((await ctx.request.get(url)).status(),200);
+                    if(icon.sizes!=='any'){
+                      const dimensions=await page.evaluate(async(url)=>{const im=new Image();im.src=url;await im.decode();return [im.naturalWidth,im.naturalHeight]},url);
+                      const size=Number(icon.sizes.split('x')[0]);assert.deepEqual(dimensions,[size,size]);
+                    }
+                  }
+                  console.log('PASS corrected manifest and icons '+role);
+                  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:25000});
+                  const urls=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.startsWith('nargis-shell-react-v2-'));return k?(await (await caches.open(k)).keys()).map(r=>r.url):[]});
+                  assert.ok(urls.length>20);
+                  assert.ok(urls.every(u=>new URL(u).origin===base));
+                  assert.ok(urls.some(u=>new URL(u).pathname==='/'+expected));
+                  console.log('PASS static service worker '+role);
+                  await ctx.setOffline(true);
+                  assert.equal((await page.reload({timeout:25000})).status(),200);
+                  assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
+                  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{},{timeout:25000});
+                  assert.ok((await page.locator('body').innerText()).trim().length>30);
+                  assert.deepEqual(errors,[]);
+                  console.log('PASS offline startup '+role);
+                }catch(e){failed++;console.error('FAIL '+role+' '+e.stack)}
+                finally{await ctx.close()}
+              }
+              assert.equal(ids.size,3);
+            }finally{await browser.close()}
+            if(failed)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: nargis-pwa-fixed-dist
+          path: dist/
+          retention-days: 1
