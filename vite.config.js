@@ -21,32 +21,50 @@ function phoneStagingConfig() {
   if(!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key))throw Error('A public publishable key is required; secret keys are forbidden');
   return {url,key};
 }
+function legacyReader(staging) {
+  return file=>{
+    let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
+    if(staging&&file==='backend.js'){
+      const marker=/const url='https:\/\/[^']+',key='[^']+'/;
+      if(!marker.test(content))throw Error('Backend configuration marker missing');
+      content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
+    }
+    if(staging&&file==='_headers'){
+      if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
+      content=content.replaceAll(sharedBackend,staging.url);
+    }
+    return content;
+  };
+}
+function legacyRuntime(readLegacy) {
+  return legacyFiles.slice(0,legacyFiles.indexOf('startup.js')).map(readLegacy).join('\n;\n');
+}
 function legacyShell() {
   let outputDirectory = path.join(root, 'dist');
   return {
     name: 'nargis-safe-static-shell',
     configResolved(config) { outputDirectory = config.build.outDir; },
+    configureServer(server) {
+      const staging=phoneStagingConfig();
+      if(!staging)throw Error('Development requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)');
+      const readLegacy=legacyReader(staging);
+      server.middlewares.use((req,res,next)=>{
+        if(req.url?.split('?')[0]!=='/legacy-runtime.js')return next();
+        if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;res.end();return;}
+        const runtime='window.nargisDevRuntime=true;\n'+legacyRuntime(readLegacy);
+        res.setHeader('Content-Type','application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control','no-store');
+        res.end(req.method==='HEAD'?undefined:runtime);
+      });
+    },
     closeBundle() {
       const out = outputDirectory, staging=phoneStagingConfig();
-      const readLegacy=file=>{
-        let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
-        if(staging&&file==='backend.js'){
-          const marker=/const url='https:\/\/[^']+',key='[^']+'/;
-          if(!marker.test(content))throw Error('Backend configuration marker missing');
-          content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
-        }
-        if(staging&&file==='_headers'){
-          if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
-          content=content.replaceAll(sharedBackend,staging.url);
-        }
-        return content;
-      };
+      const readLegacy=legacyReader(staging);
       for (const file of legacyFiles) {
         if(staging&&['backend.js','_headers'].includes(file))writeFileSync(path.join(out,file),readLegacy(file));
         else copyFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),path.join(out,file));
       }
-      const ordered=legacyFiles.slice(0,legacyFiles.indexOf('startup.js'));
-      const runtime=ordered.map(readLegacy).join('\n;\n');
+      const runtime=legacyRuntime(readLegacy);
       writeFileSync(path.join(out,'legacy-runtime.js'),runtime);
       for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
