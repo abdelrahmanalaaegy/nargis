@@ -1,0 +1,127 @@
+name: Nargis database and auth acceptance
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-database-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: efb68780fcb190f5a903a3417ffb7b631e8b07da
+          persist-credentials: false
+      - name: Disposable PostgreSQL 17 with no remote database access
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull postgres:17
+          docker run -d --name nargis-acceptance --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          trap 'docker rm -f nargis-acceptance >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 60); do docker exec nargis-acceptance pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          db(){ docker exec -i nargis-acceptance psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
+          db <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+          create table auth.users(id uuid primary key,email text unique,email_confirmed_at timestamptz,created_at timestamptz default now());
+          create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+          grant usage on schema auth to anon,authenticated;
+          grant execute on function auth.uid() to anon,authenticated;
+          SQL
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+          test "${#files[@]}" -gt 0
+          for f in "${files[@]}"; do echo "ISOLATED MIGRATION $f"; db < "$f" >/dev/null; done
+          echo "PASS reconstructed ${#files[@]} canonical migrations"
+          db < scripts/n21-role-smoke.sql
+          db <<'SQL'
+          begin;
+          insert into auth.users(id,email,email_confirmed_at) values
+          ('00000000-0000-4000-8000-000000000011','ad-admin@example.invalid',now()),
+          ('00000000-0000-4000-8000-000000000012','ad-merchant@example.invalid',now()),
+          ('00000000-0000-4000-8000-000000000013','ad-resident@example.invalid',now());
+          insert into nargis_private.owner_invitation(email) values('ad-admin@example.invalid');
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+          do $$begin if not public.claim_first_admin() then raise exception 'admin claim failed'; end if; end$$;
+          insert into public.home_ad_slots(slot,title,media_type,media_b64,target_kind,target_value,enabled,starts_at,ends_at) values
+          (1,'Active fixture','image/png','AAAA','external','https://example.invalid/',true,now()-interval '1 day',now()+interval '1 day'),
+          (2,'Disabled fixture','image/png','AAAA','external','https://example.invalid/',false,now()-interval '1 day',now()+interval '1 day'),
+          (3,'Future fixture','image/png','AAAA','external','https://example.invalid/',true,now()+interval '1 day',now()+interval '2 days');
+          do $$begin if (select count(*) from public.home_ad_slots)<>3 then raise exception 'admin cannot see slots'; end if; end$$;
+          reset role;
+          set local role anon;
+          select set_config('request.jwt.claim.sub','',true);
+          do $$begin
+            if (select array_agg(slot order by slot) from public.home_ad_slots) is distinct from array[1]::smallint[] then raise exception 'guest visibility failed'; end if;
+            begin
+              delete from public.home_ad_slots where slot=1;
+              raise exception 'guest delete permitted';
+            exception when insufficient_privilege then null; end;
+          end$$;
+          reset role;
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
+          do $$begin
+            if (select array_agg(slot order by slot) from public.home_ad_slots) is distinct from array[1]::smallint[] then raise exception 'merchant visibility failed'; end if;
+            update public.home_ad_slots set title='unauthorized edit' where slot=1;
+            if found then raise exception 'merchant edited ad'; end if;
+            delete from public.home_ad_slots where slot=1;
+            if found then raise exception 'merchant deleted ad'; end if;
+          end$$;
+          select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000013',true);
+          do $$begin
+            if exists(select 1 from public.admin_members) then raise exception 'resident admin membership leak'; end if;
+            if (select count(*) from public.home_ad_slots)<>1 then raise exception 'resident visibility failed'; end if;
+          end$$;
+          select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+          update public.home_ad_slots set enabled=false where slot=1;
+          do $$begin if not exists(select 1 from public.home_ad_slots where slot=1 and not enabled) then raise exception 'admin update failed'; end if; end$$;
+          delete from public.home_ad_slots where slot=2;
+          do $$begin if exists(select 1 from public.home_ad_slots where slot=2) then raise exception 'admin delete failed'; end if; end$$;
+          reset role;
+          rollback;
+          \echo PASS isolated ad schedule, anonymous/merchant/resident restrictions, admin update/delete
+          SQL
+  auth-negative:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: efb68780fcb190f5a903a3417ffb7b631e8b07da
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Read-only public API and invalid credentials rejection
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {randomUUID} from 'node:crypto';
+          const source=fs.readFileSync('backend.js','utf8');
+          const [,base,key]=source.match(/const url='(https:\/\/[^']+)',key='(sb_publishable_[^']+)'/);
+          const headers={apikey:key,'Content-Type':'application/json'};
+          const req=(path,opts={})=>fetch(base+path,{...opts,headers:{...headers,...opts.headers}});
+          for(const [table,select] of [['areas','id'],['categories','id'],['businesses','id'],['home_ad_slots','slot'],['community_posts','id']]){
+            const res=await req('/rest/v1/'+table+'?select='+select+'&limit=1');
+            assert.equal(res.status,200,table);
+            assert.ok(Array.isArray(await res.json()),table);
+            console.log('PASS live anonymous read '+table);
+          }
+          for(const [table,select] of [['admin_members','user_id'],['profiles','id'],['moderation_audit','id']]){
+            const res=await req('/rest/v1/'+table+'?select='+select+'&limit=1');
+            assert.ok([200,401,403].includes(res.status),table+' status '+res.status);
+            if(res.status===200)assert.deepEqual(await res.json(),[],table+' exposed private row');
+            console.log('PASS live anonymous private read denied or empty '+table);
+          }
+          const res=await req('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:randomUUID()+'@example.invalid',password:randomUUID()})});
+          assert.ok([400,401].includes(res.status),'unexpected invalid login status '+res.status);
+          const result=await res.json();
+          assert.ok(!result.access_token&&!result.refresh_token);
+          console.log('PASS live invalid login denied without creating account');
+          NODE
