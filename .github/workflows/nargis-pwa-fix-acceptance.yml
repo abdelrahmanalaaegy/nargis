@@ -12,13 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b56ce515fa511e5b443e4e3f97ec793184728dfc
+          ref: c27673ba4590939f36a1336472960cfe5a06f47e
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
       - run: npm ci && npm run build
+      - name: Validate generated precache list before browser run
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const sw=fs.readFileSync('dist/sw.js','utf8');
+          const shell=sw.match(/const SHELL=\[([^\]]+)\]/)[1].split(',').map(x=>x.trim().replace(/^'|'$/g,''));
+          assert.equal(new Set(shell).size,shell.length,'duplicate precache entries');
+          for(const p of shell)if(p!=='./')assert.ok(fs.existsSync('dist/'+p),p);
+          console.log('PASS unique precache entries exist on disk: '+shell.length);
+          NODE
       - name: Correct manifest paths and offline boot in Chromium
         run: |
           npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
@@ -54,7 +65,7 @@ jobs:
                     }
                   }
                   console.log('PASS corrected manifest and icons '+role);
-                  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:25000});
+                  try{await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:25000})}catch(e){console.log('SW diagnostic',await page.evaluate(async()=>({registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,installing:r.installing?.state,waiting:r.waiting?.state,active:r.active?.state})),caches:await caches.keys()})));throw e}
                   const urls=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.startsWith('nargis-shell-react-v2-'));return k?(await (await caches.open(k)).keys()).map(r=>r.url):[]});
                   assert.ok(urls.length>20);
                   assert.ok(urls.every(u=>new URL(u).origin===base));
