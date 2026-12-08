@@ -408,35 +408,70 @@ function RoleHome({role,active,ready}) {
 }
 const legacyScripts = ['legacy-runtime.js'];
 
+// Installation is a browser-controlled PWA action, never an APK download.
+function InstallOffer({role,ready,routeHash}){
+ const app=applications[role],key='nargis-install-offer-v1:'+role;
+ const native=useRef(null),dialog=useRef(null),seen=useRef(false);
+ const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[instructions,setInstructions]=useState(false);
+ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const [installed,setInstalled]=useState(standalone);
+ const home=routeHash==='#'+app.start;
+ const markSeen=()=>{seen.current=true;try{localStorage.setItem(key,'1')}catch{}};
+ const dismiss=()=>{markSeen();setOpen(false);setInstructions(false);};
+ useEffect(()=>{
+  const before=e=>{e.preventDefault();native.current=e;};
+  const done=()=>{native.current=null;markSeen();setInstalled(true);setOpen(false);};
+  const mode=window.matchMedia('(display-mode: standalone)');
+  const changed=()=>{if(standalone())done();else setInstalled(false);};
+  window.addEventListener('beforeinstallprompt',before);window.addEventListener('appinstalled',done);mode.addEventListener?.('change',changed);
+  return()=>{window.removeEventListener('beforeinstallprompt',before);window.removeEventListener('appinstalled',done);mode.removeEventListener?.('change',changed)};
+ },[role]);
+ useEffect(()=>{
+  if(!ready||!home||installed||seen.current)return;
+  try{if(localStorage.getItem(key)==='1'){seen.current=true;return}}catch{}
+  let timer;const show=()=>{if(document.body.hasAttribute('data-booting'))return;observer.disconnect();timer=setTimeout(()=>{if(!standalone()&&!seen.current&&!document.querySelector('dialog[open]')){markSeen();setOpen(true)}},450)};
+  const observer=new MutationObserver(show);observer.observe(document.body,{attributes:true,attributeFilter:['data-booting']});show();
+  return()=>{observer.disconnect();clearTimeout(timer)};
+ },[ready,home,installed,role]);
+ useEffect(()=>{
+  const d=dialog.current;if(!d)return;
+  if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();
+ },[open,installed]);
+ useEffect(()=>{if(!home)setOpen(false)},[home]);
+ const install=async()=>{
+  if(busy)return;const event=native.current;
+  if(!event){setInstructions(true);return}
+  setBusy(true);native.current=null;
+  try{await event.prompt();const choice=await event.userChoice;if(choice?.outcome==='accepted'){markSeen();setOpen(false);}else dismiss()}
+  catch{setInstructions(true)}finally{setBusy(false)}
+ };
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const inApp=/FBAN|FBAV|Instagram|Messenger|WhatsApp|; wv\)/i.test(navigator.userAgent);
+ if(installed||!ready)return null;
+ return <>
+  {home&&!open&&<div className="install-entry"><button id="install-app" type="button" onClick={()=>{setInstructions(false);markSeen();setOpen(true)}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> ثبّت التطبيق</button></div>}
+  <dialog ref={dialog} className={'install-offer install-offer-'+role} aria-labelledby="install-offer-title" aria-describedby="install-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>
+   <div className="install-offer-body">
+    <button className="install-offer-close" type="button" aria-label="إغلاق" disabled={busy} onClick={dismiss}>×</button>
+    <div className="install-offer-art"><span className="install-offer-device"><img src={'assets/brand/'+role+'-maskable-192.png'} width="80" height="80" alt=""/></span><span className="install-offer-bolt" aria-hidden="true">↯</span></div>
+    <span className="install-offer-kicker">{app.name} • على موبايلك</span>
+    <h2 id="install-offer-title">خلّي {app.name} أقرب ليك!</h2>
+    <p id="install-offer-desc">ثبّت التطبيق على الشاشة الرئيسية وافتحه بسهولة بضغطة واحدة، من غير ما تدور على الرابط كل مرة.</p>
+    <div className="install-offer-benefits"><span>✓ وصول أسرع</span><span>✓ استخدام أسهل</span><span>✓ تثبيت مجاني</span></div>
+    {instructions?<div className="install-offer-guide" role="status"><strong>طريقة التثبيت</strong><p>{inApp?'افتح الرابط في Chrome أو Safari من قائمة المتصفح، وبعدها اختار تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.':ios?'من Safari اضغط مشاركة، ثم «إضافة إلى الشاشة الرئيسية»، واضغط إضافة.':'من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» لو الخيار متاح.'}</p></div>:null}
+    <button className="install-offer-primary" type="button" disabled={busy} onClick={instructions?dismiss:install}>{busy?'جاري فتح التثبيت…':instructions?'تمام، فهمت':'ثبّت التطبيق'}</button>
+    <button className="install-offer-later" type="button" disabled={busy} onClick={dismiss}>مش دلوقتي</button>
+   </div>
+  </dialog>
+ </>;
+}
 function AppShell() {
-  const installPrompt = useRef(null);
   const navRef = useRef(null);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
   const [legacyReady,setLegacyReady]=useState(false);
   const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
-  useEffect(() => {
-    const button = document.getElementById('install-app');
-    if (!button) return;
-    const beforeInstall = event => { event.preventDefault(); installPrompt.current = event; button.hidden = false; };
-    const installed = () => { installPrompt.current = null; button.hidden = true; };
-    const install = async () => {
-      const event = installPrompt.current;
-      if (!event) return;
-      button.disabled = true;
-      try { await event.prompt(); await event.userChoice; }
-      finally { installPrompt.current = null; button.hidden = true; button.disabled = false; }
-    };
-    button.addEventListener('click', install);
-    window.addEventListener('beforeinstallprompt', beforeInstall);
-    window.addEventListener('appinstalled', installed);
-    return () => {
-      button.removeEventListener('click', install);
-      window.removeEventListener('beforeinstallprompt', beforeInstall);
-      window.removeEventListener('appinstalled', installed);
-    };
-  }, []);
   useEffect(() => {
     const updateCurrent = () => {
       const active=selectedNav(role,location.hash||'#'+app.start);
@@ -483,8 +518,9 @@ function AppShell() {
           <BrandLock role={role}/>
         </a>
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
-        <div id="ref-head-actions"><button className="install-app" id="install-app" type="button" hidden>ثبّت</button>{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href={['elnargis.pages.dev','nargis-business.pages.dev','nargis-admin.pages.dev'].includes(window.location.hostname)?'https://elnargis.pages.dev/#home':'index.html#home'}>تطبيق السكان</a>}</div>
+        <div id="ref-head-actions">{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href={['elnargis.pages.dev','nargis-business.pages.dev','nargis-admin.pages.dev'].includes(window.location.hostname)?'https://elnargis.pages.dev/#home':'index.html#home'}>تطبيق السكان</a>}</div>
       </div></header>
+      <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
