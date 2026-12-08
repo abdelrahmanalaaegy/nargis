@@ -1,0 +1,98 @@
+name: Nargis functional acceptance
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-functional-acceptance.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Public navigation and unauthenticated access gates
+        run: |
+          npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
+          /tmp/nargis-browser/node_modules/.bin/playwright install chromium
+          NODE_PATH=/tmp/nargis-browser/node_modules node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const base='https://82b88744.nargis-dev-preview.pages.dev';
+          (async()=>{
+            const browser=await chromium.launch();
+            let failures=0;
+            try{
+              for(const [entry,role,routes] of [
+                ['/','resident',['#home','#directory-ui','#offers-ui','#community/requests','#community/used','#community/news','#community/lost','#community/urgent','#community/jobs','#community/community','#favorites','#publish','#notices','#account','#recover']],
+                ['/business','business',['#mine','#business/new','#notices','#account','#recover']],
+                ['/control','control',['#admin-center','#admin-accounts/0','#audit-log','#ads-admin','#taxonomy','#moderate/businesses/pending/0','#account','#recover']]
+              ]){
+                const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+                const page=await context.newPage();
+                let errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                page.on('response',r=>{if(new URL(r.url()).origin===base&&r.status()>=400)errors.push(r.status()+' '+r.url())});
+                for(const route of routes){
+                  try{
+                    errors=[];
+                    await page.goto(base+entry+route);
+                    await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{},{timeout:25000});
+                    await page.waitForFunction(()=>!document.querySelector('#main[aria-busy=true]'),{},{timeout:12000}).catch(()=>{});
+                    await page.waitForTimeout(500);
+                    assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
+                    const body=await page.locator('body').innerText();
+                    assert.ok(body.trim().length>30,'empty view');
+                    assert.deepEqual(errors,[]);
+                    if(route==='#account')assert.equal(await page.locator('#auth-form input[type=email]').count(),1);
+                    if(role==='control'&&route!=='#account'&&route!=='#recover'){
+                      assert.equal(await page.locator('.ad-editor,.control-queue-grid').filter({visible:true}).count(),0,'unauthenticated privileged controls visible');
+                    }
+                    if(role==='business'&&route==='#business/new')assert.equal(await page.locator('input[name=name]').filter({visible:true}).count(),0,'unauthenticated business editor visible');
+                    if(role==='resident'&&route==='#favorites')assert.match(body,/دخول/);
+                    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow');
+                    console.log('PASS live '+role+' '+route);
+                  }catch(e){failures++;console.error('FAIL live '+role+' '+route+' '+e.message)}
+                }
+                await context.close();
+              }
+            }finally{await browser.close()}
+            if(failures)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: efb68780fcb190f5a903a3417ffb7b631e8b07da
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Use exact tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16123549608/zip > tested.zip
+          echo '6b80c357497dd23c45eba415256df07e8d5a675847c24381e7d067cb243356a9  tested.zip' | sha256sum -c -
+          unzip -q tested.zip -d dist
+          npm ci
+      - name: Run existing internal screen suite with isolated API
+        run: |
+          npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
+          /tmp/nargis-browser/node_modules/.bin/playwright install chromium
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/nargis-vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ -o /dev/null && break; sleep 1; done
+          NODE_PATH=/tmp/nargis-browser/node_modules node scripts/visual-lock-03.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nargis-functional-screens-isolated
+          path: inner-evidence/
+          retention-days: 1
+          if-no-files-found: warn
