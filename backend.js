@@ -9,6 +9,15 @@ function nargisEgyptianMobile(value){
  if(typeof value!=='string'||!/^01[0125][0-9]{8}$/.test(value)||value.length!==11)throw Error('أدخل رقم موبايل مصري من 11 رقمًا بالإنجليزية.');
  return '+20'+value.slice(1);
 }
+// Separate public app origins; never transfer session tokens between origins.
+const nargisAppOrigins=Object.freeze({resident:'https://elnargis.pages.dev',business:'https://nargis-business.pages.dev',control:'https://nargis-admin.pages.dev'});
+function nargisNamedHost(host){return Object.values(nargisAppOrigins).some(origin=>host===origin.slice(8));}
+function nargisAppHref(role,hash,loc=typeof location!=='undefined'?location:null){
+ const entry={resident:'index.html',business:'business.html',control:'control.html'};
+ if(!Object.hasOwn(entry,role))throw Error('Unknown app role');
+ return (loc&&nargisNamedHost(loc.hostname)?nargisAppOrigins[role]+'/':entry[role])+(hash||'');
+}
+if(typeof window!=='undefined')window.nargisAppHref=nargisAppHref;
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null,authAttempt=0;
@@ -35,7 +44,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
  async function signInPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
  async function signUpPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/signup',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
- function confirmationURL(){return typeof location!=='undefined'&&location.protocol==='https:'?(/^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname):null;}
+ function confirmationURL(){if(typeof location==='undefined'||location.protocol!=='https:')return null;if(nargisNamedHost(location.hostname))return location.origin+'/';return /^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname;}
  async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
  async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
