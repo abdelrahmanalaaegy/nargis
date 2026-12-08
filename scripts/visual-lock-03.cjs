@@ -2,11 +2,11 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const origin='http://127.0.0.1:4173',api='https://bgvexegmjzzwjnovikqx.supabase.co';
+const origin='http://127.0.0.1:4173',api=process.env.NARGIS_FIXTURE_API||'https://bgvexegmjzzwjnovikqx.supabase.co';
 const bid='11111111-1111-4111-8111-111111111111',uid='22222222-2222-4222-8222-222222222222',iid='33333333-3333-4333-8333-333333333333';
 const business={id:bid,owner_id:uid,name:'نشاط اختباري معزول',description:'بيانات واجهة اصطناعية للاختبار فقط',category_id:'shops',area_id:'n1',status:'approved',paused:false,public_phone:'01000000000',public_location:'مكان اختباري',hours_text:'10 ص - 8 م',service_mode:'contact',created_at:'2026-12-01T00:00:00Z',review_revision:1};
 const item={id:iid,business_id:bid,kind:'product',name:'عنصر اختباري',description:'واجهة فقط',price:25,available:true,status:'approved'};
-const offer={id:'44444444-4444-4444-8444-444444444444',business_id:bid,title:'عرض اختباري',description:'واجهة فقط',price:20,old_price:25,starts_at:'2026-12-01T00:00:00Z',ends_at:'2026-12-31T00:00:00Z',status:'approved'};
+const offer={id:'44444444-4444-4444-8444-444444444444',business_id:bid,title:'عرض اختباري',description:'واجهة فقط',price:20,old_price:25,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z',status:'approved'};
 fs.mkdirSync('inner-evidence',{recursive:true});
 async function main(){
  const browser=await chromium.launch();
@@ -16,6 +16,8 @@ async function main(){
   const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated';
   page.on('pageerror',e=>errors.push(e.message));
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
+  // Block every non-local network request except the explicitly intercepted fixture API.
+  await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   // All Supabase requests are intercepted. No real auth token, DB writes, or real account.
   await ctx.route(api+'/**',async route=>{
     const req=route.request(),u=new URL(req.url()),p=u.pathname,method=req.method();
