@@ -140,3 +140,34 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
  .shell .ad-controls button{transition:none!important}
 }
 @media(max-width:360px){.shell .ad-controls .ad-pause{min-width:68px;padding-inline:8px}.shell .ad-editor{padding:12px}.shell .ad-controls{flex-wrap:wrap}}
+
+/* Visual evidence V5: fix inherited legacy layout conflicts visible in the mobile screenshots. */
+#main .community-page-hero{box-sizing:border-box}
+#main .community-page-hero>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,34%);gap:12px;align-items:center}
+#main[data-ui05] .community-page-hero h1,#main .community-page-hero h1{font-size:clamp(21px,5.6vw,30px);line-height:1.35;color:#fff;margin:0;overflow-wrap:normal;word-break:normal}
+#main .community-page-hero img{width:100%;height:auto;aspect-ratio:1.35;max-height:96px;object-fit:cover}
+#main[data-ui05] #community-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px}
+#main[data-ui05] #community-search input{width:100%;font-size:16px;min-width:0;box-sizing:border-box;padding-inline:10px}
+#main[data-ui05] #community-search button.btn{width:auto;min-width:64px;margin:0;padding-inline:12px}
+#main .community-results .feature-grid{grid-template-columns:minmax(0,1fr)}
+#main .community-results .feature-grid article.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;min-width:0;align-content:start}
+#main .community-results article.panel>a:has(.activity-cover){display:block;grid-column:1/-1;grid-row:auto;min-width:0}
+#main .community-results article.panel>a:has(.activity-cover)>.activity-cover{width:100%;height:auto;min-height:0;aspect-ratio:2;max-height:180px;margin:0;border-radius:14px}
+#main .community-results .activity-cover:before{display:none}
+#main .community-results .activity-cover>small.community-art-label{inset:auto 8px 8px auto;max-width:calc(100% - 16px);background:#171321d9;color:white;font-size:10px;line-height:1.3;padding:4px 7px;border-radius:8px}
+#main .community-results article.panel>:not(a:has(.activity-cover)){grid-column:1/-1}
+#main .community-results article.panel>h2,#main .community-results article.panel>p{margin:0;overflow-wrap:anywhere}
+#main .community-results article.panel>.tag{justify-self:start}
+#main .community-results article.panel>.btn{margin:4px 0 0;min-height:48px}
+#main .community-results:is(.community-results-requests,.community-results-lost) article.panel{grid-template-columns:96px minmax(0,1fr);column-gap:10px}
+#main .community-results:is(.community-results-requests,.community-results-lost) article.panel>a:has(.activity-cover){grid-column:1;grid-row:1/4}
+#main .community-results:is(.community-results-requests,.community-results-lost) article.panel>a:has(.activity-cover)>.activity-cover{aspect-ratio:1;max-height:96px}
+#main .community-results:is(.community-results-requests,.community-results-lost) article.panel>:not(a:has(.activity-cover)):not(.btn){grid-column:2}
+#main .community-results:is(.community-results-requests,.community-results-lost) article.panel>.btn{grid-column:1/-1}
+@media(min-width:600px){#main .community-results:is(.community-results-used,.community-results-jobs,.community-results-community,.community-results-urgent) .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body[data-app-role=business] .shell :is(.business-form-heading,.business-manage-heading){display:grid;grid-template-columns:minmax(0,1fr);align-items:start;justify-content:stretch;gap:8px;isolation:isolate}
+body[data-app-role=business] .shell :is(.business-form-heading,.business-manage-heading)>*{position:relative;z-index:1;min-width:0}
+body[data-app-role=business] .shell :is(.business-form-heading,.business-manage-heading):after{z-index:-1;opacity:.5}
+body[data-app-role=business] .shell .business-manage-heading .business-manage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+body[data-app-role=business] .shell .business-manage-heading .business-manage-actions>.btn:first-child{grid-column:1/-1}
+body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0051bf;border-color:#0051bf;color:white}
