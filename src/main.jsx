@@ -488,12 +488,12 @@ function AppShell() {
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
-      {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={routeHash} ready={legacyReady} hash={routeHash}/>}
+      {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/>}
       {role==='control'&&routeHash==='#ads-admin'&&<AdminAds ready={legacyReady}/>}
-      {role==='resident'&&<ResidentStore key={routeHash} active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='resident'&&<ResidentStore key={'store:'+routeHash} active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
-      {role==='business'&&<BusinessForm key={routeHash} active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
-      {role==='business'&&<BusinessManage key={routeHash} active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='business'&&<BusinessForm key={'business-form:'+routeHash} active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='business'&&<BusinessManage key={'business-manage:'+routeHash} active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
