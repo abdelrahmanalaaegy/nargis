@@ -2,7 +2,7 @@ name: Nargis product stability isolated acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
-    paths: ['.github/workflows/nargis-product-stability-v3.yml']
+    paths: ['.github/workflows/nargis-product-stability-v3.yml', 'tests/n06.test.cjs']
 permissions:
   contents: read
 jobs:
