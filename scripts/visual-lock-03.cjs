@@ -1,4 +1,6 @@
 'use strict';
+// The boot screenshot intentionally holds the runtime request; don't wait for document.fonts.ready.
+process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY='1';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -85,6 +87,11 @@ async function main(){
   }else if(role==='business'){
    await go('business/new','.business-form-card');
    assert.equal(await page.locator('.lock-form-section').count(),3);
+   assert.equal(await page.locator('details.ux-fold').evaluate(e=>e.open),false);
+   await page.locator('details.ux-fold summary').click();
+   assert.equal(await page.locator('details.ux-fold').evaluate(e=>e.open),true);
+   await page.locator('details.ux-fold summary').click();
+   assert.ok(await page.locator('.business-submit').evaluate(e=>e.getBoundingClientRect().height>=48));
    await page.locator('input[name=name]').fill('اسم اختبار واجهة');
    await page.locator('textarea[name=description]').fill('وصف اختبار واجهة');
    assert.equal(await page.locator('input[name=name]').inputValue(),'اسم اختبار واجهة');
