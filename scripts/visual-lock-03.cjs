@@ -15,7 +15,7 @@ async function main(){
  try{
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated';
+  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;
   page.on('pageerror',e=>errors.push(e.message));
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
   // Block every non-local network request except the explicitly intercepted fixture API.
@@ -38,7 +38,7 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/home_ad_slots'){const ads=[{slot:1,title:'إعلان عرض اختباري',media_type:'image/png',target_kind:'offer',target_value:offer.id,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'},{slot:2,title:'إعلان منتج اختباري',media_type:'image/png',target_kind:'product',target_value:iid,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'}];data=u.searchParams.has('slot')?[{media_type:'image/png',media_b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII='}]:ads;}
     else if(method==='GET'&&p==='/rest/v1/business_availability')data=[{state:'available',expires_at:new Date(Date.now()+3600000).toISOString()}];
     else if(method==='GET'&&p==='/rest/v1/request_replies')data=[];
-    else if(method==='GET'&&p==='/rest/v1/community_posts'){const filter=u.searchParams.get('kind')||'';const kind=['request','used','news','lost','urgent_service','job','initiative'].find(k=>filter.includes(k))||'request';data=[{id:iid,kind,area_id:'n1',title:'منشور اختباري معزول',description:'بيانات واجهة للاختبار فقط',price:kind==='used'?350:null,status:'approved',closed:false,created_at:business.created_at,expires_at:new Date(Date.now()+86400000).toISOString()}];}
+    else if(method==='GET'&&p==='/rest/v1/community_posts'){if(communityFail)return route.fulfill({status:503,headers,contentType:'application/json',body:'{}'});const filter=u.searchParams.get('kind')||'';const kind=['request','used','news','lost','urgent_service','job','initiative'].find(k=>filter.includes(k))||'request';data=[{id:iid,kind,area_id:'n1',title:'منشور اختباري معزول',description:'بيانات واجهة للاختبار فقط',price:kind==='used'?350:null,status:'approved',closed:false,created_at:business.created_at,expires_at:new Date(Date.now()+86400000).toISOString()}];}
     else if(method==='POST'&&p==='/rest/v1/rpc/admin_queue_counts')data=[{entity_type:'business_verifications',total:1},{entity_type:'reports',total:1}];
     else if(method==='POST'&&p==='/rest/v1/rpc/merchant_metrics')data=[];
     else if(method==='POST'&&p==='/rest/v1/rpc/admin_accounts')data=[];
@@ -76,6 +76,7 @@ async function main(){
    for(const img of await page.locator('.resident-category img').all()){await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>=500));}
    await page.locator('.community-request-hero').click();await page.locator('.community-page-hero').waitFor();
    await page.locator('.community-results article').first().waitFor();await shot('community-request-fixture');
+   communityFail=true;await page.locator('#community-search button').click();await page.locator('[data-feed-retry]').waitFor();assert.equal(await page.locator('#community-results').getAttribute('aria-busy'),'false');communityFail=false;await page.locator('[data-feed-retry]').click();await page.locator('.community-results article').first().waitFor();assert.equal(await page.locator('#community-results').getAttribute('aria-busy'),'false');console.log('PASS community feed error and retry');
    for(const route of ['used','news','lost','urgent','jobs','community']){await go('home','.community-hub');await page.locator('.community-hub-grid a[href="#community/'+route+'"]').click();await page.locator('.community-page-hero').waitFor();await page.locator('.community-results article').first().waitFor();await shot('community-'+route+'-fixture');}console.log('PASS all seven community discovery routes with isolated posts');
    await go('store/'+bid,'.resident-store-item');
    assert.equal(await page.locator('.resident-store-item .lock-category-image').count(),1);
