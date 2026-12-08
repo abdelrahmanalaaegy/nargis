@@ -15,5 +15,6 @@ for(let pos=0,part=0;pos<Math.max(1,value.length);pos+=40000,part++){const item=
 }}
 walk(root);flush();assert.ok(index.manifest['/index.html']&&index.manifest['/business.html']&&index.manifest['/control.html']);
 const named={resident:{project:'elnargis',entry:'index.html'},business:{project:'nargis-business',entry:'business.html'},control:{project:'nargis-admin',entry:'control.html'}};
-index.named=Object.fromEntries(Object.entries(named).map(([role,{project,entry}])=>[role,{project,branch:'main',manifest:{...index.manifest,'/index.html':index.manifest['/'+entry]}}]));
+// All legacy entry aliases on each named origin resolve to its own role, never another app.
+index.named=Object.fromEntries(Object.entries(named).map(([role,{project,entry}])=>[role,{project,branch:'main',manifest:{...index.manifest,...Object.fromEntries(Object.values(named).map(x=>['/'+x.entry,index.manifest['/'+entry]]))}}]));
 fs.writeFileSync(path.join(out,'index.json'),JSON.stringify(index));console.log('Prepared',Object.keys(index.manifest).length,'static files and',index.batches.length,'transfer batches; no credentials');
