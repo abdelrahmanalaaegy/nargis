@@ -14,7 +14,7 @@ test('invalid edit URLs cannot turn into create requests',()=>{
 });
 test('role-aware return routes',()=>{
  const expression=nav.match(/const defaultHash=(.*?);/)[1];
- const home=role=>vm.runInNewContext(expression+'()',{document:{body:{dataset:{appRole:role}}}});
+ const home=role=>vm.runInNewContext('('+expression+')()',{document:{body:{dataset:{appRole:role}}}});
  assert.equal(home('resident'),'#home');
  assert.equal(home('business'),'#mine');
  assert.equal(home('control'),'#admin-center');
