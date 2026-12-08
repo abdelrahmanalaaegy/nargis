@@ -89,3 +89,38 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
 }
 @media(prefers-reduced-motion:reduce){.ux-listing-skeleton i{animation:none!important}}
 @media(max-width:360px){.ux-listing-actions{grid-template-columns:1fr}.shell .control-queue{padding:10px}}
+
+/* Evolution V3: legacy community, account, notification and review screens. */
+#main .community-page-hero{padding:16px;border-radius:24px}
+#main .community-page-hero h1{line-height:1.35;overflow-wrap:anywhere}
+#main .community-actions{gap:12px;margin-block:16px}
+#main #community-search{display:flex;align-items:stretch;gap:8px;margin-block:16px}
+#main #community-search input{flex:1;min-width:0;min-height:48px;border-radius:14px;padding-inline:12px}
+#main #community-search .btn{flex:none}
+#main .community-results .feature-grid{gap:12px}
+#main .community-results article.panel{border-radius:20px;border:1px solid var(--lock-outline);box-shadow:0 3px 10px #17132108;min-width:0}
+#main .community-results article.panel h2{line-height:1.45;margin-block:4px 8px}
+#main .community-results article.panel p{line-height:1.65}
+#main .ux-community-loading{display:grid;gap:12px}
+#main .ux-community-loading i{height:132px;border-radius:20px;background:linear-gradient(100deg,#eeebf2 25%,#f8f7fa 48%,#eeebf2 65%);background-size:200% 100%;animation:resident-shimmer 1.5s linear infinite}
+#main .ux-feed-error{padding:24px;text-align:center}
+#main #post-form{display:grid;gap:12px;padding:16px;border-radius:24px}
+#main #post-form .field{margin:0;gap:8px}
+#main #post-form :is(.notice,.muted){margin:0;line-height:1.65}
+#main #post-form textarea{min-height:120px}
+#main #post-form>button{width:100%}
+#main .notice13{display:grid;gap:12px;padding:16px;border-radius:20px;border:1px solid #ebe6ef}
+#main .notice13.unread13{border-inline-start:4px solid var(--lock-accent);background:var(--lock-soft)}
+#main .notice13 h2{margin-block:8px 4px;font-size:17px;line-height:1.4}
+#main .notice13 small{color:#655b70}
+#main .notice13 .actions{gap:8px;margin-top:0}
+#main .account-links16>a{min-height:56px;border-radius:14px;padding:12px;gap:12px;line-height:1.45}
+#main[data-ui05] .actions{gap:8px;flex-wrap:wrap}
+#main[data-ui05] .panel h2{line-height:1.45}
+#main[data-ui05] .panel .tag{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#main[data-ui05] :is(.queue14,.admin-summary14){border-radius:20px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ #main .community-results article.panel,#main .notice13{animation:ux-content-in 180ms var(--ux-ease) both}
+}
+@media(prefers-reduced-motion:reduce){#main .ux-community-loading i{animation:none!important}}
+@media(max-width:360px){#main .community-actions{gap:8px}#main #post-form{padding:12px}}
