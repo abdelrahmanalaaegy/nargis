@@ -1,0 +1,148 @@
+name: Nargis beta backup and callback validation
+on:
+  push:
+    branches: [work/nargis-recovery-transfer]
+    paths: ['.github/workflows/nargis-beta-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  backup-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c27673ba4590939f36a1336472960cfe5a06f47e
+          persist-credentials: false
+      - name: Backup restore with canonical 17 migrations in isolated PostgreSQL
+        run: |
+          set -euo pipefail
+          umask 077
+          docker run -d --name nargis-beta-recovery --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          trap 'docker rm -f nargis-beta-recovery >/dev/null 2>&1 || true; rm -f /tmp/nargis-beta.dump /tmp/nargis-beta.sha256 /tmp/nargis-before.schema /tmp/nargis-after.schema' EXIT
+          for i in $(seq 1 60); do docker exec nargis-beta-recovery pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          db(){ docker exec -i nargis-beta-recovery psql -X -U postgres -v ON_ERROR_STOP=1 "$@"; }
+          db <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create database restored;
+          create schema auth;
+          create table auth.users(id uuid primary key,email text unique,email_confirmed_at timestamptz,created_at timestamptz default now());
+          create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+          grant usage on schema auth to anon,authenticated;
+          grant execute on function auth.uid() to anon,authenticated;
+          SQL
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+          test "${#files[@]}" = 17
+          for f in "${files[@]}"; do db < "$f" >/dev/null; done
+          db <<'SQL'
+          insert into auth.users(id,email,email_confirmed_at) values('00000000-0000-4000-8000-000000000099','backup-fixture@example.invalid',now());
+          insert into public.businesses(owner_id,name,description,category_id,area_id,public_phone,contact_consent,status)
+          values('00000000-0000-4000-8000-000000000099','Backup fixture','Disposable recovery fixture','shops','n1','01000000000',true,'approved');
+          SQL
+          docker exec nargis-beta-recovery pg_dump -U postgres -Fc postgres > /tmp/nargis-beta.dump
+          sha256sum /tmp/nargis-beta.dump > /tmp/nargis-beta.sha256
+          sha256sum -c /tmp/nargis-beta.sha256
+          docker exec -i nargis-beta-recovery pg_restore -U postgres --exit-on-error -d restored < /tmp/nargis-beta.dump
+          for d in postgres restored; do
+            result=$(db -d "$d" -Atc "select (select count(*) from pg_tables where schemaname='public'),(select count(*) from public.areas),(select count(*) from public.categories),(select count(*) from public.businesses where name='Backup fixture'),(select count(*) from auth.users), (select count(*) from pg_policies where schemaname='public');")
+            echo "$d counts: $result"
+            if [ "$d" = postgres ]; then expected="$result"; else test "$expected" = "$result"; fi
+            db -d "$d" -Atc "select count(*) from public.businesses where name='Backup fixture' and status='approved'" | grep -qx 1
+          done
+          docker exec nargis-beta-recovery pg_dump -U postgres --schema-only --no-owner postgres | sed '/^\\restrict /d; /^\\unrestrict /d' > /tmp/nargis-before.schema
+          docker exec nargis-beta-recovery pg_dump -U postgres --schema-only --no-owner restored | sed '/^\\restrict /d; /^\\unrestrict /d' > /tmp/nargis-after.schema
+          python - <<'PY'
+          from pathlib import Path
+          import difflib
+          a=Path('/tmp/nargis-before.schema').read_text()
+          b=Path('/tmp/nargis-after.schema').read_text()
+          # Known PostgreSQL deparser flattening of a single nested AND in the image check.
+          old="CONSTRAINT entity_photos_image_b64_check CHECK ((((length(image_b64) >= 16) AND (length(image_b64) <= 128000)) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}$'::text)))"
+          new="CONSTRAINT entity_photos_image_b64_check CHECK (((length(image_b64) >= 16) AND (length(image_b64) <= 128000) AND ((length(image_b64) % 4) = 0) AND (image_b64 ~ '^/9j/[A-Za-z0-9+/]*={0,2}$'::text)))"
+          a=a.replace(old,new); b=b.replace(old,new)
+          old="CONSTRAINT home_ad_slots_media_b64_check CHECK ((((char_length(media_b64) >= 4) AND (char_length(media_b64) <= 2000000)) AND (media_b64 ~ '^[A-Za-z0-9+/]+={0,2}
+          if a!=b:
+            print(''.join(difflib.unified_diff(a.splitlines(True),b.splitlines(True))))
+            raise SystemExit('schema mismatch')
+          print('PASS complete schema, policies and fixture restore')
+          PY
+          echo 'PASS disposable backup and restore; remote writes=0'::text)))"
+          new="CONSTRAINT home_ad_slots_media_b64_check CHECK (((char_length(media_b64) >= 4) AND (char_length(media_b64) <= 2000000) AND (media_b64 ~ '^[A-Za-z0-9+/]+={0,2}
+          if a!=b:
+            print(''.join(difflib.unified_diff(a.splitlines(True),b.splitlines(True))))
+            raise SystemExit('schema mismatch')
+          print('PASS complete schema, policies and fixture restore')
+          PY
+          echo 'PASS disposable backup and restore; remote writes=0'::text)))"
+          for schema in (a,b):
+            assert schema.count(old)+schema.count(new)==1
+          a=a.replace(old,new); b=b.replace(old,new)
+          if a!=b:
+            print(''.join(difflib.unified_diff(a.splitlines(True),b.splitlines(True))))
+            raise SystemExit('schema mismatch')
+          print('PASS complete schema, policies and fixture restore')
+          PY
+          echo 'PASS disposable backup and restore; remote writes=0'
+          db -d restored <<'SQL'
+          begin;
+          insert into public.home_ad_slots(slot,title,media_type,media_b64,target_kind,target_value,enabled,starts_at,ends_at)
+          values(1,'Restored test','image/png','AAAA','external','https://example.invalid/',false,now(),now()+interval '1 day');
+          do $$declare constraint_name text;begin
+            foreach constraint_name in array array['A','!!!!',repeat('A',2000004)] loop
+              begin
+                update public.home_ad_slots set media_b64=constraint_name where slot=1;
+                raise exception 'invalid media accepted';
+              exception when check_violation then
+                declare actual text;begin
+                  get stacked diagnostics actual=CONSTRAINT_NAME;
+                  if actual<>'home_ad_slots_media_b64_check' then raise; end if;
+                end;
+              end;
+            end loop;
+          end$$;
+          rollback;
+          \echo PASS restored media constraint rejects short, non-base64 and oversized inputs
+          SQL
+  recovery-callback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check actual published password-reset landing with fully intercepted API
+        run: |
+          npm install --prefix /tmp/nargis-browser --no-save --ignore-scripts playwright@1.56.1
+          /tmp/nargis-browser/node_modules/.bin/playwright install chromium
+          NODE_PATH=/tmp/nargis-browser/node_modules node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            let failed=0;
+            try{
+              for(const base of ['https://nargis-dev-preview.pages.dev/','https://7b211a79.nargis-dev-preview.pages.dev/']){
+                const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+                const page=await context.newPage();
+                let userRequest=false;
+                await context.route('https://bgvexegmjzzwjnovikqx.supabase.co/**',async route=>{
+                  const url=new URL(route.request().url());
+                  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'*'}});
+                  if(route.request().method()==='GET'&&url.pathname==='/auth/v1/user'){
+                    userRequest=true;
+                    return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({id:'00000000-0000-4000-8000-000000000099',email:'callback-fixture@example.invalid'})});
+                  }
+                  return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'});
+                });
+                try{
+                  await page.goto(base+'#access_token=local-fixture-not-a-real-token&type=recovery');
+                  await page.locator('#reset-form').waitFor({timeout:18000});
+                  assert.ok(userRequest,'no recovery user validation');
+                  assert.equal(await page.evaluate(()=>location.hash),'#reset-password');
+                  assert.equal(await page.evaluate(()=>localStorage.getItem('nargis-session-v2')),null);
+                  console.log('PASS isolated reset landing '+base);
+                }catch(e){failed++;console.error('FAIL reset landing '+base+' '+e.message)}
+                finally{await context.close()}
+              }
+            }finally{await browser.close()}
+            if(failed)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
