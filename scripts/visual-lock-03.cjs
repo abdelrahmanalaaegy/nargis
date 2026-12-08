@@ -89,8 +89,17 @@ async function main(){
    for(const img of await page.locator('.resident-category img').all()){await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>=500));}
    await page.locator('.community-request-hero').click();await page.locator('.community-page-hero').waitFor();
    await page.locator('.community-results article').first().waitFor();await shot('community-request-fixture');
+   const assertCommunityLayout=async()=>{
+    const layout=await page.evaluate(()=>{
+     const hero=document.querySelector('.community-page-hero'),h=hero.querySelector('h1'),img=hero.querySelector('img'),input=document.querySelector('#community-search input'),button=document.querySelector('#community-search button'),label=document.querySelector('.community-art-label'),card=document.querySelector('.community-results article'),cover=card.querySelector('.activity-cover');
+     const a=h.getBoundingClientRect(),b=img.getBoundingClientRect(),q=input.getBoundingClientRect(),t=button.getBoundingClientRect();
+     return {titleColor:getComputedStyle(h).color,titleSeparated:a.left>=b.right-1||b.left>=a.right-1,searchWidth:q.width,buttonWidth:t.width,labelHeight:label?.getBoundingClientRect().height||0,coverHeight:cover?.getBoundingClientRect().height||0,cardWidth:card.getBoundingClientRect().width,gridWidth:card.parentElement.getBoundingClientRect().width};
+    });
+    assert.equal(layout.titleColor,'rgb(255, 255, 255)');assert.ok(layout.titleSeparated);assert.ok(layout.searchWidth>=130&&layout.buttonWidth>=60);assert.ok(layout.labelHeight<=36);assert.ok(layout.coverHeight<=180);assert.ok(layout.cardWidth>=layout.gridWidth-2);
+   };
+   await assertCommunityLayout();
    communityFail=true;await page.locator('#community-search button').click();await page.locator('[data-feed-retry]').waitFor();assert.equal(await page.locator('#community-results').getAttribute('aria-busy'),'false');communityFail=false;await page.locator('[data-feed-retry]').click();await page.locator('.community-results article').first().waitFor();assert.equal(await page.locator('#community-results').getAttribute('aria-busy'),'false');console.log('PASS community feed error and retry');
-   for(const route of ['used','news','lost','urgent','jobs','community']){await go('home','.community-hub');await page.locator('.community-hub-grid a[href="#community/'+route+'"]').click();await page.locator('.community-page-hero').waitFor();await page.locator('.community-results article').first().waitFor();await shot('community-'+route+'-fixture');}console.log('PASS all seven community discovery routes with isolated posts');
+   for(const route of ['used','news','lost','urgent','jobs','community']){await go('home','.community-hub');await page.locator('.community-hub-grid a[href="#community/'+route+'"]').click();await page.locator('.community-page-hero').waitFor();await page.locator('.community-results article').first().waitFor();await assertCommunityLayout();await shot('community-'+route+'-fixture');}console.log('PASS all seven community discovery routes with isolated posts');
    await go('store/'+bid,'.resident-store-item');
    assert.equal(await page.locator('.resident-store-item .lock-category-image').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="tel:"]').count(),1);
@@ -113,7 +122,7 @@ async function main(){
    await go('manage/'+bid,'.managed-item');
    assert.equal(await page.locator('.managed-item .lock-category-image').count(),2);
    assert.equal(await page.locator('.lock-tools-grid a').count(),5);
-   await shot('business-manage-fixture');
+   assert.equal(await page.locator('.business-manage-heading').evaluate(e=>getComputedStyle(e).display),'grid');await shot('business-manage-fixture');
    await page.locator('.lock-tools-grid a[href^="#business-life/"]').click();
    await page.locator('#availability-form12').waitFor({timeout:10000});
    assert.equal(await page.locator('#hours-form14').count(),1);
