@@ -1,4 +1,4 @@
-name: Nargis email auth and private profile completion acceptance
+name: Nargis named domains release preparation and isolated acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -109,7 +109,8 @@ jobs:
           export NODE_PATH=/tmp/nargis-upload/node_modules
           payload=$(mktemp -d)
           node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
-          branch="staging-payload-email-${GITHUB_SHA:0:12}"
+          node -e 'const p=require(process.argv[1]);const expected={resident:["elnargis","/index.html"],business:["nargis-business","/business.html"],control:["nargis-admin","/control.html"]};for(const [role,[project,entry]] of Object.entries(expected)){const n=p.named[role];if(n.project!==project||n.branch!=="main"||n.manifest["/index.html"]!==p.manifest[entry])process.exit(1)}' "$payload/index.json"
+          branch="staging-payload-named-${GITHUB_SHA:0:12}"
           git -C "$payload" init -b "$branch"
           git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$payload" config user.name "github-actions[bot]"
