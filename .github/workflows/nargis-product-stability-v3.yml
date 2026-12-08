@@ -1,4 +1,4 @@
-name: Nargis premium visual lock V6 acceptance and isolated staging
+name: Nargis email auth alignment acceptance and isolated staging
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -59,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nargis-v6-mobile-evidence
+          name: nargis-email-auth-mobile-evidence
           path: inner-evidence/
           if-no-files-found: warn
           retention-days: 1
@@ -94,7 +94,7 @@ jobs:
       - name: Preserve staging-only build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nargis-v6-staging-dist
+          name: nargis-email-auth-staging-dist
           path: dist/
           retention-days: 1
           if-no-files-found: error
@@ -109,7 +109,7 @@ jobs:
           export NODE_PATH=/tmp/nargis-upload/node_modules
           payload=$(mktemp -d)
           node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
-          branch="staging-payload-v6-${GITHUB_SHA:0:12}"
+          branch="staging-payload-email-${GITHUB_SHA:0:12}"
           git -C "$payload" init -b "$branch"
           git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$payload" config user.name "github-actions[bot]"
