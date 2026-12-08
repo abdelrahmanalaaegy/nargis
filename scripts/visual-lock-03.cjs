@@ -58,6 +58,19 @@ async function main(){
   let releaseReload;const reloadGate=new Promise(resolve=>{releaseReload=resolve});const holdReload=async route=>{await reloadGate;await route.continue()};await page.route('**/legacy-runtime.js',holdReload);await page.reload({waitUntil:'commit'});
   try{await page.locator('#boot-resume').waitFor({state:'visible',timeout:10000});assert.equal(await page.locator('#boot-splash').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-launch'),'resume');await page.screenshot({path:'inner-evidence/'+role+'-refresh.png',animations:'disabled'});}finally{releaseReload();}
   await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms intro and refresh without branding');
+  await page.setViewportSize({width:360,height:800});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'narrow viewport '+role);
+  if(role==='resident'){
+   await page.locator('.home-ad-frame').waitFor();
+   await page.locator('.ad-pause').waitFor({state:'detached'});
+   await page.locator('.ad-controls button[aria-label="الإعلان 2"]').click();
+   assert.equal(await page.locator('.ad-controls button[aria-label="الإعلان 2"]').getAttribute('aria-pressed'),'true');
+  }
+  await shot(role+'-360-reduced-motion');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setViewportSize({width:390,height:844});
+  console.log('PASS '+role+' 360px layout and reduced-motion mode');
   if(role==='resident'){
    await page.locator('.community-hub').waitFor();
    await page.locator('.resident-featured .resident-business-card').waitFor();
