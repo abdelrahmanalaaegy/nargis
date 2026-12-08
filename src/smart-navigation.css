@@ -124,3 +124,19 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
 }
 @media(prefers-reduced-motion:reduce){#main .ux-community-loading i{animation:none!important}}
 @media(max-width:360px){#main .community-actions{gap:8px}#main #post-form{padding:12px}}
+
+/* Visual lock V4: preserve role identity while making touch controls and media accessible. */
+.shell .ad-controls button:not(.ad-pause){width:44px;min-height:44px}
+.shell .ad-controls button:not(.ad-pause):before{top:18px;left:18px}
+.shell .ad-controls button[aria-pressed=true]:before{width:16px;left:14px}
+.shell .ad-controls{gap:4px}
+.shell .ad-controls .ad-pause{color:var(--lock-accent);font-weight:800}
+.shell .ad-editor input[type=file]{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.shell .ux-listing-actions>.btn,.shell .business-manage-actions>.btn{overflow-wrap:anywhere;min-width:0}
+.shell .control-queue-grid .control-queue{min-width:0}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ .shell :is(.btn,.lock-favorite,.owned-business-action,.resident-category,.lock-business-card,.control-queue,.managed-item){transition:none!important;animation:none!important;transform:none!important}
+ .shell .ad-controls button{transition:none!important}
+}
+@media(max-width:360px){.shell .ad-controls .ad-pause{min-width:68px;padding-inline:8px}.shell .ad-editor{padding:12px}.shell .ad-controls{flex-wrap:wrap}}
