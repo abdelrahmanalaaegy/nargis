@@ -46,6 +46,6 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function user(){const token=await access();if(!token||token!==session?.access_token)return null;const epoch=sessionEpoch;try{const u=await request('/auth/v1/user',{token});return epoch===sessionEpoch?u:null}catch(e){if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}throw e}}
  async function signOut(){++authAttempt;const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
  async function rest(table,params={},options={}){const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
- async function rpc(name,body){if(!/^[a-z_]+$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
+ async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
  return {rest,rpc,user,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
