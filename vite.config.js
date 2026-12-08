@@ -43,7 +43,7 @@ function legacyShell() {
       const version = digest.digest('hex').slice(0, 10);
       let sw = readFileSync(path.join(out, 'sw.js'), 'utf8');
       sw = sw.replace(/const CACHE='[^']+';/, `const CACHE='nargis-shell-react-v2-${version}';`);
-      sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html','./business.html','./control.html','./business.webmanifest','./control.webmanifest',${buildFiles.map(x => `'./build/${x}'`).join(',')},`);
+      sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html',${buildFiles.map(x => `'./build/${x}'`).join(',')},`);
       writeFileSync(path.join(out, 'sw.js'), sw);
     }
   };
