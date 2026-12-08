@@ -37,12 +37,12 @@
 
 ## Release status
 
-Cloudflare Pages development preview deployment `73224af9-cf4b-48ce-bb1e-03824177aebc` completed successfully on 2026-12-08. Use the deployment-specific URL:
+Cloudflare Pages development preview deployment `8d90b722-0b99-456d-bbf1-dbf55f57641b` completed successfully on 2026-12-08. Use the deployment-specific URL:
 
-- Resident: `https://73224af9.nargis-dev-preview.pages.dev/`
-- Business: `https://73224af9.nargis-dev-preview.pages.dev/business`
-- Control: `https://73224af9.nargis-dev-preview.pages.dev/control`
+- Resident: `https://8d90b722.nargis-dev-preview.pages.dev/`
+- Business: `https://8d90b722.nargis-dev-preview.pages.dev/business`
+- Control: `https://8d90b722.nargis-dev-preview.pages.dev/control`
 
-Pages reports the deployment environment as `preview`, its stage as `success`, and its branch as `work/nargis-vibrant-ui-fix`. The branch alias `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/` returned HTTP 404 in the user's browser screenshot; do not use it for review. The cloud-browser tool also blocked inspection, so the deployment-specific URL is confirmed by Pages metadata but has not been visually checked in this session. Existing saved browser evidence from earlier checkpoints is not evidence for this deployment.
+Pages reports the deployment environment as `preview`, its stage as `success`, and 56 manifest files including root `index.html`. The earlier 404s came from a direct-upload manifest using the wrong hash scheme; the assets have now been re-uploaded with the BLAKE3/Base64/extension 32-hex hashes used by Wrangler. The new URL is confirmed by Pages metadata but has not been visually checked after correction because the browser tool hit its retry limit on the site's 404 responses. Do not use prior URLs `work-nargis-vibrant-ui-fix...`, `73224af9...`, or `e3bd5a91...`.
 
 No production or main-branch changes. No database mutation, migration replay, or paid service was used. No demo ads or admin membership were inserted. The dev database currently has no `admin_members` records and no ad rows, so authenticated ad editing and rendering with populated ads were not exercised. Full authenticated business-to-control-to-resident acceptance, PWA installation, real session testing, and broad visual comparison remain open. Do not assign a weighted completion percentage until those checks are evidenced.
