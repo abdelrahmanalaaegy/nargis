@@ -173,10 +173,10 @@ function ResidentDirectory({active,ready}) {
   const [result,setResult]=useState({state:'idle',items:[],hasMore:false,demo:false});
   const [refresh,setRefresh]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
-  useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
+  useEffect(()=>{const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{
     const region=document.getElementById('region');if(!region)return;
-    const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);
+    const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setAreaVersion(x=>x+1);};region.addEventListener('change',changed);
     return()=>region.removeEventListener('change',changed);
   },[]);
   useEffect(()=>{
@@ -196,7 +196,7 @@ function ResidentDirectory({active,ready}) {
   if(!active)return null;
   return <div className="resident-directory">
     <header className="directory-heading"><div><small>دليل الأنشطة والخدمات</small><h1>استكشف النرجس</h1><p>ابحث عن مكان أو خدمة، وتواصل مباشرة مع صاحب النشاط.</p></div><span className="directory-heading-icon"><Icon name="search" size={26}/></span></header>
-    <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
+    <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
     <div className="directory-filter-label">اختار القسم</div>
     <div className="directory-filter-rail" aria-label="تصفية حسب القسم"><button type="button" aria-pressed={!cat} onClick={()=>{setCat('');setPage(0);window.nargisDirectoryUpdate?.({q,cat:'',sort,page:0});}}>الكل</button>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={cat===id} onClick={()=>{setCat(id);setPage(0);window.nargisDirectoryUpdate?.({q,cat:id,sort,page:0});}}>{label}</button>)}</div>
     <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
@@ -204,7 +204,7 @@ function ResidentDirectory({active,ready}) {
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
     {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
     {result.state==='ready'&&!result.items.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
-    {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>setPage(x=>{const next=Math.max(0,x-1);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>السابق</button>:<span/>}{result.hasMore?<button type="button" className="btn" onClick={()=>setPage(x=>{const next=x+1;window.nargisDirectoryUpdate?.({q,cat,sort,page:next});return next;})}>نتائج أكثر</button>:null}</div>:null}
+    {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>{const next=Math.max(0,page-1);setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>السابق</button>:<span/>}{result.hasMore&&page<100?<button type="button" className="btn" onClick={()=>{const next=page+1;setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>نتائج أكثر</button>:null}</div>:null}
   </div>;
 }
 function ResidentOffers({active,ready}) {
@@ -489,7 +489,7 @@ function AppShell() {
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={routeHash} ready={legacyReady} hash={routeHash}/>}
       {role==='control'&&routeHash==='#ads-admin'&&<AdminAds ready={legacyReady}/>}
-      {role==='resident'&&<ResidentStore active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
+      {role==='resident'&&<ResidentStore key={routeHash} active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
       {role==='business'&&<BusinessForm key={routeHash} active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<BusinessManage key={routeHash} active={routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')} ready={legacyReady} routeHash={routeHash}/>}
