@@ -1,4 +1,4 @@
-name: Nargis live PWA acceptance
+name: Nargis fixed live PWA acceptance
 on:
   push:
     branches: [work/nargis-recovery-transfer]
@@ -20,7 +20,7 @@ jobs:
           NODE_PATH=/tmp/nargis-browser/node_modules node <<'NODE'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
-          const base='https://82b88744.nargis-dev-preview.pages.dev';
+          const base='https://7b211a79.nargis-dev-preview.pages.dev';
           (async()=>{
             const browser=await chromium.launch();
             const ids=new Set();
