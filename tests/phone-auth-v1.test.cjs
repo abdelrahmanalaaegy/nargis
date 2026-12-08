@@ -24,11 +24,15 @@ test('native phone password auth uses canonical number and saves session',async(
  assert.equal(ctx.testApi.hasSession(),true);
  assert.ok(store.has('nargis-session-v2'));
 });
-test('phone form is separated from invited administrator and manual recovery',()=>{
- const account=fs.readFileSync('n02.js','utf8'),role=fs.readFileSync('reference-ui.js','utf8'),recover=fs.readFileSync('n09.js','utf8');
- assert.ok(account.includes('name="phone" type="tel" inputmode="numeric"'));
- assert.ok(account.includes('pattern="01[0125][0-9]{8}"'));
- assert.ok(account.includes("adminAuth=document.body.dataset.appRole==='control'"));
- assert.ok(!role.includes("panel.querySelector('button[value=signup]')?.remove()"));
- assert.ok(recover.includes("document.body.dataset.appRole!=='control'"));
+test('email form and recovery are shared across the three apps; owner invitation remains explicit',()=>{
+ const account=fs.readFileSync('n02.js','utf8'),role=fs.readFileSync('scripts/n29-roles.js','utf8'),recover=fs.readFileSync('n09.js','utf8');
+ const auth=account.slice(account.indexOf('async function account(v)'),account.indexOf('const [p,admin]'));
+ assert.ok(auth.includes('name="email" type="email"'));
+ assert.ok(auth.includes('api.signUp(d.email.trim(),d.password)'));
+ assert.ok(auth.includes('api.signIn(d.email.trim(),d.password)'));
+ assert.ok(!auth.includes('api.signInPhone')&&!auth.includes('api.signUpPhone')&&!auth.includes('name="phone"'));
+ const reset=recover.slice(recover.indexOf('function recover09(v)'),recover.indexOf('async function reset09(v)'));
+ assert.ok(reset.includes('id="recover-form"')&&reset.includes('api.recover('));
+ assert.ok(!reset.includes('phone-recovery-form'));
+ assert.ok(role.includes('claim_first_admin')&&!role.includes('phone-recovery-admin'));
 });
