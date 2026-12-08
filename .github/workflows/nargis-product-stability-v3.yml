@@ -1,4 +1,4 @@
-name: Nargis premium visual lock V5 acceptance and isolated staging
+name: Nargis premium visual lock V6 acceptance and isolated staging
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -59,11 +59,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nargis-v5-mobile-evidence
+          name: nargis-v6-mobile-evidence
           path: inner-evidence/
           if-no-files-found: warn
           retention-days: 1
   staging:
+    permissions:
+      contents: write
     needs: acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -92,22 +94,28 @@ jobs:
       - name: Preserve staging-only build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nargis-v5-staging-dist
+          name: nargis-v6-staging-dist
           path: dist/
           retention-days: 1
           if-no-files-found: error
-      - name: Deploy only to existing isolated Pages preview if authorized
+      - name: Prepare public static assets for scoped Pages direct upload
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 743fb82cdba6863f3c4bb114354764ba
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::No preconfigured Cloudflare deploy credential; isolated build artifact is ready, but no deployment performed."
-            exit 0
-          fi
-          project=nargis-dev-preview
-          branch=nargis-visual-v5
-          curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" >/tmp/nargis-project.json
-          node -e 'const p=require("/tmp/nargis-project.json");if(!p.success||p.result.name!=="nargis-dev-preview"||p.result.production_branch!=="preview"||p.result.source)process.exit(1)'
-          npx --yes wrangler@4.50.0 pages deploy dist --project-name "$project" --branch "$branch" --commit-hash "$GITHUB_SHA"
+          test "$GITHUB_REPOSITORY" = abdelrahmanalaaegy/nargis
+          test "$GITHUB_REF" = refs/heads/work/nargis-product-stability-v1
+          npm install --prefix /tmp/nargis-upload --no-save @noble/hashes@1.8.0
+          export NODE_PATH=/tmp/nargis-upload/node_modules
+          payload=$(mktemp -d)
+          node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
+          branch="staging-payload-v6-${GITHUB_SHA:0:12}"
+          git -C "$payload" init -b "$branch"
+          git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$payload" config user.name "github-actions[bot]"
+          git -C "$payload" add .
+          git -C "$payload" commit -qm "Static preview transfer for $GITHUB_SHA"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C "$payload" -c "http.extraHeader=Authorization: Basic $auth" push "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
+          echo "PREVIEW_PAYLOAD_BRANCH=$branch"
