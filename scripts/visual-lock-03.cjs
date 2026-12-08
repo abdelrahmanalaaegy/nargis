@@ -15,7 +15,7 @@ async function main(){
  try{
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),requests=[];
+  const page=await ctx.newPage(),requests=[];let successfulLogin=false,savedProfile=null;
   await ctx.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await ctx.route(api+'/**',async route=>{
     const req=route.request(),p=new URL(req.url()).pathname;
@@ -23,8 +23,11 @@ async function main(){
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     if(req.method()==='POST'&&['/auth/v1/token','/auth/v1/signup','/auth/v1/recover'].includes(p)){
       requests.push({p,body:req.postDataJSON()});
+      if(p==='/auth/v1/token'&&successfulLogin)return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({access_token:'fixture-token',refresh_token:'fixture-refresh',expires_in:3600,user:{id:uid,email:'qa@example.invalid'}})});
       return route.fulfill({status:p==='/auth/v1/token'?400:200,headers,contentType:'application/json',body:'{}'});
     }
+    if(p==='/auth/v1/user')return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({id:uid,email:'qa@example.invalid'})});
+    if(p==='/rest/v1/profiles'){if(req.method()==='POST'||req.method()==='PATCH')savedProfile={id:uid,...req.postDataJSON()};return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(savedProfile?[savedProfile]:[])});}
     return route.fulfill({status:200,headers,contentType:'application/json',body:'[]'});
   });
   const entry=role==='resident'?'index.html':role+'.html';
@@ -45,6 +48,27 @@ async function main(){
   await page.locator('#recover-form input[name=email]').fill('qa@example.invalid');
   // Local HTTP cannot send recovery links by design; verify the correct UI without mail.
   console.log('PASS '+role+' email login/signup payload and email recovery form');
+  if(role!=='control'){
+    successfulLogin=true;
+    await page.goto(origin+'/'+entry+'#account');
+    await page.locator('#auth-form input[name=email]').fill('qa@example.invalid');
+    await page.locator('#auth-form input[name=password]').fill('FixturePass123!');
+    await page.locator('#auth-form button[value=signin]').click();
+    await page.locator('#profile-form input[name=contact_phone]').waitFor({timeout:20000});
+    await page.locator('#profile-form input[name=display_name]').fill('حساب تجريبي');
+    await page.locator('#profile-form select[name=area_id]').selectOption('n1');
+    await page.locator('#profile-form input[name=contact_phone]').fill('01012345678');
+    await page.locator('#profile-form input[name=building_number]').fill('25 أ');
+    await page.locator('#profile-form button[type=submit]').click();
+    await page.waitForFunction(()=>['#home','#mine'].includes(location.hash));
+    assert.equal(savedProfile.contact_phone,'01012345678');
+    assert.equal(savedProfile.building_number,'25 أ');
+    assert.equal(savedProfile.area_id,'n1');
+    await page.goto(origin+'/'+entry+'#account');
+    await page.locator('#profile-form input[name=building_number]').waitFor();
+    assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25 أ');
+    console.log('PASS '+role+' profile completion after sign-in, save and reload');
+  }
   await ctx.close();
  }
  for(const role of ['resident','business','control']){
