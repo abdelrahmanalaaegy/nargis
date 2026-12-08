@@ -37,12 +37,12 @@
 
 ## Release status
 
-Cloudflare Pages development preview deployment `73224af9-cf4b-48ce-bb1e-03824177aebc` completed successfully on 2026-12-08. Branch alias:
+Cloudflare Pages development preview deployment `73224af9-cf4b-48ce-bb1e-03824177aebc` completed successfully on 2026-12-08. Use the deployment-specific URL:
 
-- Resident: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/`
-- Business: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/business`
-- Control: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/control`
+- Resident: `https://73224af9.nargis-dev-preview.pages.dev/`
+- Business: `https://73224af9.nargis-dev-preview.pages.dev/business`
+- Control: `https://73224af9.nargis-dev-preview.pages.dev/control`
 
-Pages reports the deployment environment as `preview`, its stage as `success`, and its branch as `work/nargis-vibrant-ui-fix`. A cloud-browser attempt to open the branch alias was rejected by the browser URL policy, so visual inspection of this deployment is still pending. Existing saved browser evidence from earlier checkpoints is not evidence for this deployment.
+Pages reports the deployment environment as `preview`, its stage as `success`, and its branch as `work/nargis-vibrant-ui-fix`. The branch alias `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/` returned HTTP 404 in the user's browser screenshot; do not use it for review. The cloud-browser tool also blocked inspection, so the deployment-specific URL is confirmed by Pages metadata but has not been visually checked in this session. Existing saved browser evidence from earlier checkpoints is not evidence for this deployment.
 
 No production or main-branch changes. No database mutation, migration replay, or paid service was used. No demo ads or admin membership were inserted. The dev database currently has no `admin_members` records and no ad rows, so authenticated ad editing and rendering with populated ads were not exercised. Full authenticated business-to-control-to-resident acceptance, PWA installation, real session testing, and broad visual comparison remain open. Do not assign a weighted completion percentage until those checks are evidenced.
