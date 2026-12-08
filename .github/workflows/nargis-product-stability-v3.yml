@@ -1,4 +1,4 @@
-name: Nargis UI UX evolution V2 isolated acceptance
+name: Nargis UI UX evolution V3 isolated acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
