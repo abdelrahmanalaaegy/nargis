@@ -2,8 +2,9 @@
 
 ## Current checkpoint
 
-- Branch: `work/nargis-reference-ui`
-- Current deployed checkpoint before this change: `d32f830762a8771dfe37d59383874e727ca4482f`
+- Branch: `work/nargis-vibrant-ui-fix`
+- Local code checkpoint: `9608d1937f30ab3528575ef173baa86d0a511cf4`
+- Pages deployment commit metadata: `55a54f8333ada0532266f284f218c9c1a52174c0` (same integrated source tree; GitHub API branch commit)
 - Starting commit: `a3bcf36d454a0dbdba11bc5ed6e79d757326eb25`
 - Stack: React 19 + Vite, three independent Arabic RTL PWA entries.
 - Development database: the seven N12–N17 migrations are applied. Keep the canonical SQL files under `supabase/migrations/`; never replay them. Duplicate pending copies were removed in the cleanup that follows this checkpoint.
@@ -13,13 +14,16 @@
 - **النرجس:** home, directory/search, offers, and activity details with public products, offers, consented contact links, pagination, and real interaction recording.
 - **النرجس بيزنس:** activity dashboard and submission, product/service/offer management, owner-scoped 30-day interaction metrics.
 - **إدارة النرجس:** authenticated dashboard with live moderation counts and direct links to the existing review queues.
+- Resident home now loads up to three scheduled ad slots from the existing `home_ad_slots` table. Supported media are images, GIF, and MP4; internal targets resolve to a published business/product/offer/post, and external targets require HTTPS. Empty slots stay hidden.
+- Control dashboard exposes the three ad slots only to authorized admins, with media-size/type checks, scheduled dates, and published-target selectors. RLS remains the server-side gate.
+- Resident navigation remembers its originating route and scroll position when opening a business. Product and offer links deep-link to the intended item and highlight it.
 - Existing resident community, account, authentication, moderation, privacy, and lifecycle screens continue through the established data and route modules while migration to React proceeds.
 
 ## Evidence
 
-- Last verified code checkpoint before cleanup: `a3bcf36d454a0dbdba11bc5ed6e79d757326eb25`.
-- Starting checkpoint passed 91/91 tests, the Vite production build, and GitHub Actions run #19.
-- Cleanup verification: `npm test` passed 91/91; `npm run build` passed; `node --check` passed for built backend, role layer, service worker, and bundle; `bash -n scripts/n21-rehearse.sh` and `git diff --check` passed.
+- Current source suite after the feature changes: `npm test` passed 97/97, including four focused home-ad tests.
+- Current Vite production build: `npm run build` passed again for deployment (Vite 7.3.8; all three role entry points).
+- `git diff --check` passed before the feature commit. No test suite was rerun after it; the build was rerun for deployment.
 
 ## Current cleanup
 
@@ -33,12 +37,12 @@
 
 ## Release status
 
-Three independent Cloudflare Pages development preview aliases are deployed from the work branch:
+Cloudflare Pages development preview deployment `73224af9-cf4b-48ce-bb1e-03824177aebc` completed successfully on 2026-12-08. Branch alias:
 
-- Resident: `https://nargis-resident.nargis-dev-preview.pages.dev/`
-- Business: `https://nargis-business.nargis-dev-preview.pages.dev/business`
-- Control: `https://nargis-control.nargis-dev-preview.pages.dev/control`
+- Resident: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/`
+- Business: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/business`
+- Control: `https://work-nargis-vibrant-ui-fix.nargis-dev-preview.pages.dev/control`
 
-Most recent preview browser checks verified role entry screens, internal hash navigation, refresh on those routes, and login gates without an authenticated session. Build and source suite passed 91/91 before this privacy fix; current verification passes 92/92 and a fresh Vite build. The community post detail now exposes contact actions only when the author explicitly consented and a phone exists.
+Pages reports the deployment environment as `preview`, its stage as `success`, and its branch as `work/nargis-vibrant-ui-fix`. A cloud-browser attempt to open the branch alias was rejected by the browser URL policy, so visual inspection of this deployment is still pending. Existing saved browser evidence from earlier checkpoints is not evidence for this deployment.
 
-No production or main-branch changes. No database mutation, migration replay, or paid service was used. Full authenticated business-to-control-to-resident acceptance, PWA installation, real session testing, and broad visual comparison remain open. Do not assign a weighted completion percentage until those checks are evidenced.
+No production or main-branch changes. No database mutation, migration replay, or paid service was used. No demo ads or admin membership were inserted. The dev database currently has no `admin_members` records and no ad rows, so authenticated ad editing and rendering with populated ads were not exercised. Full authenticated business-to-control-to-resident acceptance, PWA installation, real session testing, and broad visual comparison remain open. Do not assign a weighted completion percentage until those checks are evidenced.
