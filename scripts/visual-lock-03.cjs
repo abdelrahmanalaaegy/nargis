@@ -261,6 +261,13 @@ async function main(){
    await page.locator('.ad-controls button[aria-label="الإعلان 2"]').click();
    assert.equal(await page.locator('.ad-controls button[aria-label="الإعلان 2"]').getAttribute('aria-pressed'),'true');
   }
+  const primarySurface=page.locator(role==='resident'?'.resident-home':'.role-home');
+  await primarySurface.waitFor();
+  assert.ok(await primarySurface.evaluate(el=>el.getBoundingClientRect().width<=innerWidth+2));
+  await page.setViewportSize({width:320,height:760});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'320px overflow '+role);
+  await shot(role+'-320-reduced-motion');
+  await page.setViewportSize({width:360,height:800});
   await shot(role+'-360-reduced-motion');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:390,height:844});
@@ -279,6 +286,26 @@ async function main(){
     if(mode==='populated'){await page.locator('.resident-featured .resident-business-card').waitFor();}else{await page.locator('.resident-featured').waitFor({state:'detached'});assert.equal(await page.locator('.resident-featured').count(),0);await shot('discover-'+mode+'-fixture');}
    }
    console.log('PASS discover section hidden when empty or unavailable and visible with real-feed fixture');
+   await page.emulateMedia({reducedMotion:'reduce'});
+   let releaseDirectory;const directoryGate=new Promise(resolve=>{releaseDirectory=resolve});
+   const holdDirectory=async route=>{await directoryGate;await route.fallback()};
+   await page.route('**/rest/v1/businesses?**',holdDirectory);
+   try{
+    await page.goto(origin+'/'+entry+'#directory-ui');
+    const placeholder=page.locator('.directory-result-grid .ux-content-skeleton').first();
+    await placeholder.waitFor({timeout:10000});
+    assert.equal(await placeholder.locator('.ux-skeleton-media').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.ok(await placeholder.locator('.ux-skeleton-media').evaluate(el=>el.getBoundingClientRect().height>0));
+    await shot('directory-content-shaped-loading');
+   }finally{releaseDirectory();await page.unroute('**/rest/v1/businesses?**',holdDirectory);}
+   await page.locator('.directory-specialty select').waitFor();
+   await page.locator('.directory-result-grid .lock-business-card').first().waitFor({timeout:12000});
+   assert.equal(await page.locator('.lock-card-cover').first().evaluate(el=>getComputedStyle(el).borderRadius),'16px');
+   await shot('directory-premium-ready');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await go('home','.community-hub');
+   console.log('PASS directory shaped loading, reduced motion and full-card media radius');
+
    await page.locator('.home-ad-frame').waitFor();await page.locator('.ad-controls button[aria-label="الإعلان 2"]').click();await page.locator('.home-ad-frame').click();await page.locator('.listing-panel').waitFor();assert.equal(new URL(page.url()).hash,'#listing/product/'+iid);await page.locator('.listing-detail .form-back').click();await page.locator('.home-ad-frame').waitFor();await page.locator('.ad-controls button[aria-label="الإعلان 1"]').click();await page.locator('.home-ad-frame').click();await page.locator('.listing-panel').waitFor();assert.equal(new URL(page.url()).hash,'#listing/offer/'+offer.id);await go('listing/product/'+iid,'.listing-panel');assert.equal(await page.locator('.listing-panel').count(),1,'exactly one React listing surface');assert.match(await page.locator('.listing-panel h1').innerText(),/عنصر اختباري/);assert.equal(await page.locator('.ux-listing-actions .btn:not(.secondary)').count(),1);await go('listing/offer/'+offer.id,'.listing-panel');assert.equal(await page.locator('.listing-panel').count(),1,'exactly one offer surface');assert.match(await page.locator('.listing-panel h1').innerText(),/عرض اختباري/);await go('home','.community-hub');
    for(const img of await page.locator('.resident-category img').all()){await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>=500));}
    await page.locator('.community-request-hero').click();await page.locator('.community-page-hero').waitFor();
