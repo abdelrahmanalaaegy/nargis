@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: staging-payload-final-795a6b958664
+          ref: staging-payload-final-459b4c7b53d1
           path: payload
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -24,7 +24,7 @@ jobs:
           export NODE_PATH=/tmp/nargis-live/node_modules
           node <<'JS'
           const assert=require('node:assert/strict'),{blake3}=require('@noble/hashes/blake3'),p=require('./payload/index.json');
-          assert.equal(p.commit,'795a6b958664dd8bf3e87d83d4fbade468e7954f');
+          assert.equal(p.commit,'459b4c7b53d1bdb776107926e3b9160cdd9d4967');
           async function check(){
             for(const [role,entry] of Object.entries(p.named)){
               const base='https://'+entry.project+'.pages.dev';
