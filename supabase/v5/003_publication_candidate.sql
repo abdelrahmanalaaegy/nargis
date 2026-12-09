@@ -28,6 +28,11 @@ begin
  elsif tg_table_name in ('catalog_items','offers') then
    if new.business_id is distinct from old.business_id then raise exception 'parent cannot change' using errcode='42501'; end if;
    new.status:=case when old.status='approved' then 'approved' else 'pending' end;
+ elsif tg_table_name='request_replies' then
+   if new.business_id is distinct from old.business_id or new.post_id is distinct from old.post_id then
+     raise exception 'reply parent cannot change' using errcode='42501';
+   end if;
+   new.status:=case when old.status='approved' then 'approved' else 'pending' end;
  elsif tg_table_name='community_posts' then
    if new.author_id is distinct from old.author_id then raise exception 'author cannot change' using errcode='42501'; end if;
    new.status:=case when old.status='approved' then 'approved' else 'pending' end;
@@ -44,7 +49,7 @@ revoke all on function nargis_private.v5_publication_guard() from public,anon,au
 -- The existing daily quotas, suspension checks, expiry triggers and contact checks remain.
 do $$declare tbl text;
 begin
- foreach tbl in array array['businesses','catalog_items','offers','community_posts','entity_photos'] loop
+ foreach tbl in array array['businesses','catalog_items','offers','community_posts','entity_photos','request_replies'] loop
   execute format('create trigger nargis_v5_publication_guard before insert or update on public.%I for each row execute function nargis_private.v5_publication_guard()',tbl);
  end loop;
 end $$;
@@ -91,3 +96,34 @@ alter policy nargis_deep_update_auth on public.entity_photos with check (
  or exists(select 1 from public.community_posts p where p.id=entity_photos.post_id and p.author_id=(select auth.uid()) and p.status<>'suspended' and not p.closed and p.expires_at>now())
  ))
 );
+
+-- Direct replies keep the existing participant-only SELECT policy, daily quota,
+-- parent locks, ownership checks, and closed/expired request restrictions.
+alter policy reply_merchant_insert on public.request_replies with check (
+ status='approved'
+ and exists(select 1 from public.businesses b where b.id=request_replies.business_id and b.owner_id=(select auth.uid()) and b.status='approved' and not b.paused)
+ and exists(select 1 from public.community_posts p where p.id=request_replies.post_id and p.status='approved' and not p.closed and p.expires_at>now() and p.kind in ('request','urgent_service') and p.author_id<>(select auth.uid()))
+);
+alter policy nargis_deep_update_auth on public.request_replies with check (
+ exists(select 1 from public.admin_members where user_id=(select auth.uid()))
+ or (status in ('approved','pending')
+ and exists(select 1 from public.businesses b where b.id=request_replies.business_id and b.owner_id=(select auth.uid()) and b.status='approved' and not b.paused)
+ and exists(select 1 from public.community_posts p where p.id=request_replies.post_id and p.status='approved' and not p.closed and p.expires_at>now() and p.kind in ('request','urgent_service') and p.author_id<>(select auth.uid())))
+);
+-- Old notification trigger only fires on status UPDATE. Notify the recipient on
+-- a newly published reply, without sending duplicate self-notifications.
+create function nargis_private.v5_notice_new_reply() returns trigger
+language plpgsql security definer set search_path to '' as $$
+begin
+ if new.status='approved' then
+  insert into public.account_notices(recipient_id,entity_type,entity_id,new_status)
+  select p.author_id,'reply_received',p.id,'approved'
+  from public.community_posts p join public.businesses b on b.id=new.business_id
+  where p.id=new.post_id and p.author_id<>b.owner_id and p.status='approved'
+    and not p.closed and p.expires_at>now() and b.status='approved' and not b.paused;
+ end if;
+ return new;
+end $$;
+revoke all on function nargis_private.v5_notice_new_reply() from public,anon,authenticated;
+create trigger nargis_v5_notice_new_reply after insert on public.request_replies
+for each row execute function nargis_private.v5_notice_new_reply();
