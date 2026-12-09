@@ -1,4 +1,4 @@
-name: NARGIS V5.2 live preview smoke
+name: NARGIS V5.2 live release smoke
 on:
   push:
     branches: [work/nargis-v5-live-smoke]
@@ -22,7 +22,7 @@ jobs:
             if test "$status" != 200; then failed=1; head -c 180 "$dest" || true; echo; return 1; fi
             return 0
           }
-          for entry in 'resident|https://46756d4b.elnargis.pages.dev' 'business|https://bf8b5be2.nargis-business.pages.dev' 'control|https://255cbdf8.nargis-admin.pages.dev'; do
+          for entry in 'resident|https://elnargis.pages.dev' 'business|https://nargis-business.pages.dev' 'control|https://nargis-admin.pages.dev'; do
             role="${entry%%|*}"
             url="${entry#*|}"
             probe "$url/" /tmp/nargis.html || continue
