@@ -517,6 +517,8 @@ function AppShell() {
       }
       const root=document.getElementById('main');
       if(root)root.setAttribute('aria-busy','false');
+      // Auth callbacks and the legacy role router may replace the hash during boot.
+      setRouteHash(location.hash||'#'+app.start);
       setLegacyReady(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
