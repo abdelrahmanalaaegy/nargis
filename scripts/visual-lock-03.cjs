@@ -21,6 +21,7 @@ async function main(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await ctx.addInitScript(r=>localStorage.setItem('nargis-install-offer-v1:'+r,'1'),role);
   const page=await ctx.newPage();let challenge='',exchanges=0,profile=null,claimCalls=0,mailCalls=0;
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),p=u.pathname;
@@ -36,7 +37,8 @@ async function main(){
    if(p==='/auth/v1/authorize'){
     assert.equal(u.searchParams.get('provider'),'google');assert.equal(u.searchParams.get('redirect_to'),base+'/');assert.equal(u.searchParams.get('code_challenge_method'),'s256');
     challenge=u.searchParams.get('code_challenge');assert.match(challenge,/^[A-Za-z0-9_-]{43}$/);
-    return route.fulfill({status:302,headers:{location:base+'/?code=isolated-google-code'}});
+    // A real navigation from the provider page ensures the destination is intercepted as well.
+    return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><script>location.replace('+JSON.stringify(base+'/?code=isolated-google-code')+')</script>'});
    }
    if(p==='/auth/v1/token'&&u.searchParams.get('grant_type')==='pkce'){
     const body=req.postDataJSON();assert.equal(body.auth_code,'isolated-google-code');
@@ -56,7 +58,7 @@ async function main(){
    assert.equal(await page.locator('#auth-form').count(),0);
    await page.screenshot({path:'inner-evidence/'+role+'-google-auth.png',animations:'disabled'});
    await page.locator('#google-signin').click();
-   await page.locator('#profile-form').waitFor({timeout:20000});
+   try{await page.locator('#profile-form').waitFor({timeout:20000});}catch(e){console.log('GOOGLE FIXTURE DEBUG '+JSON.stringify({role,origin:new URL(page.url()).origin,hash:new URL(page.url()).hash,hasCode:new URL(page.url()).searchParams.has('code'),exchanges,challenge:!!challenge,errors,status:await page.locator('#auth-status').textContent({timeout:1000}).catch(()=>null)}));throw e;}
    assert.equal(exchanges,1);assert.equal(new URL(page.url()).search,'');
    if(role!=='control'){
     await page.locator('#profile-form input[name=display_name]').fill('حساب اختباري');
