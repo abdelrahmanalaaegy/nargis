@@ -24,7 +24,12 @@ const api=(()=>{
  // Recovery credentials are kept only in memory; never adopt them as a login session.
  if(typeof location!=='undefined' && typeof history!=='undefined'){
   const params=new URLSearchParams(String(location.hash||'').replace(/^#/,''));
-  if(params.get('type')==='recovery'&&params.get('access_token')&&!params.has('error')){
+  if(nargisNamedHost(location.hostname)&&location.protocol==='https:'&&(params.has('error')||params.has('error_code')||params.has('error_description')||params.has('access_token')||params.has('refresh_token'))){
+   // Official apps accept only PKCE callbacks. Never adopt fragment tokens or expose provider error text.
+   try{sessionStorage.removeItem(sessionKey+':google-pkce:'+url);}catch{}
+   if(typeof window!=='undefined')window.nargisGoogleReturn='تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.';
+   history.replaceState(null,'',location.pathname+location.search+'#account');
+  }else if(params.get('type')==='recovery'&&params.get('access_token')&&!params.has('error')){
    recoveryToken=params.get('access_token');history.replaceState(null,'',location.pathname+'#reset-password');
   }else if(params.has('error')||params.has('access_token')||params.has('refresh_token')){
    // A confirmation link must not silently replace an existing account session.
