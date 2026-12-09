@@ -161,7 +161,7 @@ function SpecialtyPicker({items,value,onChange,disabled=false,label='التخص�
   const [open,setOpen]=useState(false),[group,setGroup]=useState(''),[query,setQuery]=useState('');
   const groups=[...new Set(items.map(x=>x.group||'التخصصات'))];
   const selected=items.find(x=>x.id===value);
-  const normalized=x=>String(x||'').normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
+  const normalized=x=>String(x||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
   const matches=items.filter(x=>(!group||group===(x.group||'التخصصات'))&&(!query||normalized(x.name).includes(normalized(query))));
   const close=()=>{setOpen(false);trigger.current?.focus();};
   useEffect(()=>{const d=dialog.current;if(!d)return;if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();},[open]);
@@ -550,7 +550,7 @@ function AppShell() {
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
           <BrandLock role={role}/>
         </a>
-        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">كل النرجس</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
         <div id="ref-head-actions" hidden={role!=='resident'}>{role==='resident'&&<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a></>}</div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
