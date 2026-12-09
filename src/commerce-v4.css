@@ -214,3 +214,17 @@ body[data-app-role=control] #main :is(button[data-state],button[data-exact15],bu
 .v5-offer-period .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .v5-offer-period .btn{min-height:44px}
 body[data-app-role] :is(.business-form-status,#photo-status,#item-status,#post-status,#reply-status){overflow-wrap:anywhere}
+
+/* Product and offer photos are not shop photographs. */
+.listing-photo-v5{display:grid;position:relative;place-items:center;overflow:hidden;min-width:0;min-height:0;border-radius:inherit;background:#f5f1ec;color:#292735}
+.listing-photo-v5>img{width:100%;height:100%;object-fit:cover;display:block}
+.listing-photo-v5>.listing-photo-label{position:absolute;inset:auto 2px 2px auto;z-index:1;background:#fff;color:#292735;font-size:10px;padding:2px 5px;border-radius:6px}
+.offer-card-photo.listing-photo-v5{width:100%;aspect-ratio:16/10}
+.resident-store-item-icon>.listing-photo-v5{width:100%;height:100%}
+.managed-item-icon.listing-photo-v5 .listing-photo-label,.resident-store-item-icon .listing-photo-label{font-size:8px}
+.ux-listing-cover>.listing-photo-v5{width:100%;aspect-ratio:508/320}
+.listing-photo-editor-v5{margin:16px 0 100px;color:#292735;background:#fff}
+.listing-photo-editor-v5 .listing-photo-preview-v5{display:block;width:100%;max-height:280px;object-fit:contain;background:#f3f4f6;border-radius:14px}
+.listing-photo-editor-v5 [role=status]{color:#403c48}
+.listing-photo-editor-v5 input[type=file]{max-width:100%;color:#292735}
+.listing-photo-editor-v5 input::file-selector-button{background:#8b3406;color:white;border:0;border-radius:8px;padding:10px 12px;font:inherit}
