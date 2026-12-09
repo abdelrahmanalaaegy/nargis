@@ -276,8 +276,8 @@ async function main(){
   assert.equal(await page.locator('body[data-booting]').count(),0);assert.equal(initialRequests.filter(x=>x.endsWith('/legacy-runtime.js')).length,1);assert.equal(initialRequests.filter(x=>/\/(backend|app|n02|n03|n04|n05|n06|n07|demo|n09|n12|n13|n14|n15|n16|reference-ui|video-ui05|n29-roles)\.js$/.test(x)).length,0);console.log('PASS '+role+' native splash before runtime; one legacy runtime request');
   assert.ok(await page.evaluate(()=>performance.getEntriesByName('nargis-boot-visible')[0].startTime-performance.getEntriesByName('nargis-boot-started')[0].startTime>=1450),'original flower intro minimum duration');
   let releaseReload;const reloadGate=new Promise(resolve=>{releaseReload=resolve});const holdReload=async route=>{await reloadGate;await route.continue()};await page.route('**/legacy-runtime.js',holdReload);await page.reload({waitUntil:'commit'});
-  try{await page.locator('#boot-resume').waitFor({state:'visible',timeout:10000});assert.equal(await page.locator('#boot-splash').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-launch'),'resume');await page.locator('#boot-resume .resume-brand').waitFor({state:'visible'});await page.screenshot({path:'inner-evidence/'+role+'-refresh.png',animations:'disabled'});}finally{releaseReload();}
-  await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms original flower intro and lightweight branded refresh');
+  try{await page.locator('#boot-resume').waitFor({state:'visible',timeout:10000});assert.equal(await page.locator('#boot-splash').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-launch'),'resume');await page.locator('#boot-resume .resume-shell').waitFor({state:'visible'});assert.equal(await page.locator('#boot-resume img').count(),0);assert.equal(await page.locator('#boot-resume .resume-track').evaluate(el=>getComputedStyle(el).height),'3px');await page.screenshot({path:'inner-evidence/'+role+'-refresh.png',animations:'disabled'});}finally{releaseReload();}
+  await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms original flower intro and lightweight skeleton refresh');
   if(role==='resident'){
    await page.locator('#video-menu').click();
    const menu=page.locator('.video-menu-sheet[open]');
@@ -546,6 +546,18 @@ async function main(){
   const forbidden=role==='resident'?['admin-center','ads-admin','manage/'+bid]:role==='business'?['admin-center','ads-admin','directory-ui']:['business/new','manage/'+bid,'directory-ui'];
   for(const route of forbidden){await page.evaluate(h=>{location.hash='#'+h},route);await page.waitForFunction(expected=>location.hash==='#'+expected,initialRoute);await page.locator(role==='resident'?'.resident-home':'.role-home').waitFor({timeout:12000});}
   console.log('PASS V5.4 '+role+' direct foreign-role route rejection');
+  // Header bell toggles notices from the previous screen, including a non-home page.
+  await go('account','h1');const prior=await page.evaluate(()=>location.hash);
+  const bell=page.locator('#ref-header .v51-bell');
+  await bell.click();await page.waitForFunction(()=>location.hash==='#notices');
+  await page.waitForFunction(()=>document.querySelector('.v51-bell')?.getAttribute('aria-expanded')==='true');
+  await bell.click();await page.waitForFunction(hash=>location.hash===hash,prior);
+  await page.waitForFunction(()=>document.querySelector('.v51-bell')?.getAttribute('aria-expanded')==='false');
+  await go(initialRoute,role==='resident'?'.resident-home':'.role-home');
+  if(role==='business')assert.equal(await page.locator('.role-home-shortcuts a[href="#notices"]').count(),0);
+  const labels=await page.locator('button:visible,a.btn:visible,.owned-business-action:visible').evaluateAll(nodes=>nodes.filter(n=>n.textContent.trim()).map(n=>({text:n.textContent.trim(),align:getComputedStyle(n).textAlign})));
+  assert.ok(labels.length>0,'action labels tested '+role);assert.ok(labels.every(x=>x.align==='center'),JSON.stringify(labels));
+  console.log('PASS UI polish '+role+' bell toggle, centered action labels and no duplicate business shortcut');
   // Low-end device approximation: actual Chromium, constrained CPU/network and narrow screen.
   if(process.env.NARGIS_LOW_END==='1'){
    const cdp=await ctx.newCDPSession(page);
