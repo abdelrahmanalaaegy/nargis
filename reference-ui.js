@@ -363,5 +363,18 @@ window.nargisUnreadV51=async function(){
  if(!api.hasSession())return false;
  const u=await api.user();if(!u?.id)return false;
  const rows=await api.rest('account_notices',{select:'id',recipient_id:'eq.'+u.id,is_read:'eq.false',limit:'1'});
- return Array.isArray(rows)&&rows.length>0;
+ if(Array.isArray(rows)&&rows.length>0)return true;
+ if(document.body.dataset.appRole==='control')return (await window.nargisAdminTasksV51()).length>0;
+ return false;
 };
+window.nargisAdminTasksV51=async function(){
+ if(!api.hasSession())return [];
+ const u=await api.user();if(!u?.id)return [];
+ const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+u.id,limit:'1'});if(!members.length)return [];
+ const specs=[['businesses','أنشطة جديدة تحتاج الاعتماد','#moderate/businesses/pending/0'],['reports','بلاغات تحتاج المراجعة','#moderate/reports/pending/0'],['business_verifications','طلبات توثيق جديدة','#moderate/business_verifications/pending/0'],['moderation_appeals','اعتراضات تحتاج المراجعة','#request-admin/moderation_appeals/pending/0'],['account_requests','طلبات حسابات تحتاج الإجراء','#request-admin/account_requests/pending/0']];
+ const tasks=await Promise.all(specs.map(async ([table,label,href])=>{const rows=await api.rest(table,{select:table==='business_verifications'?'business_id':'id',status:'eq.pending',limit:'1'});return rows.length?{label,href}:null;}));
+ const role=await api.rpc('v5_admin_access_status',{});
+ if(role==='super_admin'){const rows=await api.rpc('v5_admin_access_list',{p_offset:0});if(rows.some(x=>x.state==='pending'))tasks.push({label:'طلب صلاحية إدارة يحتاج قرارك',href:'#account'});}
+ return tasks.filter(Boolean);
+};
+
