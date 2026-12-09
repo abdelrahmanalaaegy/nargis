@@ -21,13 +21,29 @@ function wireFavorites(){document.querySelectorAll('[data-fav]').forEach(b=>b.on
 async function publicRows({cat,query}={}){const p={select:businessFields,status:'eq.approved',order:'created_at.desc',limit:'100'};if(region.value!=='all')p.area_id='eq.'+region.value;if(cat)p.category_id='eq.'+cat;const rows=await api.rest('businesses',p);return query?rows.filter(b=>normalize(b.name+' '+b.description+' '+catName(b.category_id)).includes(normalize(query))):rows;}
 function profileComplete02(profile,role){return role==='control'||!!(profile?.display_name?.trim()&&/^01[0125][0-9]{8}$/.test(profile?.contact_phone||'')&&(role!=='resident'||(['n1','n2'].includes(profile.area_id)&&profile.building_number?.trim())));}
 function continueAccount02(){if(document.body.dataset.appRole==='business'&&storage.get('nargis-preview-intent',false)){storage.set('nargis-preview-intent',false);if(typeof consumeIntent13==='function')consumeIntent13();location.hash='business/new';return true;}const next=typeof consumeIntent13==='function'?consumeIntent13():'';if(next){location.hash=next;return true;}return false;}
+function wireGoogleSignIn02(v,button){
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  button.disabled=true;status('auth-status','جاري فتح Google…');
+  let dispatched=false,timer=null,finished=false;
+  const cleanup=()=>{clearTimeout(timer);window.removeEventListener('pageshow',onPageShow);document.removeEventListener('visibilitychange',onVisibility);};
+  const reset=message=>{if(finished)return;finished=true;cleanup();if(current(v)&&button.isConnected){button.disabled=false;status('auth-status',message);}};
+  const retry='لم يكتمل تسجيل الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.';
+  function onPageShow(event){if(event.persisted&&dispatched)reset(retry);}
+  function onVisibility(){if(document.visibilityState==='visible'&&dispatched)reset(retry);}
+  window.addEventListener('pageshow',onPageShow);
+  document.addEventListener('visibilitychange',onVisibility);
+  try{await api.signInGoogle();dispatched=true;if(!finished)timer=setTimeout(()=>{if(document.visibilityState==='visible'||!current(v))reset(retry);},20000);}
+  catch{reset('تعذر الاتصال بـ Google. تحقق من الإنترنت وحاول مرة أخرى.');}
+ };
+}
 async function account(v){setView(v,'<p class="muted">جاري تحميل حسابك…</p>');const u=await api.user();if(!current(v))return;if(!u){
  const role=document.body.dataset.appRole;let mode='signin';
  const intro=role==='business'?'ادخل لإدارة نشاطك ومتابعة طلبات العملاء.':role==='control'?'الدخول مخصص للإدارة المدعوة فقط.':'ادخل لحفظ مفضلتك ومشاركة جيرانك.';
  if(nargisNamedHost(location.hostname)){
   const message=window.nargisGoogleReturn;delete window.nargisGoogleReturn;
   if(!setView(v,`<section class="panel auth-flow google-auth-flow"><h1>أهلًا بيك</h1><p class="muted">${intro}</p><button type="button" class="btn google-signin" id="google-signin"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.7l-6.6-5a12.3 12.3 0 0 1-18.3-6.4H5.8v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A20 20 0 0 0 5.8 14.9l6.8 5.2A12 12 0 0 1 24 12z"/></svg><span>المتابعة باستخدام Google</span></button><p id="auth-status" role="status">${esc(message||'')}</p><p class="muted">بدون كلمة مرور جديدة أو رسالة تأكيد. استخدم حساب Google نفسه في كل مرة.</p>${role==='control'?'<p class="notice">الدخول بحساب Google لا يمنح صلاحيات الإدارة تلقائيًا. يلزم بريد مدعو من الإدارة.</p>':''}</section>`))return;
-  const button=main.querySelector('#google-signin');button.onclick=async()=>{button.disabled=true;status('auth-status','جاري فتح Google…');try{await api.signInGoogle();}catch{if(current(v)){status('auth-status','تعذر الاتصال بـ Google. تحقق من الإنترنت وحاول مرة أخرى من Chrome أو Safari.');button.disabled=false;}}};return;
+  wireGoogleSignIn02(v,main.querySelector('#google-signin'));return;
  }
  const returned=window.nargisEmailReturn;delete window.nargisEmailReturn;
  if(!setView(v,`<section class="panel auth-flow"><h1 id="auth-flow-title">تسجيل الدخول</h1><p class="muted" id="auth-flow-intro">${intro}</p><form id="auth-form"><label class="field">البريد الإلكتروني<input name="email" type="email" autocomplete="username" inputmode="email" dir="ltr" required placeholder="name@example.com"></label><label class="field">كلمة المرور<input name="password" type="password" minlength="8" autocomplete="current-password" required></label><button class="btn auth-primary" type="submit" value="signin">دخول</button><p id="auth-status" role="status"></p><button class="btn secondary" id="auth-resend" type="button" hidden>إعادة إرسال رسالة التأكيد</button></form><a class="back auth-recover" href="#recover">نسيت كلمة المرور؟</a><div class="auth-switch"><span id="auth-switch-label">جديد في التطبيق؟</span><button class="btn secondary" type="button" id="auth-switch">إنشاء حساب</button></div></section>`))return;
