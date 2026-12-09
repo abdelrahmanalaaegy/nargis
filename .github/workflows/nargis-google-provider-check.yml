@@ -1,0 +1,26 @@
+name: Nargis hosted Google provider readiness
+on:
+  push:
+    branches: [work/nargis-product-stability-v1]
+    paths: ['.github/workflows/nargis-google-provider-check.yml']
+permissions:
+  contents: read
+jobs:
+  provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      API: https://tvjghotcgsdzafnkeudn.supabase.co
+      PUBLIC_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+    steps:
+      - name: Read hosted provider settings without changing accounts
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 -H "apikey: $PUBLIC_KEY" "$API/auth/v1/settings" -o /tmp/nargis-auth-settings.json
+          python - <<'PY'
+          import json
+          with open('/tmp/nargis-auth-settings.json') as f: s=json.load(f)
+          print('GOOGLE_ENABLED='+str(s.get('external',{}).get('google') is True))
+          print('EMAIL_ENABLED='+str(s.get('external',{}).get('email') is True))
+          print('SIGNUP_DISABLED='+str(s.get('disable_signup') is True))
+          PY
