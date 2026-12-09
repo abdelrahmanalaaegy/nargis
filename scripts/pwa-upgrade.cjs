@@ -34,5 +34,15 @@ const server=http.createServer((req,res)=>{
   assert.ok((await page.evaluate(()=>caches.keys())).some(k=>k.startsWith('nargis-shell-react-v2-')));
   assert.ok(!(await page.evaluate(()=>caches.keys())).includes('nargis-shell-old-test'));
   console.log('PASS actual old service worker upgraded in same open tab; new shell on reload, session storage retained');
+  const files=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('nargis-shell-react-v2-'));return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname)});
+  assert.ok(files.includes('/legacy-runtime.js'));
+  for(const source of ['/backend.js','/app.js','/reference-ui.js','/n13.js','/notices-v52.js'])assert.ok(!files.includes(source),'duplicate source '+source);
+  await ctx.setOffline(true);
+  const offline=await page.reload({waitUntil:'domcontentloaded'});assert.ok(offline.ok()&&offline.fromServiceWorker());
+  const runtime=await page.evaluate(async()=>{const r=await fetch('/legacy-runtime.js');return {ok:r.ok,content:(await r.text()).includes('nargisRelevantV52')}});
+  assert.deepEqual(runtime,{ok:true,content:true});
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('nargis-update-fixture')),'same-tab');
+  console.log('PASS V5.3 reduced shell cache, offline reload and bundled runtime retained; cached entries='+files.length);
+
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
