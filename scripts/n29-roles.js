@@ -3,7 +3,7 @@
 (()=>{
  const role=document.body.dataset.appRole||'resident', entry={resident:'home',business:'mine',control:'admin-center'}, label={resident:'النرجس',business:'النرجس بيزنس',control:'إدارة النرجس'};
  const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business','rating-feedback']);
- const admin=new Set(['ads-admin','admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05','ratings-admin']);
+ const admin=new Set(['ads-admin','admin-center','moderate','photo-review','listing-photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05','ratings-admin']);
  const shared=new Set(['account','notices','account-requests','account-export']);
  const obsoleteAuth=new Set(['recover','reset-password','auth-return']);
  const merchantShared=new Set(['decisions','my-appeals','post']);
@@ -74,6 +74,25 @@
   }
   document.title=label[role];
  }
+ // Dedicated review surface; the database checks actual admin membership and revision.
+ async function listingPhotoReviewV5(v,raw='0',filter='approved'){
+  if(!await needAdmin(v)||!current(v))return;
+  const page=page12(raw);
+  if(!['approved','suspended'].includes(filter))return fail(v);
+  const rows=await api.rest('listing_photos_v5',{select:'id,catalog_id,offer_id,image_b64,status,review_reason,review_revision',status:'eq.'+filter,order:'id.asc',limit:'9',offset:String(page*8)});
+  const labels=await Promise.all(rows.slice(0,8).map(async row=>{
+   try{const offer=!!row.offer_id;const [p]=await api.rest(offer?'offers':'catalog_items',{select:offer?'title':'name',id:'eq.'+(row.offer_id||row.catalog_id),limit:'1'});return p?.title||p?.name||'عنصر غير متاح'}catch{return 'عنصر غير متاح'}
+  }));
+  const base='listing-photo-review/';
+  if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>صور المنتجات والعروض</h1><p class="notice">رقابة بعد النشر؛ أوقف الصورة المخالفة دون إيقاف المنتج بالكامل.</p><div class="chips">${['approved','suspended'].map(state=>`<a class="chip" href="#${base}0/${state}" ${state===filter?'aria-current="page"':''}>${state==='approved'?'منشورة':'موقوفة'}</a>`).join('')}</div>${rows.slice(0,8).map((row,i)=>`<article class="panel"><h2>${esc(labels[i])}</h2><p>${row.offer_id?'صورة عرض':'صورة منتج'}</p><div class="activity-cover" data-v5-photo="${esc(row.id)}"></div>${reasonField14(row.review_reason)}<button class="btn secondary" data-v5-photo-decision="${esc(row.id)}" data-state="${filter==='approved'?'suspended':'approved'}">${filter==='approved'?'إيقاف الصورة':'إعادة نشر الصورة'}</button><p role="status"></p></article>`).join('')||empty('لا توجد صور في هذه الحالة','') }<div class="actions">${page?`<a class="btn secondary" href="#${base}${page-1}/${filter}">السابق</a>`:''}${rows.length>8?`<a class="btn secondary" href="#${base}${page+1}/${filter}">التالي</a>`:''}</div>`))return;
+  for(const el of main.querySelectorAll('[data-v5-photo]')){const row=rows.find(x=>x.id===el.dataset.v5Photo);if(row)showPhoto(el,row.image_b64)}
+  for(const btn of main.querySelectorAll('[data-v5-photo-decision]'))btn.onclick=async()=>{
+   const box=btn.closest('article'),row=rows.find(x=>x.id===btn.dataset.v5Photo);
+   if(!row)return;btn.disabled=true;
+   try{const next=btn.dataset.state,reason=reviewReason14(box,next);const saved=await api.rest('listing_photos_v5',{id:'eq.'+row.id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},{method:'PATCH',body:{status:next,review_reason:reason},prefer:'return=representation'});if(!saved?.length)throw Error();if(current(v))route()}
+   catch(e){if(current(v))box.querySelector('[role=status]').textContent=e.message?.startsWith('اذكر')?e.message:'تعذر حفظ القرار. حدّث القائمة.';btn.disabled=false}
+  };
+ }
  const previous=route;
  route=function(){
   const h=location.hash,p=pageOf(h);
@@ -81,7 +100,7 @@
   if(!p||(p==='home'&&role!=='resident')){history.replaceState(null,'',location.pathname+location.search+'#'+entry[role]);}
   else if(!permits(p,h)){location.hash='#'+entry[role];return}
   if(window.nargisReactOwnsRoute?.()){main.hidden=true;return;}
-  main.hidden=false;previous();decorate();
+  main.hidden=false;if(p==='listing-photo-review'){const [,raw='0',filter='approved']=h.slice(1).split('/');const v=++viewVersion;main.innerHTML='<p role="status">جاري التحميل…</p>';listingPhotoReviewV5(v,raw,filter).catch(()=>fail(v));return}previous();decorate();
  };
  chrome();
  new MutationObserver(()=>decorate()).observe(main,{childList:true,subtree:true});
