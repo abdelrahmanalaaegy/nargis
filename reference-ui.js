@@ -208,6 +208,29 @@ window.nargisApprovedBusinessPhoto=async function(id){
  const data=photo?.image_b64;
  return typeof data==='string'&&data.length>=16&&data.length<=128000&&data.length%4===0&&/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(data)?'data:image/jpeg;base64,'+data:'';
 };
+// V5 listing photographs are fetched independently of shop photographs.
+function listingPhotoKeyV5(kind){return kind==='product'?'catalog_id':kind==='offer'?'offer_id':null;}
+window.nargisListingPhotoV5=async function(kind,id,owner=false){
+ const key=listingPhotoKeyV5(kind);if(!key||!validId(id)||demoOn())return null;
+ const params={select:'id,image_b64,status,review_revision',[key]:'eq.'+id,limit:'1'};
+ if(!owner)params.status='eq.approved';
+ const [row]=await api.rest('listing_photos_v5',params);
+ if(!row)return null;
+ const src=photoDataURL(row.image_b64);
+ return src?{id:row.id,src,status:row.status,revision:row.review_revision}:null;
+};
+window.nargisPrepareListingPhotoV5=async file=>photoDataURL(await compressPhoto(file));
+window.nargisSaveListingPhotoV5=async function(kind,id,src){
+ const key=listingPhotoKeyV5(kind);
+ if(!key||!validId(id)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
+ const data=typeof src==='string'?src.slice('data:image/jpeg;base64,'.length):'';
+ if(photoDataURL(data)!==src)throw Error('صيغة الصورة غير صالحة.');
+ const old=await window.nargisListingPhotoV5(kind,id,true);
+ if(old?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
+ const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data},prefer:'return=representation'});
+ if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
+ return true;
+};
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
 window.nargisSaveFavorite=async function(id){
  if(!validId(id)||demoOn())return 'invalid';
