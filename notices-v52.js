@@ -16,9 +16,10 @@ window.nargisMarkRelevantV52=function(uid,role,key){
  try{const seen=relevantSeenV52(uid,role);seen.add(key);localStorage.setItem('nargis-relevant-seen-v52:'+role+':'+uid,JSON.stringify([...seen].slice(-200)));window.dispatchEvent(new Event('nargis-notices-changed'));return true}catch{return false}
 };
 let relevantCacheV52=null, relevantEpochV52=0;
+const relevantInFlightV53=new Map();
 window.addEventListener('nargis-auth-changed',()=>{relevantCacheV52=null;relevantEpochV52++});
 window.addEventListener('nargis-action-success',()=>{relevantCacheV52=null;relevantEpochV52++});
-window.nargisRelevantV52=async function(user,force=false){
+async function relevantFeedV53(user,force=false,entry=null){
  if(!api.hasSession()||!validId(user?.id))return [];
  const role=document.body.dataset.appRole,uid=user.id,epoch=relevantEpochV52;
  if(!['resident','business'].includes(role))return [];
@@ -50,10 +51,15 @@ window.nargisRelevantV52=async function(user,force=false){
    ]);
    const postIds=posts.map(x=>x.id).filter(validId);
    const replies=postIds.length?await api.rest('request_replies',{select:'post_id,business_id',post_id:'in.('+postIds.join(',')+')',business_id:'in.('+ids.join(',')+')',limit:'480'}):[];
+   // Index once per refresh rather than repeatedly scanning shops and replies for every product.
+   const areaByShop=new Map(shops.map(b=>[b.id,b.area_id]));
+   const answered=new Set(replies.map(r=>r.post_id+':'+r.business_id));
+   const productsByArea=new Map();
+   for(const p of products){const area=areaByShop.get(p.business_id);if(!area)continue;const words=noticeWordsV52(p.name);if(!words.length)continue;const list=productsByArea.get(area)||[];list.push({p,words});productsByArea.set(area,list);}
    for(const post of posts){
     if(!validId(post.id)||!areas.includes(post.area_id)||!['request','urgent_service'].includes(post.kind))continue;
-    const eligible=products.filter(p=>shops.some(b=>b.id===p.business_id&&b.area_id===post.area_id)&&!replies.some(r=>r.post_id===post.id&&r.business_id===p.business_id));
-    const match=noticeMatchesV52(post,eligible);
+    const tokens=new Set(noticeWordsV52(post.title+' '+post.description));
+    const match=(productsByArea.get(post.area_id)||[]).find(({p,words})=>!answered.has(post.id+':'+p.business_id)&&words.every(w=>tokens.has(w)))?.p;
     if(match)cards.push({key:'request:'+post.id,label:'طلب مناسب لنشاطك: '+post.title,detail:'قد تستطيع توفير: '+match.name,href:'#post/'+post.id,at:post.created_at});
    }
   }
@@ -61,6 +67,24 @@ window.nargisRelevantV52=async function(user,force=false){
  }
  if(epoch!==relevantEpochV52||!api.hasSession())return [];
  cards=cards.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,12);
- relevantCacheV52={key,at:+now,rows:cards};
+ if(!entry||relevantInFlightV53.get(entry.key)===entry)relevantCacheV52={key,at:+now,rows:cards};
  return decorate(cards);
+}
+
+window.nargisRelevantV52=async function(user,force=false){
+ if(!api.hasSession()||!validId(user?.id))return [];
+ const role=document.body.dataset.appRole;
+ if(!['resident','business'].includes(role))return [];
+ const epoch=relevantEpochV52,key=role+':'+user.id+':'+epoch;
+ const pending=relevantInFlightV53.get(key);
+ if(pending&&(!force||pending.force)){
+  const rows=await pending.promise;
+  const seen=relevantSeenV52(user.id,role);
+  return epoch===relevantEpochV52&&api.hasSession()?rows.map(x=>({...x,seen:seen.has(x.key)})):[];
+ }
+ const entry={key,force,promise:null};
+ relevantInFlightV53.set(key,entry);
+ entry.promise=relevantFeedV53(user,force,entry);
+ try{return await entry.promise}
+ finally{if(relevantInFlightV53.get(key)===entry)relevantInFlightV53.delete(key)}
 };
