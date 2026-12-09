@@ -105,7 +105,9 @@ do $$begin
  update public.community_posts set status='approved'; if found then raise exception 'suspended post restored'; end if;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
-do $$begin if exists(select 1 from public.catalog_items) or exists(select 1 from public.community_posts) then raise exception 'suspended content leaked'; end if; end$$;
+do $$begin if exists(select 1 from public.request_replies) then raise exception 'suspended reply visible to recipient';end if;if (select count(*) from public.community_posts where author_id=auth.uid() and status='suspended')<>1 then raise exception 'owner lost moderation visibility';end if;end$$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+do $$begin if exists(select 1 from public.catalog_items) or exists(select 1 from public.community_posts) or exists(select 1 from public.request_replies) then raise exception 'suspended content leaked to unrelated resident'; end if; end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 update public.businesses set name='New identity';
 do $$begin if (select status from public.businesses)<>'pending' then raise exception 'identity change not reviewed'; end if; end$$;
