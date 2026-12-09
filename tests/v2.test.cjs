@@ -123,8 +123,8 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
     for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
     for(const size of [192,512])assert.ok(fs.existsSync(`assets/brand/${role}-maskable-${size}.png`));
     const manifest=JSON.parse(read(role==='resident'?'manifest.webmanifest':role==='business'?'business.webmanifest':'control.webmanifest'));
-    assert.ok(manifest.icons.some(icon=>icon.sizes==='192x192'&&icon.purpose==='any'));
-    assert.ok(manifest.icons.some(icon=>icon.sizes==='512x512'&&icon.purpose.includes('maskable')));
+    assert.deepEqual(manifest.icons,[192,512].map(size=>({src:`assets/brand/${role}-install-v2-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})));
+    for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');assert.ok(read('sw.js').includes('./'+path));}
   }
   assert.match(read('assets/brand/resident-full.svg'),/زهرة النرجس وبيت الحي/);
   assert.match(read('assets/brand/business-full.svg'),/نشاط محلي/);
