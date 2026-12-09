@@ -14,9 +14,12 @@ test('official domains always show real data even when an old demo preference ex
 });
 test('admin onboarding is explicit, does not request a new claim for existing members',()=>{
  assert.match(account,/data-admin-member="\$\{admin.length\?'yes':'no'\}"/);
- assert.match(roles,/\[data-admin-member="no"\] #profile-form/);
- assert.match(roles,/b.onclick=async.*claim_first_admin/);
- assert.match(app,/تفعيل دعوة الإدارة/);
+ assert.match(roles,/role==='control'.*pageOf\(location.hash\)==='account'/);
+ assert.match(roles,/await api.rpc\('v5_admin_access_status',\{\}\)/);
+ assert.match(roles,/if\(state==='owner_invited'\)button\([^\n]*claim_first_admin/);
+ assert.match(roles,/if\(state!=='super_admin'\)return;/);
+ assert.match(roles,/api.rpc\('v5_decide_admin',/);
+ assert.match(app,/صلاحية الإدارة|دعوة الإدارة/);
 });
 test('email callback boot and delivery errors stay coherent',()=>{
  assert.match(account,/email_address_not_authorized/);
