@@ -242,3 +242,22 @@ body[data-app-role=control] #main[data-ui05] button.btn.secondary:is([data-mod-s
 body[data-app-role=control] #main[data-ui05] button.btn.secondary:is([data-mod-status=suspended],[data-state=suspended],[data-exact15=suspended],[data-v5-decision=revoke]),body[data-app-role=control] #main button.btn.secondary:is([data-mod-status=suspended],[data-state=suspended],[data-exact15=suspended],[data-v5-decision=revoke]){background:#92400e;border-color:#92400e;color:#fff;box-shadow:none}
 body[data-app-role=control] #main[data-ui05] button.btn.secondary:is([data-mod-status=resolved],[data-state=resolved],[data-exact15=resolved],[data-v5-decision=approve]),body[data-app-role=control] #main button.btn.secondary:is([data-mod-status=resolved],[data-state=resolved],[data-exact15=resolved],[data-v5-decision=approve]){background:#166534;border-color:#166534;color:#fff;box-shadow:none}
 body[data-app-role=control] #main[data-ui05] button.btn.secondary:is([data-mod-status=dismissed],[data-state=dismissed],[data-exact15=dismissed],[data-v5-decision=reject]),body[data-app-role=control] #main button.btn.secondary:is([data-mod-status=dismissed],[data-state=dismissed],[data-exact15=dismissed],[data-v5-decision=reject]){background:#a61b24;border-color:#a61b24;color:#fff;box-shadow:none}
+
+/* V5.1 global discovery, notification and confirmed feedback. */
+body[data-app-role] #ref-header #ref-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+body[data-app-role]:not([data-app-role=resident]) #ref-header .ref-header-inner{display:flex;justify-content:space-between;align-items:center}
+#ref-header .v51-bell{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;color:#292735;background:#fff;border:1px solid #e4dce8;border-radius:50%}
+#ref-header .v51-unread-dot{position:absolute;top:5px;right:5px;width:10px;height:10px;border:2px solid #fff;background:#c91b34;border-radius:50%}
+.v51-search-section{margin-block:16px;color:#292735}
+.v51-search-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.v51-search-section .panel{color:#292735;background:#fff;overflow-wrap:anywhere}
+.v51-search-section .panel h3{margin:6px 0}
+.v51-search-section .panel>a.btn{display:block;margin-top:8px}
+.v51-feedback-region{position:fixed;inset:auto 12px calc(100px + env(safe-area-inset-bottom,0px)) 12px;z-index:2147482000;pointer-events:none;display:grid;justify-items:center;direction:rtl}
+.v51-feedback{pointer-events:auto;display:flex;align-items:center;gap:10px;width:min(100%,440px);padding:12px;border:1px solid #b5d8c0;border-radius:16px;color:#17482e;background:#f0fff5;box-shadow:0 8px 24px #142d2026;animation:v51-feedback-enter .32s cubic-bezier(.2,.8,.2,1)}
+.v51-feedback>span{display:grid;place-items:center;border-radius:50%;width:40px;height:40px;flex:none;background:#166534;color:#fff;animation:v51-check-pop .38s .07s both}
+.v51-feedback strong{flex:1;overflow-wrap:anywhere}
+.v51-feedback button{border:0;background:transparent;color:#17482e;font-size:24px;min-width:44px;min-height:44px}
+@keyframes v51-feedback-enter{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes v51-check-pop{0%{transform:scale(.5)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.v51-feedback,.v51-feedback>span{animation:none}}
