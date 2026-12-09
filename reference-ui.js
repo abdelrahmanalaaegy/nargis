@@ -364,7 +364,8 @@ window.nargisUnreadV51=async function(){
  const u=await api.user();if(!u?.id)return false;
  const rows=await api.rest('account_notices',{select:'id',recipient_id:'eq.'+u.id,is_read:'eq.false',limit:'1'});
  if(Array.isArray(rows)&&rows.length>0)return true;
- return (await window.nargisRoleTasksV51(u)).length>0;
+ const [tasks,relevant]=await Promise.all([window.nargisRoleTasksV51(u),window.nargisRelevantV52(u).catch(()=>[])]);
+ return tasks.length>0||relevant.some(x=>!x.seen);
 };
 window.nargisRoleTasksV51=async function(user){
  if(!api.hasSession())return [];
