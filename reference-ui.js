@@ -111,7 +111,10 @@ async function videoHome(v){
 function videoFilterOpen(trigger,onApply=route){const d=videoDialog('اختار اللي يناسبك','تصفية النتائج','<form id="video-filter-form"><label class="field">ترتيب حسب<select name="sort">'+videoOption(videoSorts,videoState.sort)+'</select></label><label class="field">الفئة<select name="cat">'+videoOption(videoCats,videoState.cat)+'</select></label><label class="field">المنطقة<select name="area">'+videoOption(videoAreas,region.value)+'</select></label><div class="video-filter-actions"><button type="button" class="btn secondary" id="video-clear">مسح الفلاتر</button><button class="btn" type="submit">عرض النتائج '+refIcon('arrow',18)+'</button></div></form>',trigger);
  const f=d.querySelector('form');d.querySelector('#video-clear').onclick=()=>{f.elements.sort.value='auto';f.elements.cat.value='';f.elements.area.value='all';};f.onsubmit=e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f));videoState.sort=videoSorts.some(a=>a[0]===x.sort)?x.sort:'auto';videoState.cat=videoCats.some(a=>a[0]===x.cat)?x.cat:'';videoState.page=0;videoSetArea(x.area);d.close();onApply();};}
 function videoChipList(list,val,attr){return list.map(([id,label])=>'<button type="button" class="video-chip" '+attr+'="'+esc(id)+'" aria-pressed="'+String(id===val)+'">'+esc(label)+'</button>').join('');}
+function directorySpecialtyId(value){const v=String(value||'');return v.startsWith('specialty:')&&validId(v.slice(10))?v.slice(10):null;}
 async function videoDirectoryRows(state,stillCurrent=()=>true){
+ const specialty=directorySpecialtyId(state.cat);
+ if(specialty){if(demoOn())return [];const rows=await api.rest('business_subcategories',{select:'id,category_id',id:'eq.'+specialty,enabled:'eq.true',limit:'1'});if(!stillCurrent()||!rows.length||!businessCategories.has(rows[0].category_id))return [];const params=queryParams('businesses',{q:state.q,area:state.area||region.value,cat:rows[0].category_id,offset:state.page*24});params.limit='25';params.subcategory_id='eq.'+specialty;if(state.sort==='latest')params.order='created_at.desc,id.asc';return api.rest('businesses',params);}
  const selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];const [,label,cat,sub]=selected;
  if(demoOn()){
   let rows=demoSearch(state.q,cat);if(state.area&&state.area!=='all')rows=rows.filter(row=>row.area_id===state.area);
@@ -226,10 +229,11 @@ window.nargisRoleHomeFeed=async function(role){
 };
 
 window.nargisDirectorySelection=()=>({q:videoState.q||'',cat:videoState.cat||'',sort:videoState.sort||'auto',page:videoState.page||0});
-window.nargisDirectoryUpdate=({q=videoState.q,cat=videoState.cat,sort=videoState.sort,page=videoState.page}={})=>{videoState.q=String(q||'').trim().slice(0,80);videoState.cat=videoCats.some(row=>row[0]===cat)?cat:'';videoState.sort=sort==='latest'?'latest':'auto';videoState.page=Number.isInteger(page)&&page>=0?Math.min(page,100):0;};
+window.nargisDirectoryUpdate=({q=videoState.q,cat=videoState.cat,sort=videoState.sort,page=videoState.page}={})=>{videoState.q=String(q||'').trim().slice(0,80);videoState.cat=videoCats.some(row=>row[0]===cat)||directorySpecialtyId(cat)?cat:'';videoState.sort=sort==='latest'?'latest':'auto';videoState.page=Number.isInteger(page)&&page>=0?Math.min(page,100):0;};
 window.nargisDirectoryFilters=()=>videoCats.filter(row=>row[0]).map(([id,label])=>[id,label]);
+window.nargisDirectorySpecialties=async()=>{const rows=await api.rest('business_subcategories',{select:'id,name,category_id',enabled:'eq.true',order:'category_id.asc,name.asc,id.asc',limit:'1000'});return rows.filter(r=>validId(r.id)&&businessCategories.has(r.category_id)).map(r=>({id:'specialty:'+r.id,name:r.name,group:catName(r.category_id)}));};
 window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='all'}={}){
- const safeCat=videoCats.some(row=>row[0]===cat)?cat:'';
+ const safeCat=videoCats.some(row=>row[0]===cat)||directorySpecialtyId(cat)?cat:'';
  const safePage=Number.isInteger(page)&&page>=0?Math.min(page,100):0;
  const rows=await videoDirectoryRows({q:String(q).trim().slice(0,80),cat:safeCat,sort:sort==='latest'?'latest':'auto',page:safePage,area:area==='n1'||area==='n2'?area:'all'});
  const demo=demoOn();
@@ -269,7 +273,8 @@ window.nargisSaveBusiness=async function(id,form){
  if(!form.contact_consent)throw Error('وافق على نشر رقم التواصل بعد اعتماد النشاط.');
  const categories=new Set(['shops','food','services','homebiz','delivery','property','health','education']);
  const phone=String(form.public_phone||'');if(!/^01[0125][0-9]{8}$/.test(phone))throw Error('أدخل رقم هاتف مصري صحيحًا.');
- const payload={name:String(form.name||'').trim(),category_id:categories.has(form.category_id)?form.category_id:'shops',subcategory_id:form.subcategory_id||null,area_id:['n1','n2'].includes(form.area_id)?form.area_id:'n1',description:String(form.description||'').trim(),public_location:String(form.public_location||'').trim()||null,hours_text:String(form.hours_text||'').trim()||null,service_mode:Object.hasOwn(serviceModes12,form.service_mode)?form.service_mode:'contact',public_phone:phone,contact_consent:true};
+ if(!categories.has(form.category_id)||!['n1','n2'].includes(form.area_id)||!Object.hasOwn(serviceModes12,form.service_mode))throw Error('اختر تصنيفًا ومنطقة وطريقة خدمة صحيحة.');
+ const payload={name:String(form.name||'').trim(),category_id:form.category_id,subcategory_id:form.subcategory_id||null,area_id:form.area_id,description:String(form.description||'').trim(),public_location:String(form.public_location||'').trim()||null,hours_text:String(form.hours_text||'').trim()||null,service_mode:Object.hasOwn(serviceModes12,form.service_mode)?form.service_mode:'contact',public_phone:phone,contact_consent:true};
  if(payload.name.length<2||payload.name.length>80||payload.description.length<5||payload.description.length>500)throw Error('راجع اسم النشاط والوصف.');
  const editing=Boolean(id);if(editing&&!validId(id))throw Error('معرّف النشاط غير صالح.');
  if(payload.subcategory_id){const matches=await api.rest('business_subcategories',{select:'id',id:'eq.'+payload.subcategory_id,category_id:'eq.'+payload.category_id,enabled:'eq.true',limit:'1'});if(!matches.length)throw Error('التخصص غير متاح لهذا التصنيف. اختر تخصصًا آخر.');}
@@ -305,7 +310,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
  }else{
   const name=String(form.name||'').trim(),description=String(form.description||'').trim(),price=form.price===''||form.price==null?null:Number(form.price);
   if(name.length<2||name.length>100||description.length>500||(price!==null&&(!Number.isFinite(price)||price<0||price>9999999999))||!['product','menu','service'].includes(form.kind))throw Error('راجع اسم العنصر والوصف والسعر والنوع.');
-  payload={name,kind:form.kind,description:description||null,price,available:form.available!==false};
+  payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
  const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:'pending'}:{...payload,business_id:businessId},prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حفظ العنصر. راجع البيانات وصلاحية النشاط.');return rows[0];
