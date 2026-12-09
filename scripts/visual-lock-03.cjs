@@ -272,10 +272,10 @@ async function main(){
   try{await page.locator('#boot-splash').waitFor({state:'visible',timeout:10000});await page.locator('#root').waitFor({state:'attached'});assert.equal(await page.locator('#root').isVisible(),false);assert.equal(await page.locator('#main').isVisible(),false);assert.equal(await page.locator('#boot-splash .boot-mark svg').count(),1);assert.equal(await page.locator('#boot-splash .boot-mark img').count(),0);assert.equal(await page.locator('#boot-splash .boot-petal').count(),6);await page.screenshot({path:'inner-evidence/'+role+'-splash.png',animations:'disabled'});}finally{releaseRuntime();}
   await page.locator('#boot-splash').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',hold);
   assert.equal(await page.locator('body[data-booting]').count(),0);assert.equal(initialRequests.filter(x=>x.endsWith('/legacy-runtime.js')).length,1);assert.equal(initialRequests.filter(x=>/\/(backend|app|n02|n03|n04|n05|n06|n07|demo|n09|n12|n13|n14|n15|n16|reference-ui|video-ui05|n29-roles)\.js$/.test(x)).length,0);console.log('PASS '+role+' native splash before runtime; one legacy runtime request');
-  assert.ok(await page.evaluate(()=>performance.getEntriesByName('nargis-boot-visible')[0].startTime-performance.getEntriesByName('nargis-boot-started')[0].startTime>=1450),'intro minimum duration');
+  assert.ok(await page.evaluate(()=>performance.getEntriesByName('nargis-boot-visible')[0].startTime-performance.getEntriesByName('nargis-boot-started')[0].startTime>=2450),'rotating flower intro minimum duration');
   let releaseReload;const reloadGate=new Promise(resolve=>{releaseReload=resolve});const holdReload=async route=>{await reloadGate;await route.continue()};await page.route('**/legacy-runtime.js',holdReload);await page.reload({waitUntil:'commit'});
   try{await page.locator('#boot-resume').waitFor({state:'visible',timeout:10000});assert.equal(await page.locator('#boot-splash').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-launch'),'resume');await page.locator('#boot-resume .resume-brand').waitFor({state:'visible'});await page.screenshot({path:'inner-evidence/'+role+'-refresh.png',animations:'disabled'});}finally{releaseReload();}
-  await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms intro and lightweight branded refresh');
+  await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 2500ms rotating flower intro and lightweight branded refresh');
   if(role==='resident'){
    await page.locator('#video-menu').click();
    const menu=page.locator('.video-menu-sheet[open]');
@@ -485,6 +485,7 @@ async function main(){
    await page.locator('.listing-photo-preview-v5').waitFor();
    await page.locator('.listing-photo-editor-v5 button').click();
    await page.waitForFunction(()=>document.querySelector('.listing-photo-editor-v5')?.textContent.includes('تم حفظ الصورة.'));
+   await page.locator('.v51-feedback').getByText('تم حفظ الصورة',{exact:true}).waitFor();
    assert.equal(listingWrites,1);
    await go('manage/'+bid,'.lock-tools');
    await page.locator('.managed-item .listing-photo-v5 img').first().waitFor();
