@@ -168,13 +168,11 @@ function videoCapturePublic(){
  const wrap=document.createElement('div');wrap.className='video-auth-preview';wrap.inert=true;wrap.setAttribute('aria-hidden','true');wrap.append(copy);return {wrap,scroll:window.scrollY};
 }
 function videoAuthSheet(){
- const f=main.querySelector('#auth-form');if(!f||f.closest('dialog'))return;const panel=f.closest('section.panel');if(!panel)return;
+ const f=main.querySelector('#auth-form');if(!f)return;const panel=f.closest('section.panel');if(!panel||panel.querySelector('.lock-auth-brand'))return;
  const role=document.body.dataset.appRole;
- if(role==='business'||role==='control'){
-  if(!panel.querySelector('.lock-auth-brand')){const brand=document.createElement('div');brand.className='lock-auth-brand';const img=document.createElement('img');img.src='assets/visual-lock/'+role+'-symbol.webp';img.alt='';brand.append(img);const title=document.createElement('strong');title.textContent=role==='business'?'النرجس بيزنس':'إدارة النرجس';brand.append(title);panel.prepend(brand);const h=panel.querySelector('h1');if(h)h.textContent='تسجيل الدخول';if(role==='control'){const note=panel.querySelector('p.muted');if(note)note.textContent='للمدير المدعو فقط: أنشئ حسابًا بالبريد المدعو وأكده، ثم فعّل الدعوة.';}}
-  return;
- }
- const d=document.createElement('dialog');d.className='video-sheet video-auth-sheet';d.setAttribute('aria-labelledby','video-auth-title');d.innerHTML='<div class="video-sheet-inner"><div class="video-grip"></div><header class="video-sheet-head"><div><small class="video-kicker">حسابك ومساحتك</small><h2 id="video-auth-title">أهلاً بيك في النرجس</h2></div><button type="button" class="video-circle" aria-label="إغلاق" data-close>'+refIcon('close')+'</button></header></div>';panel.before(d);panel.querySelector('h1')?.remove();d.firstElementChild.append(panel);const preview=videoAuthPreview;if(preview)main.prepend(preview.wrap);const dismiss=()=>{if(d.open)d.close();if(location.hash==='#account'){location.hash=videoLastPublic;if(preview)requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,preview.scroll)));}};d.querySelector('[data-close]').onclick=dismiss;d.addEventListener('cancel',e=>{e.preventDefault();dismiss();});d.addEventListener('click',e=>{if(e.target===d)dismiss();});d.showModal();if(preview)preview.wrap.scrollTop=preview.scroll;
+ const brand=document.createElement('div');brand.className='lock-auth-brand';
+ const img=document.createElement('img');img.src='assets/visual-lock/'+(role==='resident'?'resident-logo.webp':role+'-symbol.webp');img.alt='';
+ brand.append(img);const title=document.createElement('strong');title.textContent=role==='business'?'النرجس بيزنس':role==='control'?'إدارة النرجس':'النرجس';brand.append(title);panel.prepend(brand);
 }
 function videoDecor(){const p=(location.hash.slice(1)||'home').split('/')[0];videoMark();if(p==='account')videoAuthSheet();if(['store','demo-store'].includes(p)){const back=main.querySelector(':scope > a.back');if(back&&videoDetailOrigin?.detail===videoDetailKey(location.hash)){back.href=videoDetailOrigin.source;back.textContent='‹ رجوع';}const a=main.querySelector('article.business,article.demo-card');if(a){a.classList.add('video-profile');const cover=a.querySelector('.activity-cover,.demo-art');const fav=a.querySelector('[data-fav]');if(cover&&fav&&!fav.classList.contains('video-bookmark')){fav.classList.add('video-bookmark');fav.setAttribute('aria-label','حفظ النشاط');cover.append(fav);fav.innerHTML=refIcon('bookmark',19);}const heading=main.querySelector(':scope > h1');if(heading&&a.querySelector('h2'))heading.classList.add('video-sr');if(cover&&!cover.querySelector('.video-area-badge')){const tag=a.querySelector('.tag');if(tag){const l=document.createElement('span');l.className='video-area-badge';l.textContent=tag.textContent;cover.append(l);}}}}}
 const videoBeforeRoute=route,videoBeforeView=setView;
@@ -228,6 +226,7 @@ window.nargisSaveFavorite=async function(id){
 window.nargisRoleHomeFeed=async function(role){
  const user=await api.user();if(!user)return {state:'signed-out'};
  if(role==='business'){
+  const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
   const rows=await api.rest('businesses',{select:'id,name,status,category_id,area_id,paused',owner_id:'eq.'+user.id,order:'created_at.desc,id.desc',limit:'25'});
   return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id)}))};
  }
@@ -265,6 +264,7 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0){
 window.nargisRecordStoreInteraction=(id,event)=>record05(id,event);
 window.nargisBusinessFormData=async function(id=''){
  const user=await api.user();if(!user)return {state:'signed-out'};
+ const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
  const allowed=new Set(['shops','food','services','homebiz','delivery','property','health','education']);
  const businessTypes=categories.filter(row=>allowed.has(row[0])).map(([key,label])=>[key,label]);
  const modes={...serviceModes12};let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',contact_consent:false};
@@ -275,6 +275,7 @@ window.nargisBusinessFormData=async function(id=''){
 };
 window.nargisSaveBusiness=async function(id,form){
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل إرسال النشاط.');
+ const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});if(!profileComplete02(profile[0],'business'))throw Error('كمّل بيانات حسابك أولًا.');
  if(!form.contact_consent)throw Error('وافق على نشر رقم التواصل بعد اعتماد النشاط.');
  const categories=new Set(['shops','food','services','homebiz','delivery','property','health','education']);
  const phone=String(form.public_phone||'');if(!/^01[0125][0-9]{8}$/.test(phone))throw Error('أدخل رقم هاتف مصري صحيحًا.');
