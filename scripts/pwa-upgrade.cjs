@@ -1,0 +1,38 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const dist=path.resolve('dist');
+let upgraded=false;
+const oldWorker="const CACHE='nargis-shell-old-test';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add('/'))));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(caches.open(CACHE).then(c=>c.match('/')));});";
+const oldPage='<!doctype html><meta charset="utf-8"><h1 id="old-auth">Old email login</h1><script>navigator.serviceWorker.register("/sw.js");</script>';
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://localhost');
+ if(!upgraded){
+  res.setHeader('Content-Type',u.pathname==='/sw.js'?'text/javascript':'text/html');res.setHeader('Cache-Control','no-store');res.end(u.pathname==='/sw.js'?oldWorker:oldPage);return;
+ }
+ const p=path.resolve(dist,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+ if(!p.startsWith(dist+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);res.end();return;}
+ res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');fs.createReadStream(p).pipe(res);
+});
+(async()=>{
+ let browser;
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch();const ctx=await browser.newContext({serviceWorkers:'allow'});
+  await ctx.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  const page=await ctx.newPage();await page.goto(base+'/');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await page.evaluate(()=>{localStorage.setItem('nargis-update-fixture','retained');sessionStorage.setItem('nargis-update-fixture','same-tab');});
+  assert.equal(await page.locator('#old-auth').count(),1);
+  upgraded=true;
+  await page.evaluate(async()=>{window.nargisUpgrade=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));const r=await navigator.serviceWorker.getRegistration();await r.update();});
+  await page.evaluate(()=>window.nargisUpgrade);
+  assert.equal(await page.locator('#old-auth').count(),1,'worker must not force a reload of existing tab');
+  const response=await page.reload({waitUntil:'domcontentloaded'});assert.ok(response.ok());assert.ok(response.fromServiceWorker());
+  assert.equal(await page.locator('#old-auth').count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('nargis-update-fixture')),'retained');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('nargis-update-fixture')),'same-tab');
+  assert.ok((await page.evaluate(()=>caches.keys())).some(k=>k.startsWith('nargis-shell-react-v2-')));
+  assert.ok(!(await page.evaluate(()=>caches.keys())).includes('nargis-shell-old-test'));
+  console.log('PASS actual old service worker upgraded in same open tab; new shell on reload, session storage retained');
+ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
