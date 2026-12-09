@@ -228,3 +228,10 @@ body[data-app-role] :is(.business-form-status,#photo-status,#item-status,#post-s
 .listing-photo-editor-v5 [role=status]{color:#403c48}
 .listing-photo-editor-v5 input[type=file]{max-width:100%;color:#292735}
 .listing-photo-editor-v5 input::file-selector-button{background:#8b3406;color:white;border:0;border-radius:8px;padding:10px 12px;font:inherit}
+
+.v5-confirm-dialog{width:min(90vw,420px);max-width:420px;border:1px solid #cbd5e1;border-radius:18px;padding:20px;color:#252332;background:#fff;direction:rtl}
+.v5-confirm-dialog::backdrop{background:rgba(15,23,42,.62)}
+.v5-confirm-dialog .actions{display:flex;flex-wrap:wrap;gap:10px}
+.v5-confirm-dialog .btn{min-height:44px}
+.v5-confirm-dialog h2,.v5-confirm-dialog p{color:#252332}
+.v5-confirm-dialog button:focus-visible{outline:3px solid #0755b0;outline-offset:3px}
