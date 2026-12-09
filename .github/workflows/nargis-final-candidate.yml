@@ -128,3 +128,33 @@ jobs:
           echo "::add-mask::$auth"
           git -C "$payload" -c "http.extraHeader=Authorization: Basic $auth" push "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
           echo "PREVIEW_PAYLOAD_BRANCH=$branch"
+
+  backend-v5:
+    if: github.ref == 'refs/heads/work/nargis-v5-smart-commerce'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_v5
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_v5"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated V5 database authorization
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/work/nargis-v5-smart-commerce
+          docker cp supabase/v5 "$PG_CONTAINER:/tmp/nargis-v5"
+          docker exec "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d nargis_v5 -f /tmp/nargis-v5/002_admin_access_acceptance.sql
