@@ -1,7 +1,7 @@
 name: Nargis final release candidate acceptance
 on:
   push:
-    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices]
+    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices, work/nargis-v5-3-stability]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Verify real public oil product and shop without writes
-        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices'
+        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability'
         env:
           NARGIS_LIVE_SEARCH_URL: https://tvjghotcgsdzafnkeudn.supabase.co
           NARGIS_LIVE_SEARCH_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
@@ -45,6 +45,10 @@ jobs:
           done
           echo 'PASS standalone source runtime syntax'
       - run: npm run build && node --check dist/legacy-runtime.js && node --check dist/sw.js
+      - name: Measure eliminated duplicate precache bytes
+        if: github.ref == 'refs/heads/work/nargis-v5-3-stability'
+        run: |
+          node -e 'const fs=require("fs");const files=["backend.js","app.js","n02.js","n03.js","n04.js","n05.js","n06.js","n07.js","demo.js","n09.js","n12.js","n13.js","n14.js","n15.js","n16.js","reference-ui.js","n29-roles.js","video-ui05.js"];const total=files.reduce((n,p)=>n+fs.statSync("dist/"+p).size,0);console.log("PERF V5.3 eliminated duplicate precache files="+files.length+" raw bytes="+total)'
       - name: Verify isolated build
         run: |
           set -euo pipefail
