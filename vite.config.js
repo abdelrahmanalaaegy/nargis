@@ -43,7 +43,7 @@ function legacyShell() {
   let outputDirectory = path.join(root, 'dist'), building=false;
   return {
     name: 'nargis-safe-static-shell',
-    configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; },
+    configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building&&!phoneStagingConfig())throw Error('Build requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)'); },
     configureServer(server) {
       const staging=phoneStagingConfig();
       if(!staging)throw Error('Development requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)');
