@@ -37,7 +37,40 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function save(s){sessionEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}}
  async function request(path,{method='GET',body,token,prefer}={}){const headers={apikey:key,Accept:'application/json'};if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;const r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}if(!r.ok){const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e}return data;}
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});return true}
+ // Google OAuth uses a single-use PKCE verifier bound to this tab and origin.
+ const googleKey=sessionKey+':google-pkce:'+url;
+ function googleRedirect(){if(typeof location==='undefined')return null;if(nargisNamedHost(location.hostname)&&location.protocol==='https:')return location.origin+'/';return null;}
+ function googleMessage(message){if(typeof window!=='undefined')window.nargisGoogleReturn=message;}
+ async function googleEnabled(){try{return (await request('/auth/v1/settings'))?.external?.google===true;}catch{return false;}}
+ function googleBase64(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+ async function signInGoogle(){
+  const redirect=googleRedirect();if(!redirect||session)throw Error('افتح التطبيق الرسمي وسجّل الخروج أولًا.');
+  if(!await googleEnabled())throw Error('تسجيل الدخول بجوجل غير متاح حاليًا.');
+  const verifier=googleBase64(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge=googleBase64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  const pending={verifier,redirect,created:Date.now()};sessionStorage.setItem(googleKey,JSON.stringify(pending));
+  const params=new URLSearchParams({provider:'google',redirect_to:redirect,code_challenge:challenge,code_challenge_method:'s256'});
+  location.assign(url+'/auth/v1/authorize?'+params);
+ }
+ async function finishGoogle(){
+  if(typeof location==='undefined'||typeof history==='undefined')return;
+  const params=new URLSearchParams(location.search||''),code=params.get('code');
+  if(!code&&!params.has('error'))return;
+  let pending;try{pending=JSON.parse(sessionStorage.getItem(googleKey));sessionStorage.removeItem(googleKey);}catch{}
+  if(!pending&&!code)return;
+  for(const name of ['code','error','error_code','error_description'])params.delete(name);
+  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:'')+'#account');
+  if(!code||!pending||pending.redirect!==googleRedirect()||typeof pending.created!=='number'||Date.now()-pending.created<0||Date.now()-pending.created>600000||!/^[A-Za-z0-9_-]{43}$/.test(pending.verifier||'')||session){googleMessage('تعذر إكمال الدخول بجوجل. ابدأ من نفس المتصفح مرة أخرى.');return;}
+  const attempt=++authAttempt,epoch=sessionEpoch;
+  try{
+   const result=await request('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:pending.verifier}});
+   if(attempt!==authAttempt||epoch!==sessionEpoch)return;
+   if(!result?.user?.id||!accept(result))throw Error('invalid OAuth response');
+  }catch{googleMessage('تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
+ }
+ const googleReturn=finishGoogle().catch(()=>googleMessage('تعذر إكمال الدخول بجوجل.'));
  async function access(){
+  await googleReturn;
   if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
   const epoch=sessionEpoch;if(refreshing?.epoch===epoch)return refreshing.promise;
   const task={epoch,promise:null},refreshToken=session.refresh_token;refreshing=task;
@@ -61,7 +94,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function signOut(){++authAttempt;const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
  async function rest(table,params={},options={}){const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
  async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
- return {rest,rpc,user,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
+ return {rest,rpc,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
 
 
