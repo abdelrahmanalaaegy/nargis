@@ -345,7 +345,7 @@ body{--ux-space:clamp(12px,3.6vw,16px);--ux-surface-radius:24px;--ux-image-radiu
 @media(max-width:360px){#ref-header .app-header-resident #ref-head-actions{gap:4px}.shell #nav a span{font-size:10px}.shell .role-home-brand img{width:48px;height:38px}}
 
 /* Premium feedback pass: compact typography and accessible, calm selection. */
-.shell .btn,#main .btn,.shell button.install-offer-primary,.shell button.install-offer-later{font-family:inherit;font-size:14px;font-weight:700;letter-spacing:0;line-height:1.45;min-height:46px;border-radius:16px;padding:12px 18px}
+.shell .btn,#main .btn,.shell button.install-offer-primary,.shell button.install-offer-later{font-family:inherit;font-size:14px;font-weight:700;letter-spacing:0;line-height:1.45;min-height:48px;border-radius:16px;padding:12px 18px}
 #main #profile-form .field{font-size:14px;font-weight:700;gap:7px}
 #main #profile-form :is(input,select){font-family:inherit;font-size:15px;font-weight:500;min-height:49px;border-radius:14px;padding-inline:14px}
 #main #profile-form .muted{font-size:13px;line-height:1.7}
