@@ -244,6 +244,7 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/offers')data=u.searchParams.get('or')?.includes('زيت')?[]:[offer];
     else if(method==='GET'&&p==='/rest/v1/account_notices')data=unreadFixture?[{id:1,is_read:false,entity_type:'catalog_items',entity_id:iid,new_status:'approved',created_at:business.created_at}]:[];
     else if(method==='GET'&&['/rest/v1/moderation_appeals','/rest/v1/account_requests'].includes(p))data=[];
+    else if(method==='POST'&&p==='/rest/v1/rpc/my_account_control'&&role!=='resident'){assert.equal(req.headers().authorization,'Bearer isolated-fixture-only');assert.deepEqual(req.postDataJSON(),{});data=[];}
     else if(method==='POST'&&p==='/rest/v1/rpc/v5_admin_access_status')data='admin';
     else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
     else if(method==='GET'&&p==='/rest/v1/business_subcategories'){const rows=[{id:'44444444-4444-4444-8444-444444444444',name:'ألبان وأجبان',category_id:'shops',enabled:true},{id:'55555555-5555-4555-8555-555555555555',name:'سوبر ماركت',category_id:'shops',enabled:true}];const id=u.searchParams.get('id');data=id?rows.filter(x=>id==='eq.'+x.id):rows;}
