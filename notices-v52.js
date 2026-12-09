@@ -84,7 +84,11 @@ window.nargisRelevantV52=async function(user,force=false){
  }
  const entry={key,force,promise:null};
  relevantInFlightV53.set(key,entry);
- entry.promise=relevantFeedV53(user,force,entry);
+ if(pending)pending.supersededBy=entry;
+ entry.promise=(async()=>{
+  try{const rows=await relevantFeedV53(user,force,entry);return entry.supersededBy?await entry.supersededBy.promise:rows}
+  catch(error){if(entry.supersededBy)return await entry.supersededBy.promise;throw error}
+ })();
  try{return await entry.promise}
  finally{if(relevantInFlightV53.get(key)===entry)relevantInFlightV53.delete(key)}
 };
