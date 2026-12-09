@@ -536,6 +536,27 @@ async function main(){
    await shot('control-private-rating-fixture');
    console.log('PASS isolated control verification, reports, account and private ratings');
   }
+  // Low-end device approximation: actual Chromium, constrained CPU/network and narrow screen.
+  if(process.env.NARGIS_LOW_END==='1'){
+   const cdp=await ctx.newCDPSession(page);
+   try{
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:200000,uploadThroughput:93750,connectionType:'cellular3g'});
+    await page.setViewportSize({width:320,height:640});await page.emulateMedia({reducedMotion:'reduce'});
+    const target=role==='resident'?'.resident-home':'.role-home';
+    await go(initialRoute,target);
+    const start=Date.now();
+    await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+    await page.locator('body:not([data-booting])').waitFor({timeout:30000});
+    await page.locator(target).waitFor({timeout:30000});
+    const elapsed=Date.now()-start;
+    assert.ok(elapsed<30000,'constrained reload exceeds 30s');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'constrained screen overflow '+role);
+    await shot(role+'-v53-constrained');
+    console.log('PERF V5.3 constrained '+role+' reload-to-visible='+elapsed+'ms, CPU 4x, network 150ms/1.6Mbps, 320px (fixture API)');
+   }finally{await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await cdp.detach();}
+  }
   assert.deepEqual(errors,[],'page errors '+role);
   assert.deepEqual(unexpected,[],'unexpected API requests '+role);
   await ctx.close();
