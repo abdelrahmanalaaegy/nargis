@@ -1,4 +1,4 @@
-name: Nargis Google OAuth browser redirect acceptance
+name: Nargis Google-only cleanup and PWA upgrade acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -54,6 +54,7 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node scripts/pwa-upgrade.cjs
           node scripts/visual-lock-03.cjs
       - name: Preserve mobile browser evidence
         if: always()
@@ -110,7 +111,7 @@ jobs:
           payload=$(mktemp -d)
           node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
           node -e 'const p=require(process.argv[1]);const expected={resident:["elnargis","/index.html"],business:["nargis-business","/business.html"],control:["nargis-admin","/control.html"]};for(const [role,[project,entry]] of Object.entries(expected)){const n=p.named[role];if(n.project!==project||n.branch!=="main"||n.manifest["/index.html"]!==p.manifest[entry])process.exit(1)}' "$payload/index.json"
-          branch="staging-payload-google-${GITHUB_SHA:0:12}"
+          branch="staging-payload-google-clean-${GITHUB_SHA:0:12}"
           git -C "$payload" init -b "$branch"
           git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$payload" config user.name "github-actions[bot]"
