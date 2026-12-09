@@ -120,3 +120,15 @@ body[data-app-role] .install-offer .install-offer-primary,body[data-app-role] .i
 .commerce-art[data-art="2"],.commerce-art[data-art="6"]{--art-x:-120px}
 .commerce-art[data-art="3"],.commerce-art[data-art="7"]{--art-x:-180px}
 .commerce-art:is([data-art="4"],[data-art="5"],[data-art="6"],[data-art="7"]){--art-y:-48px}
+
+/* V4 final home reference alignment: search, welcome, neighborhood banner. */
+.resident-install-slot:empty{display:none}
+.resident-install-slot .install-entry{max-width:none;padding:0;margin:0 0 10px}
+body[data-app-role=resident] .resident-install-slot #install-app{background:#fff5ed;border-color:#f6eae1;border-radius:14px;gap:8px;min-height:60px;padding:8px 12px}
+.resident-install-slot .install-entry-icon{background:linear-gradient(140deg,#ad169d,#760080);border-radius:999px}
+.resident-install-slot .install-entry-copy strong{font-size:14px}
+.shell .resident-offer-link>img{width:53%;height:100%;object-position:50% 50%;mask-image:linear-gradient(90deg,#000 68%,transparent 100%)}
+.shell .resident-offer-link .resident-offer-copy{width:55%;max-width:none}
+#ref-header .app-header-resident .region{border:1px solid transparent;box-shadow:none}
+#ref-header .app-header-resident .region:focus-within{outline:2px solid #87009b;outline-offset:2px}
+#ref-header .app-header-resident .region-symbol{flex-basis:18px;width:18px;height:18px}
