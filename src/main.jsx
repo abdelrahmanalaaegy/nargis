@@ -198,7 +198,7 @@ function ResidentDirectory({active,ready}) {
   const ratings=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);
   if(!active)return null;
   return <div className="resident-directory">
-    <header className="directory-heading"><div><small>دليل الأنشطة والخدمات</small><h1>استكشف النرجس</h1><p>ابحث عن مكان أو خدمة، وتواصل مباشرة مع صاحب النشاط.</p></div><span className="directory-heading-icon"><Icon name="search" size={26}/></span></header>
+    <header className="directory-heading directory-compact"><div><h1>استكشف النرجس</h1><p>المحلات والخدمات القريبة منك</p></div></header>
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
     <div className="directory-filter-label">اختار القسم</div>
     <div className="directory-filter-rail" aria-label="تصفية حسب القسم"><button type="button" aria-pressed={!cat} onClick={()=>{setCat('');setPage(0);window.nargisDirectoryUpdate?.({q,cat:'',sort,page:0});}}>الكل</button>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={cat===id} onClick={()=>{setCat(id);setPage(0);window.nargisDirectoryUpdate?.({q,cat:id,sort,page:0});}}>{label}</button>)}</div>
@@ -286,7 +286,7 @@ function BusinessForm({active,ready,routeHash}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;setState('loading');setNotice('');
-    window.nargisBusinessFormData(editId).then(data=>{if(cancelled)return;if(data.state==='signed-out'||data.state==='error'){setState(data.state);return;}setConfig({categories:data.categories,specialties:data.specialties,modes:data.modes});setForm(data.business);setState('ready');})
+    window.nargisBusinessFormData(editId).then(data=>{if(cancelled)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,modes:data.modes});setForm(data.business);setState('ready');})
       .catch(()=>{if(!cancelled)setState('error');});
     return()=>{cancelled=true;};
   },[active,ready,editId,attempt]);
@@ -298,6 +298,7 @@ function BusinessForm({active,ready,routeHash}) {
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>املأ بيانات النشاط العامة. سيظهر للجيران بعد مراجعة الإدارة.</p></header>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
+    {state==='profile-required'?<section className="role-home-message"><b>كمّل بيانات حسابك أولًا</b><p>بعد حفظ الاسم ورقم الموبايل تقدر تضيف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تجهيز النموذج</b><p>قد يكون النشاط غير متاح للتعديل أو تعذر الاتصال.</p><button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {state==='ready'?<form className="business-form-card" onSubmit={submit}>
@@ -394,12 +395,13 @@ function RoleHome({role,active,ready}) {
   const title=control?'لوحة المراجعة':'إدارة نشاطك';
   const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'تحتاج صلاحية إدارة معتمدة لعرض قوائم المراجعة.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'العودة لتسجيل الدخول':'تسجيل الدخول'}</a></section>;
   return <div className={`role-home ${control?'control-home':'business-home'}`}>
-    <section className="role-home-hero"><div className="role-home-brand"><img src={referenceArt+role+"-symbol.webp"} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
+    <section className="role-home-hero"><div className="role-home-brand"><img src={referenceArt+role+"-symbol.webp"} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راجع الأنشطة والمحتوى والبلاغات من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control&&feed.state==='ready'&&feed.businesses.length>0?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
     {feed.state==='loading'?<div className="role-home-skeletons" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><div key={i}/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
+    {feed.state==='profile-required'?<section className="role-home-message"><b>كمّل بياناتك للبدء</b><p>سجّل اسمك ورقم تليفونك أولًا، ثم أضف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
     {feed.state==='ready'&&!control?<>
-      <div className="role-home-section-title"><div><small>مرتبطة بحسابك</small><h2>أنشطتك</h2></div><a href="#business/new">إضافة نشاط</a></div>
+      <div className="role-home-section-title"><div><h2>أنشطتك</h2></div>{feed.businesses.length>0&&<a href="#business/new">إضافة نشاط</a>}</div>
       {feed.businesses.length?<div className="owned-businesses">{feed.businesses.map((b,i)=><article className="owned-business" key={b.id}><ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/><div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.status}`}>{businessState[b.status]||'الحالة قيد التحقق'}{b.paused?' · متوقف مؤقتًا':''}</span></div><a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>{b.status==='rejected'?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}</article>)}</div>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
       <div className="role-home-shortcuts"><a href="#notices"><Icon name="bell" size={20}/> الإشعارات</a><a href="#business/new"><Icon name="plus" size={20}/> أضف نشاطًا آخر</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
@@ -523,7 +525,7 @@ function AppShell() {
           <BrandLock role={role}/>
         </a>
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
-        <div id="ref-head-actions">{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="switch-resident" href={['elnargis.pages.dev','nargis-business.pages.dev','nargis-admin.pages.dev'].includes(window.location.hostname)?'https://elnargis.pages.dev/#home':'index.html#home'}>تطبيق السكان</a>}</div>
+        <div id="ref-head-actions">{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a>}</div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
