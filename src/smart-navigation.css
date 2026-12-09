@@ -378,12 +378,12 @@ body{--ux-space:clamp(12px,3.6vw,16px);--ux-surface-radius:24px;--ux-image-radiu
 @media(prefers-reduced-motion:no-preference){.ux-specialty-sheet[open]{animation:install-rise .24s cubic-bezier(.2,.8,.2,1) both}.ux-specialty-trigger,.ux-specialty-groups button,.ux-specialty-options button{transition:background .16s,transform .16s}.ux-specialty-trigger:active,.ux-specialty-groups button:active,.ux-specialty-options button:active{transform:scale(.98)}}
 @media(prefers-reduced-motion:reduce){.ux-specialty-sheet,.ux-specialty-sheet *{animation:none!important;transition:none!important}}
 
-#boot-resume .resume-center{gap:15px;color:#51465c;text-align:center;font-family:Tajawal,Arial,sans-serif}
-#boot-resume .resume-brand{width:72px;height:72px;object-fit:contain;border-radius:22px;filter:drop-shadow(0 8px 15px #23132f1c)}
-#boot-resume .resume-track{width:100px;height:4px;background:#f0e8f6}
-#boot-resume .resume-track:before{background:linear-gradient(90deg,#b68de8,#9200ff,#ee61b0)}
-#boot-resume .resume-caption{font-size:14px;font-weight:600}
-@media(prefers-reduced-motion:no-preference){#boot-resume .resume-brand{animation:ux-resume-in .3s cubic-bezier(.2,.8,.2,1) both}#boot-resume.boot-exit{animation:ux-resume-out .14s ease-in both}@keyframes ux-resume-in{from{opacity:.35;transform:translateY(5px) scale(.95)}to{opacity:1;transform:none}}@keyframes ux-resume-out{to{opacity:0;transform:scale(1.01)}}}
+
+
+
+
+
+@media(prefers-reduced-motion:no-preference){}
 
 /* Keep the compact header calm at phone sizes, while retaining keyboard focus. */
 #ref-header .app-header-resident .region{background:#f8f6fb;border:1px solid #e9e3ef;box-shadow:none;border-radius:14px}
