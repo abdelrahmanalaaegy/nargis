@@ -1,7 +1,7 @@
 name: Nargis final release candidate acceptance
 on:
   push:
-    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce]
+    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback]
 permissions:
   contents: read
 jobs:
