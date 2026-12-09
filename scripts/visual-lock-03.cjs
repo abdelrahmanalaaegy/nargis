@@ -223,7 +223,7 @@ async function main(){
  }
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;let listingPhoto=null,listingWrites=0;
+  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false,unreadFixture=true;let listingPhoto=null,listingWrites=0;
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])sessionStorage.setItem('nargis-install-offer-v2:'+r,'1')});
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
@@ -236,12 +236,15 @@ async function main(){
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     let data;
     if(method==='GET'&&p==='/auth/v1/user')data={id:uid,email:'fixture@example.invalid'};
-    else if(method==='GET'&&p==='/rest/v1/businesses'){if(u.searchParams.get('limit')==='6'&&homeFeedMode==='error')return route.fulfill({status:503,headers,contentType:'application/json',body:'{"message":"isolated error"}'});data=u.searchParams.get('limit')==='6'&&homeFeedMode==='empty'?[]:[business];}
+    else if(method==='GET'&&p==='/rest/v1/businesses'){if(u.searchParams.get('limit')==='6'&&homeFeedMode==='error')return route.fulfill({status:503,headers,contentType:'application/json',body:'{"message":"isolated error"}'});data=u.searchParams.get('or')?.includes('زيت')?[]:u.searchParams.get('limit')==='6'&&homeFeedMode==='empty'?[]:[business];}
     else if(method==='GET'&&p==='/rest/v1/profiles')data=[{id:uid,display_name:'حساب تجريبي',contact_phone:'01012345678',area_id:'n1',building_number:'25'}];
     else if(method==='GET'&&p==='/rest/v1/rpc/business_rating_summaries')data=[{business_id:bid,average_stars:4.5,rating_count:2}];
     else if(method==='POST'&&p==='/rest/v1/rpc/business_rating_feedback')data=[{business_id:bid,business_name:business.name,stars:4,reason:'سبب خاص لا يظهر للجمهور',updated_at:business.created_at}];
-    else if(method==='GET'&&p==='/rest/v1/catalog_items')data=[item];
-    else if(method==='GET'&&p==='/rest/v1/offers')data=[offer];
+    else if(method==='GET'&&p==='/rest/v1/catalog_items')data=u.searchParams.get('or')?.includes('زيت')?[{...item,name:'زيت',businesses:business}]:[item];
+    else if(method==='GET'&&p==='/rest/v1/offers')data=u.searchParams.get('or')?.includes('زيت')?[]:[offer];
+    else if(method==='GET'&&p==='/rest/v1/account_notices')data=unreadFixture?[{id:1,is_read:false,entity_type:'catalog_items',entity_id:iid,new_status:'approved',created_at:business.created_at}]:[];
+    else if(method==='GET'&&['/rest/v1/moderation_appeals','/rest/v1/account_requests'].includes(p))data=[];
+    else if(method==='POST'&&p==='/rest/v1/rpc/v5_admin_access_status')data='admin';
     else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
     else if(method==='GET'&&p==='/rest/v1/business_subcategories'){const rows=[{id:'44444444-4444-4444-8444-444444444444',name:'ألبان وأجبان',category_id:'shops',enabled:true},{id:'55555555-5555-4555-8555-555555555555',name:'سوبر ماركت',category_id:'shops',enabled:true}];const id=u.searchParams.get('id');data=id?rows.filter(x=>id==='eq.'+x.id):rows;}
     else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
@@ -292,7 +295,8 @@ async function main(){
    assert.equal(await page.locator('.region-copy small').innerText(),'منطقتك');assert.ok(await page.locator('#ref-header .region').evaluate(e=>e.getBoundingClientRect().height>=51));assert.equal(await page.locator('#region').evaluate(e=>getComputedStyle(e).appearance),'none');
    for(const control of await page.locator('#ref-head-actions :is(a,button)').all())assert.ok(await control.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'header touch target');
   }else{
-   assert.equal(await page.locator('#ref-head-actions').isVisible(),false);
+   assert.equal(await page.locator('#ref-head-actions').isVisible(),true);await page.locator('#ref-header .v51-unread-dot').waitFor();assert.equal(await page.locator('#nav a[href="#notices"]').count(),0);const left=await page.locator('#ref-header .v51-bell').boundingBox(),brand=await page.locator('#ref-header .brand').boundingBox();assert.ok(left.x<brand.x,'bell left of brand');if(role==='business'){unreadFixture=false;await page.evaluate(()=>window.dispatchEvent(new Event('nargis-notices-changed')));await page.locator('.v51-unread-dot').waitFor({state:'detached'});}
+   await page.evaluate(()=>window.nargisSuccessV51('تم حفظ الاختبار'));await page.locator('.v51-feedback').getByText('تم حفظ الاختبار').waitFor();await page.locator('.v51-feedback button').click();
    assert.equal(await page.locator('.role-home-brand img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
    for(const el of await page.locator('.role-home-brand :is(small,b)').all()){
     const ratio=await el.evaluate(node=>{const rgb=x=>(x.match(/\d+(?:\.\d+)?/g)||[]).slice(0,3).map(Number);const lum=x=>x.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const c=lum(rgb(getComputedStyle(node).color)),bg=lum(rgb(getComputedStyle(node.closest('.role-home-brand')).backgroundColor));return (Math.max(c,bg)+.05)/(Math.min(c,bg)+.05)});
@@ -372,6 +376,7 @@ async function main(){
    await page.locator('.directory-result-grid .lock-business-card').first().waitFor({timeout:12000});
    assert.equal(await page.locator('.lock-card-cover').first().evaluate(el=>getComputedStyle(el).borderRadius),'16px');
    await shot('directory-premium-ready');
+   await page.getByRole('searchbox',{name:'ابحث عن نشاط أو منتج أو خدمة'}).fill('زيت');await page.locator('.v51-search-results').getByRole('link',{name:'زيت',exact:true}).waitFor();await page.locator('.v51-search-results').getByRole('link',{name:/متوفر لدى نشاط اختباري معزول/}).waitFor();assert.equal(await page.locator('.directory-result-grid .lock-business-card').count(),1);await shot('resident-v51-oil-search');console.log('PASS V5.1 product-only query returns both product and matching business');await page.getByRole('searchbox',{name:'ابحث عن نشاط أو منتج أو خدمة'}).fill('');
    await page.emulateMedia({reducedMotion:'no-preference'});
    await go('home','.community-hub');
    console.log('PASS directory shaped loading, reduced motion and full-card media radius');
