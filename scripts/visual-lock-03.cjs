@@ -291,6 +291,10 @@ async function main(){
   }else{
    assert.equal(await page.locator('#ref-head-actions').isVisible(),false);
    assert.equal(await page.locator('.role-home-brand img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+   for(const el of await page.locator('.role-home-brand :is(small,b)').all()){
+    const ratio=await el.evaluate(node=>{const rgb=x=>(x.match(/\d+(?:\.\d+)?/g)||[]).slice(0,3).map(Number);const lum=x=>x.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const c=lum(rgb(getComputedStyle(node).color)),bg=lum(rgb(getComputedStyle(node.closest('.role-home-brand')).backgroundColor));return (Math.max(c,bg)+.05)/(Math.min(c,bg)+.05)});
+    assert.ok(ratio>=4.5,role+' role label contrast '+ratio);
+   }
   }
   console.log('PASS '+role+' uncluttered header, account access and role artwork');
 
@@ -467,6 +471,13 @@ async function main(){
    await go('item/catalog_items/'+bid,'.business-form-card');
    await shot('business-product-fixture');
    await go('item/offers/'+bid,'.business-form-card');
+   await page.locator('.v5-offer-period button').filter({hasText:'3 أيام'}).click();
+   const dates=await page.locator('input[type=datetime-local]').evaluateAll(nodes=>nodes.map(node=>new Date(node.value).getTime()));
+   assert.equal(dates.length,2);assert.ok(Math.abs(dates[1]-dates[0]-3*86400000)<=3600000,'offer duration preset');
+   const prices=page.locator('.business-form-card input[type=number]');await prices.nth(0).fill('75');await prices.nth(1).fill('100');
+   assert.match(await page.locator('.v5-offer-period [role=status]').innerText(),/25/);
+   assert.equal(await page.locator('.business-submit').innerText(),'نشر الآن');
+   console.log('PASS V5 offer presets, discount preview, publish CTA');
    await shot('business-offer-fixture');
    await go('rating-feedback/'+bid,'.rating-feedback-card');
    assert.match(await page.locator('.rating-feedback-card').innerText(),/سبب خاص لا يظهر للجمهور/);
