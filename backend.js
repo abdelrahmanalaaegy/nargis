@@ -27,7 +27,7 @@ function nargisTextIssue(value){
  return '';
 }
 function nargisValidatePublicWrite(table,body){
- const fields={businesses:['name','description','public_location','hours_text'],catalog_items:['name','description'],offers:['title','description'],community_posts:['title','description','source'],request_replies:['message'],business_subcategories:['name'],group_campaigns:['title','description'],loyalty_programs:['reward']};
+ const fields={businesses:['name','description'],catalog_items:['name','description'],offers:['title','description'],community_posts:['title','description','source'],request_replies:['message'],business_subcategories:['name'],group_campaigns:['title','description'],loyalty_programs:['reward']};
  if(!Object.hasOwn(fields,table)||!body)return;
  const optional=new Set(['public_location','hours_text','source']);
  for(const row of Array.isArray(body)?body:[body]){
