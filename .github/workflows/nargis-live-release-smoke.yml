@@ -1,0 +1,45 @@
+name: Nargis live release smoke
+on:
+  push:
+    branches: [work/nargis-live-release-smoke]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: staging-payload-final-0a8d58c3a9e7
+          path: payload
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify public URLs and deployed file bytes
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/nargis-live --no-save @noble/hashes@1.8.0
+          export NODE_PATH=/tmp/nargis-live/node_modules
+          node <<'JS'
+          const assert=require('node:assert/strict'),{blake3}=require('@noble/hashes/blake3'),p=require('./payload/index.json');
+          assert.equal(p.commit,'0a8d58c3a9e7e49494b9f2513ffc543a2f6bbde7');
+          async function check(){
+            for(const [role,entry] of Object.entries(p.named)){
+              const base='https://'+entry.project+'.pages.dev';
+              const paths=['/index.html','/legacy-runtime.js','/backend.js','/sw.js',...Object.keys(entry.manifest).filter(x=>/^\/build\/main-.*\.(js|css)$/.test(x)),...Object.keys(entry.manifest).filter(x=>x.includes('/assets/brand/'+role+'-maskable-')&&x.endsWith('.png'))];
+              for(const file of paths){
+                const url=base+(file==='/index.html'?'/':file)+'?release='+p.commit;
+                const r=await fetch(url,{signal:AbortSignal.timeout(20000),cache:'no-store'});
+                assert.equal(r.status,200,url);
+                const bytes=Buffer.from(await r.arrayBuffer());
+                const hash=Buffer.from(blake3(bytes.toString('base64')+file.split('.').pop())).toString('hex').slice(0,32);
+                assert.equal(hash,entry.manifest[file],url+' content hash');
+                if(file==='/backend.js'||file==='/legacy-runtime.js')assert.match(bytes.toString(),/tvjghotcgsdzafnkeudn/);
+                console.log('PASS',role,file,bytes.length);
+              }
+            }
+          }
+          check().catch(e=>{console.error(e);process.exitCode=1});
+          JS
