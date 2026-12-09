@@ -261,3 +261,11 @@ body[data-app-role]:not([data-app-role=resident]) #ref-header .ref-header-inner{
 @keyframes v51-feedback-enter{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes v51-check-pop{0%{transform:scale(.5)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.v51-feedback,.v51-feedback>span{animation:none}}
+
+/* Center action labels (including multiline Arabic), without changing form-field alignment. */
+body[data-app-role] :is(button,input[type=button],input[type=submit],a.btn,[role=button],.owned-business-action,.owned-business-edit,.chip){text-align:center!important;justify-content:center!important;align-items:center!important;}
+body[data-app-role] :is(.btn,.owned-business-action,.owned-business-edit){text-align:center!important;justify-content:center!important;align-items:center!important;}
+body[data-app-role] :is(.btn,.owned-business-action,.owned-business-edit) > :is(span,b,strong){text-align:center;}
+#ref-header .v51-bell[aria-expanded=true]{background:#f2e7ff;border-color:#a26dde;color:#7900d5;}
+body[data-app-role=business] #ref-header .v51-bell[aria-expanded=true]{background:#fff0df;border-color:#ff9b45;color:#9b3900;}
+body[data-app-role=control] #ref-header .v51-bell[aria-expanded=true]{background:#eaf4ff;border-color:#83b9ff;color:#0052c2;}
