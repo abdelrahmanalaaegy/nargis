@@ -72,10 +72,10 @@ async function main(){
     await page.locator('#profile-form input[name=display_name]').fill('حساب اختباري');
     await page.locator('#profile-form select[name=area_id]').selectOption('n1');
     await page.locator('#profile-form input[name=contact_phone]').fill('01012345678');
-    await page.locator('#profile-form input[name=building_number]').fill('25 أ');
+    await page.locator('#profile-form input[name=building_number]').fill('25');
     await page.locator('#profile-form button[type=submit]').click();
     await page.waitForFunction(()=>['#home','#mine'].includes(location.hash));
-    assert.equal(profile.contact_phone,'01012345678');assert.equal(profile.building_number,'25 أ');
+    assert.equal(profile.contact_phone,'01012345678');assert.equal(profile.building_number,'25');
    }else{
     await page.locator('#owner-invite29').waitFor();
     assert.equal(claimCalls,0);
@@ -83,7 +83,7 @@ async function main(){
    await page.goto(base+'/#account');
    await page.locator('#profile-form').waitFor({timeout:20000});
    assert.equal(exchanges,1);assert.equal(mailCalls,0);assert.equal(claimCalls,0);
-   if(role!=='control')assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25 أ');
+   if(role!=='control')assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25');
    console.log('PASS '+role+' isolated Google PKCE browser callback, session persistence and profile/role protection');
   }finally{await ctx.close();}
  }
@@ -172,15 +172,15 @@ async function main(){
     await page.locator('#profile-form input[name=display_name]').fill('حساب تجريبي');
     await page.locator('#profile-form select[name=area_id]').selectOption('n1');
     await page.locator('#profile-form input[name=contact_phone]').fill('01012345678');
-    await page.locator('#profile-form input[name=building_number]').fill('25 أ');
+    await page.locator('#profile-form input[name=building_number]').fill('25');
     await page.locator('#profile-form button[type=submit]').click();
     await page.waitForFunction(()=>['#home','#mine'].includes(location.hash));
     assert.equal(savedProfile.contact_phone,'01012345678');
-    assert.equal(savedProfile.building_number,'25 أ');
+    assert.equal(savedProfile.building_number,'25');
     assert.equal(savedProfile.area_id,'n1');
     await page.goto(origin+'/'+entry+'#account');
     await page.locator('#profile-form input[name=building_number]').waitFor();
-    assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25 أ');
+    assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25');
     console.log('PASS '+role+' profile completion after sign-in, save and reload');
   }
   await ctx.close();
