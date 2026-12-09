@@ -539,13 +539,13 @@ function ActionFeedback(){
  return <div className="v51-feedback-region" role="status" aria-live="polite" aria-atomic="true">{feedback&&<div key={feedback.id} className="v51-feedback"><span aria-hidden="true"><Icon name="check" size={24}/></span><strong>{feedback.message}</strong><button type="button" aria-label="إغلاق الرسالة" onClick={()=>setFeedback(null)}>×</button></div>}</div>;
 }
 window.nargisSuccessV51=message=>window.dispatchEvent(new CustomEvent('nargis-action-success',{detail:message}));
-function NotificationBell({ready,routeHash}){
+function NotificationBell({ready,routeHash,onRouteChange}){
  const [unread,setUnread]=useState(false);
  const isNotice=hash=>/^#notices(?:\/|$)/.test(hash);
  const open=isNotice(routeHash);
  const previous=useRef(null);
  const fallback='#'+(applications[document.body.dataset.appRole]?.start||'home');
- const toggle=event=>{event.preventDefault();const hash=location.hash||fallback;if(isNotice(hash)){const target=previous.current&&!isNotice(previous.current)?previous.current:fallback;location.replace(target);}else{previous.current=hash;location.hash='#notices';}};
+ const toggle=event=>{event.preventDefault();const hash=location.hash||fallback;if(isNotice(hash)){const target=previous.current&&!isNotice(previous.current)?previous.current:fallback;location.replace(target);onRouteChange(location.hash||target);}else{previous.current=hash;location.hash='#notices';onRouteChange(location.hash||'#notices');}};
  useEffect(()=>{if(!ready)return;let live=true,busy=false,queued=false,generation=0;const refresh=async()=>{if(!live||document.visibilityState==='hidden')return;if(busy){queued=true;return}busy=true;const token=generation;try{const value=await window.nargisUnreadV51();if(live&&token===generation)setUnread(Boolean(value));}catch{}finally{if(token===generation){busy=false;if(queued){queued=false;refresh()}}}};const authChanged=()=>{generation++;busy=false;queued=false;setUnread(false);refresh()};refresh();const timer=setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);window.addEventListener('nargis-notices-changed',refresh);window.addEventListener('nargis-auth-changed',authChanged);return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('nargis-notices-changed',refresh);window.removeEventListener('nargis-auth-changed',authChanged)}},[ready]);
  return <a className="header-action icon-only v51-bell" href="#notices" onClick={toggle} aria-expanded={open} aria-label={open?'إغلاق الإشعارات':unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>;
 }
@@ -606,7 +606,7 @@ function AppShell() {
           <BrandLock role={role}/>
         </a>
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
-        <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}<NotificationBell ready={legacyReady} routeHash={routeHash}/></div>
+        <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash}/></div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/>}
