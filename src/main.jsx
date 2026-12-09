@@ -283,6 +283,9 @@ function BusinessForm({active,ready,routeHash}) {
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
   const [attempt,setAttempt]=useState(0);
+  const [step,setStep]=useState(1);
+  const formRef=useRef(null);
+  const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'instant'});formRef.current?.querySelector('[data-step="'+n+'"] input')?.focus({preventScroll:true})});};
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;setState('loading');setNotice('');
@@ -293,7 +296,7 @@ function BusinessForm({active,ready,routeHash}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){setNotice('تم إرسال النشاط للمراجعة.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(step!==2||saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){setNotice('تم إرسال النشاط للمراجعة.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>املأ بيانات النشاط العامة. سيظهر للجيران بعد مراجعة الإدارة.</p></header>
@@ -301,19 +304,26 @@ function BusinessForm({active,ready,routeHash}) {
     {state==='profile-required'?<section className="role-home-message"><b>كمّل بيانات حسابك أولًا</b><p>بعد حفظ الاسم ورقم الموبايل تقدر تضيف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تجهيز النموذج</b><p>قد يكون النشاط غير متاح للتعديل أو تعذر الاتصال.</p><button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة المحاولة</button></section>:null}
-    {state==='ready'?<form className="business-form-card" onSubmit={submit}>
+    {state==='ready'?<form ref={formRef} className="business-form-card" onSubmit={submit}>
+      <div className="business-step-indicator" aria-label={"الخطوة "+step+" من 2"}><span className={step===1?"active":""}>1. بيانات النشاط</span><span className={step===2?"active":""}>2. التواصل والمراجعة</span></div>
+      <div className="business-form-step" data-step="1" hidden={step!==1}>
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
       <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="80" value={form.name} onChange={e=>set('name',e.target.value)}/></label>
       <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><label className="field">التخصص <small>اختياري</small><select name="subcategory_id" value={form.subcategory_id||''} onChange={e=>set('subcategory_id',e.target.value)}><option value="">بدون تخصص</option>{specialties.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label></div>
       <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
       <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
+      <button className="btn business-next" type="button" onClick={()=>{const fields=[...formRef.current.querySelectorAll('[data-step="1"] input,[data-step="1"] select,[data-step="1"] textarea')];if(fields.every(field=>field.reportValidity()))moveStep(2)}}>التالي: التواصل</button>
+      </div>
+      <div className="business-form-step" data-step="2" hidden={step!==2}>
       <details className="ux-fold" open={editId?true:undefined}><summary><span className="lock-form-section"><Icon name="home" size={20}/><span>المكان والمواعيد</span></span><small>اختياري</small></summary>
       <div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div>
       </details>
       <div className="lock-form-section"><Icon name="phone" size={20}/><h2>التواصل مع الجيران</h2></div>
       <label className="field">رقم التواصل المعلن<input name="public_phone" type="tel" inputMode="numeric" pattern="01[0125][0-9]{8}" maxLength="11" required value={form.public_phone||''} onChange={e=>set('public_phone',e.target.value.replace(/[^0-9]/g,'').slice(0,11))} placeholder="01xxxxxxxxx"/><small>لن يظهر الرقم للجمهور إلا بعد اعتماد النشاط وموافقتك.</small></label>
       <label className="business-consent"><input type="checkbox" checked={form.contact_consent} onChange={e=>set('contact_consent',e.target.checked)} required/><span>أوافق على نشر رقم التواصل للجمهور بعد اعتماد النشاط. لن أضع عنوان منزلي أو بيانات خاصة بالآخرين.</span></label>
+      <button type="button" className="btn secondary business-prev" onClick={()=>moveStep(1)} disabled={saving}>رجوع للبيانات</button>
       <button className="btn business-submit" type="submit" disabled={saving}>{saving?'جارٍ الإرسال…':editId?'إعادة الإرسال للمراجعة':'إرسال للمراجعة'}</button><p className="business-form-status" role="status" aria-live="polite">{notice}</p>
+      </div>
     </form>:null}
   </div>;
 }
