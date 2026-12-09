@@ -26,7 +26,7 @@ export function RatingPanel({business,ready}){
    const result=await window.nargisSubmitRating(business.id,stars,reason);
    if(result==='signed-out'){setSignIn(true);setMessage('سجّل الدخول لتتمكن من إرسال تقييمك.');return}
    setReason('');setStars(0);setOpen(false);setRevision(n=>n+1);setMessage('تم إرسال تقييمك. السبب متاح لصاحب النشاط والإدارة فقط.');
-  }catch{setMessage('تعذر إرسال التقييم. تأكد من تأكيد بريدك وأن النشاط ليس نشاطك.')}
+  }catch{setMessage('تعذر إرسال التقييم. سجّل الدخول بحساب Google وتأكد أن النشاط ليس نشاطك.')}
   finally{setBusy(false)}
  };
  return <section className="store-rating-panel">
