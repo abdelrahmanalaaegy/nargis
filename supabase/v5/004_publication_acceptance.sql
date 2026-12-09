@@ -11,7 +11,7 @@ create table public.categories(id text primary key,business_enabled boolean not 
 create table public.businesses(id uuid primary key,owner_id uuid not null,name text not null,description text not null,category_id text not null,subcategory_id text,area_id text not null,status text not null default 'pending',paused boolean not null default false);
 create table public.catalog_items(id uuid primary key,business_id uuid not null references public.businesses,name text not null,status text not null default 'pending',price numeric check(price>=0));
 create table public.offers(id uuid primary key,business_id uuid not null references public.businesses,title text not null,status text not null default 'pending',price numeric not null check(price>=0),old_price numeric check(old_price>price),starts_at timestamptz not null,ends_at timestamptz not null check(ends_at>starts_at));
-create table public.community_posts(id uuid primary key,author_id uuid not null,title text not null,status text not null default 'pending',closed boolean not null default false,expires_at timestamptz not null default now()+interval '1 day');
+create table public.community_posts(id uuid primary key,author_id uuid not null,title text not null,status text not null default 'pending',closed boolean not null default false,expires_at timestamptz not null default now()+interval '1 day',kind text not null default 'request');
 create table public.entity_photos(id uuid primary key,business_id uuid references public.businesses,post_id uuid references public.community_posts,status text not null default 'pending',image_b64 text not null,check(num_nonnulls(business_id,post_id)=1));
 grant select on public.categories,public.admin_members to authenticated;
 alter table public.admin_members enable row level security;
@@ -43,6 +43,13 @@ create policy post_read on public.community_posts for select to authenticated,an
 create policy photos_owner_insert on public.entity_photos for insert to authenticated with check(status='pending' and (exists(select 1 from public.businesses b where b.id=entity_photos.business_id and b.owner_id=auth.uid() and b.status<>'suspended') or exists(select 1 from public.community_posts p where p.id=entity_photos.post_id and p.author_id=auth.uid() and p.status<>'suspended' and not p.closed and p.expires_at>now())));
 create policy nargis_deep_update_auth on public.entity_photos for update to authenticated using(exists(select 1 from public.admin_members where user_id=auth.uid()) or (status<>'suspended' and (exists(select 1 from public.businesses b where b.id=entity_photos.business_id and b.owner_id=auth.uid() and b.status<>'suspended') or exists(select 1 from public.community_posts p where p.id=entity_photos.post_id and p.author_id=auth.uid() and p.status<>'suspended' and not p.closed and p.expires_at>now())))) with check(status='pending');
 create policy photos_read on public.entity_photos for select to authenticated,anon using(exists(select 1 from public.admin_members where user_id=auth.uid()) or exists(select 1 from public.businesses b where b.id=entity_photos.business_id and (b.owner_id=auth.uid() or (b.status='approved' and not b.paused and entity_photos.status='approved'))) or exists(select 1 from public.community_posts p where p.id=entity_photos.post_id and (p.author_id=auth.uid() or (p.status='approved' and not p.closed and p.expires_at>now() and entity_photos.status='approved'))));
+create table public.request_replies(id uuid primary key,post_id uuid not null references public.community_posts,business_id uuid not null references public.businesses,message text not null,status text not null default 'pending',price numeric);
+create table public.account_notices(recipient_id uuid not null,entity_type text not null,entity_id uuid not null,new_status text not null);
+alter table public.request_replies enable row level security;
+grant select,insert,update on public.request_replies to authenticated;
+create policy reply_merchant_insert on public.request_replies for insert to authenticated with check(status='pending');
+create policy nargis_deep_update_auth on public.request_replies for update to authenticated using(exists(select 1 from public.admin_members where user_id=auth.uid()) or (status<>'suspended' and exists(select 1 from public.businesses b where b.id=request_replies.business_id and b.owner_id=auth.uid() and b.status='approved' and not b.paused))) with check(status='pending');
+create policy reply_participants on public.request_replies for select to authenticated using(exists(select 1 from public.admin_members where user_id=auth.uid()) or exists(select 1 from public.businesses b where b.id=request_replies.business_id and b.owner_id=auth.uid()) or (status='approved' and exists(select 1 from public.community_posts p where p.id=request_replies.post_id and p.author_id=auth.uid() and p.status='approved') and exists(select 1 from public.businesses b where b.id=request_replies.business_id and b.status='approved')));
 \ir 003_publication_candidate.sql
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
@@ -73,9 +80,25 @@ do $$begin
  update public.catalog_items set price=0;
  if found then raise exception 'cross owner edit accepted'; end if;
 end$$;
+-- A different resident requests a product. The approved merchant replies instantly.
+insert into public.community_posts(id,author_id,title) values('60000000-0000-4000-8000-000000000002',auth.uid(),'Second request');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+insert into public.request_replies values('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','In stock','pending',12);
+do $begin
+ if (select status from public.request_replies)<>'approved' then raise exception 'reply not instant'; end if;
+ begin insert into public.request_replies values('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','self reply','pending',12);raise exception 'self reply accepted';exception when insufficient_privilege then null;end;
+end$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $begin if (select count(*) from public.request_replies)<>1 then raise exception 'recipient cannot see reply'; end if;end$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+do $begin if exists(select 1 from public.request_replies) then raise exception 'private reply leaked'; end if;end$;
+reset role;
+do $begin if (select count(*) from public.account_notices where recipient_id='10000000-0000-4000-8000-000000000003' and entity_type='reply_received')<>1 then raise exception 'reply notification missing';end if;end$;
+set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 update public.catalog_items set status='suspended';
 update public.community_posts set status='suspended';
+update public.request_replies set status='suspended';
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 do $$begin
  update public.catalog_items set status='approved'; if found then raise exception 'suspended item restored'; end if;
@@ -88,4 +111,4 @@ update public.businesses set name='New identity';
 do $$begin if (select status from public.businesses)<>'pending' then raise exception 'identity change not reviewed'; end if; end$$;
 reset role;
 rollback;
-\echo 'PASS V5 first business review, immediate publication, routine edits, owner isolation, suspension and public visibility'
+\echo 'PASS V5 first business review, immediate publication, routine edits, owner isolation, suspension, public visibility, private replies and notifications'
