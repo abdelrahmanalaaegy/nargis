@@ -1,4 +1,4 @@
-name: Nargis Google OAuth and final role acceptance
+name: Nargis Google OAuth session recovery acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
