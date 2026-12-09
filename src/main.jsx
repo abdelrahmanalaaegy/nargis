@@ -530,6 +530,15 @@ function InstallOffer({role,ready,routeHash,installSlot}){
   </dialog>
  </>;
 }
+// Persistent feedback, outside route components, survives navigation.
+function ActionFeedback(){
+ const [feedback,setFeedback]=useState(null);
+ const seq=useRef(0);
+ useEffect(()=>{const receive=event=>{const message=event.detail;if(typeof message==='string'&&message.trim())setFeedback({message:message.trim().slice(0,180),id:++seq.current})};window.addEventListener('nargis-action-success',receive);return()=>window.removeEventListener('nargis-action-success',receive)},[]);
+ useEffect(()=>{if(!feedback)return;const timer=setTimeout(()=>setFeedback(null),3200);return()=>clearTimeout(timer)},[feedback]);
+ return <div className="v51-feedback-region" role="status" aria-live="polite" aria-atomic="true">{feedback&&<div key={feedback.id} className="v51-feedback"><span aria-hidden="true"><Icon name="check" size={24}/></span><strong>{feedback.message}</strong><button type="button" aria-label="إغلاق الرسالة" onClick={()=>setFeedback(null)}>×</button></div>}</div>;
+}
+window.nargisSuccessV51=message=>window.dispatchEvent(new CustomEvent('nargis-action-success',{detail:message}));
 function NotificationBell({ready,routeHash}){
  const [unread,setUnread]=useState(false);
  useEffect(()=>{if(!ready)return;let live=true,busy=false;const refresh=async()=>{if(!live||busy||document.visibilityState==='hidden')return;busy=true;try{const value=await window.nargisUnreadV51();if(live)setUnread(Boolean(value));}catch{}finally{busy=false}};refresh();const timer=setInterval(refresh,45000);document.addEventListener('visibilitychange',refresh);window.addEventListener('nargis-notices-changed',refresh);return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('nargis-notices-changed',refresh)}},[ready,routeHash]);
@@ -584,6 +593,7 @@ function AppShell() {
     return () => { stopped = true; };
   }, []);
   return <>
+    <ActionFeedback/>
     <button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>
     <div className="shell">
       <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
