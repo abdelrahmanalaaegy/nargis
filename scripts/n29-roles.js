@@ -31,8 +31,8 @@
      const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;
      b.onclick=async()=>{b.disabled=true;try{await handler()}catch{message.textContent='تعذر تنفيذ العملية. حاول مرة أخرى.'}finally{b.disabled=false}};actions.append(b);return b;
     }
-    if(state==='owner_invited')button('تفعيل صلاحية المالك',async()=>{if(await api.rpc('claim_first_admin',{})!==true)throw Error();route()});
-    if(['none','rejected','revoked'].includes(state))button('طلب صلاحية إدارة',async()=>{await api.rpc('v5_request_admin',{});await show()});
+    if(state==='owner_invited')button('تفعيل صلاحية المالك',async()=>{if(await api.rpc('claim_first_admin',{})!==true)throw Error();window.nargisSuccessV51?.('تم تفعيل صلاحية المالك');route()});
+    if(['none','rejected','revoked'].includes(state))button('طلب صلاحية إدارة',async()=>{const result=await api.rpc('v5_request_admin',{});if(result==='pending')window.nargisSuccessV51?.('طلب الإدارة قيد المراجعة');await show()});
     if(state!=='super_admin')return;
     const list=document.createElement('div');list.className='v5-admin-requests';panel.append(list);
     const load=async(offset=0)=>{
