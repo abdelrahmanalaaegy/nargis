@@ -112,3 +112,11 @@ body[data-app-role] .install-offer .install-offer-primary,body[data-app-role] .i
 @media(max-width:350px){.shell .resident-category-grid,.commerce-filter-grid{gap:5px}.shell .resident-category-grid>.resident-category b,.commerce-filter-grid button{font-size:10px}.commerce-filter-body{padding-inline:12px}}
 @media(prefers-reduced-motion:no-preference){.commerce-filter-sheet[open]{animation:install-rise .24s cubic-bezier(.2,.8,.2,1) both}}
 @media(prefers-reduced-motion:reduce){.commerce-filter-sheet,.commerce-filter-sheet *{animation:none!important;transition:none!important}}
+
+/* Each 80×64 source crop remains a separate accessible text-labelled tile. */
+.commerce-art{display:block;position:relative;overflow:hidden;width:60px;height:48px;flex:0 0 48px;direction:ltr;border-radius:7px}
+.shell .commerce-art>img,.commerce-filter-grid .commerce-art>img{position:absolute;display:block;max-width:none!important;width:240px!important;height:96px!important;object-fit:fill!important;border-radius:0!important;left:var(--art-x,0);top:var(--art-y,0);pointer-events:none}
+.commerce-art[data-art="1"],.commerce-art[data-art="5"]{--art-x:-60px}
+.commerce-art[data-art="2"],.commerce-art[data-art="6"]{--art-x:-120px}
+.commerce-art[data-art="3"],.commerce-art[data-art="7"]{--art-x:-180px}
+.commerce-art:is([data-art="4"],[data-art="5"],[data-art="6"],[data-art="7"]){--art-y:-48px}
