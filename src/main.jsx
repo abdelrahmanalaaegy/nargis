@@ -156,6 +156,25 @@ function ResidentHome({active,ready}) {
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
 }
+function SpecialtyPicker({items,value,onChange,disabled=false,label='التخصص',placeholder='كل التخصصات',emptyLabel='كل التخصصات'}) {
+  const dialog=useRef(null),trigger=useRef(null);
+  const [open,setOpen]=useState(false),[group,setGroup]=useState(''),[query,setQuery]=useState('');
+  const groups=[...new Set(items.map(x=>x.group||'التخصصات'))];
+  const selected=items.find(x=>x.id===value);
+  const normalized=x=>String(x||'').normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
+  const matches=items.filter(x=>(!group||group===(x.group||'التخصصات'))&&(!query||normalized(x.name).includes(normalized(query))));
+  const close=()=>{setOpen(false);trigger.current?.focus();};
+  useEffect(()=>{const d=dialog.current;if(!d)return;if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();},[open]);
+  const choose=id=>{onChange(id);close();};
+  return <div className="directory-specialty ux-specialty"><span className="ux-specialty-label">{label}</span><button ref={trigger} type="button" className="ux-specialty-trigger" aria-label="اختيار تخصص النشاط" aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={()=>{setQuery('');setGroup(selected?.group||'');setOpen(true)}}><span><Icon name="search" size={19}/>{selected?.name||placeholder}</span><span aria-hidden="true">⌄</span></button>
+    <dialog ref={dialog} className="ux-specialty-sheet" aria-label="اختيار التخصص" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+      <div className="ux-specialty-body"><div className="ux-specialty-head"><div><h2>بتدور على إيه؟</h2><p>اختار قسم أو ابحث عن تخصص</p></div><button type="button" className="ux-sheet-close" aria-label="إغلاق" onClick={close}>×</button></div>
+      <label className="ux-specialty-search"><Icon name="search" size={20}/><input type="search" aria-label="بحث التخصصات" placeholder="مثلاً صيدلية، جيم، حضانة" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);setGroup('')}}/></label>
+      <button type="button" className="ux-specialty-all" onClick={()=>choose('')}>{emptyLabel}<span>←</span></button>
+      {!group&&!query&&groups.length>1?<div className="ux-specialty-groups">{groups.map(g=><button type="button" key={g} onClick={()=>setGroup(g)}><span>{g}</span><small>{items.filter(x=>(x.group||'التخصصات')===g).length}</small><span aria-hidden="true">‹</span></button>)}</div>:<><div className="ux-specialty-results-head">{group?<button type="button" onClick={()=>setGroup('')}>‹ الأقسام</button>:<span>نتائج البحث</span>}<small>{matches.length} تخصص</small></div><div className="ux-specialty-options">{matches.map(x=><button type="button" key={x.id} aria-pressed={x.id===value} onClick={()=>choose(x.id)}><span>{x.name}{!group&&groups.length>1?<small>{x.group}</small>:null}</span><span aria-hidden="true">{x.id===value?'✓':'‹'}</span></button>)}{!matches.length&&<p role="status">مفيش تخصص مطابق، جرّب كلمة تانية.</p>}</div></>}
+      </div>
+    </dialog></div>;
+}
 function ResidentDirectory({active,ready}) {
   const [q,setQ]=useState('');
   const [cat,setCat]=useState('');
@@ -196,7 +215,7 @@ function ResidentDirectory({active,ready}) {
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
     <div className="directory-filter-label">اختار القسم</div>
     <div className="directory-filter-rail" aria-label="تصفية حسب القسم"><button type="button" aria-pressed={!cat} onClick={()=>{setCat('');setPage(0);window.nargisDirectoryUpdate?.({q,cat:'',sort,page:0});}}>الكل</button>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={cat===id} onClick={()=>{setCat(id);setPage(0);window.nargisDirectoryUpdate?.({q,cat:id,sort,page:0});}}>{label}</button>)}</div>
-    <label className="field directory-specialty"><span className="ux-specialty-label">كل تخصصات الأنشطة <small>{taxonomyState==="ready"?specialties.length+" تخصصًا":taxonomyState==="loading"?"جاري التحميل":""}</small></span><select aria-label="اختيار تخصص النشاط" value={cat.startsWith("specialty:")?cat:""} onChange={e=>{const value=e.target.value;setCat(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort,page:0});}} disabled={taxonomyState==="loading"}><option value="">اختار تخصصًا</option>{[...new Set(specialties.map(x=>x.group))].map(group=><optgroup label={group} key={group}>{specialties.filter(x=>x.group===group).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</optgroup>)}</select></label>{taxonomyState==="error"&&<button className="btn secondary" type="button" onClick={()=>setTaxonomyRetry(x=>x+1)}>إعادة تحميل التخصصات</button>}
+    <SpecialtyPicker items={specialties} value={cat.startsWith('specialty:')?cat:''} disabled={taxonomyState==='loading'} onChange={value=>{setCat(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort,page:0});}}/>{taxonomyState==="error"&&<button className="btn secondary" type="button" onClick={()=>setTaxonomyRetry(x=>x+1)}>إعادة تحميل التخصصات</button>}
     <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
     {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
@@ -304,7 +323,7 @@ function BusinessForm({active,ready,routeHash}) {
       <div className="business-form-step" data-step="1" hidden={step!==1}>
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
       <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="80" value={form.name} onChange={e=>set('name',e.target.value)}/></label>
-      <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><label className="field">التخصص <small>اختياري</small><select name="subcategory_id" value={form.subcategory_id||''} onChange={e=>set('subcategory_id',e.target.value)}><option value="">بدون تخصص</option>{specialties.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label></div>
+      <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><SpecialtyPicker items={specialties} value={form.subcategory_id||''} label="التخصص (اختياري)" placeholder="اختار تخصص" emptyLabel="بدون تخصص" onChange={value=>set('subcategory_id',value)}/></div>
       <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
       <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
       <button className="btn business-next" type="button" onClick={()=>{const fields=[...formRef.current.querySelectorAll('[data-step="1"] input,[data-step="1"] select,[data-step="1"] textarea')];if(fields.every(field=>field.reportValidity()))moveStep(2)}}>التالي: التواصل</button>
@@ -422,13 +441,13 @@ const legacyScripts = ['legacy-runtime.js'];
 
 // Installation is a browser-controlled PWA action, never an APK download.
 function InstallOffer({role,ready,routeHash}){
- const app=applications[role],key='nargis-install-offer-v1:'+role;
+ const app=applications[role],key='nargis-install-offer-v2:'+role;
  const native=useRef(null),dialog=useRef(null),seen=useRef(false);
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[instructions,setInstructions]=useState(false);
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const [installed,setInstalled]=useState(standalone);
  const home=routeHash==='#'+app.start;
- const markSeen=()=>{seen.current=true;try{localStorage.setItem(key,'1')}catch{}};
+ const markSeen=()=>{seen.current=true;try{sessionStorage.setItem(key,'1')}catch{}};
  const dismiss=()=>{markSeen();setOpen(false);setInstructions(false);};
  useEffect(()=>{
   const before=e=>{e.preventDefault();native.current=e;};
@@ -439,17 +458,17 @@ function InstallOffer({role,ready,routeHash}){
   return()=>{window.removeEventListener('beforeinstallprompt',before);window.removeEventListener('appinstalled',done);mode.removeEventListener?.('change',changed)};
  },[role]);
  useEffect(()=>{
-  if(!ready||!home||installed||seen.current)return;
-  try{if(localStorage.getItem(key)==='1'){seen.current=true;return}}catch{}
+  if(!ready||installed||seen.current)return;
+  try{if(sessionStorage.getItem(key)==='1'){seen.current=true;return}}catch{}
   let timer;const show=()=>{if(document.body.hasAttribute('data-booting'))return;observer.disconnect();timer=setTimeout(()=>{if(!standalone()&&!seen.current&&!document.querySelector('dialog[open]')){markSeen();setOpen(true)}},450)};
   const observer=new MutationObserver(show);observer.observe(document.body,{attributes:true,attributeFilter:['data-booting']});show();
   return()=>{observer.disconnect();clearTimeout(timer)};
- },[ready,home,installed,role]);
+ },[ready,installed,role,routeHash]);
  useEffect(()=>{
   const d=dialog.current;if(!d)return;
   if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();
  },[open,installed]);
- useEffect(()=>{if(!home)setOpen(false)},[home]);
+
  const install=async()=>{
   if(busy)return;const event=native.current;
   if(!event){setInstructions(true);return}
@@ -461,7 +480,7 @@ function InstallOffer({role,ready,routeHash}){
  const inApp=/FBAN|FBAV|Instagram|Messenger|WhatsApp|; wv\)/i.test(navigator.userAgent);
  if(installed||!ready)return null;
  return <>
-  {home&&!open&&<div className="install-entry"><button id="install-app" type="button" onClick={()=>{setInstructions(false);markSeen();setOpen(true)}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> ثبّت التطبيق</button></div>}
+  {home&&!open&&<div className="install-entry"><button id="install-app" type="button" onClick={()=>{setInstructions(false);markSeen();setOpen(true)}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> تثبيت التطبيق</button></div>}
   <dialog ref={dialog} className={'install-offer install-offer-'+role} aria-labelledby="install-offer-title" aria-describedby="install-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>
    <div className="install-offer-body">
     <button className="install-offer-close" type="button" aria-label="إغلاق" disabled={busy} onClick={dismiss}>×</button>
@@ -531,7 +550,7 @@ function AppShell() {
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
           <BrandLock role={role}/>
         </a>
-        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">كل النرجس</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
         <div id="ref-head-actions" hidden={role!=='resident'}>{role==='resident'&&<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a></>}</div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
