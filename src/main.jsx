@@ -246,23 +246,27 @@ function ResidentDirectory({active,ready}) {
 function ResidentOffers({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
   const [refresh,setRefresh]=useState(0);
+  const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[page,setPage]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
   useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
-  useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>setAreaVersion(x=>x+1);region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
+  useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>{setPage(0);setAreaVersion(x=>x+1);}region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
     let cancelled=false;setFeed(old=>({...old,state:'loading'}));
-    window.nargisOffersFeed().then(data=>{if(!cancelled)setFeed({state:'ready',...data});})
-      .catch(()=>{if(!cancelled)setFeed({state:'error',offers:[],demo:false});});
-    return()=>{cancelled=true;};
-  },[active,ready,refresh,areaVersion]);
+    const timer=setTimeout(()=>window.nargisOffersFeed({q:query,cat,page}).then(data=>{if(!cancelled)setFeed({state:'ready',...data});})
+      .catch(()=>{if(!cancelled)setFeed({state:'error',offers:[],demo:false});}),180);
+    return()=>{cancelled=true;clearTimeout(timer);};
+  },[active,ready,refresh,areaVersion,query,cat,page]);
   if(!active)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   return <div className="resident-offers">
-    <section className="offers-heading"><div><small>منشورة من أصحاب الأنشطة</small><h1>عروض النرجس</h1><p>العروض المتاحة من الأنشطة القريبة. الاتفاق والتواصل مباشرة مع صاحب النشاط.</p></div><span><Icon name="tag" size={26}/></span></section>
+    <section className="offers-heading"><div><h1>العروض</h1><p>عروض وخصومات من محلات منطقتك</p></div><span><Icon name="tag" size={26}/></span></section>
+    <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setRefresh(x=>x+1)}}><Icon name="search" size={21}/><input type="search" maxLength={80} aria-label="ابحث في العروض" placeholder="ابحث عن عرض أو منتج" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></form>
+    <div className="commerce-offer-filters" aria-label="تصنيف العروض">{[{id:'',label:'الكل'},...(window.nargisOfferCategories?.()||[])].map(x=><button key={x.id} type="button" aria-pressed={cat===x.id} onClick={()=>{setCat(x.id);setPage(0)}}><Icon name={x.id==='services'?'wrench':x.id==='shops'?'shop':'tag'} size={21}/><span>{x.label}</span></button>)}</div>
     {feed.state==='loading'?<div className="offers-grid" role="status" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><ContentSkeleton key={i} kind="offer"/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></section>:null}
-    {feed.state==='ready'&&feed.offers.length?<><div className="offers-count">{feed.demo?'أمثلة توضيحية فقط':`${feed.offers.length}${feed.hasMore?'+':''} عروض متاحة`}</div><div className="offers-grid">{feed.offers.map((offer,index)=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><a href={offer.url} aria-label={offer.title}><ApprovedBusinessPhoto businessId={feed.demo?'':offer.businessId} index={index} art="offer" className="offer-card-photo"/></a><div className="offer-card-content"><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2><a href={offer.url}>{offer.title}</a></h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div><div className="offer-card-actions"><a className="btn" href={offer.url}>تفاصيل العرض</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></div></article>)}</div></>:null}
+    {feed.state==='ready'&&feed.offers.length?<><div className="resident-section-head"><h2>{feed.demo?'أمثلة توضيحية فقط':'أحدث العروض في منطقتك'}</h2></div><div className="offers-grid">{feed.offers.map((offer,index)=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><a href={offer.url} aria-label={offer.title}><ApprovedBusinessPhoto businessId={feed.demo?'':offer.businessId} index={index} art="offer" className="offer-card-photo"/></a><div className="offer-card-content"><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':Number(offer.oldPrice)>Number(offer.price)&&offer.price!=null&&Number(offer.price)>=0?`خصم ${Math.round((1-Number(offer.price)/Number(offer.oldPrice))*100)}%`:'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2><a href={offer.url}>{offer.title}</a></h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div>{offer.endsAt&&Number.isFinite(Date.parse(offer.endsAt))&&<small className="commerce-offer-expiry">حتى {new Date(offer.endsAt).toLocaleDateString('ar-EG')}</small>}<div className="offer-card-actions"><a className="btn" href={offer.url}>تفاصيل العرض</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></div></article>)}</div></>:null}
+    {feed.state==='ready'&&(page>0||feed.hasMore)&&<div className="directory-pagination">{page>0?<button className="btn secondary" onClick={()=>setPage(x=>x-1)}>السابق</button>:<span/>}{feed.hasMore&&page<100&&<button className="btn" onClick={()=>setPage(x=>x+1)}>عرض المزيد</button>}</div>}
     {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
   </div>;
 }
@@ -273,6 +277,9 @@ function ResidentStore({active,ready,routeHash}) {
   const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
   const [result,setResult]=useState({state:'loading'});
   const [retry,setRetry]=useState(0);
+  const [saved,setSaved]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState('');
+  const [catalogKind,setCatalogKind]=useState('all');
+  const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
     let cancelled=false;setResult({state:'loading'});
@@ -284,27 +291,31 @@ function ResidentStore({active,ready,routeHash}) {
   const pageLink=(items,offset)=>`#store/${encodeURIComponent(id)}/${items?offset:itemPage}/${items?offerPage:offset}`;
   const publicContact=window.nargisPublicContactLinks?.(result.business?.public_phone);
   const contact=()=>window.nargisRecordStoreInteraction?.(id,'contact');
+  const save=async()=>{if(saving||saved)return;setSaving(true);try{const state=await window.nargisSaveFavorite?.(id);if(state==='saved')setSaved(true);else if(state!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.')}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.')}finally{setSaving(false)}};
+  const share=async()=>{const url=location.href;try{if(navigator.share)await navigator.share({title:result.business.name,url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);setNotice('تم نسخ رابط النشاط.')}else setNotice('يمكنك نسخ الرابط من شريط العنوان.')}catch(e){if(e.name!=='AbortError')setNotice('تعذرت المشاركة. انسخ الرابط من شريط العنوان.')}};
+  const visibleItems=(result.items||[]).filter(item=>catalogKind==='all'||item.kind===catalogKind);
   return <main className="resident-store">
     <BackLink fallback="#directory-ui"/>
     {result.state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
     {result.state==='error'?<section className="resident-empty" role="status"><b>تعذر تحميل النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setRetry(x=>x+1)}>إعادة المحاولة</button></section>:null}
     {result.state==='unavailable'?<section className="resident-empty"><b>النشاط غير متاح</b><p>قد يكون غير منشور حاليًا أو انتهت إتاحته.</p><a className="btn secondary" href="#directory-ui">العودة للاستكشاف</a></section>:null}
     {result.state==='ready'?<>
-      <header className="resident-store-hero">
-        {result.photo?<img className="resident-store-photo" src={`data:image/jpeg;base64,${result.photo}`} alt={`صورة ${result.business.name}`} width="720" height="420"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>نشاط محلي معتمد</span></div>}
-        <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><h1>{result.business.name}</h1><p>{result.business.description}</p><div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
+      <header className="resident-store-hero"><div className="commerce-store-cover">
+        {result.photo?<img className="resident-store-photo" src={`data:image/jpeg;base64,${result.photo}`} alt={`صورة ${result.business.name}`} width="720" height="420"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>لا توجد صورة منشورة</span></div>}<div className="commerce-store-cover-actions"><button type="button" aria-label="حفظ النشاط" aria-pressed={saved} disabled={saving||saved} onClick={save}><Icon name="heart" size={22}/></button><button type="button" aria-label="مشاركة النشاط" onClick={share}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button></div></div>
+        <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><div className="commerce-store-title"><h1>{result.business.name}</h1><RatingStars rating={ratings[id]}/></div><p>{result.business.description}</p><div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>
           <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> اتصل</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a></>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
         </div>
-      </header>
-      <RatingPanel business={result.business} ready={ready}/>
+      {notice&&<p role="status" className="commerce-store-notice">{notice}</p>}</header>
       <section className="resident-section"><div className="resident-section-head"><div><small>معلومات منشورة من صاحب النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div><span>{result.items.length}{result.hasMoreItems?'+':''}</span></div>
-        {result.items.length?<div className="resident-store-items">{result.items.map(item=><article className="resident-store-item" key={item.id}><a className="resident-store-item-icon" href={`#listing/product/${item.id}`} aria-label={item.name}><ReferenceCategoryArt name={item.kind==='service'?'tools':item.kind==='menu'?'bowl':'store'}/></a><div><small>{item.kind==='menu'?'منيو':item.kind==='service'?'خدمة':'منتج'}</small><h3><a href={`#listing/product/${item.id}`}>{item.name}</a></h3><p>{item.description}</p></div><strong>{money(item.price)}</strong></article>)}</div>:<div className="resident-empty"><b>لا توجد منتجات أو خدمات منشورة</b><p>يمكنك التواصل مع النشاط للاستفسار.</p></div>}
+        {result.items.length>0&&<div className="commerce-catalog-filters" aria-label="أقسام المتجر">{[['all','كل الأقسام'],['product','منتجات'],['menu','منيو'],['service','خدمات']].filter(([kind])=>kind==='all'||result.items.some(x=>x.kind===kind)).map(([kind,label])=><button key={kind} type="button" aria-pressed={catalogKind===kind} onClick={()=>setCatalogKind(kind)}>{label}</button>)}</div>}
+        {visibleItems.length?<div className="resident-store-items">{visibleItems.map(item=><article className="resident-store-item" key={item.id}><a className="resident-store-item-icon" href={`#listing/product/${item.id}`} aria-label={item.name}><ReferenceCategoryArt name={item.kind==='service'?'tools':item.kind==='menu'?'bowl':'store'}/></a><div><small>{item.kind==='menu'?'منيو':item.kind==='service'?'خدمة':'منتج'}</small><h3><a href={`#listing/product/${item.id}`}>{item.name}</a></h3><p>{item.description}</p></div><strong>{money(item.price)}</strong></article>)}</div>:<div className="resident-empty"><b>لا توجد منتجات أو خدمات منشورة</b><p>يمكنك التواصل مع النشاط للاستفسار.</p></div>}
         {result.itemPage>0||result.hasMoreItems?<div className="directory-pagination">{result.itemPage>0?<a className="btn secondary" href={pageLink(true,result.itemPage-1)}>السابق</a>:<span/>}{result.hasMoreItems?<a className="btn" href={pageLink(true,result.itemPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
       <section className="resident-section"><div className="resident-section-head"><div><small>عروض حالية من النشاط</small><h2>العروض</h2></div><span>{result.offers.length}{result.hasMoreOffers?'+':''}</span></div>
         {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3><a href={`#listing/offer/${offer.id}`}>{offer.title}</a></h3><p>{offer.description}</p><a className="btn secondary" href={`#listing/offer/${offer.id}`}>تفاصيل العرض</a><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
         {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
+      <RatingPanel business={result.business} ready={ready}/>
     </>:null}
   </main>;
 }
