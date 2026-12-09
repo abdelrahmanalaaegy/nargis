@@ -1,7 +1,7 @@
 name: Nargis final release candidate acceptance
 on:
   push:
-    branches: [work/nargis-oauth-return-recovery]
+    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce]
 permissions:
   contents: read
 jobs:
@@ -71,6 +71,7 @@ jobs:
           if-no-files-found: warn
 
   staging:
+    if: github.ref == 'refs/heads/work/nargis-oauth-return-recovery'
     permissions:
       contents: write
     needs: acceptance
