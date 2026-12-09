@@ -95,7 +95,7 @@ function ApprovedBusinessCard({row,index,rating}) {
  const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
  const links=!row.demo?window.nargisPublicContactLinks?.(row.publicPhone):null;
  const record=()=>window.nargisRecordStoreInteraction?.(row.id,'contact');
- const save=async()=>{if(busy||saved)return;setBusy(true);setNotice('');try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved')setSaved(true);else if(status!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.');}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.');}finally{setBusy(false);}};
+ const save=async()=>{if(busy||saved)return;setBusy(true);setNotice('');try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved'){setSaved(true);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else if(status!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.');}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.');}finally{setBusy(false);}};
  return <article className="resident-business-card lock-business-card">
   <div className="lock-card-cover"><a href={href} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/></a>
   {!row.demo&&<button className={'lock-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved} aria-label={saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={20}/></button>}</div>
@@ -294,7 +294,7 @@ function ResidentStore({active,ready,routeHash}) {
   const pageLink=(items,offset)=>`#store/${encodeURIComponent(id)}/${items?offset:itemPage}/${items?offerPage:offset}`;
   const publicContact=window.nargisPublicContactLinks?.(result.business?.public_phone);
   const contact=()=>window.nargisRecordStoreInteraction?.(id,'contact');
-  const save=async()=>{if(saving||saved)return;setSaving(true);try{const state=await window.nargisSaveFavorite?.(id);if(state==='saved')setSaved(true);else if(state!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.')}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.')}finally{setSaving(false)}};
+  const save=async()=>{if(saving||saved)return;setSaving(true);try{const state=await window.nargisSaveFavorite?.(id);if(state==='saved'){setSaved(true);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else if(state!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.')}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.')}finally{setSaving(false)}};
   const share=async()=>{const url=location.href;try{if(navigator.share)await navigator.share({title:result.business.name,url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);setNotice('تم نسخ رابط النشاط.')}else setNotice('يمكنك نسخ الرابط من شريط العنوان.')}catch(e){if(e.name!=='AbortError')setNotice('تعذرت المشاركة. انسخ الرابط من شريط العنوان.')}};
   const visibleItems=(result.items||[]).filter(item=>catalogKind==='all'||item.kind===catalogKind);
   return <main className="resident-store">
@@ -343,7 +343,7 @@ function BusinessForm({active,ready,routeHash}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const submit=async e=>{e.preventDefault();if(step!==2||saving)return;setSaving(true);setNotice('');try{await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(step!==2||saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');if(location.hash===routeHash){setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
@@ -399,7 +399,7 @@ function BusinessManage({active,ready,routeHash}) {
   const metricValue=event=>{const row=data.metrics?.find(item=>item.event===event);return row?new Intl.NumberFormat('ar-EG').format(Number(row.total)||0):'٠';};
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash)location.hash=!itemId&&saved?.status==='approved'&&saved?.id?'#item/'+type+'/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(saved.id):'#manage/'+encodeURIComponent(businessId);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ العنصر. تابع حالته');if(location.hash===routeHash)location.hash=!itemId&&saved?.status==='approved'&&saved?.id?'#item/'+type+'/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(saved.id):'#manage/'+encodeURIComponent(businessId);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-manage-page">
     <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
