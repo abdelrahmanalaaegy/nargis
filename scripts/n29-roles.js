@@ -16,7 +16,7 @@
    else if(!permits(p,h))a.hidden=true;
   }
   // Only an explicit owner action may consume the existing server-side invitation.
-  if(role==='control'&&pageOf(location.hash)==='account'&&main.querySelector('#profile-form')&&!main.querySelector('#owner-invite29')){
+  if(role==='control'&&pageOf(location.hash)==='account'&&main.querySelector('[data-admin-member="no"] #profile-form')&&!main.querySelector('#owner-invite29')){
    const panel=document.createElement('section');panel.className='panel';panel.id='owner-invite29';
    panel.innerHTML='<h2>دخول الإدارة</h2><a class="btn" href="#admin-center">لوحة الإدارة</a><button class="btn secondary" type="button">تفعيل دعوة الإدارة</button><p role="status"></p>';
    const b=panel.querySelector('button'),status=panel.querySelector('p');
