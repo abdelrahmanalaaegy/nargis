@@ -18,6 +18,28 @@ function nargisAppHref(role,hash,loc=typeof location!=='undefined'?location:null
  return (loc&&nargisNamedHost(loc.hostname)?nargisAppOrigins[role]+'/':entry[role])+(hash||'');
 }
 if(typeof window!=='undefined')window.nargisAppHref=nargisAppHref;
+// Validate public content consistently for both legacy and React forms.
+function nargisTextIssue(value){
+ if(typeof value!=='string'||!/\p{L}/u.test(value))return 'اكتب نصًا واضحًا يحتوي على حروف.';
+ const letters=value.normalize('NFKC').replace(/[^\p{L}]/gu,'').toLowerCase();
+ if(letters.length>=5&&new Set(letters).size===1)return 'تجنب تكرار الحروف بشكل عشوائي.';
+ if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))return 'احذف الرموز غير الصالحة.';
+ return '';
+}
+function nargisValidatePublicWrite(table,body){
+ const fields={businesses:['name','description','public_location','hours_text'],catalog_items:['name','description'],offers:['title','description'],community_posts:['title','description','source'],request_replies:['message'],business_subcategories:['name'],group_campaigns:['title','description'],loyalty_programs:['reward']};
+ if(!Object.hasOwn(fields,table)||!body)return;
+ const optional=new Set(['public_location','hours_text','source']);
+ for(const row of Array.isArray(body)?body:[body]){
+  if(!row||typeof row!=='object')continue;
+  for(const field of fields[table]){
+   if(!Object.hasOwn(row,field))continue;
+   const value=row[field];if((optional.has(field)||(table==='catalog_items'&&field==='description'))&&(value==null||String(value).trim()===''))continue;
+   const issue=nargisTextIssue(value);if(issue){const e=new Error(issue);e.code='NARGIS_INVALID_TEXT';throw e;}
+  }
+  for(const field of ['price','old_price'])if(Object.hasOwn(row,field)&&row[field]!=null){const n=row[field];if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>9999999999){const e=new Error('اكتب سعرًا رقميًا صالحًا.');e.code='NARGIS_INVALID_PRICE';throw e;}}
+ }
+}
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,recoveryToken=null,authAttempt=0;
@@ -99,7 +121,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function cancelRecovery(){recoveryToken=null}
  async function user(){const token=await access();if(!token||token!==session?.access_token)return null;const epoch=sessionEpoch;try{const u=await request('/auth/v1/user',{token});return epoch===sessionEpoch?u:null}catch(e){if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}throw e}}
  async function signOut(){++authAttempt;try{sessionStorage.removeItem(googleKey)}catch{}const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
- async function rest(table,params={},options={}){const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
+ async function rest(table,params={},options={}){if(['POST','PATCH','PUT'].includes(options.method))nargisValidatePublicWrite(table,options.body);const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
  async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
  return {rest,rpc,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
