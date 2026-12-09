@@ -23,4 +23,15 @@ else if(page==='account'){main.innerHTML='<h1>حسابي</h1>'+empty('جاري �
 else{main.innerHTML=empty('الصفحة غير موجودة','ارجع إلى الرئيسية.')+'<a class="btn" href="#home">الرئيسية</a>'}
 const form=document.querySelector('#search-form');if(form)form.addEventListener('submit',e=>{e.preventDefault();const q=new FormData(form).get('q').trim();location.hash=q?'search/'+encodeURIComponent(q):'explore'});}
 region.addEventListener('change',()=>{storage.set('nargis-region',region.value);route()});window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0);main.focus()});
-if(!window.nargisDevRuntime&&'serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!window.nargisDevRuntime&&'serviceWorker' in navigator && location.protocol!=='file:'){
+ const workers=navigator.serviceWorker,hadController=!!workers.controller;
+ let prompted=false;
+ workers.addEventListener('controllerchange',()=>{
+  if(!hadController||prompted)return;prompted=true;
+  const banner=document.createElement('aside');banner.className='app-update-banner';banner.setAttribute('role','status');
+  const text=document.createElement('span');text.textContent='نسخة أحدث جاهزة. احفظ أي بيانات قبل التحديث.';
+  const button=document.createElement('button');button.type='button';button.textContent='تحديث الآن';button.onclick=()=>location.reload();
+  banner.append(text,button);document.body.append(banner);
+ });
+ workers.register('sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
+}
