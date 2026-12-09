@@ -110,7 +110,7 @@ async function main(){
   await sheet.locator('.install-offer-primary').click();
   await sheet.locator('.install-offer-guide').waitFor();
   await sheet.locator('.install-offer-later').click();
-  const installEntry=page.locator('#install-app');await installEntry.waitFor();assert.ok(await installEntry.evaluate(e=>e.getBoundingClientRect().height>=60));assert.equal(await installEntry.locator('.install-entry-icon').count(),1);assert.equal(await installEntry.locator('.install-entry-copy small').count(),1);await page.screenshot({path:'inner-evidence/'+role+'-install-entry-redesign.png',animations:'disabled'});
+  const installEntry=page.locator('#install-app');await installEntry.waitFor();assert.ok(await installEntry.evaluate(e=>e.getBoundingClientRect().height>=60));assert.equal(await installEntry.locator('.install-entry-icon').count(),1);assert.equal(await installEntry.locator('.install-entry-copy small').count(),1);if(role==='resident'){assert.equal(await installEntry.evaluate(e=>e.closest('.resident-install-slot')!==null),true);const hero=page.locator('.resident-offer-link>img');await hero.evaluate(e=>e.decode());assert.equal(await hero.evaluate(e=>e.naturalWidth),224);assert.equal(await hero.evaluate(e=>e.naturalHeight),149);}await page.screenshot({path:'inner-evidence/'+role+'-install-entry-redesign.png',animations:'disabled'});
   await sheet.waitFor({state:'detached'});
   await page.reload();await page.locator('body:not([data-booting])').waitFor();await page.waitForTimeout(700);
   assert.equal(await sheet.count(),0,'offer must not repeat on refresh');
