@@ -1,4 +1,4 @@
-name: Nargis final merchant request workflow acceptance
+name: Nargis final moderation and role appeals acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -110,7 +110,7 @@ jobs:
           payload=$(mktemp -d)
           node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
           node -e 'const p=require(process.argv[1]);const expected={resident:["elnargis","/index.html"],business:["nargis-business","/business.html"],control:["nargis-admin","/control.html"]};for(const [role,[project,entry]] of Object.entries(expected)){const n=p.named[role];if(n.project!==project||n.branch!=="main"||n.manifest["/index.html"]!==p.manifest[entry])process.exit(1)}' "$payload/index.json"
-          branch="staging-payload-final-flow-${GITHUB_SHA:0:12}"
+          branch="staging-payload-final-appeals-${GITHUB_SHA:0:12}"
           git -C "$payload" init -b "$branch"
           git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$payload" config user.name "github-actions[bot]"
