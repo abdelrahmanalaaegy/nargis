@@ -12,18 +12,19 @@ function relevantSeenV52(uid,role){
  try{const value=JSON.parse(localStorage.getItem('nargis-relevant-seen-v52:'+role+':'+uid)||'[]');return new Set(Array.isArray(value)?value.filter(x=>typeof x==='string').slice(-200):[])}catch{return new Set()}
 }
 window.nargisMarkRelevantV52=function(uid,role,key){
- if(!validId(uid)||!['resident','business'].includes(role)||! /^(request|offer|urgent):[0-9a-f-]{36}$/i.test(key))return false;
+ if(!validId(uid)||!['resident','business'].includes(role)||! /^(?:(?:request|offer|urgent):[0-9a-f-]{36}|rating:[0-9a-f-]{36}:\d{13})$/i.test(key))return false;
  try{const seen=relevantSeenV52(uid,role);seen.add(key);localStorage.setItem('nargis-relevant-seen-v52:'+role+':'+uid,JSON.stringify([...seen].slice(-200)));window.dispatchEvent(new Event('nargis-notices-changed'));return true}catch{return false}
 };
 let relevantCacheV52=null, relevantEpochV52=0;
 window.addEventListener('nargis-auth-changed',()=>{relevantCacheV52=null;relevantEpochV52++});
-window.nargisRelevantV52=async function(user){
+window.addEventListener('nargis-action-success',()=>{relevantCacheV52=null;relevantEpochV52++});
+window.nargisRelevantV52=async function(user,force=false){
  if(!api.hasSession()||!validId(user?.id))return [];
  const role=document.body.dataset.appRole,uid=user.id,epoch=relevantEpochV52;
  if(!['resident','business'].includes(role))return [];
  const key=role+':'+uid,now=new Date(),since=new Date(+now-48*3600000).toISOString();
  const decorate=rows=>{const read=relevantSeenV52(uid,role);return rows.map(x=>({...x,seen:read.has(x.key)}))};
- if(relevantCacheV52?.key===key&&+now-relevantCacheV52.at<120000)return decorate(relevantCacheV52.rows);
+ if(!force&&relevantCacheV52?.key===key&&+now-relevantCacheV52.at<120000)return decorate(relevantCacheV52.rows);
  let cards=[];
  const postQuery={select:'id,kind,area_id,title,description,created_at,expires_at',status:'eq.approved',closed:'eq.false',expires_at:'gt.'+now.toISOString(),created_at:'gte.'+since,order:'created_at.desc,id.asc',limit:'40'};
  if(role==='resident'){
@@ -41,6 +42,7 @@ window.nargisRelevantV52=async function(user){
  }else{
   const shops=await api.rest('businesses',{select:'id,name,area_id',owner_id:'eq.'+uid,status:'eq.approved',paused:'eq.false',order:'created_at.desc,id.asc',limit:'12'});
   const ids=shops.map(x=>x.id).filter(validId),areas=[...new Set(shops.map(x=>x.area_id).filter(x=>['n1','n2'].includes(x)))];
+  const ratingPromise=Promise.all(ids.slice(0,3).map(async id=>{try{const rows=await api.rpc('business_rating_feedback',{p_business_id:id,p_offset:0});return (Array.isArray(rows)?rows:[]).filter(x=>x.business_id===id&&Date.parse(x.updated_at)>=+now-48*3600000&&Date.parse(x.updated_at)<=+now).sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at))[0]||null}catch{return null}}));
   if(ids.length&&areas.length){
    const [products,posts]=await Promise.all([
     api.rest('catalog_items',{select:'id,business_id,name',business_id:'in.('+ids.join(',')+')',status:'eq.approved',available:'eq.true',order:'created_at.desc,id.asc',limit:'120'}),
@@ -55,6 +57,7 @@ window.nargisRelevantV52=async function(user){
     if(match)cards.push({key:'request:'+post.id,label:'طلب مناسب لنشاطك: '+post.title,detail:'قد تستطيع توفير: '+match.name,href:'#post/'+post.id,at:post.created_at});
    }
   }
+  for(const row of (await ratingPromise).filter(Boolean)){const shop=shops.find(x=>x.id===row.business_id);if(shop)cards.push({key:'rating:'+shop.id+':'+Date.parse(row.updated_at),label:'تحديث تقييمات نشاطك: '+shop.name,detail:'راجع أحدث تقييمات العملاء لتحسين الخدمة.',href:'#rating-feedback/'+shop.id,at:row.updated_at});}
  }
  if(epoch!==relevantEpochV52||!api.hasSession())return [];
  cards=cards.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,12);
