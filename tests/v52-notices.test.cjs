@@ -6,7 +6,7 @@ const now=new Date().toISOString(), earlier=new Date(Date.now()-3600000).toISOSt
 function fixture(role,rows){
  const calls=[],events={},store=new Map();let session=true;
  const window={addEventListener:(name,fn)=>events[name]=fn,dispatchEvent:e=>events[e.type]?.()};
- const ctx=vm.createContext({window,document:{body:{dataset:{appRole:role}}},Event:class{constructor(type){this.type=type}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},validId:s=>/^[0-9a-f-]{36}$/i.test(s),queryParams:()=>({status:'eq.approved','businesses.status':'eq.approved','businesses.paused':'eq.false',starts_at:'lte.'+now,ends_at:'gt.'+now}),api:{hasSession:()=>session,rest:async(t,p)=>{calls.push({t,p});return rows[t]||[]},rpc:async(name,args)=>{calls.push({t:name,p:args});return (rows.ratings||[]).filter(x=>x.business_id===args.p_business_id)}}});
+ const ctx=vm.createContext({window,document:{body:{dataset:{appRole:role}}},Event:class{constructor(type){this.type=type}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},validId:s=>/^[0-9a-f-]{36}$/i.test(s),queryParams:()=>({status:'eq.approved','businesses.status':'eq.approved','businesses.paused':'eq.false',starts_at:'lte.'+now,ends_at:'gt.'+now}),api:{hasSession:()=>session,rest:async(t,p)=>{calls.push({t,p});return typeof rows[t]==='function'?await rows[t](p):rows[t]||[]},rpc:async(name,args)=>{calls.push({t:name,p:args});return (rows.ratings||[]).filter(x=>x.business_id===args.p_business_id)}}});
  vm.runInContext(source,ctx);
  return {window,ctx,calls,logout(){session=false;events['nargis-auth-changed']()}};
 }
@@ -66,4 +66,15 @@ test('V5.3 matching stress: full bounded feed, replies and repeated refreshes',a
  for(let i=0;i<25;i++){const start=performance.now();const result=await f.window.nargisRelevantV52({id:uid},true);timings.push(performance.now()-start);assert.equal(result.length,1);assert.equal(result[0].key,'request:'+posts[0].id);}
  timings.sort((a,b)=>a-b);
  console.log('PERF V5.3 isolated matching 12 shops / 120 products / 40 posts / 479 replies, 25 runs, p95='+timings[23].toFixed(2)+'ms');
+});
+
+test('V5.3 a superseded poll cannot replace or return stale notifications',async()=>{
+ let release;const blocked=new Promise(r=>release=r);let n=0;
+ const f=fixture('resident',{favorites:[],profiles:[{area_id:'n1'}],community_posts:()=>++n===1?blocked:[{id:post,kind:'urgent_service',area_id:'n1',title:'خدمة عاجلة',created_at:now}]});
+ const older=f.window.nargisRelevantV52({id:uid});
+ while(n===0)await Promise.resolve();
+ const latest=await f.window.nargisRelevantV52({id:uid},true);assert.equal(latest.length,1);
+ release([]);
+ assert.equal((await older)[0]?.key,'urgent:'+post);
+ assert.equal((await f.window.nargisRelevantV52({id:uid}))[0]?.key,'urgent:'+post);
 });
