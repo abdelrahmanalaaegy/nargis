@@ -13,6 +13,70 @@ fs.mkdirSync('inner-evidence',{recursive:true});
 async function main(){
  const browser=await chromium.launch();
  try{
+
+ // Exercise Google PKCE in a real browser, entirely against isolated fixtures.
+ // Named HTTPS origins are intercepted locally; no request reaches Google or the live apps.
+ for(const [role,host] of Object.entries({resident:'elnargis.pages.dev',business:'nargis-business.pages.dev',control:'nargis-admin.pages.dev'})){
+  const base='https://'+host,entry=role==='resident'?'index.html':role+'.html';
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await ctx.addInitScript(r=>localStorage.setItem('nargis-install-offer-v1:'+r,'1'),role);
+  const page=await ctx.newPage();let challenge='',exchanges=0,profile=null,claimCalls=0,mailCalls=0;
+  const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
+  await ctx.route('**/*',async route=>{
+   const req=route.request(),u=new URL(req.url()),p=u.pathname;
+   if(u.origin===base){
+    const file=p==='/'?entry:p.slice(1);
+    if(file.includes('..')||!fs.existsSync('dist/'+file)||!fs.statSync('dist/'+file).isFile())return route.fulfill({status:404,body:''});
+    return route.fulfill({path:'dist/'+file});
+   }
+   if(u.origin!==api)return route.abort();
+   const json=(data,status=200)=>route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(data)});
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   if(p==='/auth/v1/settings')return json({external:{google:true}});
+   if(p==='/auth/v1/authorize'){
+    assert.equal(u.searchParams.get('provider'),'google');assert.equal(u.searchParams.get('redirect_to'),base+'/');assert.equal(u.searchParams.get('code_challenge_method'),'s256');
+    challenge=u.searchParams.get('code_challenge');assert.match(challenge,/^[A-Za-z0-9_-]{43}$/);
+    return route.fulfill({status:302,headers:{location:base+'/?code=isolated-google-code'}});
+   }
+   if(p==='/auth/v1/token'&&u.searchParams.get('grant_type')==='pkce'){
+    const body=req.postDataJSON();assert.equal(body.auth_code,'isolated-google-code');
+    assert.equal(require('node:crypto').createHash('sha256').update(body.code_verifier).digest('base64url'),challenge);
+    exchanges++;
+    return json({access_token:'isolated-google-access',refresh_token:'isolated-google-refresh',expires_in:3600,user:{id:uid,email:'qa@example.invalid'}});
+   }
+   if(['/auth/v1/signup','/auth/v1/recover','/auth/v1/resend'].includes(p)){mailCalls++;return json({},400);}
+   if(p==='/auth/v1/user')return json({id:uid,email:'qa@example.invalid'});
+   if(p==='/rest/v1/profiles'){if(req.method()==='POST'||req.method()==='PATCH')profile={id:uid,...req.postDataJSON()};return json(profile?[profile]:[]);}
+   if(p==='/rest/v1/rpc/claim_first_admin'){claimCalls++;return json(false);}
+   return json([]);
+  });
+  try{
+   await page.goto(base+'/#account');
+   await page.locator('#google-signin').waitFor({timeout:20000});
+   assert.equal(await page.locator('#auth-form').count(),0);
+   await page.screenshot({path:'inner-evidence/'+role+'-google-auth.png',animations:'disabled'});
+   await page.locator('#google-signin').click();
+   await page.locator('#profile-form').waitFor({timeout:20000});
+   assert.equal(exchanges,1);assert.equal(new URL(page.url()).search,'');
+   if(role!=='control'){
+    await page.locator('#profile-form input[name=display_name]').fill('حساب اختباري');
+    await page.locator('#profile-form select[name=area_id]').selectOption('n1');
+    await page.locator('#profile-form input[name=contact_phone]').fill('01012345678');
+    await page.locator('#profile-form input[name=building_number]').fill('25 أ');
+    await page.locator('#profile-form button[type=submit]').click();
+    await page.waitForFunction(()=>['#home','#mine'].includes(location.hash));
+    assert.equal(profile.contact_phone,'01012345678');assert.equal(profile.building_number,'25 أ');
+   }else{
+    await page.locator('#owner-invite29').waitFor();
+    assert.equal(claimCalls,0);
+   }
+   await page.goto(base+'/#account');
+   await page.locator('#profile-form').waitFor({timeout:20000});
+   assert.equal(exchanges,1);assert.equal(mailCalls,0);assert.equal(claimCalls,0);
+   if(role!=='control')assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25 أ');
+   console.log('PASS '+role+' isolated Google PKCE browser callback, session persistence and profile/role protection');
+  }finally{await ctx.close();}
+ }
  // Exercise the invitation separately so the other acceptance cases start with it dismissed.
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
