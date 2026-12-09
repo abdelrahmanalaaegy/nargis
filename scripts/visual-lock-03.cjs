@@ -254,6 +254,17 @@ async function main(){
 
   await page.setViewportSize({width:360,height:800});
   await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('#ref-header a[href="#account"]').count(),0,role+' duplicate account header');
+  assert.equal(await page.locator('#nav a[href="#account"]').count(),1,role+' account remains reachable');
+  if(role==='resident'){
+   assert.equal(await page.locator('#ref-head-actions a[href="#notices"]').count(),1);
+   for(const control of await page.locator('#ref-head-actions :is(a,button)').all())assert.ok(await control.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'header touch target');
+  }else{
+   assert.equal(await page.locator('#ref-head-actions').isVisible(),false);
+   assert.equal(await page.locator('.role-home-brand img').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+  }
+  console.log('PASS '+role+' uncluttered header, account access and role artwork');
+
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'narrow viewport '+role);
   if(role==='resident'){
    await page.locator('.home-ad-frame').waitFor();
