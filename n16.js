@@ -12,7 +12,7 @@ function bindPostLifecycle16(v,rows){main.querySelectorAll('[data-post-life16]')
  const row=rows.find(p=>p.id===btn.dataset.id),action=btn.dataset.postLife16;
  if(!row||!validId(row.id)||!Number.isSafeInteger(row.review_revision)||!['close','renew'].includes(action))return;
  if(!confirm(action==='close'?'إغلاق المنشور وإخفاؤه؟ لن تُحذف الردود.':'تجديد المنشور وإرساله للمراجعة مرة أخرى؟'))return;
- btn.disabled=true;try{if(await api.rpc('change_post_lifecycle',{p_post:row.id,p_action:action,p_revision:row.review_revision})!==true)throw Error();if(current(v))route();}catch{if(current(v))status('post-life-status16','تعذر تغيير الحالة. حدّث الصفحة وراجع حالة المنشور.');btn.disabled=false;}
+ btn.disabled=true;try{if(await api.rpc('change_post_lifecycle',{p_post:row.id,p_action:action,p_revision:row.review_revision})!==true)throw Error();window.nargisSuccessV51?.('تم تحديث حالة المنشور');if(current(v))route();}catch{if(current(v))status('post-life-status16','تعذر تغيير الحالة. حدّث الصفحة وراجع حالة المنشور.');btn.disabled=false;}
  });}
 function pageLinks16(previous,next,number,label){return `<div class="page-tools16" aria-label="${esc(label)}"><span class="muted">${esc(label)} · صفحة ${number+1}</span><div class="actions">${previous?`<a class="btn secondary" href="${esc(previous)}">السابق</a>`:''}${next?`<a class="btn secondary" href="${esc(next)}">التالي</a>`:''}</div></div>`;}
 function postPager16(p,filter,more){return pageLinks16(p?'#my-posts/'+(p-1)+'/'+filter:'',more?'#my-posts/'+(p+1)+'/'+filter:'',p,'المنشورات');}
