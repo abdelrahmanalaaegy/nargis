@@ -1,7 +1,7 @@
 name: Nargis final release candidate acceptance
 on:
   push:
-    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices, work/nargis-v5-3-stability]
+    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices, work/nargis-v5-3-stability, work/nargis-v5-4-functional-security]
 permissions:
   contents: read
 jobs:
@@ -22,8 +22,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      - name: Audit production dependency vulnerabilities
+        if: github.ref == 'refs/heads/work/nargis-v5-4-functional-security'
+        run: npm audit --omit=dev --audit-level=high
       - name: Verify real public oil product and shop without writes
-        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability'
+        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability' || github.ref == 'refs/heads/work/nargis-v5-4-functional-security'
         env:
           NARGIS_LIVE_SEARCH_URL: https://tvjghotcgsdzafnkeudn.supabase.co
           NARGIS_LIVE_SEARCH_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
