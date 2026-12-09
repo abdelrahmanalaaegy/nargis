@@ -40,3 +40,19 @@ test('V5.4 admin ad preview uses resident origin; route state is bounded',()=>{
  for(let i=0;i<500;i++)remember(map,'route'+i,i);
  assert.equal(map.size,80);assert.equal(map.get('route499'),499);assert.equal(map.has('route0'),false);
 });
+
+test('V5.4 role routing matrix rejects every foreign administration and merchant route family',()=>{
+ const src=fs.readFileSync('scripts/n29-roles.js','utf8');
+ const code=src.slice(src.indexOf(' const role='),src.indexOf(' function chrome()'));
+ const roles=['resident','business','control'];
+ for(const role of roles){
+  const ctx=vm.createContext({document:{body:{dataset:{appRole:role}}},location:{hostname:'elnargis.pages.dev'},nargisNamedHost:()=>true});
+  vm.runInContext(code+'\nglobalThis.check=permits;globalThis.merchantRoutes=[...merchant];globalThis.adminRoutes=[...admin];',ctx);
+  for(const p of ctx.merchantRoutes)assert.equal(ctx.check(p,'#'+p+'/business'),role==='business',role+' '+p);
+  for(const p of ctx.adminRoutes)assert.equal(ctx.check(p,'#'+p),role==='control',role+' '+p);
+  for(const p of ['account','notices','account-requests','account-export'])assert.equal(ctx.check(p,'#'+p),true);
+  for(const p of ['recover','reset-password','auth-return'])assert.equal(ctx.check(p,'#'+p),false);
+  assert.equal(ctx.check('photo','#photo/post'),role==='resident');
+  assert.equal(ctx.check('category','#category/requests'),role!=='control');
+ }
+});
