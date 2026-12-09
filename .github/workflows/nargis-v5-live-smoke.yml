@@ -1,4 +1,4 @@
-name: NARGIS V5 live release smoke
+name: NARGIS V5.1 live preview smoke
 on:
   push:
     branches: [work/nargis-v5-live-smoke]
@@ -22,19 +22,21 @@ jobs:
             if test "$status" != 200; then failed=1; head -c 180 "$dest" || true; echo; return 1; fi
             return 0
           }
-          for entry in 'resident|https://elnargis.pages.dev' 'business|https://nargis-business.pages.dev' 'control|https://nargis-admin.pages.dev'; do
+          for entry in 'resident|https://f35c6a82.elnargis.pages.dev' 'business|https://ee08d584.nargis-business.pages.dev' 'control|https://d2d19e01.nargis-admin.pages.dev'; do
             role="${entry%%|*}"
             url="${entry#*|}"
             probe "$url/" /tmp/nargis.html || continue
             grep -q "data-boot-role=\"$role\"" /tmp/nargis.html || { echo "wrong role $role"; failed=1; }
-            grep -q 'main-BOGNhoyx.js' /tmp/nargis.html || failed=1
-            grep -q 'main-nn1OLSoi.css' /tmp/nargis.html || failed=1
-            for asset in /build/main-BOGNhoyx.js /build/main-nn1OLSoi.css /legacy-runtime.js; do
+            grep -q 'main-DDUkqibn.js' /tmp/nargis.html || failed=1
+            grep -q 'main-1HkIW_57.css' /tmp/nargis.html || failed=1
+            for asset in /build/main-DDUkqibn.js /build/main-1HkIW_57.css /legacy-runtime.js; do
               probe "$url$asset" /tmp/nargis-asset || continue
               test -s /tmp/nargis-asset || failed=1
               if test "$asset" = /legacy-runtime.js; then
                 grep -q 'tvjghotcgsdzafnkeudn.supabase.co' /tmp/nargis-asset || failed=1
                 grep -q 'v5_admin_access_status' /tmp/nargis-asset || failed=1
+                grep -q 'smartSearchV51' /tmp/nargis-asset || failed=1
+                grep -q 'nargisUnreadV51' /tmp/nargis-asset || failed=1
                 ! grep -q 'bgvexegmjzzwjnovikqx.supabase.co' /tmp/nargis-asset || failed=1
               fi
             done
