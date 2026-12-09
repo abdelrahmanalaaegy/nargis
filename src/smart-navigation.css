@@ -211,3 +211,51 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 @keyframes install-rise{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(min-width:700px){.install-offer{inset:0;margin:auto;height:max-content}}
 @media(prefers-reduced-motion:reduce){.install-offer[open]{animation:none}}
+
+
+/* Focused, role-specific UX and private feedback */
+#main a[hidden],#main button[hidden],#main .auth-recover[hidden],.business-form-step[hidden]{display:none!important}
+#main .auth-flow{max-width:460px;margin:12px auto 20px;padding:24px 18px;border-radius:24px}
+#main .auth-flow h1{margin:16px 0 5px;font-size:26px}
+#main .auth-flow .auth-primary,#main .auth-flow #auth-resend{width:100%;min-height:48px}
+#main .auth-flow .auth-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:16px;margin-top:8px;border-top:1px solid #eee}
+#main .auth-flow .auth-switch button{min-height:44px;width:auto}
+#main .auth-flow #auth-status:empty{display:none}
+#main .auth-flow #auth-status:not(:empty){background:#f7f5fa;padding:10px;border-radius:12px}
+.shell .directory-compact{min-height:0!important;padding:18px 16px!important;background:#fff!important;color:#171321!important;border:1px solid #ede8f1;box-shadow:none!important;margin-bottom:12px}
+.shell .directory-compact:before,.shell .directory-compact:after{display:none!important}
+.shell .directory-compact h1{color:#171321!important;font-size:24px!important;margin:0 0 4px!important}
+.shell .directory-compact p{color:#686170!important;margin:0!important}
+.business-step-indicator{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px;font-size:12px;font-weight:800}
+.business-step-indicator span{padding:10px 6px;border-radius:12px;text-align:center;background:#f5f3f6;color:#625c69}
+.business-step-indicator .active{background:#fff0e1;color:#923d00}
+.business-form-step{display:grid;gap:12px}
+.business-form-step .business-next,.business-form-step .business-prev{width:100%;min-height:48px}
+.rating-summary{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:#564b44}
+.rating-stars{display:inline-flex;direction:ltr;gap:1px;font-size:16px;line-height:1;color:#cbc6bf}
+.rating-stars .filled{color:#b47700}
+.rating-summary b{font-weight:900}.rating-summary small{color:#6e6878}
+.resident-business-copy .rating-summary{display:flex;white-space:normal}
+.store-rating-panel,.rating-feedback-card{border:1px solid #eee8f1;border-radius:20px;background:#fff;padding:16px;margin:14px 0}
+.store-rating-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.store-rating-heading h2{font-size:18px;margin:0 0 6px}
+.rating-action{border:1px solid #d9c3eb;border-radius:12px;background:#f7efff;color:#7300bd;font:inherit;font-size:12px;font-weight:800;min-height:44px;padding:8px 12px}
+.rating-form{display:grid;gap:10px;margin-top:14px;border-top:1px solid #eee;padding-top:14px}
+.rating-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.rating-form legend{font-weight:800;margin-bottom:8px}
+.rating-picker{display:flex;direction:ltr;gap:4px;justify-content:center}
+.rating-picker label{position:relative;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:32px;cursor:pointer;color:#c8c4cb;border-radius:10px}
+.rating-picker label.selected{color:#b47700;background:#fff7e2}
+.rating-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.rating-picker label:has(input:focus-visible){outline:2px solid #7900d5;outline-offset:2px}
+.rating-privacy,.rating-message{font-size:12px;line-height:1.7;color:#635b69;margin:0}
+.rating-privacy{background:#f6f4f8;border-radius:12px;padding:10px}
+.rating-message{margin-top:10px}.rating-message a{font-weight:800;color:#7900d5}
+.rating-feedback-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;border-radius:16px;background:#fff6e6;color:#8d4c00;font-weight:800;margin:12px 0}
+.rating-feedback-link small{font-size:11px}
+.rating-feedback-page{max-width:760px;margin:auto;padding:12px 16px 110px}
+.rating-feedback-heading{display:block;padding:8px 0}
+.rating-feedback-heading h1{margin:8px 0;font-size:24px}.rating-feedback-heading p{margin:0;color:#686170;font-size:13px}
+.rating-feedback-card p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.rating-feedback-card h2{font-size:16px;margin:0 0 8px}
+@media(max-width:360px){.store-rating-heading{align-items:flex-start;flex-wrap:wrap}.rating-picker label{min-width:40px}}
