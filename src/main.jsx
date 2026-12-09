@@ -457,7 +457,7 @@ function InstallOffer({role,ready,routeHash}){
   <dialog ref={dialog} className={'install-offer install-offer-'+role} aria-labelledby="install-offer-title" aria-describedby="install-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>
    <div className="install-offer-body">
     <button className="install-offer-close" type="button" aria-label="إغلاق" disabled={busy} onClick={dismiss}>×</button>
-    <div className="install-offer-art"><span className="install-offer-device"><img src={'assets/brand/'+role+'-maskable-192.png'} width="80" height="80" alt=""/></span><span className="install-offer-bolt" aria-hidden="true">↯</span></div>
+    <div className="install-offer-art"><span className="install-offer-device"><img src={role==='resident'?referenceArt+'resident-logo.webp':'assets/brand/'+role+'-maskable-192.png'} width="80" height="80" alt="" className={role==='resident'?'install-resident-logo':undefined}/></span><span className="install-offer-bolt" aria-hidden="true">↯</span></div>
     <span className="install-offer-kicker">{app.name} • على موبايلك</span>
     <h2 id="install-offer-title">خلّي {app.name} أقرب ليك!</h2>
     <p id="install-offer-desc">ثبّت التطبيق على الشاشة الرئيسية وافتحه بسهولة بضغطة واحدة، من غير ما تدور على الرابط كل مرة.</p>
