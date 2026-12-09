@@ -9,7 +9,7 @@ const oldRoute=route;
 function current(v){return v===viewVersion}
 function setView(v,html){if(current(v))main.innerHTML=html;return current(v)}
 function fail(v){setView(v,empty('تعذر الاتصال','راجع اتصال الإنترنت وحاول مرة أخرى.')+'<button class="btn" id="retry">حاول مرة تانية</button>');if(current(v))document.querySelector('#retry').onclick=route}
-function status(id,msg){const el=document.getElementById(id);if(el)el.textContent=msg;}
+function status(id,msg){const el=document.getElementById(id);if(el)el.textContent=msg;if(typeof msg==='string'&&/^تم (?:حفظ|نشر|إرسال|تحديث|حذف|إيقاف|تفعيل|إغلاق|تسجيل|إضافة)(?:\s|[.!،]|$)/u.test(msg+' '))window.nargisSuccessV51?.(msg);}
 function cardsBusinesses(rows,{mine=false,admin=false}={}){
  if(!rows.length)return empty('مفيش أنشطة هنا لسه','هتظهر الأنشطة بعد مراجعتها ونشرها.','⌕');
  return '<div class="feature-grid business-grid">'+rows.map(b=>{
