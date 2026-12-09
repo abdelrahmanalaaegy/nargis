@@ -60,4 +60,4 @@
  .offer-card-actions .btn{min-height:38px;padding-inline:8px;font-size:11px;text-align:center}
  .offer-report{align-self:flex-start}
 }
-@media(prefers-reduced-motion:reduce){.offer-skeleton{animation:none}}
+
