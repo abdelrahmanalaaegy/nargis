@@ -113,7 +113,7 @@ body[data-app-role] .install-offer .install-offer-primary,body[data-app-role] .i
 .shell .resident-offers .offer-card-actions{margin-top:5px;gap:5px}
 .shell .resident-offers .offer-card h2{font-size:16px;color:#54125f}
 .shell .resident-offers .offer-prices strong{color:#bc0067}
-body[data-app-role=resident] .shell .resident-offers .offer-card-actions .btn:not(.secondary):not(.yellow){background:#ffdf22;color:#41132e;font-size:12px;min-height:44px;box-shadow:none}
+body[data-app-role=resident] .shell .resident-offers .offer-card-actions .btn:not(.secondary):not(.yellow){background-color:#ffdf22!important;background-image:none!important;color:#41132e!important;font-size:12px;min-height:44px;box-shadow:none}
 #main[data-ui05] .ui05-account-profile{border:1px solid var(--commerce-line);border-radius:20px;background:linear-gradient(145deg,var(--action-soft),#fff 72%)}
 #main .account-menu16 .account-links16{gap:0}
 #main .account-menu16 .account-links16>a{background:#fff;border:0;border-bottom:1px solid var(--commerce-line);border-radius:0;color:var(--commerce-ink);box-shadow:none}
