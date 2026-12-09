@@ -193,7 +193,24 @@ body[data-app-role] .role-home-brand b{color:#403c48;opacity:1}
 body[data-app-role=control] .role-home-hero{background:linear-gradient(118deg,#06469b,#0052a8 56%,#006b8a)}
 body[data-app-role=control] .role-home-hero:after{border-color:#ffffff15}
 body[data-app-role=control] .role-home-hero :is(h1,p,.role-home-kicker){color:#fff;opacity:1}
-body[data-app-role] #main :is(.muted,[role=status]){color:#51495a}
+body[data-app-role] #main :is(.panel,.business-form-card) :is(.muted,[role=status]){color:#51495a}
 body[data-app-role] :is(input,textarea)::placeholder{color:#625d68;opacity:1}
 body[data-app-role] #main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 body[data-app-role] #main :is(input,textarea,button,a):focus-visible{outline:2px solid var(--action-ink,#0755b0);outline-offset:3px}
+
+/* V5 readable moderation and offer duration controls. Keep role identities unchanged. */
+body[data-app-role] .role-home-brand{background:#fff}
+body[data-app-role] .role-home-brand :is(small,b){color:#292735;opacity:1}
+body[data-app-role=control] #main .chip:not([aria-current=page]):not([aria-current=true]):not([aria-pressed=true]){color:#084f9f;border-color:#adc7e0;background:#fff}
+body[data-app-role=control] #main :is(button[data-state=approved],button[data-exact15=approved],button[data-v5-decision=approve]){color:#fff;background:#166534;border-color:#166534}
+body[data-app-role=control] #main :is(button[data-state=rejected],button[data-state=dismissed],button[data-exact15=rejected],button[data-exact15=dismissed],button[data-v5-decision=reject]){color:#fff;background:#a61b24;border-color:#a61b24}
+body[data-app-role=control] #main :is(button[data-state=suspended],button[data-exact15=suspended],button[data-v5-decision=revoke]){color:#fff;background:#92400e;border-color:#92400e}
+body[data-app-role=control] #main :is(button[data-state],button[data-exact15],button[data-v5-decision]){min-height:44px;white-space:normal}
+.v5-admin-access,.v5-admin-request{color:#252332;background:#fff}
+.v5-admin-request{border:1px solid #cbd5e1;border-radius:14px;padding:14px;margin-top:12px;overflow-wrap:anywhere}
+.v5-admin-request textarea{width:100%;min-height:70px;margin:6px 0 10px}
+.v5-admin-request p{margin-block:6px}
+.v5-offer-period{padding:12px;border-radius:14px;border:1px solid #d5cbd6;background:#fff;color:#292735}
+.v5-offer-period .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.v5-offer-period .btn{min-height:44px}
+body[data-app-role] :is(.business-form-status,#photo-status,#item-status,#post-status,#reply-status){overflow-wrap:anywhere}
