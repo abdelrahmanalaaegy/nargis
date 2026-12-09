@@ -1,7 +1,7 @@
 name: Nargis final release candidate acceptance
 on:
   push:
-    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices, work/nargis-v5-3-stability, work/nargis-v5-4-functional-security, work/nargis-v5-4-splash-restore]
+    branches: [work/nargis-oauth-return-recovery, work/nargis-v5-smart-commerce, work/nargis-v5-1-discovery-feedback, work/nargis-v5-2-relevant-notices, work/nargis-v5-3-stability, work/nargis-v5-4-functional-security, work/nargis-v5-4-splash-restore, work/nargis-v5-4-ui-polish]
 permissions:
   contents: read
 jobs:
@@ -23,10 +23,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Audit production dependency vulnerabilities
-        if: github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore'
+        if: github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore' || github.ref == 'refs/heads/work/nargis-v5-4-ui-polish'
         run: npm audit --omit=dev --audit-level=high
       - name: Verify real public oil product and shop without writes
-        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability' || github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore'
+        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability' || github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore' || github.ref == 'refs/heads/work/nargis-v5-4-ui-polish'
         env:
           NARGIS_LIVE_SEARCH_URL: https://tvjghotcgsdzafnkeudn.supabase.co
           NARGIS_LIVE_SEARCH_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
@@ -88,7 +88,7 @@ jobs:
           if-no-files-found: warn
 
   staging:
-    if: ${{ always() && needs.acceptance.result == 'success' && (((github.ref == 'refs/heads/work/nargis-oauth-return-recovery' || github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability' || github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore') && needs.backend-v5.result == 'skipped') || (github.ref == 'refs/heads/work/nargis-v5-smart-commerce' && needs.backend-v5.result == 'success')) }}
+    if: ${{ always() && needs.acceptance.result == 'success' && (((github.ref == 'refs/heads/work/nargis-oauth-return-recovery' || github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback' || github.ref == 'refs/heads/work/nargis-v5-2-relevant-notices' || github.ref == 'refs/heads/work/nargis-v5-3-stability' || github.ref == 'refs/heads/work/nargis-v5-4-functional-security' || github.ref == 'refs/heads/work/nargis-v5-4-splash-restore' || github.ref == 'refs/heads/work/nargis-v5-4-ui-polish') && needs.backend-v5.result == 'skipped') || (github.ref == 'refs/heads/work/nargis-v5-smart-commerce' && needs.backend-v5.result == 'success')) }}
     permissions:
       contents: write
     needs: [acceptance, backend-v5]
@@ -129,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = abdelrahmanalaaegy/nargis
-          case "$GITHUB_REF" in refs/heads/work/nargis-oauth-return-recovery|refs/heads/work/nargis-v5-smart-commerce|refs/heads/work/nargis-v5-1-discovery-feedback|refs/heads/work/nargis-v5-2-relevant-notices|refs/heads/work/nargis-v5-3-stability|refs/heads/work/nargis-v5-4-functional-security|refs/heads/work/nargis-v5-4-splash-restore) ;; *) exit 1 ;; esac
+          case "$GITHUB_REF" in refs/heads/work/nargis-oauth-return-recovery|refs/heads/work/nargis-v5-smart-commerce|refs/heads/work/nargis-v5-1-discovery-feedback|refs/heads/work/nargis-v5-2-relevant-notices|refs/heads/work/nargis-v5-3-stability|refs/heads/work/nargis-v5-4-functional-security|refs/heads/work/nargis-v5-4-splash-restore|refs/heads/work/nargis-v5-4-ui-polish) ;; *) exit 1 ;; esac
           npm install --prefix /tmp/nargis-upload --no-save @noble/hashes@1.8.0
           export NODE_PATH=/tmp/nargis-upload/node_modules
           payload=$(mktemp -d)
