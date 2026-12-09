@@ -40,7 +40,7 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/role==='business'&&<RoleHome/);
   assert.match(app,/role==='control'&&<RoleHome/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#business\/new'/);
-  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#ads-admin'\)\)/);
+  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\)\)/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
   assert.match(roles,/main\.hidden=true;return/);
