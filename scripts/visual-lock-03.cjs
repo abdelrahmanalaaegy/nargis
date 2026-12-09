@@ -112,7 +112,7 @@ async function main(){
     console.log('PASS V5 control legacy building can be explicitly cleared without dropping phone');
     accessState='admin';await page.reload();await page.locator('#owner-invite29').waitFor();await page.waitForFunction(()=>document.querySelector('#owner-invite29 [role=status]')?.textContent.includes('مدير محتوى'));
     assert.equal(await page.locator('[data-v5-decision]').count(),0);
-    accessState='super_admin';await page.reload();await page.locator('[data-v5-decision=approve]').waitFor();await page.screenshot({path:'inner-evidence/control-v5-admin-access.png',fullPage:true,animations:'disabled'});
+    accessState='super_admin';await page.reload();await page.locator('[data-v5-decision=approve]').waitFor();assert.equal(await page.locator('[data-v5-decision=approve]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(22, 101, 52)');assert.equal(await page.locator('[data-v5-decision=reject]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(166, 27, 36)');assert.equal(await page.locator('[data-v5-decision=approve]').evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');await page.screenshot({path:'inner-evidence/control-v5-admin-access.png',fullPage:true,animations:'disabled'});
     await page.locator('[data-v5-decision=approve]').click();await page.locator('[data-v5-decision=revoke]').waitFor();assert.equal(decisionCalls,1);
     await page.locator('[data-v5-decision=revoke]').click();assert.equal(decisionCalls,1);
     await page.locator('.v5-admin-request textarea').fill('سحب صلاحية اختباري');await page.locator('[data-v5-decision=revoke]').click();await page.waitForFunction(()=>document.querySelector('.v5-admin-request')?.textContent.includes('مسحوبة الصلاحية'));
@@ -504,6 +504,16 @@ async function main(){
     await page.locator('.control-queue[href="#'+hash+'"]').click();
     await page.locator(selector).waitFor({timeout:10000});
     assert.equal(new URL(page.url()).hash,'#'+hash);
+    if(name==='reports'){
+     const decision=page.locator('[data-mod-status=resolved]').first();
+     assert.equal(await decision.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(22, 101, 52)');
+     assert.equal(await decision.evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
+     assert.equal(await page.locator('.v5-technical-details').first().evaluate(e=>e.open),false);
+     await decision.click();await page.locator('.v5-confirm-dialog[open]').waitFor();
+     await page.locator('.v5-confirm-dialog button[value=cancel]').click();
+     await page.locator('.v5-confirm-dialog').waitFor({state:'detached'});
+     console.log('PASS V5 decision contrast, collapsed UUID, and cancellable in-app confirmation');
+    }
     await shot('control-'+name+'-fixture');
     await page.goto(origin+'/'+entry+'#admin-center');await page.locator('.control-queue-grid').waitFor();
    }
