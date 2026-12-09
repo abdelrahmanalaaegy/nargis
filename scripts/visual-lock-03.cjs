@@ -223,7 +223,7 @@ async function main(){
  }
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false,unreadFixture=true,relevantFixture=false;let listingPhoto=null,listingWrites=0;
+  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false,unreadFixture=true,relevantFixture=false;let listingPhoto=null,listingWrites=0,adWrites=0,adDeletes=0,adTitle='',adRemoved=false;
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])sessionStorage.setItem('nargis-install-offer-v2:'+r,'1')});
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
@@ -232,7 +232,7 @@ async function main(){
   // All Supabase requests are intercepted. No real auth token, DB writes, or real account.
   await ctx.route(api+'/**',async route=>{
     const req=route.request(),u=new URL(req.url()),p=u.pathname,method=req.method();
-    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     let data;
     if(method==='GET'&&p==='/auth/v1/user')data={id:uid,email:'fixture@example.invalid'};
@@ -253,7 +253,9 @@ async function main(){
     else if(p==='/rest/v1/listing_photos_v5'&&method==='GET')data=listingPhoto&&u.searchParams.get('catalog_id')==='eq.'+iid?[listingPhoto]:[];
     else if(p==='/rest/v1/listing_photos_v5'&&method==='POST'&&role==='business'){const body=req.postDataJSON();assert.equal(body.catalog_id,iid);assert.match(body.image_b64,/^\/9j\//);listingPhoto={id:'88888888-8888-4888-8888-888888888888',...body,status:'approved',review_revision:1};listingWrites++;data=[listingPhoto];}
 
-    else if(method==='GET'&&p==='/rest/v1/home_ad_slots'){const ads=[{slot:1,title:'إعلان عرض اختباري',media_type:'image/png',target_kind:'offer',target_value:offer.id,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'},{slot:2,title:'إعلان منتج اختباري',media_type:'image/png',target_kind:'product',target_value:iid,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'}];data=u.searchParams.has('slot')?[{media_type:'image/png',media_b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII='}]:ads;}
+    else if(method==='GET'&&p==='/rest/v1/home_ad_slots'){const ads=[{slot:1,title:'إعلان عرض اختباري',media_type:'image/png',target_kind:'offer',target_value:offer.id,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'},{slot:2,title:'إعلان منتج اختباري',media_type:'image/png',target_kind:'product',target_value:iid,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'}];if(adTitle)ads[0].title=adTitle;if(adRemoved)ads.shift();data=u.searchParams.has('slot')?[{media_type:'image/png',media_b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII='}]:ads;}
+    else if(method==='PATCH'&&p==='/rest/v1/home_ad_slots'&&role==='control'){assert.equal(u.searchParams.get('slot'),'eq.1');adTitle=req.postDataJSON().title;adWrites++;data=[{slot:1,title:adTitle}];}
+    else if(method==='DELETE'&&p==='/rest/v1/home_ad_slots'&&role==='control'){assert.equal(u.searchParams.get('slot'),'eq.1');adDeletes++;adRemoved=true;data=[{slot:1}];}
     else if(method==='GET'&&p==='/rest/v1/business_availability')data=[{state:'available',expires_at:new Date(Date.now()+3600000).toISOString()}];
     else if(method==='GET'&&p==='/rest/v1/request_replies')data=[];
     else if(method==='GET'&&p==='/rest/v1/community_posts'){if(relevantFixture&&u.searchParams.has('author_id')&&u.searchParams.has('created_at'))return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify([{id:iid,kind:'request',area_id:'n1',title:'محتاج زيت',description:'طلب اختباري',created_at:new Date().toISOString(),expires_at:new Date(Date.now()+3600000).toISOString()}])});if(communityFail)return route.fulfill({status:503,headers,contentType:'application/json',body:'{}'});const filter=u.searchParams.get('kind')||'';const kind=['request','used','news','lost','urgent_service','job','initiative'].find(k=>filter.includes(k))||'request';data=[{id:iid,kind,area_id:'n1',title:'منشور اختباري معزول',description:'بيانات واجهة للاختبار فقط',price:kind==='used'?350:null,status:'approved',closed:false,created_at:business.created_at,expires_at:new Date(Date.now()+86400000).toISOString()}];}
@@ -530,12 +532,20 @@ async function main(){
    await page.locator('#tax-add13').waitFor({timeout:12000});
    await shot('control-taxonomy-fixture');
    await go('ads-admin','.ad-editor');assert.equal(await page.locator('.ad-editor').count(),3);await shot('admin-ads-fixture');
+   const editor=page.locator('.ad-editor').first();await editor.locator('select').nth(1).locator('option[value="'+offer.id+'"]').waitFor({state:'attached'});assert.equal(await editor.getByText('معاينة الوجهة',{exact:true}).getAttribute('href'),'index.html#listing/offer/'+offer.id);
+   await editor.getByLabel('العنوان',{exact:true}).fill('إعلان بعد التعديل');await editor.getByRole('button',{name:'حفظ',exact:true}).click();await page.locator('.v51-feedback').getByText('تم حفظ الإعلان',{exact:true}).waitFor();assert.equal(adWrites,1);await page.waitForFunction(()=>document.querySelector('.ad-editor input').value==='إعلان بعد التعديل');
+   page.once('dialog',d=>d.dismiss());await editor.getByRole('button',{name:'حذف الإعلان',exact:true}).click();assert.equal(adDeletes,0);
+   page.once('dialog',d=>d.accept());await editor.getByRole('button',{name:'حذف الإعلان',exact:true}).click();await page.locator('.v51-feedback').getByText('تم حذف الإعلان',{exact:true}).waitFor();assert.equal(adDeletes,1);await shot('control-v54-ad-mutations');console.log('PASS V5.4 ad save, cancel deletion, confirmed deletion and success feedback');
    await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
    await go('ratings-admin','.rating-feedback-card');
    assert.match(await page.locator('.rating-feedback-card').innerText(),/سبب خاص لا يظهر للجمهور/);
    await shot('control-private-rating-fixture');
    console.log('PASS isolated control verification, reports, account and private ratings');
   }
+  // Reject direct foreign-role navigation; hidden menu entries are not the only guard.
+  const forbidden=role==='resident'?['admin-center','ads-admin','manage/'+bid]:role==='business'?['admin-center','ads-admin','directory-ui']:['business/new','manage/'+bid,'directory-ui'];
+  for(const route of forbidden){await page.evaluate(h=>{location.hash='#'+h},route);await page.waitForFunction(expected=>location.hash==='#'+expected,initialRoute);await page.locator(role==='resident'?'.resident-home':'.role-home').waitFor({timeout:12000});}
+  console.log('PASS V5.4 '+role+' direct foreign-role route rejection');
   // Low-end device approximation: actual Chromium, constrained CPU/network and narrow screen.
   if(process.env.NARGIS_LOW_END==='1'){
    const cdp=await ctx.newCDPSession(page);
