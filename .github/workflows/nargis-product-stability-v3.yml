@@ -1,4 +1,4 @@
-name: Nargis PWA navigation recovery and isolated acceptance
+name: Nargis PWA navigation recovery V2 and isolated acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
