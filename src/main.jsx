@@ -159,6 +159,9 @@ function ResidentDirectory({active,ready}) {
   const [sort,setSort]=useState('auto');
   const [page,setPage]=useState(0);
   const [filters,setFilters]=useState([]);
+  const [specialties,setSpecialties]=useState([]);
+  const [taxonomyState,setTaxonomyState]=useState('loading');
+  const [taxonomyRetry,setTaxonomyRetry]=useState(0);
   const [result,setResult]=useState({state:'idle',items:[],hasMore:false,demo:false});
   const [refresh,setRefresh]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
@@ -174,6 +177,7 @@ function ResidentDirectory({active,ready}) {
     if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
     setFilters(window.nargisDirectoryFilters?.()||[]);
   },[active,ready]);
+  useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
     let cancelled=false;setResult(old=>({...old,state:'loading'}));
@@ -189,6 +193,7 @@ function ResidentDirectory({active,ready}) {
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
     <div className="directory-filter-label">اختار القسم</div>
     <div className="directory-filter-rail" aria-label="تصفية حسب القسم"><button type="button" aria-pressed={!cat} onClick={()=>{setCat('');setPage(0);window.nargisDirectoryUpdate?.({q,cat:'',sort,page:0});}}>الكل</button>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={cat===id} onClick={()=>{setCat(id);setPage(0);window.nargisDirectoryUpdate?.({q,cat:id,sort,page:0});}}>{label}</button>)}</div>
+    <label className="field directory-specialty">كل تخصصات الأنشطة<select aria-label="اختيار تخصص النشاط" value={cat.startsWith("specialty:")?cat:""} onChange={e=>{const value=e.target.value;setCat(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort,page:0});}} disabled={taxonomyState==="loading"}><option value="">اختار تخصصًا ({specialties.length})</option>{[...new Set(specialties.map(x=>x.group))].map(group=><optgroup label={group} key={group}>{specialties.filter(x=>x.group===group).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</optgroup>)}</select></label>{taxonomyState==="error"&&<button className="btn secondary" type="button" onClick={()=>setTaxonomyRetry(x=>x+1)}>إعادة تحميل التخصصات</button>}
     <div className="directory-result-head"><h2>النتائج</h2><label>الترتيب <select aria-label="ترتيب النتائج" value={sort} onChange={e=>{const value=e.target.value;setSort(value);setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort:value,page:0});}}><option value="auto">ترتيب تلقائي</option><option value="latest">الأحدث</option></select></label><span>{result.state==='ready'?(result.demo?'أمثلة توضيحية':`${result.items.length}${result.hasMore?'+':''} نشاط`):' '}</span></div>
     {result.state==='loading'?<div className="directory-result-grid" aria-label="جاري تحميل النتائج">{[0,1,2,3,4,5].map(i=><div className="resident-business-skeleton" key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
