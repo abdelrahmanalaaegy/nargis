@@ -375,7 +375,7 @@ window.nargisRoleTasksV51=async function(user){
  // Real, actionable reminders for the merchant's own approved offers only.
  const now=new Date(),until=new Date(+now+24*3600000);
  const offers=await api.rest('offers',{select:'id,title,business_id,ends_at,businesses!inner(owner_id,status,paused)',status:'eq.approved','businesses.owner_id':'eq.'+u.id,'businesses.status':'eq.approved','businesses.paused':'eq.false',starts_at:'lte.'+now.toISOString(),and:'(ends_at.gt.'+now.toISOString()+',ends_at.lte.'+until.toISOString()+')',order:'ends_at.asc,id.asc',limit:'8'});
- return offers.filter(x=>validId(x.id)&&validId(x.business_id)).map(x=>({label:'عرض ينتهي خلال 24 ساعة: '+String(x.title||'').slice(0,80),href:'#item/offers/'+x.business_id+'/'+x.id}));
+ return offers.filter(x=>validId(x.id)&&validId(x.business_id)&&Date.parse(x.ends_at)>+now&&Date.parse(x.ends_at)<=+until).map(x=>({label:'عرض ينتهي خلال 24 ساعة: '+String(x.title||'').slice(0,80),href:'#item/offers/'+x.business_id+'/'+x.id}));
 };
 window.nargisAdminTasksV51=async function(user){
  if(!api.hasSession())return [];
