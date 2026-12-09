@@ -45,9 +45,11 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function googleBase64(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
  async function signInGoogle(){
   const redirect=googleRedirect();if(!redirect||session)throw Error('افتح التطبيق الرسمي وسجّل الخروج أولًا.');
+  const attempt=++authAttempt,epoch=sessionEpoch;
   if(!await googleEnabled())throw Error('تسجيل الدخول بجوجل غير متاح حاليًا.');
   const verifier=googleBase64(crypto.getRandomValues(new Uint8Array(32)));
   const challenge=googleBase64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  if(attempt!==authAttempt||epoch!==sessionEpoch||session)throw Error('تم إلغاء محاولة الدخول.');
   const pending={verifier,redirect,created:Date.now()};sessionStorage.setItem(googleKey,JSON.stringify(pending));
   const params=new URLSearchParams({provider:'google',redirect_to:redirect,code_challenge:challenge,code_challenge_method:'s256'});
   location.assign(url+'/auth/v1/authorize?'+params);
@@ -68,9 +70,9 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
    if(!result?.user?.id||!accept(result))throw Error('invalid OAuth response');
   }catch{googleMessage('تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
  }
- const googleReturn=finishGoogle().catch(()=>googleMessage('تعذر إكمال الدخول بجوجل.'));
+ const googleReturn=typeof location!=='undefined'&&/(?:^|[?&])(?:code|error)=/.test(location.search||'')?finishGoogle().catch(()=>googleMessage('تعذر إكمال الدخول بجوجل.')):null;
  async function access(){
-  await googleReturn;
+  if(googleReturn)await googleReturn;
   if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
   const epoch=sessionEpoch;if(refreshing?.epoch===epoch)return refreshing.promise;
   const task={epoch,promise:null},refreshToken=session.refresh_token;refreshing=task;
@@ -91,7 +93,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(attempt===authAttempt)++authAttempt;if(epoch===sessionEpoch)save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
  function cancelRecovery(){recoveryToken=null}
  async function user(){const token=await access();if(!token||token!==session?.access_token)return null;const epoch=sessionEpoch;try{const u=await request('/auth/v1/user',{token});return epoch===sessionEpoch?u:null}catch(e){if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}throw e}}
- async function signOut(){++authAttempt;const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
+ async function signOut(){++authAttempt;try{sessionStorage.removeItem(googleKey)}catch{}const token=session?.access_token;save(null);if(token)await request('/auth/v1/logout?scope=local',{method:'POST',token});}
  async function rest(table,params={},options={}){const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return request('/rest/v1/'+table+'?'+q,{...options,token});}
  async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
  return {rest,rpc,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
