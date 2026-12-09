@@ -40,6 +40,7 @@ begin
  if uid is null then return 'anonymous'; end if;
  if not nargis_private.v5_verified_google(uid) then return 'unverified'; end if;
  if nargis_private.v5_is_super_admin() then return 'super_admin'; end if;
+ if exists(select 1 from nargis_private.owner_invitation i join auth.users u on lower(u.email)=i.email where i.singleton and i.claimed_at is null and u.id=uid and i.email='abdelrahmanalaaegy@gmail.com') then return 'owner_invited'; end if;
  if exists(select 1 from public.admin_members a where a.user_id=uid) then return 'admin'; end if;
  select state into st from nargis_private.admin_access_requests_v5 where user_id=uid;
  return coalesce(st,'none');
