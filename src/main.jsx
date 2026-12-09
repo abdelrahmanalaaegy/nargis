@@ -532,7 +532,7 @@ function AppShell() {
           <BrandLock role={role}/>
         </a>
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
-        <div id="ref-head-actions">{role==='resident'?<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a><a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a></>:<a className="header-action icon-only" href="#account" aria-label="حسابي"><Icon name="user" size={21}/></a>}</div>
+        <div id="ref-head-actions" hidden={role!=='resident'}>{role==='resident'&&<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a></>}</div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady}/>}
