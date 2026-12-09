@@ -8,7 +8,7 @@
  const merchantShared=new Set(['decisions','my-appeals','post']);
  const pageOf=h=>String(h).replace(/^#/,'').split('/')[0];
  function destination(p){if(merchant.has(p))return 'business';if(admin.has(p))return 'control';return 'resident'}
- function permits(p,h=''){if(shared.has(p))return true;if(p==='photo')return h.split('/')[1]==='post'?role==='resident':role==='business';if(role==='business'&&merchantShared.has(p))return true;return destination(p)===role}
+ function permits(p,h=''){if(shared.has(p))return true;if(p==='photo')return h.split('/')[1]==='post'?role==='resident':role==='business';if(role==='business'&&p==='category')return ['requests','urgent'].includes(h.split('/')[1]);if(role==='business'&&merchantShared.has(p))return true;return destination(p)===role}
  function chrome(){document.title=label[role];}
  function decorate(){
   for(const a of main.querySelectorAll('a[href^="#"]')){
