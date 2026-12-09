@@ -56,7 +56,7 @@
         btn.textContent=({approve:'موافقة',reject:'رفض',revoke:'سحب صلاحية الإدارة'})[action];
         btn.onclick=async()=>{if(action!=='approve'&&reason.value.trim().length<5){message.textContent='اكتب سبب القرار أولًا.';reason.focus();return}
          for(const x of decision.querySelectorAll('button'))x.disabled=true;
-         try{const ok=await api.rpc('v5_decide_admin',{p_user:row.user_id,p_action:action,p_reason:reason.value.trim()||null,p_revision:row.revision});if(ok!==true){message.textContent='تغير الطلب؛ تم تحديث القائمة.'}else message.textContent='تم حفظ القرار.';await load(offset)}
+         try{const ok=await api.rpc('v5_decide_admin',{p_user:row.user_id,p_action:action,p_reason:reason.value.trim()||null,p_revision:row.revision});if(ok!==true){message.textContent='تغير الطلب؛ تم تحديث القائمة.'}else {message.textContent='تم حفظ القرار.';window.nargisSuccessV51?.('تم حفظ القرار');}await load(offset)}
          catch{message.textContent='تعذر حفظ القرار.'}finally{for(const x of decision.querySelectorAll('button'))x.disabled=false}
         };decision.append(btn);
        }
@@ -89,7 +89,7 @@
   for(const btn of main.querySelectorAll('[data-v5-photo-decision]'))btn.onclick=async()=>{
    const box=btn.closest('article'),row=rows.find(x=>x.id===btn.dataset.v5Photo);
    if(!row)return;btn.disabled=true;
-   try{const next=btn.dataset.state,reason=reviewReason14(box,next);const saved=await api.rest('listing_photos_v5',{id:'eq.'+row.id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},{method:'PATCH',body:{status:next,review_reason:reason},prefer:'return=representation'});if(!saved?.length)throw Error();if(current(v))route()}
+   try{const next=btn.dataset.state,reason=reviewReason14(box,next);const saved=await api.rest('listing_photos_v5',{id:'eq.'+row.id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},{method:'PATCH',body:{status:next,review_reason:reason},prefer:'return=representation'});if(!saved?.length)throw Error();window.nargisSuccessV51?.('تم حفظ قرار الصورة');if(current(v))route()}
    catch(e){if(current(v))box.querySelector('[role=status]').textContent=e.message?.startsWith('اذكر')?e.message:'تعذر حفظ القرار. حدّث القائمة.';btn.disabled=false}
   };
  }
