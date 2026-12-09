@@ -35,7 +35,7 @@ body{--ux-1:4px;--ux-2:8px;--ux-3:12px;--ux-4:16px;--ux-6:24px;--ux-card:20px;--
 @media(prefers-reduced-motion:no-preference){
  .shell :is(.btn,.owned-business-action,.lock-favorite),#main .btn{transition:transform 140ms var(--ux-ease),background-color 140ms ease,box-shadow 140ms ease}
  .shell :is(.btn,.owned-business-action,.lock-favorite):active:not(:disabled),#main .btn:active:not(:disabled){transform:scale(.97)}
- html[data-launch=intro] #boot-splash .boot-mark{animation:ux-boot-brand 640ms var(--ux-ease) both}
+
 }
 @supports(animation-timeline:view()){
  @media(prefers-reduced-motion:no-preference){
@@ -395,3 +395,33 @@ body{--ux-space:clamp(12px,3.6vw,16px);--ux-surface-radius:24px;--ux-image-radiu
 .shell .directory-result-grid>.lock-business-card:only-child .resident-business-copy{padding:12px 9px 4px}
 .shell .directory-result-grid>.lock-business-card:only-child .lock-card-actions{grid-column:2;padding:0 9px 9px}
 .shell .directory-result-grid>.lock-business-card:only-child .lock-card-notice{grid-column:1/-1}
+
+/* Premium action system: deliberately supersedes legacy button-specific rules. */
+body[data-app-role=resident]{--action-ink:#6b00b4;--action-fill:#7900d5;--action-end:#a641e8;--action-soft:#f4e8ff}
+body[data-app-role=business]{--action-ink:#a63e00;--action-fill:#b74400;--action-end:#d65b13;--action-soft:#fff0e5}
+body[data-app-role=control]{--action-ink:#004cae;--action-fill:#0055bf;--action-end:#2876d8;--action-soft:#eaf2ff}
+body[data-app-role] :is(.shell,#main) .btn:not(.secondary):not(.yellow),body[data-app-role] .install-offer .install-offer-primary{
+  background:linear-gradient(135deg,var(--action-fill),var(--action-end));border:1px solid transparent;color:#fff;
+  border-radius:18px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.45;min-height:48px;padding:12px 16px;box-shadow:0 5px 12px color-mix(in srgb,var(--action-fill) 20%,transparent)
+}
+body[data-app-role] :is(.shell,#main) .btn.secondary,body[data-app-role] .install-offer .install-offer-later{
+  background:var(--action-soft);color:var(--action-ink);border:1px solid color-mix(in srgb,var(--action-fill) 12%,transparent);border-radius:18px;font-size:14px;font-weight:700;line-height:1.45;min-height:48px;padding:12px 16px;box-shadow:none
+}
+body[data-app-role] :is(.shell,#main) .btn:disabled{opacity:.55;box-shadow:none}
+#ref-header .app-header-resident .region{position:relative;display:flex;justify-content:flex-start;gap:6px;border:1px solid #e7d8f2;background:#f7effd;border-radius:17px;padding:5px 7px;min-height:51px;text-align:start;box-sizing:border-box}
+#ref-header .region-symbol{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:#fff;color:#7900d5;flex:0 0 28px}
+#ref-header .region-copy{display:grid;min-width:0;flex:1;line-height:1.15}
+#ref-header .region-copy small{font-size:10px;font-weight:500;color:#756780}
+#ref-header .app-header-resident .region select{font-size:12px;line-height:1.35;font-weight:800;min-height:25px;width:100%;padding:0;appearance:none;background:none;border:0;color:#362044}
+#ref-header .region-arrow{color:#7900d5;font-size:17px;flex:none}
+.install-entry{padding:9px 14px 4px}
+body[data-app-role] .install-entry>#install-app{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:1px solid color-mix(in srgb,var(--action-fill) 14%,transparent);border-radius:20px;background:var(--action-soft);padding:10px 13px;color:var(--action-ink);text-align:start;box-shadow:none}
+.install-entry-icon{display:grid;place-items:center;flex:0 0 39px;height:39px;background:var(--action-fill);color:white;border-radius:13px}
+.install-entry-copy{display:grid;flex:1;gap:2px;line-height:1.35}
+.install-entry-copy strong{font-size:15px;font-weight:800}
+.install-entry-copy small{font-size:11px;font-weight:500;color:#625a6b}
+.install-entry-arrow{font-size:23px;line-height:1}
+.shell .directory-filter-rail button{min-height:44px;padding:9px 15px;border-radius:13px;font-size:13px;font-weight:700;border-color:#eee7f3;color:#4f435b;background:#f8f6fb}
+.shell .directory-filter-rail button[aria-pressed=true]{background:var(--action-fill);color:#fff;border-color:var(--action-fill)}
+@media(max-width:375px){#ref-header .app-header-resident .region{gap:3px;padding:5px}#ref-header .region-symbol{display:none}#ref-header .app-header-resident .region select{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){body[data-app-role] :is(.shell,#main) .btn,.install-entry>#install-app{transition:transform .15s ease,box-shadow .15s ease}body[data-app-role] :is(.shell,#main) .btn:active,.install-entry>#install-app:active{transform:scale(.98);box-shadow:none}}
