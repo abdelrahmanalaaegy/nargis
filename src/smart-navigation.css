@@ -265,7 +265,6 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 .app-update-banner span{flex:1}.app-update-banner button{border:0;border-radius:12px;background:#7900d5;color:white;font:inherit;font-weight:800;min-height:44px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 
 /* Keep the approved wide wordmark inside the install-preview tile, not under its mask. */
-.install-offer-device img.install-resident-logo{width:100%;height:auto;max-height:100%;padding:4px;box-sizing:border-box;border-radius:0;object-fit:contain}
 #photo-form input[type=file]{width:100%;min-width:0;font-size:14px;color:inherit;cursor:pointer}
 #photo-form input[type=file]::file-selector-button{font:inherit;font-weight:700;color:#6800b8;background:#f2e5ff;border:0;border-radius:10px;padding:10px 12px;margin-inline-end:8px;cursor:pointer}
 #photo-form input[type=file]:focus-visible{outline:2px solid #9200ff;outline-offset:3px}

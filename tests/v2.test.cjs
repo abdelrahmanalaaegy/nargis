@@ -120,8 +120,8 @@ test('control dashboard counts only the authenticated reviewer queue',()=>{
 
 test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   for(const role of ['resident','business','control']){
-    for(const kind of ['full','icon','maskable','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
-    for(const size of [192,512])assert.ok(fs.existsSync(`assets/brand/${role}-maskable-${size}.png`));
+    for(const kind of ['full','splash'])assert.ok(fs.existsSync(`assets/brand/${role}-${kind}.svg`));
+    for(const suffix of ['icon.svg','maskable.svg','maskable-192.png','maskable-512.png']){const obsolete=`assets/brand/${role}-${suffix}`;assert.ok(!fs.existsSync(obsolete),'obsolete asset '+obsolete);assert.ok(!read('sw.js').includes(obsolete));}
     const manifest=JSON.parse(read(role==='resident'?'manifest.webmanifest':role==='business'?'business.webmanifest':'control.webmanifest'));
     assert.deepEqual(manifest.icons,[192,512].map(size=>({src:`assets/brand/${role}-install-v2-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})));
     for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');assert.ok(read('sw.js').includes('./'+path));}
