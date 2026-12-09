@@ -3,6 +3,27 @@
 const PAGE_SIZE=24;
 const validId=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 const cleanSearch=s=>String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ').slice(0,80);
+
+// Bounded Arabic spelling alternatives; only letters/numbers enter PostgREST predicates.
+function smartSearchV51(q,fields=['name','description']){
+ const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'')).split(' ').filter(Boolean).slice(0,5);
+ if(!words.length)return {};
+ const variants=w=>{
+  const base=w.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي');
+  const set=new Set([w,base]);
+  for(const v of [w,base]){
+   if(v.startsWith('ا'))for(const c of ['أ','إ','آ'])set.add(c+v.slice(1));
+   if(v.endsWith('ه'))set.add(v.slice(0,-1)+'ة');
+   if(v.endsWith('ة'))set.add(v.slice(0,-1)+'ه');
+   if(v.endsWith('ي'))set.add(v.slice(0,-1)+'ى');
+   if(v.endsWith('ى'))set.add(v.slice(0,-1)+'ي');
+   if(v.startsWith('ال')&&v.length>3)set.add(v.slice(2));
+  }
+  return [...set].slice(0,8);
+ };
+ const groups=words.map(w=>variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*')).join(','));
+ return groups.length===1?{or:'('+groups[0]+')'}:{and:'('+groups.map(g=>'or('+g+')').join(',')+')'};
+}
 const catalogFields='id,business_id,kind,name,description,price,available,status,created_at';
 const offerFields='id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at';
 const embedded='businesses!inner(id,name,area_id,category_id,public_phone,status)';
@@ -13,7 +34,7 @@ function queryParams(type,{q='',area='all',cat='',offset=0,kind='',maxPrice=''}=
  const prefix=biz?'':'businesses.';if(!biz)p['businesses.status']='eq.approved';p[prefix+'paused']='eq.false';if(area!=='all')p[prefix+'area_id']='eq.'+area;if(cat)p[prefix+'category_id']='eq.'+cat;
  if(!biz&&!offer){p.available='eq.true';if(kind)p.kind='eq.'+kind;}if(offer){const now=new Date().toISOString();p.starts_at='lte.'+now;p.ends_at='gt.'+now;}
  if(!biz&&maxPrice!==''&&Number.isFinite(Number(maxPrice))&&Number(maxPrice)>=0)p.price='lte.'+Number(maxPrice);
- const term=cleanSearch(q);if(term){const field=offer?'title':'name';p.or='('+field+'.ilike.*'+term+'*,description.ilike.*'+term+'*)';}return p;
+ const term=cleanSearch(q);if(term)Object.assign(p,smartSearchV51(q,[offer?'title':'name','description']));return p;
 }
 function itemCards(rows,type,{manage=false,review=false}={}){const offer=type==='offers';return rows.length?'<div class="feature-grid">'+rows.map(x=>`<article class="panel"><span class="tag">${offer?'عرض':esc(kinds[x.kind]||'منتج')}${x.businesses?' · '+esc(areaName(x.businesses.area_id)):''}</span><h2>${!manage&&!review?`<a href="#listing/${offer?'offer':'product'}/${esc(x.id)}">${esc(offer?x.title:x.name)}</a>`:esc(offer?x.title:x.name)}</h2><p>${esc(x.description)}</p><div class="price-line">${offer&&x.old_price!=null?`<del>${esc(priceText(x.old_price))}</del>`:''}<strong>${esc(priceText(x.price))}</strong></div>${offer?`<p class="muted">حتى ${esc(new Date(x.ends_at).toLocaleString('ar-EG'))}</p>`:''}${manage||review?`<p class="muted">${esc(names[x.status])}${!offer&&!x.available?' · غير متاح':''}</p>`:''}${x.businesses&&!manage&&!review?`<a class="btn secondary" href="#store/${esc(x.business_id)}">${esc(x.businesses.name)}</a>`:''}${manage&&x.status!=='suspended'?`<a class="btn secondary" href="#item/${type}/${esc(x.business_id)}/${esc(x.id)}">تعديل</a>`:''}${!manage&&!review?`<a class="btn secondary" href="#report/${offer?'offer_id':'catalog_id'}/${esc(x.id)}">إبلاغ</a>`:''}${review?`<div class="actions">${['approved','rejected','suspended'].filter(s=>s!==x.status).map(s=>`<button class="btn secondary" data-item-review="${esc(x.id)}" data-table="${type}" data-state="${s}">${names[s]}</button>`).join('')}</div>`:''}</article>`).join('')+'</div>':empty('مفيش نتائج','جرّب تغيير البحث أو المنطقة.');}
 function wireStores(){document.querySelectorAll('article.business').forEach(a=>{const fav=a.querySelector('[data-fav]'),edit=a.querySelector('a[href^="#edit/"]');const id=fav?.dataset.fav||edit?.getAttribute('href').split('/')[1];if(id&&!a.querySelector('a[href="#manage/'+id+'"],a[href="#store/'+id+'"]')){const link=document.createElement('a');link.className='btn secondary';link.href=edit?'#manage/'+id:'#store/'+id;link.textContent=edit?'إدارة المتجر':'عرض المتجر';a.append(link)}});}
