@@ -335,3 +335,15 @@ body{--ux-space:clamp(12px,3.6vw,16px);--ux-surface-radius:24px;--ux-image-radiu
  .ux-content-skeleton *,.shell :is(.resident-category,.community-hub-grid>a,.control-queue,.role-home-shortcuts>a,.directory-filter-rail button),#main .account-links16>a,dialog[open],dialog[open]::backdrop{animation:none!important;transition:none!important}
 }
 @media(max-width:360px){.shell .lock-card-cover{margin:6px 6px 0}.shell .directory-specialty{padding:10px}.ux-queue-skeletons{gap:8px}.ux-skeleton-owned{grid-template-columns:52px minmax(0,1fr) 48px;gap:8px}}
+
+/* Keep a single account entry in the primary navigation; the header stays focused. */
+#ref-head-actions[hidden],.ref-region-wrap[hidden]{display:none!important}
+#ref-header .app-header-resident #ref-head-actions{gap:6px}
+#ref-header .app-header-resident #ref-head-actions :is(a,button){min-width:44px;min-height:44px;flex:none}
+.shell .role-home-brand img,.shell .lock-role-brand img{object-fit:contain}
+.shell .role-home-brand img{width:56px;height:42px;border-radius:10px}
+#main .community-results .activity-cover{border-radius:var(--ux-image-radius)}
+#main .community-results .activity-cover img{border-radius:inherit}
+.shell #nav a span{max-width:100%;overflow-wrap:normal;white-space:nowrap}
+.shell #nav a[aria-current=page]{font-weight:900}
+@media(max-width:360px){#ref-header .app-header-resident #ref-head-actions{gap:4px}.shell #nav a span{font-size:10px}.shell .role-home-brand img{width:48px;height:38px}}
