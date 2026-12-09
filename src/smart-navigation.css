@@ -273,3 +273,14 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 #photo-form input[type=file]{width:100%;min-width:0;font-size:14px;color:inherit;cursor:pointer}
 #photo-form input[type=file]::file-selector-button{font:inherit;font-weight:700;color:#6800b8;background:#f2e5ff;border:0;border-radius:10px;padding:10px 12px;margin-inline-end:8px;cursor:pointer}
 #photo-form input[type=file]:focus-visible{outline:2px solid #9200ff;outline-offset:3px}
+
+/* Account branding uses the approved wide artwork, not a cropped launcher tile. */
+#main[data-ui05-page=account] .auth-flow .lock-auth-brand{min-height:76px;padding:12px 14px;gap:12px;margin-bottom:16px;align-items:center}
+#main[data-ui05-page=account] .auth-flow .lock-auth-brand img{display:block;width:clamp(94px,32%,132px);height:auto;max-height:64px;object-fit:contain;border-radius:0;flex:0 0 auto}
+#main[data-ui05-page=account] .auth-flow .lock-auth-brand strong{font-size:clamp(17px,4.7vw,22px);line-height:1.35;min-width:0}
+#main[data-ui05-page=account] .google-auth-flow{padding:18px 16px 20px;margin-block:10px 20px}
+#main[data-ui05-page=account] .google-auth-flow h1{line-height:1.25;margin:8px 0 10px}
+#main[data-ui05-page=account] .google-auth-flow .muted{line-height:1.65;margin-block:8px 12px}
+#main[data-ui05-page=account] .google-auth-flow .google-signin{background:#fff;color:#202124;border:1px solid #dadce0;min-height:52px;margin:16px 0 10px;box-shadow:none}
+#main[data-ui05-page=account] .google-auth-flow .google-signin:focus-visible{outline:3px solid #9200ff;outline-offset:3px}
+#main[data-ui05-page=account] .google-auth-flow .google-signin:disabled{opacity:.65;cursor:wait}
