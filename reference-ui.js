@@ -364,17 +364,27 @@ window.nargisUnreadV51=async function(){
  const u=await api.user();if(!u?.id)return false;
  const rows=await api.rest('account_notices',{select:'id',recipient_id:'eq.'+u.id,is_read:'eq.false',limit:'1'});
  if(Array.isArray(rows)&&rows.length>0)return true;
- if(document.body.dataset.appRole==='control')return (await window.nargisAdminTasksV51()).length>0;
- return false;
+ return (await window.nargisRoleTasksV51(u)).length>0;
 };
-window.nargisAdminTasksV51=async function(){
+window.nargisRoleTasksV51=async function(user){
  if(!api.hasSession())return [];
- const u=await api.user();if(!u?.id)return [];
+ const u=user||await api.user();if(!u?.id)return [];
+ const role=document.body.dataset.appRole;
+ if(role==='control')return window.nargisAdminTasksV51(u);
+ if(role!=='business')return [];
+ // Real, actionable reminders for the merchant's own approved offers only.
+ const now=new Date(),until=new Date(+now+24*3600000);
+ const offers=await api.rest('offers',{select:'id,title,business_id,ends_at,businesses!inner(owner_id,status,paused)',status:'eq.approved','businesses.owner_id':'eq.'+u.id,'businesses.status':'eq.approved','businesses.paused':'eq.false',starts_at:'lte.'+now.toISOString(),and:'(ends_at.gt.'+now.toISOString()+',ends_at.lte.'+until.toISOString()+')',order:'ends_at.asc,id.asc',limit:'8'});
+ return offers.filter(x=>validId(x.id)&&validId(x.business_id)).map(x=>({label:'عرض ينتهي خلال 24 ساعة: '+String(x.title||'').slice(0,80),href:'#item/offers/'+x.business_id+'/'+x.id}));
+};
+window.nargisAdminTasksV51=async function(user){
+ if(!api.hasSession())return [];
+ const u=user||await api.user();if(!u?.id)return [];
  const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+u.id,limit:'1'});if(!members.length)return [];
  const specs=[['businesses','أنشطة جديدة تحتاج الاعتماد','#moderate/businesses/pending/0'],['reports','بلاغات تحتاج المراجعة','#moderate/reports/pending/0'],['business_verifications','طلبات توثيق جديدة','#moderate/business_verifications/pending/0'],['moderation_appeals','اعتراضات تحتاج المراجعة','#request-admin/moderation_appeals/pending/0'],['account_requests','طلبات حسابات تحتاج الإجراء','#request-admin/account_requests/pending/0']];
- const tasks=await Promise.all(specs.map(async ([table,label,href])=>{const rows=await api.rest(table,{select:table==='business_verifications'?'business_id':'id',status:'eq.pending',limit:'1'});return rows.length?{label,href}:null;}));
- const role=await api.rpc('v5_admin_access_status',{});
+ const [counts,role]=await Promise.all([api.rpc('admin_queue_counts',{}),api.rpc('v5_admin_access_status',{})]);
+ const totals=Object.fromEntries((counts||[]).map(x=>[x.entity_type,Number(x.total)]));
+ const tasks=specs.filter(([table])=>totals[table]>0).map(([table,label,href])=>({label:label+' ('+totals[table]+')',href}));
  if(role==='super_admin'){const rows=await api.rpc('v5_admin_access_list',{p_offset:0});if(rows.some(x=>x.state==='pending'))tasks.push({label:'طلب صلاحية إدارة يحتاج قرارك',href:'#account'});}
- return tasks.filter(Boolean);
+ return tasks;
 };
-
