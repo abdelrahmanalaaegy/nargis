@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -72,19 +72,6 @@ function BrandLock({role,large=false}) {
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" decoding="async"/>;}
-function CategoryArt({name}) {
-  const gradientId=`category-${name}-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
-  const shapes={
-    basket:<g stroke="none"><path d="M14 31 24 16l11 15" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2"/><path d="M11 29h28l-4 18H15z" fill="#73bd05"/><path d="M14 33h22M20 33v11m7-11v11m7-11v11" fill="none" stroke="#eaffb1" strokeWidth="2"/><circle cx="18" cy="17" r="6" fill="#ff455f"/><circle cx="29" cy="14" r="6" fill="#ffe000"/><path d="M16 11c0-5 4-7 7-5m4 3c2-5 7-5 9-1" fill="none" stroke="#317f00" strokeWidth="2.5"/><ellipse cx="17" cy="16" rx="2" ry="3" fill="#ff9bad"/><ellipse cx="28" cy="12" rx="2" ry="3" fill="#fff2a0"/></g>,
-    offer:<g stroke="none" transform="rotate(-12 24 26)"><path d="m11 12 18-6 11 11-7 20-18 7-8-10z" fill="#e50080"/><path d="m13 13 16-5 8 9-6 18-16 6-6-8z" fill="#ff278d"/><circle cx="15" cy="17" r="2" fill="#ffd8eb"/><path d="m21 30 11-12" stroke="#fff" strokeWidth="3" strokeLinecap="round"/><circle cx="22" cy="20" r="2.5" fill="#fff"/><circle cx="31" cy="29" r="2.5" fill="#fff"/><path d="m34 5 2-4m3 9 4-1" stroke="#ffe000" strokeWidth="3" strokeLinecap="round"/></g>,
-    store:<g stroke="none"><path d="M10 21h28v25H10z" fill="#75c5ff"/><path d="M12 24h24v20H12z" fill="#e8f7ff"/><path d="M18 31h8v15h-8z" fill="#005cd9"/><path d="M29 30h5v6h-5z" fill="#fff"/><path d="m7 23 5-13h24l5 13z" fill="#ff4a72"/><path d="m12 10 4 0-2 13h-7zm9 0h5v13h-5zm10 0h5l5 13h-7z" fill="#ffe000"/><path d="M7 23a5 5 0 0 0 10 0 5 5 0 0 0 10 0 5 5 0 0 0 10 0" fill="#ff78a0" stroke="#fff" strokeWidth="1"/></g>,
-    tools:<g stroke="none"><path d="m27 9 6 2 2 7-8 8-3-4 6-7-4-2z" fill="#1a2430"/><path d="m8 16 10-8 8 3-4 5-5-1-5 5z" fill="#ffe000"/><path d="m18 19 9 9-13 14-7-7z" fill="#005cd9"/><path d="m14 23 7 7m-11-1 7 7m1-11 7 7" stroke="#f8fbff" strokeWidth="2.2" strokeLinecap="round"/><path d="m25 15 3 3" stroke="#ff6b00" strokeWidth="2.5"/></g>,
-    bowl:<g stroke="none"><ellipse cx="24" cy="42" rx="17" ry="4" fill="#a94808"/><path d="M8 27h32c-1 12-7 17-16 17S9 39 8 27" fill="#e56419"/><path d="M11 28c2 8 6 11 13 11s11-3 13-11" fill="#a83a20"/><ellipse cx="24" cy="26" rx="15" ry="7" fill="#47251e"/><ellipse cx="24" cy="25" rx="12" ry="5" fill="#f4c85b"/><circle cx="18" cy="25" r="3" fill="#f05c33"/><circle cx="27" cy="23" r="3" fill="#72b600"/><circle cx="31" cy="27" r="2.5" fill="#ffdc35"/><path d="M18 21c-2-6 2-8 5-5m6 5c2-5 6-4 7-1" fill="none" stroke="#3c9412" strokeWidth="2.5" strokeLinecap="round"/></g>,
-    coffee:<g stroke="none"><path d="M10 18h22v16a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10z" fill="#fff"/><path d="M32 22h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#fff" strokeWidth="4"/><path d="M12 22h18v11H12z" fill="#8b4b2e"/><path d="M16 26c3-4 8 4 12 0" fill="none" stroke="#ffe1b6" strokeWidth="2" strokeLinecap="round"/><path d="M8 46h30" stroke="#795342" strokeWidth="3" strokeLinecap="round"/><path d="M12 12c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7" fill="none" stroke="#9200ff" strokeWidth="2.5" strokeLinecap="round"/><path d="M32 38c-5-5-3-10 3-11 6 3 7 8 2 12l-5-1" fill="#f3a33d"/><path d="m33 34 6 2" stroke="#ffe0a2" strokeWidth="2"/></g>
-  };
-  const colors={basket:['#C8FF00','#71B700'],offer:['#FF008A','#9200FF'],store:['#FFE000','#FF6B00'],tools:['#00CFFF','#005CD9'],bowl:['#FF6B00','#FF008A'],coffee:['#9200FF','#FF008A']}[name]||['#9200FF','#FF008A'];
-  return <svg className={`category-art art-${name}`} aria-hidden="true" viewBox="0 0 48 52" fill="none" stroke={`url(#${gradientId})`} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop stopColor={colors[0]}/><stop offset="1" stopColor={colors[1]}/></linearGradient></defs>{shapes[name]}<circle className="category-art-glow" cx="38" cy="11" r="4" fill={colors[0]} stroke="white" strokeWidth="2"/></svg>;
-}
 function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
   const [photo,setPhoto]=useState(null);
