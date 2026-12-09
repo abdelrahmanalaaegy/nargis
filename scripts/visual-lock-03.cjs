@@ -55,6 +55,14 @@ async function main(){
   try{
    await page.goto(base+'/#account');
    await page.locator('#google-signin').waitFor({timeout:20000});
+   const brand=page.locator('.lock-auth-brand img');
+   await brand.waitFor({timeout:10000});
+   await page.waitForFunction(()=>document.querySelector('.lock-auth-brand img')?.naturalWidth>0);
+   const art=await brand.evaluate(el=>({fit:getComputedStyle(el).objectFit,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,naturalWidth:el.naturalWidth,naturalHeight:el.naturalHeight}));
+   assert.equal(art.fit,'contain',role+' logo must not crop');
+   assert.ok(art.width>art.height&&art.naturalWidth>art.naturalHeight,role+' wide logo preserved');
+   assert.ok(await page.locator('#google-signin').evaluate(el=>el.getBoundingClientRect().height>=48));
+   console.log('PASS '+role+' account full artwork and accessible sign-in button');
    assert.equal(await page.locator('#auth-form').count(),0);
    await page.locator('#google-signin').click();
    await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('تعذر الاتصال'));
