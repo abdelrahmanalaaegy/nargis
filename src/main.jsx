@@ -343,7 +343,7 @@ function BusinessForm({active,ready,routeHash}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const submit=async e=>{e.preventDefault();if(step!==2||saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');if(location.hash===routeHash){setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(step!==2||saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
@@ -399,7 +399,7 @@ function BusinessManage({active,ready,routeHash}) {
   const metricValue=event=>{const row=data.metrics?.find(item=>item.event===event);return row?new Intl.NumberFormat('ar-EG').format(Number(row.total)||0):'٠';};
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ العنصر. تابع حالته');if(location.hash===routeHash)location.hash=!itemId&&saved?.status==='approved'&&saved?.id?'#item/'+type+'/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(saved.id):'#manage/'+encodeURIComponent(businessId);}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ العنصر. تابع حالته');location.hash=!itemId&&saved?.status==='approved'&&saved?.id?'#item/'+type+'/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(saved.id):'#manage/'+encodeURIComponent(businessId);}}catch(error){setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-manage-page">
     <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
