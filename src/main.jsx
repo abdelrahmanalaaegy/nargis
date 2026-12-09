@@ -25,7 +25,7 @@ window.nargisReactShell = true;
 
 const applications = {
   resident: { name: 'النرجس', tagline: 'مجتمع أقرب، يوم أجمل', logo: 'assets/brand/resident-full.svg', icon: 'assets/brand/resident-icon.svg', start: 'home', nav: [['#home','الرئيسية','home'],['#directory-ui','استكشف','search'],['#publish','انشر','plus'],['#favorites','المفضلة','heart'],['#account','حسابي','user']] },
-  business: { name: 'النرجس بيزنس', tagline: 'نشاطك أقرب لجيرانك', logo: 'assets/brand/business-full.svg', icon: 'assets/brand/business-icon.svg', start: 'mine', nav: [['#mine','نشاطي','shop'],['#business/new','أضف نشاطًا','plus'],['#notices','الإشعارات','bell'],['#account','حسابي','user']] },
+  business: { name: 'النرجس بيزنس', tagline: 'نشاطك أقرب لجيرانك', logo: 'assets/brand/business-full.svg', icon: 'assets/brand/business-icon.svg', start: 'mine', nav: [['#mine','نشاطي','shop'],['#business/new','أضف نشاطًا','plus'],['#account','حسابي','user']] },
   control: { name: 'إدارة النرجس', tagline: 'إشراف واضح وقرارات موثقة', logo: 'assets/brand/control-full.svg', icon: 'assets/brand/control-icon.svg', start: 'admin-center', nav: [['#admin-center','المراجعات','check'],['#admin-accounts/0','الحسابات','user'],['#audit-log','سجل القرارات','list'],['#account','حسابي','user']] }
 };
 const iconPaths = {
@@ -239,8 +239,10 @@ function ResidentDirectory({active,ready}) {
     <div className="commerce-result-toolbar"><h2>{q?'نتائج البحث عن «'+q+'»':'الأنشطة'}</h2><CommerceFilters cat={cat} sort={sort} filters={filters} specialties={specialties} taxonomyState={taxonomyState} retry={()=>setTaxonomyRetry(x=>x+1)} onApply={(value,order)=>{setCat(value);setSort(order);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort:order,page:0})}}/></div>
     {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">إعادة المحاولة</button></section>:null}
-    {result.state==='ready'&&result.items.length?<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div>:null}
-    {result.state==='ready'&&!result.items.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
+    {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map(x=><article className="panel" key={x.type+x.id}><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>)}</div></section>:null}
+    {result.state==='ready'&&result.items.length?<>{q&&<h2>محلات وأنشطة مطابقة</h2>}<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div></>:null}
+    {result.state==='ready'&&result.posts?.length?<section className="v51-search-section"><h2>منشورات المجتمع</h2>{result.posts.map(x=><article className="panel" key={x.id}><span className="tag">{x.kind} · {x.area}</span><h3><a href={'#post/'+x.id}>{x.title}</a></h3></article>)}</section>:null}
+    {result.state==='ready'&&!result.items.length&&!result.listings?.length&&!result.posts?.length?<section className="resident-empty"><b>مفيش نتائج مطابقة</b><p>جرّب كلمة أبسط أو اختار قسمًا مختلفًا.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
     {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>{const next=Math.max(0,page-1);setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>السابق</button>:<span/>}{result.hasMore&&page<100?<button type="button" className="btn" onClick={()=>{const next=page+1;setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>نتائج أكثر</button>:null}</div>:null}
   </div>;
 }
@@ -528,6 +530,11 @@ function InstallOffer({role,ready,routeHash,installSlot}){
   </dialog>
  </>;
 }
+function NotificationBell({ready,routeHash}){
+ const [unread,setUnread]=useState(false);
+ useEffect(()=>{if(!ready)return;let live=true,busy=false;const refresh=async()=>{if(!live||busy||document.visibilityState==='hidden')return;busy=true;try{const value=await window.nargisUnreadV51();if(live)setUnread(Boolean(value));}catch{}finally{busy=false}};refresh();const timer=setInterval(refresh,45000);document.addEventListener('visibilitychange',refresh);window.addEventListener('nargis-notices-changed',refresh);return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('nargis-notices-changed',refresh)}},[ready,routeHash]);
+ return <a className="header-action icon-only v51-bell" href="#notices" aria-label={unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>;
+}
 function AppShell() {
   const navRef = useRef(null);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
@@ -584,7 +591,7 @@ function AppShell() {
           <BrandLock role={role}/>
         </a>
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
-        <div id="ref-head-actions" hidden={role!=='resident'}>{role==='resident'&&<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a></>}</div>
+        <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}<NotificationBell ready={legacyReady} routeHash={routeHash}/></div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/>}
