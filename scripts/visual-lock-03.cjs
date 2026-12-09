@@ -20,7 +20,7 @@ async function main(){
   const base='https://'+host,entry=role==='resident'?'index.html':role+'.html';
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await ctx.addInitScript(r=>localStorage.setItem('nargis-install-offer-v1:'+r,'1'),role);
-  const page=await ctx.newPage();let challenge='',exchanges=0,profile=null,claimCalls=0,mailCalls=0;
+  const page=await ctx.newPage();let challenge='',exchanges=0,profile=null,claimCalls=0,mailCalls=0,providerEnabled=false;
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
   await ctx.route('**/*',async route=>{
@@ -33,7 +33,7 @@ async function main(){
    if(u.origin!==api)return route.abort();
    const json=(data,status=200)=>route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(data)});
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
-   if(p==='/auth/v1/settings')return json({external:{google:true}});
+   if(p==='/auth/v1/settings')return json({external:{google:providerEnabled}});
    if(p==='/auth/v1/authorize'){
     assert.equal(u.searchParams.get('provider'),'google');assert.equal(u.searchParams.get('redirect_to'),base+'/');assert.equal(u.searchParams.get('code_challenge_method'),'s256');
     challenge=u.searchParams.get('code_challenge');assert.match(challenge,/^[A-Za-z0-9_-]{43}$/);
@@ -56,6 +56,14 @@ async function main(){
    await page.goto(base+'/#account');
    await page.locator('#google-signin').waitFor({timeout:20000});
    assert.equal(await page.locator('#auth-form').count(),0);
+   await page.locator('#google-signin').click();
+   await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('تعذر الاتصال'));
+   assert.equal(await page.locator('#auth-form,#auth-switch,a[href="#recover"]').count(),0);
+   for(const legacy of ['recover','reset-password','auth-return']){
+    await page.goto(base+'/#'+legacy);await page.waitForFunction(()=>location.hash==='#account');
+    await page.locator('#google-signin').waitFor({timeout:20000});
+   }
+   providerEnabled=true;
    await page.screenshot({path:'inner-evidence/'+role+'-google-auth.png',animations:'disabled'});
    await page.locator('#google-signin').click();
    try{await page.locator('#profile-form').waitFor({timeout:20000});}catch(e){console.log('GOOGLE FIXTURE DEBUG '+JSON.stringify({role,origin:new URL(page.url()).origin,hash:new URL(page.url()).hash,hasCode:new URL(page.url()).searchParams.has('code'),exchanges,challenge:!!challenge,errors,status:await page.locator('#auth-status').textContent({timeout:1000}).catch(()=>null)}));throw e;}
