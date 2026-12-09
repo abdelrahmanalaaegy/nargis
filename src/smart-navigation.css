@@ -263,3 +263,7 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 /* Google account entry */
 #main .google-auth-flow .google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;background:white;color:#202124;border:1px solid #dadce0;border-radius:14px;font-size:15px;font-weight:700;box-shadow:none;margin:18px 0 10px}
 #main .google-auth-flow .google-signin svg{flex:none}
+
+/* A new installed release never interrupts an unsaved form. */
+.app-update-banner{position:fixed;z-index:2000;inset-inline:12px;top:calc(env(safe-area-inset-top,0px) + 8px);margin-inline:auto;max-width:480px;padding:12px;background:#fff;border:1px solid #e1d7ea;border-radius:16px;box-shadow:0 6px 24px #24103225;display:flex;align-items:center;gap:10px;color:#24132e;font:inherit;font-size:13px;direction:rtl}
+.app-update-banner span{flex:1}.app-update-banner button{border:0;border-radius:12px;background:#7900d5;color:white;font:inherit;font-weight:800;min-height:44px;padding:8px 14px;cursor:pointer;white-space:nowrap}
