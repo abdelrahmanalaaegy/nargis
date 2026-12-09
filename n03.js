@@ -2,7 +2,7 @@
 // Server-side filters: literal words only, no PostgREST syntax injection.
 const PAGE_SIZE=24;
 const validId=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-const cleanSearch=s=>String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ').slice(0,80);
+const cleanSearch=s=>String(s||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ').slice(0,80);
 
 // Bounded Arabic spelling alternatives; only letters/numbers enter PostgREST predicates.
 function smartSearchV51(q,fields=['name','description']){
