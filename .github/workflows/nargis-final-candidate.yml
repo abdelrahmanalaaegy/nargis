@@ -159,3 +159,4 @@ jobs:
           docker cp supabase/v5 "$PG_CONTAINER:/tmp/nargis-v5"
           docker exec "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d nargis_v5 -f /tmp/nargis-v5/002_admin_access_acceptance.sql
           docker exec "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d nargis_v5 -f /tmp/nargis-v5/004_publication_acceptance.sql
+          docker exec "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d nargis_v5 -f /tmp/nargis-v5/006_full_schema_integration.sql
