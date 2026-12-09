@@ -26,11 +26,16 @@ const api=(()=>{
   const params=new URLSearchParams(String(location.hash||'').replace(/^#/,''));
   if(params.get('type')==='recovery'&&params.get('access_token')&&!params.has('error')){
    recoveryToken=params.get('access_token');history.replaceState(null,'',location.pathname+'#reset-password');
+  }else if(params.has('error')||params.has('access_token')||params.has('refresh_token')){
+   // A confirmation link must not silently replace an existing account session.
+   // Remove credentials/errors from the fragment and guide the user to explicit sign-in.
+   if(typeof window!=='undefined')window.nargisEmailReturn=params.has('error')?'error':'confirmation';
+   history.replaceState(null,'',location.pathname+'#account');
   }
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function save(s){sessionEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}}
- async function request(path,{method='GET',body,token,prefer}={}){const headers={apikey:key,Accept:'application/json'};if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;const r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}if(!r.ok){const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e}return data;}
+ async function request(path,{method='GET',body,token,prefer}={}){const headers={apikey:key,Accept:'application/json'};if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;const r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}if(!r.ok){const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e}return data;}
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});return true}
  async function access(){
   if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
