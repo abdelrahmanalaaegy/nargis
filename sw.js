@@ -4,8 +4,8 @@ const ROOT=new URL('./',self.location.href);
 const ASSETS=new Set(SHELL.map(p=>new URL(p,ROOT).href));
 // Higher-density editorial photos are fetched only when selected by srcset.
 const HD_IMAGES=new Map(['hero','merchant'].map(n=>[new URL('./assets/editorial-'+n+'-960.webp',ROOT).href,new URL('./assets/editorial-'+n+'-640.webp',ROOT).href]));
-// Install a complete, fresh version; let existing tabs finish before activation.
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(p=>new Request(new URL(p,ROOT).href,{cache:'reload'}))))));
+// Install the complete release before activation. An updated worker may take control of old tabs; it never forces them to navigate.
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(p=>new Request(new URL(p,ROOT).href,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('nargis-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Read only this version's static shell. Never cache API responses or private data.
 async function shellResponse(key,request){try{const c=await caches.open(CACHE);const hit=await c.match(key);if(hit)return hit;}catch{}return fetch(request);}
