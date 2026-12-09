@@ -25,7 +25,7 @@ export function RatingPanel({business,ready}){
   try{
    const result=await window.nargisSubmitRating(business.id,stars,reason);
    if(result==='signed-out'){setSignIn(true);setMessage('سجّل الدخول لتتمكن من إرسال تقييمك.');return}
-   setReason('');setStars(0);setOpen(false);setRevision(n=>n+1);setMessage('تم إرسال تقييمك. السبب متاح لصاحب النشاط والإدارة فقط.');
+   setReason('');setStars(0);setOpen(false);setRevision(n=>n+1);setMessage('تم إرسال تقييمك. السبب متاح لصاحب النشاط والإدارة فقط.');window.nargisSuccessV51?.('تم إرسال تقييمك');
   }catch{setMessage('تعذر إرسال التقييم. سجّل الدخول بحساب Google وتأكد أن النشاط ليس نشاطك.')}
   finally{setBusy(false)}
  };
