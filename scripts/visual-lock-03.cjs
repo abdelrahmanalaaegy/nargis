@@ -20,7 +20,7 @@ async function main(){
   const base='https://'+host,entry=role==='resident'?'index.html':role+'.html';
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await ctx.addInitScript(r=>sessionStorage.setItem('nargis-install-offer-v2:'+r,'1'),role);
-  const page=await ctx.newPage();let challenge='',exchanges=0,profile=role==='control'?{id:uid,display_name:'حساب اختباري',area_id:'n1',building_number:'999',contact_phone:'01012345678'}:null,claimCalls=0,mailCalls=0,providerEnabled=false;
+  const page=await ctx.newPage();let challenge='',exchanges=0,profile=role==='control'?{id:uid,display_name:'حساب اختباري',area_id:'n1',building_number:'999',contact_phone:'01012345678'}:null,claimCalls=0,mailCalls=0,providerEnabled=false,accessState='none',requestCalls=0,decisionCalls=0,requestRow={user_id:'77777777-7777-4777-8777-777777777777',email:'qa-applicant@example.invalid',display_name:'مدير اختباري',state:'pending',revision:1};
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
   await ctx.route('**/*',async route=>{
@@ -50,6 +50,10 @@ async function main(){
    if(p==='/auth/v1/user')return json({id:uid,email:'qa@example.invalid'});
    if(p==='/rest/v1/profiles'){if(req.method()==='POST'||req.method()==='PATCH')profile={...profile,id:uid,...req.postDataJSON()};return json(profile?[profile]:[]);}
    if(p==='/rest/v1/rpc/claim_first_admin'){claimCalls++;return json(false);}
+   if(p==='/rest/v1/rpc/v5_admin_access_status')return json(accessState);
+   if(p==='/rest/v1/rpc/v5_request_admin'){requestCalls++;accessState='pending';return json(accessState);}
+   if(p==='/rest/v1/rpc/v5_admin_access_list')return accessState==='super_admin'?json([requestRow]):json({},403);
+   if(p==='/rest/v1/rpc/v5_decide_admin'){assert.equal(accessState,'super_admin');const d=req.postDataJSON();assert.equal(d.p_user,requestRow.user_id);assert.equal(d.p_revision,requestRow.revision);decisionCalls++;requestRow={...requestRow,state:d.p_action==='approve'?'approved':d.p_action==='revoke'?'revoked':'rejected',revision:requestRow.revision+1};return json(true);}
    return json([]);
   });
   try{
@@ -86,6 +90,9 @@ async function main(){
     assert.equal(profile.contact_phone,'01012345678');assert.equal(profile.building_number,'25');
    }else{
     await page.locator('#owner-invite29').waitFor();
+    await page.getByRole('button',{name:'طلب صلاحية إدارة',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#owner-invite29 [role=status]')?.textContent.includes('قيد المراجعة'));
+    assert.equal(requestCalls,1);assert.equal(await page.locator('[data-v5-decision]').count(),0);
     assert.equal(claimCalls,0);
    }
    await page.goto(base+'/#account');
@@ -103,6 +110,13 @@ async function main(){
     assert.equal(profile.building_number,null);
     assert.equal(profile.contact_phone,'01012345678');
     console.log('PASS V5 control legacy building can be explicitly cleared without dropping phone');
+    accessState='admin';await page.reload();await page.locator('#owner-invite29').waitFor();await page.waitForFunction(()=>document.querySelector('#owner-invite29 [role=status]')?.textContent.includes('مدير محتوى'));
+    assert.equal(await page.locator('[data-v5-decision]').count(),0);
+    accessState='super_admin';await page.reload();await page.locator('[data-v5-decision=approve]').waitFor();await page.screenshot({path:'inner-evidence/control-v5-admin-access.png',fullPage:true,animations:'disabled'});
+    await page.locator('[data-v5-decision=approve]').click();await page.locator('[data-v5-decision=revoke]').waitFor();assert.equal(decisionCalls,1);
+    await page.locator('[data-v5-decision=revoke]').click();assert.equal(decisionCalls,1);
+    await page.locator('.v5-admin-request textarea').fill('سحب صلاحية اختباري');await page.locator('[data-v5-decision=revoke]').click();await page.waitForFunction(()=>document.querySelector('.v5-admin-request')?.textContent.includes('مسحوبة الصلاحية'));
+    assert.equal(decisionCalls,2);console.log('PASS V5 browser access request, admin exclusion, owner approve and revoke with required reason');
    }
    console.log('PASS '+role+' isolated Google PKCE browser callback, session persistence and profile/role protection');
   }finally{await ctx.close();}
