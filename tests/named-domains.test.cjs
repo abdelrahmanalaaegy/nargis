@@ -33,5 +33,6 @@ test('named static manifests preserve role separation and exact approved project
   assert.equal(named[role].manifest['/backend.js'],'A');
  }
  assert.equal(ctx.index.manifest['/business.html'],'B');
- assert.match(roles,/location\.replace\(nargisAppHref\(/);
+ assert.match(roles,/!permits\(p,h\).*location\.hash='#'\+entry\[role\]/);
+ assert.match(roles,/!permits\(p,h\)\)a\.hidden=true/);
 });
