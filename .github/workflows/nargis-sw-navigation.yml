@@ -1,4 +1,4 @@
-name: Nargis real service worker navigation reproduction and fix
+name: Nargis real service worker navigation recovery acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
