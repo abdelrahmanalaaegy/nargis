@@ -1,4 +1,4 @@
-name: Nargis UX reset live acceptance
+name: Nargis official domain final runtime acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -28,11 +28,11 @@ jobs:
             for(const [role,base] of Object.entries(urls)){
               const ctx=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'allow'});
               try{
-                await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])localStorage.setItem('nargis-install-offer-v1:'+r,'1')});
+                await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])localStorage.setItem('nargis-install-offer-v1:'+r,'1');localStorage.setItem('nargis-demo','true')});
                 const page=await ctx.newPage(),errors=[];
                 page.on('pageerror',e=>errors.push(e.message));
                 const first=await page.goto(base+'/',{waitUntil:'domcontentloaded'});
-                assert.ok(first.ok());assert.match(await first.text(),/main-CDBkyARO\.js/);
+                assert.ok(first.ok());assert.match(await first.text(),/main-sQF3CwQ9\.js/);
                 await page.locator('body:not([data-booting])').waitFor({timeout:25000});
                 await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:30000});
                 const r=await page.goto(base+'/?utm_source=chatgpt.com',{waitUntil:'domcontentloaded'});
@@ -41,7 +41,14 @@ jobs:
                 if(role==='resident'){
                   await page.locator('#video-menu').click();const menu=page.locator('.video-menu-sheet[open]');await menu.waitFor();
                   assert.equal(await menu.locator('a[href="#mine"],a[href="#business/new"],a[href="#admin-center"]').count(),0);
+                  assert.equal(await menu.locator('#video-toggle-demo').count(),0);
                   await menu.locator('[data-close]').click();
+                  assert.equal(await page.locator('#demo-mode').count(),0);
+                  assert.equal(await page.locator('a[href^="#demo-store/"]').count(),0);
+                  await page.goto(base+'/#demo-store/example');
+                  await page.waitForFunction(()=>location.hash==='#home');
+                  assert.equal(await page.locator('.demo-card').count(),0);
+                  console.log('PASS official resident ignores stored demo preference and blocks sample routes');
                   const summary=await page.evaluate(()=>window.nargisRatingSummaries(['00000000-0000-4000-8000-000000000001']));
                   assert.deepEqual(summary,{});
                   const privateResult=await page.evaluate(()=>window.nargisRatingFeedback(null,0));
