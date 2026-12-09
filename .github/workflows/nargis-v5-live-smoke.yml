@@ -13,28 +13,37 @@ jobs:
         env:
           PUBLIC_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          failed=0
+          probe() {
+            local url="$1" dest="$2" status
+            status=$(curl --silent --show-error --retry 1 --max-time 15 -w '%{http_code}' "$url" -o "$dest") || status=000
+            printf '%s %s\n' "$status" "$url"
+            if test "$status" != 200; then failed=1; head -c 180 "$dest" || true; echo; return 1; fi
+            return 0
+          }
           for entry in 'resident|https://bbef350c.elnargis.pages.dev' 'business|https://613d2556.nargis-business.pages.dev' 'control|https://156a54d0.nargis-admin.pages.dev'; do
             role="${entry%%|*}"
             url="${entry#*|}"
-            curl --fail --silent --show-error --retry 2 --max-time 20 "$url/" -o /tmp/nargis.html
-            grep -q "data-boot-role=\"$role\"" /tmp/nargis.html
-            grep -q 'main-BOGNhoyx.js' /tmp/nargis.html
-            grep -q 'main-nn1OLSoi.css' /tmp/nargis.html
+            probe "$url/" /tmp/nargis.html || continue
+            grep -q "data-boot-role=\"$role\"" /tmp/nargis.html || { echo "wrong role $role"; failed=1; }
+            grep -q 'main-BOGNhoyx.js' /tmp/nargis.html || failed=1
+            grep -q 'main-nn1OLSoi.css' /tmp/nargis.html || failed=1
             for asset in /build/main-BOGNhoyx.js /build/main-nn1OLSoi.css /legacy-runtime.js; do
-              curl --fail --silent --show-error --retry 2 --max-time 20 "$url$asset" -o /tmp/nargis-asset
-              test -s /tmp/nargis-asset
+              probe "$url$asset" /tmp/nargis-asset || continue
+              test -s /tmp/nargis-asset || failed=1
               if test "$asset" = /legacy-runtime.js; then
-                grep -q 'tvjghotcgsdzafnkeudn.supabase.co' /tmp/nargis-asset
-                grep -q 'v5_admin_access_status' /tmp/nargis-asset
-                ! grep -q 'bgvexegmjzzwjnovikqx.supabase.co' /tmp/nargis-asset
+                grep -q 'tvjghotcgsdzafnkeudn.supabase.co' /tmp/nargis-asset || failed=1
+                grep -q 'v5_admin_access_status' /tmp/nargis-asset || failed=1
+                ! grep -q 'bgvexegmjzzwjnovikqx.supabase.co' /tmp/nargis-asset || failed=1
               fi
             done
-            echo "PASS live $role preview, correct role and V5 assets"
+            echo "Finished live $role probes"
           done
           api=https://tvjghotcgsdzafnkeudn.supabase.co/rest/v1
-          curl --fail --silent --show-error --retry 2 --max-time 20 -H "apikey: $PUBLIC_KEY" "$api/listing_photos_v5?select=id&limit=1" -o /tmp/nargis-photos.json
-          node -e 'if(!Array.isArray(require("/tmp/nargis-photos.json")))process.exit(1)'
+          curl --fail --silent --show-error --retry 2 --max-time 20 -H "apikey: $PUBLIC_KEY" "$api/listing_photos_v5?select=id&limit=1" -o /tmp/nargis-photos.json || failed=1
+          node -e 'if(!Array.isArray(require("/tmp/nargis-photos.json")))process.exit(1)' || failed=1
           result=$(curl --silent --show-error --max-time 20 -o /tmp/nargis-deny.json -w '%{http_code}' -H "apikey: $PUBLIC_KEY" "$api/rpc/v5_admin_access_status")
           case "$result" in 401|403|404) ;; *) echo "Unexpected anonymous admin RPC result $result"; exit 1;; esac
-          echo 'PASS live staging media API and anonymous admin denial'
+          echo "Finished staging API probes; failure=$failed"
+          exit "$failed"
