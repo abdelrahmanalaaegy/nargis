@@ -77,6 +77,8 @@ async function main(){
   await page.locator('#auth-form button[value=signin]').click();
   await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('البريد'));
   assert.deepEqual(requests[0],{p:'/auth/v1/token',body:{email:'qa@example.invalid',password:'FixturePass123!'}});
+  await page.locator('#auth-switch').click();
+  assert.equal(await page.locator('#auth-form input[name=password]').getAttribute('autocomplete'),'new-password');
   await page.locator('#auth-form button[value=signup]').click();
   await page.waitForFunction(()=>document.querySelector('#auth-status')?.textContent.includes('تأكيد الحساب'));
   assert.deepEqual(requests[1],{p:'/auth/v1/signup',body:{email:'qa@example.invalid',password:'FixturePass123!'}});
@@ -125,6 +127,9 @@ async function main(){
     let data;
     if(method==='GET'&&p==='/auth/v1/user')data={id:uid,email:'fixture@example.invalid'};
     else if(method==='GET'&&p==='/rest/v1/businesses'){if(u.searchParams.get('limit')==='6'&&homeFeedMode==='error')return route.fulfill({status:503,headers,contentType:'application/json',body:'{"message":"isolated error"}'});data=u.searchParams.get('limit')==='6'&&homeFeedMode==='empty'?[]:[business];}
+    else if(method==='GET'&&p==='/rest/v1/profiles')data=[{id:uid,display_name:'حساب تجريبي',contact_phone:'01012345678',area_id:'n1',building_number:'25'}];
+    else if(method==='GET'&&p==='/rest/v1/rpc/business_rating_summaries')data=[{business_id:bid,average_stars:4.5,rating_count:2}];
+    else if(method==='POST'&&p==='/rest/v1/rpc/business_rating_feedback')data=[{business_id:bid,business_name:business.name,stars:4,reason:'سبب خاص لا يظهر للجمهور',updated_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/catalog_items')data=[item];
     else if(method==='GET'&&p==='/rest/v1/offers')data=[offer];
     else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
@@ -202,16 +207,31 @@ async function main(){
    assert.equal(await page.locator('.resident-store-actions a[href^="tel:"]').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="https://wa.me/"]').count(),1);
    assert.match(await page.locator('.lock-availability').innerText(),/متاح حسب آخر تحديث/);
+   await page.locator('.store-rating-panel .rating-summary').waitFor();
+   assert.match(await page.locator('.store-rating-panel .rating-summary').innerText(),/4.5/);
+   await page.locator('.rating-action').click();
+   await page.locator('.rating-picker input[value="4"]').check();
+   await page.locator('.rating-form textarea').fill('سبب اختبار خاص');
+   await page.locator('.rating-form button[type="submit"],.rating-form button.btn').click();
+   await page.locator('.rating-message a[href="#account"]').waitFor();
+   assert.equal(await page.getByText('سبب خاص لا يظهر للجمهور',{exact:true}).count(),0);
+   await shot('resident-store-rating-fixture');
    await shot('resident-store-fixture');
    console.log('PASS isolated resident store, items, offers and contact link rendering');
   }else if(role==='business'){
    await go('business/new','.business-form-card');
    assert.equal(await page.locator('.lock-form-section').count(),3);
+   await page.locator('input[name=name]').fill('اسم اختبار واجهة');
+   await page.locator('textarea[name=description]').fill('وصف اختبار واجهة');
+   await page.locator('.business-next').click();
+   await page.locator('[data-step="2"]').waitFor({state:'visible'});
    assert.equal(await page.locator('details.ux-fold').evaluate(e=>e.open),false);
    await page.locator('details.ux-fold summary').click();
    assert.equal(await page.locator('details.ux-fold').evaluate(e=>e.open),true);
    await page.locator('details.ux-fold summary').click();
    assert.ok(await page.locator('.business-submit').evaluate(e=>e.getBoundingClientRect().height>=48));
+   await shot('business-form-step2-fixture');
+   await page.locator('.business-prev').click();
    await page.locator('input[name=name]').fill('اسم اختبار واجهة');
    await page.locator('textarea[name=description]').fill('وصف اختبار واجهة');
    assert.equal(await page.locator('input[name=name]').inputValue(),'اسم اختبار واجهة');
@@ -237,7 +257,10 @@ async function main(){
    await shot('business-product-fixture');
    await go('item/offers/'+bid,'.business-form-card');
    await shot('business-offer-fixture');
-   console.log('PASS isolated business form, manage, catalog and offer routes');
+   await go('rating-feedback/'+bid,'.rating-feedback-card');
+   assert.match(await page.locator('.rating-feedback-card').innerText(),/سبب خاص لا يظهر للجمهور/);
+   await shot('business-private-rating-fixture');
+   console.log('PASS isolated business form, manage, catalog, offer and private rating routes');
   }else{
    await go('admin-center','.control-queue-grid');
    for(const [name,hash,selector] of [['verification','moderate/business_verifications/pending/0','a[href^="#exact-review/business_verifications/"]'],['reports','moderate/reports/pending/0','a[href^="#exact-review/businesses/"]']]){
@@ -254,7 +277,10 @@ async function main(){
    await shot('control-taxonomy-fixture');
    await go('ads-admin','.ad-editor');assert.equal(await page.locator('.ad-editor').count(),3);await shot('admin-ads-fixture');
    await go('admin-accounts/0','#accounts-search15');await shot('control-accounts-fixture');
-   console.log('PASS isolated control verification, reports and account routes');
+   await go('ratings-admin','.rating-feedback-card');
+   assert.match(await page.locator('.rating-feedback-card').innerText(),/سبب خاص لا يظهر للجمهور/);
+   await shot('control-private-rating-fixture');
+   console.log('PASS isolated control verification, reports, account and private ratings');
   }
   assert.deepEqual(errors,[],'page errors '+role);
   assert.deepEqual(unexpected,[],'unexpected API requests '+role);
