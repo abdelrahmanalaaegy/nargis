@@ -160,6 +160,16 @@ async function main(){
   let releaseReload;const reloadGate=new Promise(resolve=>{releaseReload=resolve});const holdReload=async route=>{await reloadGate;await route.continue()};await page.route('**/legacy-runtime.js',holdReload);await page.reload({waitUntil:'commit'});
   try{await page.locator('#boot-resume').waitFor({state:'visible',timeout:10000});assert.equal(await page.locator('#boot-splash').isVisible(),false);assert.equal(await page.locator('html').getAttribute('data-launch'),'resume');await page.screenshot({path:'inner-evidence/'+role+'-refresh.png',animations:'disabled'});}finally{releaseReload();}
   await page.locator('#boot-resume').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',holdReload);assert.equal(await page.locator('#boot-splash').count(),0);console.log('PASS '+role+' 1500ms intro and refresh without branding');
+  if(role==='resident'){
+   await page.locator('#video-menu').click();
+   const menu=page.locator('.video-menu-sheet[open]');
+   await menu.waitFor();
+   assert.equal(await menu.locator('a[href="#mine"],a[href="#business/new"],a[href="#admin-center"]').count(),0);
+   await menu.locator('[data-close]').click();
+   await menu.waitFor({state:'detached'});
+   console.log('PASS resident menu has no merchant or control entries');
+  }
+
   await page.setViewportSize({width:360,height:800});
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'narrow viewport '+role);
