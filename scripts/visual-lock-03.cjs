@@ -223,7 +223,7 @@ async function main(){
  }
  for(const role of ['resident','business','control']){
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;
+  const page=await ctx.newPage(),errors=[],unexpected=[];let homeFeedMode='populated',communityFail=false;let listingPhoto=null,listingWrites=0;
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.addInitScript(()=>{for(const r of ['resident','business','control'])sessionStorage.setItem('nargis-install-offer-v2:'+r,'1')});
   if(role!=='resident')await ctx.addInitScript(user=>{localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'isolated-fixture-only',refresh_token:'isolated-fixture-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:user}}));},uid);
@@ -247,6 +247,9 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/reports')data=[{id:iid,business_id:bid,reason:'بلاغ اختباري',status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/entity_photos')data=[];
+    else if(p==='/rest/v1/listing_photos_v5'&&method==='GET')data=listingPhoto&&u.searchParams.get('catalog_id')==='eq.'+iid?[listingPhoto]:[];
+    else if(p==='/rest/v1/listing_photos_v5'&&method==='POST'&&role==='business'){const body=req.postDataJSON();assert.equal(body.catalog_id,iid);assert.match(body.image_b64,/^\/9j\//);listingPhoto={id:'88888888-8888-4888-8888-888888888888',...body,status:'approved',review_revision:1};listingWrites++;data=[listingPhoto];}
+
     else if(method==='GET'&&p==='/rest/v1/home_ad_slots'){const ads=[{slot:1,title:'إعلان عرض اختباري',media_type:'image/png',target_kind:'offer',target_value:offer.id,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'},{slot:2,title:'إعلان منتج اختباري',media_type:'image/png',target_kind:'product',target_value:iid,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'}];data=u.searchParams.has('slot')?[{media_type:'image/png',media_b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII='}]:ads;}
     else if(method==='GET'&&p==='/rest/v1/business_availability')data=[{state:'available',expires_at:new Date(Date.now()+3600000).toISOString()}];
     else if(method==='GET'&&p==='/rest/v1/request_replies')data=[];
@@ -470,6 +473,18 @@ async function main(){
    await shot('business-photo-fixture');
    await go('item/catalog_items/'+bid,'.business-form-card');
    await shot('business-product-fixture');
+   await go('item/catalog_items/'+bid+'/'+iid,'.listing-photo-editor-v5');
+   const upload=page.locator('.listing-photo-editor-v5 input[type=file]');
+   await upload.waitFor();
+   await upload.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII=','base64')});
+   await page.locator('.listing-photo-preview-v5').waitFor();
+   await page.locator('.listing-photo-editor-v5 button').click();
+   await page.waitForFunction(()=>document.querySelector('.listing-photo-editor-v5')?.textContent.includes('تم حفظ الصورة.'));
+   assert.equal(listingWrites,1);
+   await go('manage/'+bid,'.lock-tools');
+   await page.locator('.managed-item .listing-photo-v5 img').first().waitFor();
+   console.log('PASS V5 merchant listing image upload, compression and separate image rendering');
+   await shot('business-listing-photo-fixture');
    await go('item/offers/'+bid,'.business-form-card');
    await page.locator('.v5-offer-period button').filter({hasText:'3 أيام'}).click();
    const dates=await page.locator('input[type=datetime-local]').evaluateAll(nodes=>nodes.map(node=>new Date(node.value).getTime()));
