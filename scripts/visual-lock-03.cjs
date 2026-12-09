@@ -228,6 +228,9 @@ async function main(){
    await shot('resident-store-rating-fixture');
    await shot('resident-store-fixture');
    console.log('PASS isolated resident store, items, offers and contact link rendering');
+   await go('post/'+iid,'#main h1');
+   assert.equal(await page.locator('#reply-form').count(),0);
+
   }else if(role==='business'){
    await go('business/new','.business-form-card');
    assert.equal(await page.locator('.lock-form-section').count(),3);
@@ -259,6 +262,19 @@ async function main(){
    await page.locator('.lock-tools-grid a[href^="#merchant-inbox/"]').click();
    await page.locator('#main h1').filter({hasText:'ردود'}).waitFor({timeout:10000});
    await shot('business-inbox-fixture');
+   await page.locator('#main a[href="#category/requests"]').click();
+   await page.locator('#community-results article').first().waitFor({timeout:10000});
+   assert.equal(await page.locator('#main a[href^="#new-post/"]').count(),0);
+   await page.locator('#community-results a[href^="#post/"]').first().click();
+   await page.locator('#reply-form').waitFor({timeout:10000});
+   assert.equal(await page.locator('#main a[href="#my-posts"]').count(),0);
+   await shot('business-request-reply-fixture');
+   await go('merchant-inbox/'+bid+'/0','#main h1');
+   await page.locator('#main a[href="#category/urgent"]').click();
+   await page.locator('#community-results article').first().waitFor({timeout:10000});
+   assert.equal(await page.locator('#main a[href^="#new-post/"]').count(),0);
+   console.log('PASS business request and urgent feed links, role-specific reply form');
+
    await go('manage/'+bid,'.lock-tools');
    await page.locator('.lock-tools-grid a[href^="#photo/business/"]').click();
    await page.locator('#photo-form').waitFor({timeout:10000});
