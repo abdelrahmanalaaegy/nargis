@@ -45,6 +45,15 @@ jobs:
           node scripts/visual-lock-03.cjs
 
 
+      - name: Preserve mobile visual evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-premium-visual-evidence
+          path: inner-evidence/
+          retention-days: 1
+          if-no-files-found: warn
+
   staging:
     permissions:
       contents: write
