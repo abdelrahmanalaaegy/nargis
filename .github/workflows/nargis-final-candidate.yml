@@ -22,6 +22,12 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      - name: Verify real public oil product and shop without writes
+        if: github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback'
+        env:
+          NARGIS_LIVE_SEARCH_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_LIVE_SEARCH_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+        run: node scripts/v51-live-search.cjs
       - name: Reject unsafe builds without isolated configuration
         run: |
           set -euo pipefail
@@ -71,7 +77,7 @@ jobs:
           if-no-files-found: warn
 
   staging:
-    if: ${{ always() && needs.acceptance.result == 'success' && ((github.ref == 'refs/heads/work/nargis-oauth-return-recovery' && needs.backend-v5.result == 'skipped') || (github.ref == 'refs/heads/work/nargis-v5-smart-commerce' && needs.backend-v5.result == 'success')) }}
+    if: ${{ always() && needs.acceptance.result == 'success' && (((github.ref == 'refs/heads/work/nargis-oauth-return-recovery' || github.ref == 'refs/heads/work/nargis-v5-1-discovery-feedback') && needs.backend-v5.result == 'skipped') || (github.ref == 'refs/heads/work/nargis-v5-smart-commerce' && needs.backend-v5.result == 'success')) }}
     permissions:
       contents: write
     needs: [acceptance, backend-v5]
@@ -112,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = abdelrahmanalaaegy/nargis
-          case "$GITHUB_REF" in refs/heads/work/nargis-oauth-return-recovery|refs/heads/work/nargis-v5-smart-commerce) ;; *) exit 1 ;; esac
+          case "$GITHUB_REF" in refs/heads/work/nargis-oauth-return-recovery|refs/heads/work/nargis-v5-smart-commerce|refs/heads/work/nargis-v5-1-discovery-feedback) ;; *) exit 1 ;; esac
           npm install --prefix /tmp/nargis-upload --no-save @noble/hashes@1.8.0
           export NODE_PATH=/tmp/nargis-upload/node_modules
           payload=$(mktemp -d)
