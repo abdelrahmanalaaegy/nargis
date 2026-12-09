@@ -288,7 +288,7 @@ async function main(){
   if(role==='resident'){
    await page.locator('.community-hub').waitFor();
    await page.locator('.resident-featured .resident-business-card').waitFor();
-   assert.equal(await page.locator('.resident-featured h2').innerText(),'اكتشف منطقتك');
+   assert.equal(await page.locator('.resident-featured h2').innerText(),'محلات في منطقتك');
    assert.equal(await page.locator('.resident-featured .resident-business-copy').getAttribute('href'),'#store/'+bid);
    await shot('discover-populated-fixture');
    for(const mode of ['empty','error','populated']){
