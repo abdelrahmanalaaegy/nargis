@@ -1,4 +1,4 @@
-name: Nargis live Google login acceptance
+name: Nargis live Google-only and cache cleanup acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -35,6 +35,18 @@ jobs:
              assert.ok(tracked.ok());assert.ok(tracked.fromServiceWorker());
              await page.locator('#google-signin').waitFor({timeout:20000});
              assert.equal(await page.locator('#auth-form,#auth-switch,a[href="#recover"]').count(),0);
+             assert.match(await tracked.text(),/main-CkIlMuDH\.js/);
+             for(const legacy of ['recover','reset-password','auth-return']){
+              await page.goto(base+'/#'+legacy);
+              await page.waitForFunction(()=>location.hash==='#account');
+              await page.locator('#google-signin').waitFor({timeout:20000});
+              assert.equal(await page.locator('#auth-form,#recover-form,#reset-form,.video-auth-sheet').count(),0);
+             }
+             const worker=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;const response=await fetch(r.active.scriptURL,{cache:'no-store'});return {source:await response.text(),cache:response.headers.get('cache-control')}});
+             assert.match(worker.source,/self\.skipWaiting\(\)/);
+             assert.match(worker.cache||'',/no-store/);
+             console.log('PASS '+role+' obsolete auth routes blocked, exact new build and update worker');
+
              assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
              assert.deepEqual(errors,[]);
              const authorization=page.waitForResponse(r=>r.url().startsWith('https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1/authorize?'),{timeout:20000});
