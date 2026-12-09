@@ -259,3 +259,7 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 .rating-feedback-card p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .rating-feedback-card h2{font-size:16px;margin:0 0 8px}
 @media(max-width:360px){.store-rating-heading{align-items:flex-start;flex-wrap:wrap}.rating-picker label{min-width:40px}}
+
+/* Google account entry */
+#main .google-auth-flow .google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;background:white;color:#202124;border:1px solid #dadce0;border-radius:14px;font-size:15px;font-weight:700;box-shadow:none;margin:18px 0 10px}
+#main .google-auth-flow .google-signin svg{flex:none}
