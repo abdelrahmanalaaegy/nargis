@@ -20,7 +20,7 @@ async function main(){
   const base='https://'+host,entry=role==='resident'?'index.html':role+'.html';
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await ctx.addInitScript(r=>sessionStorage.setItem('nargis-install-offer-v2:'+r,'1'),role);
-  const page=await ctx.newPage();let challenge='',exchanges=0,profile=null,claimCalls=0,mailCalls=0,providerEnabled=false;
+  const page=await ctx.newPage();let challenge='',exchanges=0,profile=role==='control'?{id:uid,display_name:'حساب اختباري',area_id:'n1',building_number:'999',contact_phone:'01012345678'}:null,claimCalls=0,mailCalls=0,providerEnabled=false;
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
   await ctx.route('**/*',async route=>{
@@ -48,7 +48,7 @@ async function main(){
    }
    if(['/auth/v1/signup','/auth/v1/recover','/auth/v1/resend'].includes(p)){mailCalls++;return json({},400);}
    if(p==='/auth/v1/user')return json({id:uid,email:'qa@example.invalid'});
-   if(p==='/rest/v1/profiles'){if(req.method()==='POST'||req.method()==='PATCH')profile={id:uid,...req.postDataJSON()};return json(profile?[profile]:[]);}
+   if(p==='/rest/v1/profiles'){if(req.method()==='POST'||req.method()==='PATCH')profile={...profile,id:uid,...req.postDataJSON()};return json(profile?[profile]:[]);}
    if(p==='/rest/v1/rpc/claim_first_admin'){claimCalls++;return json(false);}
    return json([]);
   });
@@ -93,6 +93,17 @@ async function main(){
    await page.locator('#profile-form').waitFor({timeout:20000});
    assert.equal(exchanges,1);assert.equal(mailCalls,0);assert.equal(claimCalls,0);
    if(role!=='control')assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25');
+   else {
+    const building=page.locator('#profile-form input[name=building_number]');
+    assert.equal(await building.inputValue(),'999');
+    await building.fill('');
+    await page.locator('#profile-form input[name=display_name]').fill('حساب اختباري');
+    await page.locator('#profile-form button[type=submit]').click();
+    await page.waitForFunction(()=>document.querySelector('#profile-status')?.textContent.includes('تم حفظ الحساب'));
+    assert.equal(profile.building_number,null);
+    assert.equal(profile.contact_phone,'01012345678');
+    console.log('PASS V5 control legacy building can be explicitly cleared without dropping phone');
+   }
    console.log('PASS '+role+' isolated Google PKCE browser callback, session persistence and profile/role protection');
   }finally{await ctx.close();}
  }
