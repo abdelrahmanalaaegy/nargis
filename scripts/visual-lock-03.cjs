@@ -110,6 +110,7 @@ async function main(){
   await sheet.locator('.install-offer-primary').click();
   await sheet.locator('.install-offer-guide').waitFor();
   await sheet.locator('.install-offer-later').click();
+  const installEntry=page.locator('#install-app');await installEntry.waitFor();assert.ok(await installEntry.evaluate(e=>e.getBoundingClientRect().height>=60));assert.equal(await installEntry.locator('.install-entry-icon').count(),1);assert.equal(await installEntry.locator('.install-entry-copy small').count(),1);await page.screenshot({path:'inner-evidence/'+role+'-install-entry-redesign.png',animations:'disabled'});
   await sheet.waitFor({state:'detached'});
   await page.reload();await page.locator('body:not([data-booting])').waitFor();await page.waitForTimeout(700);
   assert.equal(await sheet.count(),0,'offer must not repeat on refresh');
@@ -235,7 +236,7 @@ async function main(){
   let releaseRuntime;const gate=new Promise(resolve=>{releaseRuntime=resolve});const initialRequests=[];page.on('request',req=>initialRequests.push(new URL(req.url()).pathname));const hold=async route=>{await gate;await route.continue()};await page.route('**/legacy-runtime.js',hold);
   const initialRoute=role==='resident'?'home':role==='business'?'mine':'admin-center';
   await page.goto(origin+'/'+entry+'#'+initialRoute,{waitUntil:'commit'});
-  try{await page.locator('#boot-splash').waitFor({state:'visible',timeout:10000});await page.locator('#root').waitFor({state:'attached'});assert.equal(await page.locator('#root').isVisible(),false);assert.equal(await page.locator('#main').isVisible(),false);assert.equal(await page.locator('#boot-splash .boot-mark svg').count(),1);await page.screenshot({path:'inner-evidence/'+role+'-splash.png',animations:'disabled'});}finally{releaseRuntime();}
+  try{await page.locator('#boot-splash').waitFor({state:'visible',timeout:10000});await page.locator('#root').waitFor({state:'attached'});assert.equal(await page.locator('#root').isVisible(),false);assert.equal(await page.locator('#main').isVisible(),false);const mark=page.locator('#boot-splash .boot-mark img');await mark.evaluate(e=>e.decode());assert.equal(await mark.evaluate(e=>e.naturalWidth),192);assert.ok(await mark.evaluate(e=>e.getAttribute('src').includes(e.closest('body').dataset.appRole+'-maskable-192')));assert.equal(await page.locator('#boot-splash .boot-petal').count(),6);await page.screenshot({path:'inner-evidence/'+role+'-splash.png',animations:'disabled'});}finally{releaseRuntime();}
   await page.locator('#boot-splash').waitFor({state:'detached',timeout:20000});await page.unroute('**/legacy-runtime.js',hold);
   assert.equal(await page.locator('body[data-booting]').count(),0);assert.equal(initialRequests.filter(x=>x.endsWith('/legacy-runtime.js')).length,1);assert.equal(initialRequests.filter(x=>/\/(backend|app|n02|n03|n04|n05|n06|n07|demo|n09|n12|n13|n14|n15|n16|reference-ui|video-ui05|n29-roles)\.js$/.test(x)).length,0);console.log('PASS '+role+' native splash before runtime; one legacy runtime request');
   assert.ok(await page.evaluate(()=>performance.getEntriesByName('nargis-boot-visible')[0].startTime-performance.getEntriesByName('nargis-boot-started')[0].startTime>=1450),'intro minimum duration');
@@ -258,6 +259,7 @@ async function main(){
   assert.equal(await page.locator('#nav a[href="#account"]').count(),1,role+' account remains reachable');
   if(role==='resident'){
    assert.equal(await page.locator('#ref-head-actions a[href="#notices"]').count(),1);
+   assert.equal(await page.locator('.region-copy small').innerText(),'منطقتك');assert.ok(await page.locator('#ref-header .region').evaluate(e=>e.getBoundingClientRect().height>=51));assert.equal(await page.locator('#region').evaluate(e=>getComputedStyle(e).appearance),'none');
    for(const control of await page.locator('#ref-head-actions :is(a,button)').all())assert.ok(await control.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'header touch target');
   }else{
    assert.equal(await page.locator('#ref-head-actions').isVisible(),false);
@@ -379,6 +381,7 @@ async function main(){
    assert.equal(await page.locator('details.ux-fold').evaluate(e=>e.open),true);
    await page.locator('details.ux-fold summary').click();
    assert.ok(await page.locator('.business-submit').evaluate(e=>e.getBoundingClientRect().height>=48));
+   assert.match(await page.locator('.business-submit').evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);assert.equal(await page.locator('.business-submit').evaluate(e=>getComputedStyle(e).borderRadius),'18px');
    await shot('business-form-step2-fixture');
    await page.locator('.business-prev').click();
    await page.locator('input[name=name]').fill('اسم اختبار واجهة');
