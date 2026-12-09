@@ -84,16 +84,16 @@ end$$;
 insert into public.community_posts(id,author_id,title) values('60000000-0000-4000-8000-000000000002',auth.uid(),'Second request');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 insert into public.request_replies values('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','In stock','pending',12);
-do $begin
+do $$begin
  if (select status from public.request_replies)<>'approved' then raise exception 'reply not instant'; end if;
  begin insert into public.request_replies values('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','self reply','pending',12);raise exception 'self reply accepted';exception when insufficient_privilege then null;end;
-end$;
+end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
-do $begin if (select count(*) from public.request_replies)<>1 then raise exception 'recipient cannot see reply'; end if;end$;
+do $$begin if (select count(*) from public.request_replies)<>1 then raise exception 'recipient cannot see reply'; end if;end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
-do $begin if exists(select 1 from public.request_replies) then raise exception 'private reply leaked'; end if;end$;
+do $$begin if exists(select 1 from public.request_replies) then raise exception 'private reply leaked'; end if;end$$;
 reset role;
-do $begin if (select count(*) from public.account_notices where recipient_id='10000000-0000-4000-8000-000000000003' and entity_type='reply_received')<>1 then raise exception 'reply notification missing';end if;end$;
+do $$begin if (select count(*) from public.account_notices where recipient_id='10000000-0000-4000-8000-000000000003' and entity_type='reply_received')<>1 then raise exception 'reply notification missing';end if;end$$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 update public.catalog_items set status='suspended';
