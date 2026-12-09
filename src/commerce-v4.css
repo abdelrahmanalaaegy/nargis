@@ -247,7 +247,7 @@ body[data-app-role=control] #main[data-ui05] button.btn.secondary:is([data-mod-s
 body[data-app-role] #ref-header #ref-head-actions{display:flex;align-items:center;gap:8px;flex:none}
 body[data-app-role]:not([data-app-role=resident]) #ref-header .ref-header-inner{display:flex;justify-content:space-between;align-items:center}
 #ref-header .v51-bell{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;color:#292735;background:#fff;border:1px solid #e4dce8;border-radius:50%}
-#ref-header .v51-unread-dot{position:absolute;top:5px;right:5px;width:10px;height:10px;border:2px solid #fff;background:#c91b34;border-radius:50%}
+#ref-header .v51-unread-dot{display:block;position:absolute;top:5px;right:5px;width:10px;height:10px;border:2px solid #fff;background:#c91b34;border-radius:50%}
 .v51-search-section{margin-block:16px;color:#292735}
 .v51-search-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .v51-search-section .panel{color:#292735;background:#fff;overflow-wrap:anywhere}
