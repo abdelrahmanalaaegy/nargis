@@ -284,3 +284,54 @@ body[data-app-role=control] .shell .ad-editor .btn:not(.secondary){background:#0
 #main[data-ui05-page=account] .google-auth-flow .google-signin{background:#fff;color:#202124;border:1px solid #dadce0;min-height:52px;margin:16px 0 10px;box-shadow:none}
 #main[data-ui05-page=account] .google-auth-flow .google-signin:focus-visible{outline:3px solid #9200ff;outline-offset:3px}
 #main[data-ui05-page=account] .google-auth-flow .google-signin:disabled{opacity:.65;cursor:wait}
+
+/* Premium cross-role rhythm: use existing role colors, consistent card/image radii,
+   real content-shaped placeholders and short, optional motion. */
+body{--ux-space:clamp(12px,3.6vw,16px);--ux-surface-radius:24px;--ux-image-radius:16px;--ux-ink-muted:#655d70}
+.shell :is(.resident-directory,.resident-offers,.role-home,.business-form-page,.business-manage-page){scroll-margin-top:80px}
+.shell :is(.lock-business-card,.offer-card,.managed-item,.owned-business,.control-queue,.business-form-card,.role-home-message),#main[data-ui05] .panel{border-radius:var(--ux-surface-radius);min-width:0}
+.shell .lock-card-cover{margin:8px 8px 0;border-radius:var(--ux-image-radius);overflow:hidden}
+.shell .lock-card-cover a,.shell .lock-card-cover .resident-business-photo{border-radius:var(--ux-image-radius)}
+.shell :is(.role-home-hero,.business-manage-heading,.resident-empty,.role-home-message){padding:var(--ux-space)}
+.shell :is(.resident-empty,.role-home-message) p{max-width:48ch;line-height:1.65;overflow-wrap:anywhere}
+.shell .resident-empty .btn,.shell .role-home-message .btn{min-height:48px;margin-top:8px}
+.shell .directory-specialty{display:grid;gap:8px;padding:12px;margin-block:14px;border:1px solid var(--lock-outline);border-radius:18px;background:#fff}
+.ux-specialty-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:800}
+.ux-specialty-label small{color:var(--ux-ink-muted);font-size:12px;font-weight:500}
+.shell .directory-specialty select{min-height:48px;width:100%;min-width:0;border-radius:12px;padding-inline:12px}
+.shell .ux-fold{padding:4px 14px;background:#fff}
+.shell .ux-fold>summary{min-height:52px}
+.shell .ux-fold[open]{padding-bottom:14px}
+.shell .ux-fold[open]>summary{border-bottom:1px solid var(--lock-outline);margin-bottom:12px}
+.shell :is(.field,.business-form-row){min-width:0}
+.shell .field :is(input:not([type=radio]):not([type=checkbox]):not([type=file]),select,textarea),#main .field :is(input:not([type=radio]):not([type=checkbox]):not([type=file]),select,textarea){font-size:16px;max-width:100%;min-width:0;line-height:1.45}
+.shell .field textarea,#main .field textarea{resize:vertical;min-height:112px}
+.ux-content-skeleton{display:grid;gap:12px;padding:8px;border:1px solid #ebe6ef;border-radius:24px;background:#fff;min-width:0;overflow:hidden}
+.ux-skeleton-media,.ux-skeleton-copy i,.ux-skeleton-action{display:block;background:linear-gradient(100deg,#efedf2 25%,#f8f7fa 48%,#efedf2 65%);background-size:200% 100%;border-radius:10px}
+.ux-skeleton-media{aspect-ratio:1.5;border-radius:16px}
+.ux-skeleton-copy{display:grid;gap:8px;padding:4px 4px 0;min-width:0}
+.ux-skeleton-copy i{height:12px;width:65%}
+.ux-skeleton-copy i:nth-child(2){height:18px;width:90%}
+.ux-skeleton-copy i:last-child{width:48%}
+.ux-skeleton-action{height:36px;margin:0 4px 4px}
+.ux-skeleton-offer .ux-skeleton-media{aspect-ratio:2.2}
+.ux-queue-skeletons,.ux-owned-skeletons{display:grid;gap:12px}
+.ux-queue-skeletons{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ux-skeleton-queue{padding:14px;min-height:108px}
+.ux-skeleton-queue .ux-skeleton-media{width:36px;aspect-ratio:1}
+.ux-skeleton-queue .ux-skeleton-action{display:none}
+.ux-skeleton-owned{grid-template-columns:64px minmax(0,1fr) 56px;align-items:center;padding:12px}
+.ux-skeleton-owned .ux-skeleton-media{aspect-ratio:1}
+.ux-skeleton-owned .ux-skeleton-action{height:42px;margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .ux-content-skeleton :is(.ux-skeleton-media,.ux-skeleton-copy i,.ux-skeleton-action){animation:resident-shimmer 1.7s linear infinite}
+ .shell :is(.resident-category,.community-hub-grid>a,.control-queue,.role-home-shortcuts>a,.directory-filter-rail button),#main .account-links16>a{transition:transform 140ms var(--ux-ease),background-color 140ms ease}
+ .shell :is(.resident-category,.community-hub-grid>a,.control-queue,.role-home-shortcuts>a,.directory-filter-rail button):active,#main .account-links16>a:active{transform:scale(.98)}
+ dialog[open]:not(.install-offer):not(.video-sheet){animation:ux-dialog-enter 180ms var(--ux-ease) both}
+ dialog[open]::backdrop{animation:ux-backdrop-in 180ms ease-out both}
+ @keyframes ux-dialog-enter{from{opacity:.5;translate:0 10px}to{opacity:1;translate:0 0}}
+}
+@media(prefers-reduced-motion:reduce){
+ .ux-content-skeleton *,.shell :is(.resident-category,.community-hub-grid>a,.control-queue,.role-home-shortcuts>a,.directory-filter-rail button),#main .account-links16>a,dialog[open],dialog[open]::backdrop{animation:none!important;transition:none!important}
+}
+@media(max-width:360px){.shell .lock-card-cover{margin:6px 6px 0}.shell .directory-specialty{padding:10px}.ux-queue-skeletons{gap:8px}.ux-skeleton-owned{grid-template-columns:52px minmax(0,1fr) 48px;gap:8px}}
