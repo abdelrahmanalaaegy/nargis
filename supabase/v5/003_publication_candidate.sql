@@ -6,7 +6,8 @@ language plpgsql set search_path to '' as $$
 declare uid uuid:=auth.uid();
 begin
  -- Trusted maintenance and moderation continue to use existing controls.
- if uid is null or exists(select 1 from public.admin_members where user_id=uid) then return new; end if;
+ if uid is null then return new; end if;
+ if tg_op='UPDATE' and exists(select 1 from public.admin_members where user_id=uid) then return new; end if;
  if new.status not in ('pending','approved') then
    raise exception 'owner cannot set moderation state' using errcode='42501';
  end if;
