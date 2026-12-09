@@ -22,7 +22,9 @@ test('installed service worker serves matching cached HTML for all three roles a
   assert.equal((await navigate(page)).version,page);
  }
  assert.equal((await navigate('business')).version,'business.html');
- assert.equal((await navigate('')).version,'index.html');
+ cache.set('https://example.invalid/',{version:'root'});
+ assert.equal((await navigate('')).version,'root');
+ assert.equal((await navigate('?utm_source=chatgpt.com')).version,'root');
  assert.equal(calls.length,0);
  cache.clear();assert.equal((await navigate('control.html')).version,'network');
  assert.equal(calls.length,1);
