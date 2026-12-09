@@ -480,7 +480,7 @@ function InstallOffer({role,ready,routeHash}){
  const inApp=/FBAN|FBAV|Instagram|Messenger|WhatsApp|; wv\)/i.test(navigator.userAgent);
  if(installed||!ready)return null;
  return <>
-  {home&&!open&&<div className="install-entry"><button id="install-app" type="button" onClick={()=>{setInstructions(false);markSeen();setOpen(true)}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> تثبيت التطبيق</button></div>}
+  {home&&!open&&<div className="install-entry"><button id="install-app" type="button" onClick={()=>{setInstructions(false);markSeen();setOpen(true)}}><span className="install-entry-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 6v8m-3-3 3 3 3-3m-4 5h2"/></svg></span><span className="install-entry-copy"><strong>ثبّت التطبيق</strong><small>النرجس أقرب إليك</small></span><span className="install-entry-arrow" aria-hidden="true">‹</span></button></div>}
   <dialog ref={dialog} className={'install-offer install-offer-'+role} aria-labelledby="install-offer-title" aria-describedby="install-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>
    <div className="install-offer-body">
     <button className="install-offer-close" type="button" aria-label="إغلاق" disabled={busy} onClick={dismiss}>×</button>
@@ -550,7 +550,7 @@ function AppShell() {
         <a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}>
           <BrandLock role={role}/>
         </a>
-        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><Icon name="home" size={16}/><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label></div>}
+        {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><Icon name="home" size={18}/></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
         <div id="ref-head-actions" hidden={role!=='resident'}>{role==='resident'&&<><button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button><a className="header-action icon-only" href="#notices" aria-label="الإشعارات"><Icon name="bell" size={21}/></a></>}</div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash}/>
