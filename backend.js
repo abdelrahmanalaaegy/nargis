@@ -58,3 +58,26 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return request('/rest/v1/rpc/'+name,{method:'POST',body,token})}
  return {rest,rpc,user,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
+
+
+if(typeof window!=='undefined'){
+ const validRatingId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+ window.nargisRatingSummaries=async ids=>{
+  const list=[...new Set(ids.filter(validRatingId))].slice(0,30);
+  if(!list.length)return {};
+  const rows=await api.rest('rpc/business_rating_summaries',{p_business_ids:'{'+list.join(',')+'}'});
+  return Object.fromEntries((Array.isArray(rows)?rows:[]).filter(x=>list.includes(x.business_id)).map(x=>[x.business_id,{average:Number(x.average_stars)||0,count:Number(x.rating_count)||0}]));
+ };
+ window.nargisSubmitRating=async (id,stars,reason)=>{
+  if(!validRatingId(id)||!Number.isInteger(stars)||stars<1||stars>5||typeof reason!=='string'||reason.trim().length<3||reason.trim().length>500)throw Error('أكمل التقييم وسبب التقييم.');
+  if(!api.hasSession())return 'signed-out';
+  if(await api.rpc('submit_business_rating',{p_business_id:id,p_stars:stars,p_reason:reason.trim()})!==true)throw Error('تعذر حفظ التقييم.');
+  return 'saved';
+ };
+ window.nargisRatingFeedback=async (id,offset=0)=>{
+  if(id!==null&&!validRatingId(id))throw Error('نشاط غير صالح');
+  if(!api.hasSession())return {state:'signed-out',rows:[]};
+  const rows=await api.rpc('business_rating_feedback',{p_business_id:id,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))});
+  return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+ };
+}
