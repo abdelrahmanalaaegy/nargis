@@ -1,4 +1,4 @@
-name: Nargis official domain final runtime acceptance
+name: Nargis official domain merchant flow acceptance
 on:
   push:
     branches: [work/nargis-product-stability-v1]
@@ -38,6 +38,20 @@ jobs:
                 const r=await page.goto(base+'/?utm_source=chatgpt.com',{waitUntil:'domcontentloaded'});
                 assert.ok(r.ok());assert.ok(r.fromServiceWorker());await page.locator('body:not([data-booting])').waitFor({timeout:25000});
                 assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
+                const runtime=await page.evaluate(async()=>{const r=await fetch('/legacy-runtime.js',{cache:'no-store'});return r.text()});
+                assert.ok(runtime.includes("if(role==='business'&&p==='category')return ['requests','urgent']"));
+                assert.ok(runtime.includes("const merchantView=document.body.dataset.appRole==='business'"));
+                if(role==='business'){
+                  for(const group of ['requests','urgent']){
+                    await page.goto(base+'/#category/'+group);
+                    await page.locator('#community-search').waitFor({timeout:15000});
+                    await page.locator('#community-results[aria-busy="false"]').waitFor({timeout:15000});
+                    assert.equal(await page.locator('#main a[href^="#new-post/"]').count(),0);
+                    assert.equal(new URL(page.url()).hash,'#category/'+group);
+                  }
+                  console.log('PASS business real request feed and urgent service feed, no resident publishing');
+                }
+
                 if(role==='resident'){
                   await page.locator('#video-menu').click();const menu=page.locator('.video-menu-sheet[open]');await menu.waitFor();
                   assert.equal(await menu.locator('a[href="#mine"],a[href="#business/new"],a[href="#admin-center"]').count(),0);
