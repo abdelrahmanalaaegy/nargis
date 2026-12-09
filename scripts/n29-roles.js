@@ -1,19 +1,19 @@
 'use strict';
-// Preview-only presentation separation. Server-side membership and RLS remain authoritative.
+// Role-specific presentation separation. Server-side membership and RLS remain authoritative.
 (()=>{
  const role=document.body.dataset.appRole||'resident', entry={resident:'home',business:'mine',control:'admin-center'}, label={resident:'النرجس',business:'النرجس بيزنس',control:'إدارة النرجس'};
- const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business']);
- const admin=new Set(['ads-admin','admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05']);
- const shared=new Set(['account','recover','reset-password','auth-return','notices','decisions','my-appeals','account-requests','account-export','store','post','activity','my-reports']);
+ const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business','rating-feedback']);
+ const admin=new Set(['ads-admin','admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05','ratings-admin']);
+ const shared=new Set(['account','recover','reset-password','auth-return','notices','account-requests','account-export']);
+ const merchantShared=new Set(['decisions','my-appeals','post']);
  const pageOf=h=>String(h).replace(/^#/,'').split('/')[0];
  function destination(p){if(merchant.has(p))return 'business';if(admin.has(p))return 'control';return 'resident'}
- function permits(p){return shared.has(p)||destination(p)===role}
- function transfer(h,r){location.replace(nargisAppHref(r,h||'#'+entry[r]))}
+ function permits(p,h=''){if(shared.has(p))return true;if(p==='photo')return h.split('/')[1]==='post'?role==='resident':role==='business';if(role==='business'&&merchantShared.has(p))return true;return destination(p)===role}
  function chrome(){document.title=label[role];}
  function decorate(){
   for(const a of main.querySelectorAll('a[href^="#"]')){
    const h=a.getAttribute('href'),p=pageOf(h);if(p==='home'&&role!=='resident')a.href='#'+entry[role];
-   else if(!permits(p))a.href=nargisAppHref(destination(p),h);
+   else if(!permits(p,h))a.hidden=true;
   }
   // Only an explicit owner action may consume the existing server-side invitation.
   if(role==='control'&&pageOf(location.hash)==='account'&&main.querySelector('#profile-form')&&!main.querySelector('#owner-invite29')){
@@ -29,7 +29,7 @@
  route=function(){
   const h=location.hash,p=pageOf(h);
   if(!p||(p==='home'&&role!=='resident')){history.replaceState(null,'',location.pathname+location.search+'#'+entry[role]);}
-  else if(!permits(p)){transfer(h,destination(p));return}
+  else if(!permits(p,h)){location.hash='#'+entry[role];return}
   if(window.nargisReactOwnsRoute?.()){main.hidden=true;return;}
   main.hidden=false;previous();decorate();
  };
