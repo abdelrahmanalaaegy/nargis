@@ -215,7 +215,7 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/catalog_items')data=[item];
     else if(method==='GET'&&p==='/rest/v1/offers')data=[offer];
     else if(method==='GET'&&p==='/rest/v1/admin_members')data=role==='control'?[{user_id:uid}]:[];
-    else if(method==='GET'&&p==='/rest/v1/business_subcategories')data=[];
+    else if(method==='GET'&&p==='/rest/v1/business_subcategories'){const rows=[{id:'44444444-4444-4444-8444-444444444444',name:'ألبان وأجبان',category_id:'shops',enabled:true},{id:'55555555-5555-4555-8555-555555555555',name:'سوبر ماركت',category_id:'shops',enabled:true}];const id=u.searchParams.get('id');data=id?rows.filter(x=>id==='eq.'+x.id):rows;}
     else if(method==='GET'&&p==='/rest/v1/business_verifications')data=[{business_id:bid,status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/reports')data=[{id:iid,business_id:bid,reason:'بلاغ اختباري',status:'pending',review_revision:1,created_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/entity_photos')data=[];
@@ -313,6 +313,15 @@ async function main(){
    assert.equal(await page.locator('.directory-specialty select').count(),0);
    await page.locator('.ux-specialty-trigger').click();
    const specialtySheet=page.locator('.ux-specialty-sheet[open]');await specialtySheet.waitFor();
+   await specialtySheet.getByRole('searchbox',{name:'بحث التخصصات'}).fill('البان');
+   await specialtySheet.getByRole('button',{name:/ألبان وأجبان/}).waitFor();
+   await page.screenshot({path:'inner-evidence/resident-specialty-search.png',animations:'disabled'});
+   await specialtySheet.getByRole('button',{name:/ألبان وأجبان/}).click();
+   await specialtySheet.waitFor({state:'hidden'});
+   assert.match(await page.locator('.ux-specialty-trigger').innerText(),/ألبان وأجبان/);
+   await page.locator('.ux-specialty-trigger').click();await specialtySheet.waitFor();
+   await specialtySheet.getByRole('button',{name:/كل التخصصات/}).click();await specialtySheet.waitFor({state:'hidden'});
+   await page.locator('.ux-specialty-trigger').click();await specialtySheet.waitFor();
    await specialtySheet.getByRole('searchbox',{name:'بحث التخصصات'}).fill('غير موجود 123');
    await specialtySheet.getByText('مفيش تخصص مطابق، جرّب كلمة تانية.').waitFor();
    await specialtySheet.getByRole('button',{name:'إغلاق',exact:true}).click();
