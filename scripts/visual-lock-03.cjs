@@ -89,7 +89,7 @@ async function main(){
     assert.equal(claimCalls,0);
    }
    await page.goto(base+'/#account');
-   if(role==='resident'){await page.locator('.commerce-account-hero').waitFor({timeout:20000});assert.match(await page.locator('.commerce-account-hero h1').innerText(),/حساب اختباري/);assert.equal(await page.locator('.commerce-profile-fold').evaluate(e=>e.open),false);await page.screenshot({path:'inner-evidence/resident-v4-account.png',fullPage:true,animations:'disabled'});await page.locator('.commerce-profile-fold summary').click();}
+   if(role==='resident'){await page.locator('.commerce-account-hero').waitFor({timeout:20000});assert.match(await page.locator('.commerce-account-hero h1').innerText(),/حساب اختباري/);assert.equal(await page.locator('.commerce-profile-fold').evaluate(e=>e.open),false);assert.equal(await page.locator('.commerce-account-hero .ui05-kicker:visible,.commerce-account-hero .ui05-back:visible').count(),0);await page.screenshot({path:'inner-evidence/resident-v4-account.png',fullPage:true,animations:'disabled'});await page.locator('.commerce-profile-fold summary').click();}
    await page.locator('#profile-form').waitFor({timeout:20000});
    assert.equal(exchanges,1);assert.equal(mailCalls,0);assert.equal(claimCalls,0);
    if(role!=='control')assert.equal(await page.locator('#profile-form input[name=building_number]').inputValue(),'25');
@@ -361,7 +361,7 @@ async function main(){
    for(const route of ['used','news','lost','urgent','jobs','community']){await go('home','.community-hub');await page.locator('.community-hub-grid a[href="#community/'+route+'"]').click();await page.locator('.community-page-hero').waitFor();await page.locator('.community-results article').first().waitFor();await assertCommunityLayout();await shot('community-'+route+'-fixture');}console.log('PASS all seven community discovery routes with isolated posts');
    await go('offers-ui','.resident-offers .offer-card');
    assert.match(await page.locator('.resident-offers .offer-tag').innerText(),/خصم 20%/);
-   await shot('resident-v4-offers');
+   assert.equal(await page.locator('.offers-heading').evaluate(e=>getComputedStyle(e,'::after').content),'none');assert.equal(await page.locator('.resident-offers .offer-card-photo').first().evaluate(e=>Math.round(e.getBoundingClientRect().height)),120);assert.equal(await page.locator('.resident-offers .offer-card-actions .btn').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 223, 34)');await shot('resident-v4-offers');
    const offerResponse=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/rest/v1/offers'&&(u.searchParams.get('or')||'').includes('اختباري');});
    await page.getByRole('searchbox',{name:'ابحث في العروض'}).fill('اختباري');await offerResponse;
    const categoryResponse=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/rest/v1/offers'&&u.searchParams.get('businesses.category_id')==='eq.shops'});
@@ -371,7 +371,7 @@ async function main(){
    assert.equal(await page.locator('.commerce-store-cover-actions button').count(),2);
    assert.equal(await page.locator('.commerce-catalog-filters button[aria-pressed=true]').innerText(),'كل الأقسام');
    assert.ok(await page.locator('.store-rating-panel').evaluate(e=>e.getBoundingClientRect().top>document.querySelector('.resident-store-items').getBoundingClientRect().bottom));
-   await shot('resident-v4-store');
+   assert.equal(await page.locator('.resident-store-item>strong').first().evaluate(e=>getComputedStyle(e).gridColumnStart),'1');await shot('resident-v4-store');
    assert.equal(await page.locator('.resident-store-item .lock-category-image').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="tel:"]').count(),1);
    assert.equal(await page.locator('.resident-store-actions a[href^="https://wa.me/"]').count(),1);
