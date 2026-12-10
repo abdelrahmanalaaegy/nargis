@@ -24,8 +24,8 @@ test('email confirmation fragments are scrubbed without adopting their token',()
 test('rating UI collects reason but displays aggregate only in public cards',()=>{
  assert.match(ratings,/p?[^\n]*سبب التقييم خاص بصاحب النشاط وإدارة النرجس/);
  assert.match(ratings,/window.nargisSubmitRating\(business.id,stars,reason\)/);
- assert.match(ratings,/window.nargisRatingFeedback\(id,page\*24\)/);
+ assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/window.nargisRatingFeedback\(id,page\*24\)/);
  assert.match(app,/RatingStars rating=\{rating\}/);
- const publicPanel=ratings.slice(ratings.indexOf('export function RatingPanel'),ratings.indexOf('export function RatingFeedback'));
+ const publicPanel=ratings.slice(ratings.indexOf('export function RatingPanel'));
  assert.doesNotMatch(publicPanel,/row\.reason/);
 });

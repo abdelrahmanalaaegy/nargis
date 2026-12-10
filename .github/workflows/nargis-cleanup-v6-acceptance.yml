@@ -112,3 +112,8 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: bash scripts/cleanup-v5-push-concurrency.sh
+
+      - name: Concurrent trial allocation and absent-policy rejection
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/cleanup-v6-trial-concurrency.sh

@@ -1,4 +1,4 @@
-name: Nargis Cleanup V6 release package
+name: Nargis Cleanup V6 release package — split regression
 on:
   push:
     branches: [work/nargis-cleanup-v6]
