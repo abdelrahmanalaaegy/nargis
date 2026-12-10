@@ -29,7 +29,18 @@ async function check(host,role){
  assert.ok(backend.body.includes('tvjghotcgsdzafnkeudn.supabase.co'));assert.ok(!backend.body.includes('bgvexegmjzzwjnovikqx.supabase.co'));
  assert.equal(Object.keys(manifest).length,59);
  const retired=['backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js','n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','notices-v52.js','video-ui05.js','n29-roles.js'];
- for(const file of retired){assert.ok(!Object.hasOwn(manifest,'/'+file));const r=await fetch(base+'/'+file,{cache:'no-store',signal:AbortSignal.timeout(15000),redirect:'follow'});assert.ok(r.status===404||r.status===410||(r.ok&&(r.headers.get('content-type')||'').includes('text/html')),host+'/'+file+' unexpectedly served: '+r.status+' '+r.headers.get('content-type'));await r.arrayBuffer();}
+ const stale=[];const immutable={resident:'3d7b8c41.elnargis.pages.dev',business:'3287c7ad.nargis-business.pages.dev',control:'8e828fd6.nargis-admin.pages.dev'}[role];
+ for(const file of retired){
+  assert.ok(!Object.hasOwn(manifest,'/'+file));
+  for(const [kind,url] of [['canonical',base+'/'+file],['cache-bust',base+'/'+file+'?v4='+payload.commit],['immutable','https://'+immutable+'/'+file+'?v4='+payload.commit]]){
+   const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),redirect:'follow'});const b=Buffer.from(await r.arrayBuffer());const type=r.headers.get('content-type')||'';
+   const ok=r.status===404||r.status===410||(r.ok&&type.includes('text/html'));
+   if(!ok){stale.push({file,kind,status:r.status,type,bytes:b.length,hash:sha(b,'js'),cache:r.headers.get('cf-cache-status'),age:r.headers.get('age')});}
+  }
+ }
+ console.log('V4 '+role+' retired URL diagnostics '+JSON.stringify(stale));
+ assert.equal(stale.length,0,host+' retired source URLs still served');
+
  for(const alias of ['/business.html','/control.html'])await get(alias,'html',manifest[alias]);
  console.log('PASS deployed '+role+' exact accepted HTML, JS, service worker, combined runtime, 19 retired source paths, headers and role aliases');
 }
