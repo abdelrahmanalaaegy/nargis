@@ -412,14 +412,14 @@
     {
       "role": "shared",
       "route": "account-requests",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602359887 job 149351999187 success on repaired candidate: closure request and cancellation owner scopes, actual fixture JSON download, ten scoped tables, no token fields, no automatic install interruption. Resident role fixture; other roles and real data exports not independently verified."
     },
     {
       "role": "shared",
       "route": "account-export",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602359887 job 149351999187 success on repaired candidate: closure request and cancellation owner scopes, actual fixture JSON download, ten scoped tables, no token fields, no automatic install interruption. Resident role fixture; other roles and real data exports not independently verified."
     },
     {
       "role": "shared",
@@ -869,6 +869,21 @@
         "directory accessible"
       ],
       "databaseEvidence": "Browser fixture only; live DML not performed"
+    },
+    {
+      "feature": "Account requests and data export",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-privacy-retry-browser.cjs",
+      "run": 48602359887,
+      "job": 149351999187,
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "testSource": "983cff9faa69ee7259713c7d28bdc4750626e8b1",
+      "cases": [
+        "create and cancel owner-scoped closure request",
+        "actual JSON download from ten owner-scoped fixture tables; excludes session tokens",
+        "automatic install offer did not interrupt task"
+      ],
+      "databaseEvidence": "Resident browser fixture only; no actual closure, live export or database writes"
     }
   ],
   "previousEvidence": {
@@ -931,22 +946,6 @@
         149347670940,
         149347671137
       ]
-    },
-    {
-      "source": "983cff9faa69ee7259713c7d28bdc4750626e8b1",
-      "test": "scripts/v10-privacy-retry-browser.cjs",
-      "workflow": ".github/workflows/nargis-v10-privacy-retry.yml",
-      "status": "committed-push-run-id-not-yet-observed",
-      "cases": {
-        "privacy": [
-          "account-requests",
-          "account-export"
-        ]
-      },
-      "previousRun": 48601441260,
-      "failedJobs": [
-        149348825841
-      ]
     }
   ],
   "compatibilityEvidence": {
@@ -996,6 +995,11 @@
     ],
     "testCorrection": "Admin denial markup uses .empty strong, not heading; test now matches actual semantic markup and verifies no additional history RPC. Center genuine clicks instead of forced clicks.",
     "status": "candidate-not-yet-accepted-or-published",
-    "localFallback": "Release artifact 16427067883 SHA-256 d3527632eda8bdea366046284122980caca4c4a8c11c53210e3c2e6703571eba verified; local Chromium navigation blocked by administrator before application load; no acceptance counted."
+    "localFallback": "Release artifact 16427067883 SHA-256 d3527632eda8bdea366046284122980caca4c4a8c11c53210e3c2e6703571eba verified; local Chromium navigation blocked by administrator before application load; no acceptance counted.",
+    "privacyRegression": {
+      "run": 48602359887,
+      "job": 149351999187,
+      "status": "passed-isolated-browser"
+    }
   }
 }
