@@ -33,7 +33,7 @@ Deno.serve(async req=>{
     let code=400;
     if(approvedEndpoint(job.endpoint)&&/^[A-Za-z0-9_-]{87}$/.test(job.p256dh)&&/^[A-Za-z0-9_-]{22}$/.test(job.auth_key)&&typeof job.payload?.title==="string"&&typeof job.payload?.body==="string"){
      try{
-      const safe={id:String(job.payload.id||job.job_id).slice(0,80),title:job.payload.title.slice(0,80),body:job.payload.body.slice(0,240),destination:["#notices","#home","#offers-ui","#mine","#growth"].includes(job.payload.destination)?job.payload.destination:"#notices",sound:job.payload.sound!==false};
+      const safe={id:String(job.payload.id||job.job_id).slice(0,80),title:job.payload.title.slice(0,80),body:job.payload.body.slice(0,240),destination:["#notices","#home","#offers-ui","#mine","#growth"].includes(job.payload.destination)?job.payload.destination:"#notices",sound:job.payload.sound!==false,...(typeof job.payload.image_path==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(job.payload.image_path)?{image:url+"/storage/v1/object/public/nargis-notice-images-v2/"+job.payload.image_path}:{})};
       const result=await webpush.sendNotification({endpoint:job.endpoint,keys:{p256dh:job.p256dh,auth:job.auth_key}},JSON.stringify(safe),{vapidDetails:{subject:"https://elnargis.pages.dev",publicKey:config.publicKey,privateKey:config.privateKey},TTL:86400,urgency:"normal",contentEncoding:"aes128gcm",timeout:8000});
       code=result.statusCode;
      }catch(error){const e=error as {statusCode?:number};code=Number.isInteger(e.statusCode)?Number(e.statusCode):503;}
