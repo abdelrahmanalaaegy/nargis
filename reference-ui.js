@@ -389,3 +389,24 @@ window.nargisAdminTasksV51=async function(user){
  if(role==='super_admin'){const rows=await api.rpc('v5_admin_access_list',{p_offset:0});if(rows.some(x=>x.state==='pending'))tasks.push({label:'طلب صلاحية إدارة يحتاج قرارك',href:'#account'});}
  return tasks;
 };
+
+// Smart Ads V1: only placement IDs are sent to the server; search context stays in memory.
+window.nargisSmartAdList=async function(placements){
+ const ids=[...new Set(Array.isArray(placements)?placements:[])].filter(x=>/^A(?:0[1-9]|10)$/.test(x));
+ if(!ids.length)return [];
+ const now=new Date().toISOString(),rows=[];
+ const select='id,business_id,title,target_kind,target_value,placements,topics,keywords,areas,starts_at,ends_at,enabled,approval_status,payment_status,priority,quality,ad_creatives_v1!inner(campaign_id)';
+ for(let offset=0;offset<1000;offset+=100){
+  const batch=await api.rest('ad_campaigns_v1',{select,placements:'ov.{'+ids.join(',')+'}',enabled:'eq.true',approval_status:'eq.approved',payment_status:'eq.confirmed',starts_at:'lte.'+now,ends_at:'gt.'+now,order:'id.asc',limit:'100',offset:String(offset)});
+  if(!Array.isArray(batch))throw Error('تعذر تحميل الإعلانات');
+  rows.push(...batch);
+  if(batch.length<100)return rows;
+ }
+ // Do not silently bias delivery when the bounded catalogue is exceeded.
+ throw Error('كتالوج الإعلانات تجاوز حد التحميل');
+};
+window.nargisSmartAdCreative=async function(id){
+ if(!validId(id))return null;
+ const [row]=await api.rest('ad_creatives_v1',{select:'media_type,media_b64',campaign_id:'eq.'+id,limit:'1'});
+ return row||null;
+};

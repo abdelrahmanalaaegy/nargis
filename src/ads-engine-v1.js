@@ -49,7 +49,7 @@ function eligible(c,p,context,now){
  if(c.enabled!==true||c.approval_status!=='approved'||c.payment_status!=='confirmed')return false;
  const start=Date.parse(c.starts_at),end=Date.parse(c.ends_at);
  if(!Number.isFinite(start)||!Number.isFinite(end)||start>now||end<=now)return false;
- if(!Array.isArray(c.areas)||!c.areas.length||(!c.areas.includes('all')&&(!context.area||!c.areas.includes(context.area))))return false;
+ if(!Array.isArray(c.areas)||!c.areas.length||(!c.areas.includes('all')&&(!context.area||(context.area!=='all'&&!c.areas.includes(context.area)))))return false;
  if((context.excludeCampaignIds||[]).includes(c.id))return false;
  if(context.businessId&&c.business_id===context.businessId)return false;
  if(p.mode==='offers'&&c.target_kind!=='offer')return false;
@@ -87,4 +87,14 @@ export function selectAds(campaigns,placementIds,context={},now=Date.now()){
   if(match){out[id]=match;excluded.add(match.campaign.id);}
  }
  return out;
+}
+
+export function campaignHref(campaign){
+ const value=String(campaign?.target_value??'');
+ if(campaign?.target_kind==='external'){
+  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}
+ }
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))return null;
+ const prefix={business:'#store/',product:'#listing/product/',offer:'#listing/offer/',post:'#post/'}[campaign?.target_kind];
+ return prefix?prefix+value:null;
 }

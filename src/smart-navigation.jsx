@@ -1,4 +1,5 @@
 import {ListingPhoto} from './listing-photo-v5.jsx';
+import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 const mimeTypes=['image/jpeg','image/png','image/webp','image/gif','video/mp4'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,11 +69,12 @@ export function ListingDetail({ready,hash}){
  const [,kind,id]=hash.slice(1).split('/');
  const [row,setRow]=useState(undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  useEffect(()=>{if(!ready)return;let live=true;setRow(undefined);setError(false);Promise.resolve().then(()=>window.nargisListingData(kind,id)).then(r=>{if(live)setRow(r)}).catch(()=>{if(live)setError(true)});return()=>{live=false}},[ready,kind,id,retry]);
+ const detailAds=useSmartPlacements(ready&&!!row,['A08'],{page:'detail',query:row?.title||row?.name||'',businessId:row?.business_id});
  const fallback=kind==='offer'?'#offers-ui':'#directory-ui';
  const money=value=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))+' ج.م';
  return <main className="smart-page listing-detail"><BackLink fallback={fallback}/>
  {error?<div className="resident-empty" role="status"><h2>تعذر تحميل التفاصيل</h2><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setRetry(x=>x+1)}>إعادة المحاولة</button></div>:row===undefined?<div className="panel ux-listing-skeleton" role="status" aria-label="جاري تحميل التفاصيل"><i/><i/><i/><i/></div>:!row?<div className="resident-empty"><h2>العنصر غير متاح</h2><p>قد يكون العرض انتهى أو تم إيقاف النشر.</p><a href={fallback} className="btn">استكشف البدائل</a></div>:<article className="panel listing-panel">
  <div className="ux-listing-cover"><ListingPhoto kind={kind} id={id} alt={row.title||row.name} fallback={<img src={'assets/hd/'+(kind==='offer'?'offer':row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store')+'.webp'} alt="" width="508" height="320" decoding="async"/>}/></div>
  <div className="ux-listing-info"><span className="ux-listing-kind">{kind==='offer'?'عرض':row.kind==='service'?'خدمة':row.kind==='menu'?'منيو':'منتج'}</span><h1>{row.title||row.name}</h1><p>{row.description}</p><div className="ux-listing-price">{row.old_price!=null&&<del>{money(row.old_price)}</del>}<strong>{row.price==null?'السعر عند التواصل':money(row.price)}</strong></div></div>
- <div className="ux-listing-actions"><a className="btn" href={'#store/'+row.business_id}>عرض {row.businesses?.name||'النشاط'}</a><a className="btn secondary" href={'#report/'+(kind==='offer'?'offer_id':'catalog_id')+'/'+row.id}>إبلاغ</a></div></article>}</main>
+ <div className="ux-listing-actions"><a className="btn" href={'#store/'+row.business_id}>عرض {row.businesses?.name||'النشاط'}</a><a className="btn secondary" href={'#report/'+(kind==='offer'?'offer_id':'catalog_id')+'/'+row.id}>إبلاغ</a></div></article>}{row&&<SmartPlacement placement="A08" match={detailAds.ads.A08}/>}</main>
 }

@@ -15,11 +15,13 @@ import './visual-lock.css';
 import './visual-lock-inner.css';
 import './startup-community.css';
 import {HomeAds,AdminAds,ListingDetail,installNavigation,BackLink} from './smart-navigation.jsx';
+import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel,RatingFeedback} from './ratings.jsx';
 installNavigation();
+installSmartCommunityAds();
 
 window.nargisReactShell = true;
 
@@ -125,6 +127,7 @@ function ResidentHome({active,ready,installSlotRef}) {
     return()=>{cancelled=true;};
   },[active,ready,reload,areaVersion]);
   const ratings=useRatingSummaries(feed.rows,active&&ready&&feed.state==='ready'&&!feed.demo);
+  const homeAds=useSmartPlacements(active&&ready,['A01','A02','A03'],{page:'home'});
   if(!active)return null;
   const search=e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();window.nargisOpenDirectory?.(q);};
   const openCategory=id=>{
@@ -137,7 +140,7 @@ function ResidentHome({active,ready,installSlotRef}) {
       <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
     </form>
     <div className="resident-install-slot" ref={installSlotRef}/>
-    <HomeAds ready={ready}/>
+    {homeAds.ads.A01?<SmartPlacement placement="A01" match={homeAds.ads.A01}/>:homeAds.state!=='loading'?<HomeAds ready={ready}/>:null}
     <a className="resident-offer-link" href="#offers-ui">
       <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
       <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
@@ -147,10 +150,12 @@ function ResidentHome({active,ready,installSlotRef}) {
       <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
       <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CommerceCategoryArt id={id}/></span><b>{label}</b></button>)}</div>
     </section>
+    <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
     {feed.state==='ready'&&!feed.demo&&feed.rows.length>0&&<section className="resident-section resident-featured">
       <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
       <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} rating={ratings[row.id]} key={row.id}/>)}</div>
     </section>}
+    <SmartPlacement placement="A03" match={homeAds.ads.A03}/>
     <section className="community-hub" aria-label="مجتمع النرجس">
       <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
       <a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>
@@ -232,16 +237,22 @@ function ResidentDirectory({active,ready}) {
     return()=>{cancelled=true;window.clearTimeout(timer);};
   },[active,ready,q,cat,sort,page,refresh,areaVersion]);
   const ratings=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);
+  const categoryLabel=specialties.find(x=>x.id===cat)?.name||filters.find(x=>x[0]===cat)?.[1]||cat;
+  const categoryMode=!!cat&&!q.trim();
+  const directoryAds=useSmartPlacements(active&&ready,categoryMode?['A07']:['A04','A05'],{page:categoryMode?'category':'search',query:q,category:categoryLabel});
+  const organicCount=(result.listings?.length||0)+result.items.length+(result.posts?.length||0);
+  const middle=organicCount>3?directoryAds.ads.A05:null;
   if(!active)return null;
   return <div className="resident-directory">
     <header className="directory-heading directory-compact"><div><h1>استكشف النرجس</h1><p>المحلات والخدمات القريبة منك</p></div></header>
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اسم محل، منتج، أو خدمة"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
     <div className="commerce-result-toolbar"><h2>{q?'نتائج البحث عن «'+q+'»':'الأنشطة'}</h2><CommerceFilters cat={cat} sort={sort} filters={filters} specialties={specialties} taxonomyState={taxonomyState} retry={()=>setTaxonomyRetry(x=>x+1)} onApply={(value,order)=>{setCat(value);setSort(order);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort:order,page:0})}}/></div>
+    {result.state==='ready'&&!result.demo&&<SmartPlacement placement={categoryMode?'A07':'A04'} match={directoryAds.ads[categoryMode?'A07':'A04']}/>}
     {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
     {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">حاول مرة تانية</button></section>:null}
-    {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map(x=><article className="panel" key={x.type+x.id}><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>)}</div></section>:null}
-    {result.state==='ready'&&result.items.length?<>{q&&<h2>محلات وأنشطة مطابقة</h2>}<div className="directory-result-grid">{result.items.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]} key={`${row.demo?'demo-':''}${row.id}`}/>)}</div></>:null}
-    {result.state==='ready'&&result.posts?.length?<section className="v51-search-section"><h2>منشورات المجتمع</h2>{result.posts.map(x=><article className="panel" key={x.id}><span className="tag">{x.kind} · {x.area}</span><h3><a href={'#post/'+x.id}>{x.title}</a></h3></article>)}</section>:null}
+    {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map((x,i)=><React.Fragment key={x.type+x.id}><article className="panel"><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>{i===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</div></section>:null}
+    {result.state==='ready'&&result.items.length?<>{q&&<h2>محلات وأنشطة مطابقة</h2>}<div className="directory-result-grid">{result.items.map((row,index)=><React.Fragment key={`${row.demo?'demo-':''}${row.id}`}><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]}/>{index+(result.listings?.length||0)===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</div></>:null}
+    {result.state==='ready'&&result.posts?.length?<section className="v51-search-section"><h2>منشورات المجتمع</h2>{result.posts.map((x,index)=><React.Fragment key={x.id}><article className="panel"><span className="tag">{x.kind} · {x.area}</span><h3><a href={'#post/'+x.id}>{x.title}</a></h3></article>{index+(result.listings?.length||0)+result.items.length===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</section>:null}
     {result.state==='ready'&&!result.items.length&&!result.listings?.length&&!result.posts?.length?<section className="resident-empty"><b>مفيش نتائج لبحثك</b><p>جرّب كلمة أبسط أو اختار قسم تاني.</p><button type="button" className="btn secondary" onClick={()=>{setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}}>مسح البحث والفلاتر</button></section>:null}
     {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>{const next=Math.max(0,page-1);setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>السابق</button>:<span/>}{result.hasMore&&page<100?<button type="button" className="btn" onClick={()=>{const next=page+1;setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>نتائج أكثر</button>:null}</div>:null}
   </div>;
@@ -260,12 +271,14 @@ function ResidentOffers({active,ready}) {
       .catch(()=>{if(!cancelled)setFeed({state:'error',offers:[],demo:false});}),180);
     return()=>{cancelled=true;clearTimeout(timer);};
   },[active,ready,refresh,areaVersion,query,cat,page]);
+  const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
   if(!active)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   return <div className="resident-offers">
     <section className="offers-heading"><div><h1>العروض</h1><p>عروض وخصومات من محلات منطقتك</p></div><span><Icon name="tag" size={26}/></span></section>
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setRefresh(x=>x+1)}}><Icon name="search" size={21}/><input type="search" maxLength={80} aria-label="ابحث في العروض" placeholder="ابحث عن عرض أو منتج" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></form>
     <div className="commerce-offer-filters" aria-label="تصنيف العروض">{[{id:'',label:'الكل'},...(window.nargisOfferCategories?.()||[])].map(x=><button key={x.id} type="button" aria-pressed={cat===x.id} onClick={()=>{setCat(x.id);setPage(0)}}><Icon name={x.id==='services'?'wrench':x.id==='shops'?'shop':'tag'} size={21}/><span>{x.label}</span></button>)}</div>
+    {feed.state==='ready'&&!feed.demo&&<SmartPlacement placement="A06" match={offerAds.ads.A06}/>}
     {feed.state==='loading'?<div className="offers-grid" role="status" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><ContentSkeleton key={i} kind="offer"/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>حاول مرة تانية</button></section>:null}
     {feed.state==='ready'&&feed.offers.length?<><div className="resident-section-head"><h2>{feed.demo?'أمثلة توضيحية فقط':'أحدث العروض في منطقتك'}</h2></div><div className="offers-grid">{feed.offers.map((offer,index)=><article className="offer-card" key={`${feed.demo?'demo-':''}${offer.id}`}><a href={offer.url} aria-label={offer.title}><ListingPhoto kind="offer" id={feed.demo?'':offer.id} alt={offer.title} className="offer-card-photo" fallback={<ReferenceCategoryArt name="offer"/>}/></a><div className="offer-card-content"><div className="offer-card-top"><span className="offer-tag">{feed.demo?'مثال توضيحي':Number(offer.oldPrice)>Number(offer.price)&&offer.price!=null&&Number(offer.price)>=0?`خصم ${Math.round((1-Number(offer.price)/Number(offer.oldPrice))*100)}%`:'عرض متاح'}</span><Icon name="tag" size={22}/></div><h2><a href={offer.url}>{offer.title}</a></h2><p>{offer.description}</p><div className="offer-card-business"><span><Icon name="shop" size={17}/></span><b>{offer.business}</b><small>{offer.area}</small></div><div className="offer-prices">{offer.oldPrice!=null?<del>{money(offer.oldPrice)}</del>:null}<strong>{money(offer.price)}</strong></div>{offer.endsAt&&Number.isFinite(Date.parse(offer.endsAt))&&<small className="commerce-offer-expiry">حتى {new Date(offer.endsAt).toLocaleDateString('ar-EG')}</small>}<div className="offer-card-actions"><a className="btn" href={offer.url}>تفاصيل العرض</a>{offer.report?<a className="offer-report" href={offer.report}>إبلاغ عن العرض</a>:null}</div></div></article>)}</div></>:null}
@@ -289,6 +302,7 @@ function ResidentStore({active,ready,routeHash}) {
     window.nargisResidentStoreData(id,itemPage,offerPage).then(data=>{if(!cancelled){setResult(data);if(data.state==='ready'){window.nargisRecordStoreInteraction?.(id,'view');if(data.items.length||data.offers.length)window.nargisRecordStoreInteraction?.(id,'catalog');}}}).catch(()=>{if(!cancelled)setResult({state:'error'});});
     return()=>{cancelled=true;};
   },[active,ready,id,itemPage,offerPage,retry]);
+  const detailAds=useSmartPlacements(active&&ready&&result.state==='ready',['A08'],{page:'detail',query:result.business?.name||'',category:result.business?.category_id||'',businessId:result.business?.id});
   if(!active)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const pageLink=(items,offset)=>`#store/${encodeURIComponent(id)}/${items?offset:itemPage}/${items?offerPage:offset}`;
@@ -318,6 +332,7 @@ function ResidentStore({active,ready,routeHash}) {
         {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><ListingPhoto kind="offer" id={offer.id} alt={offer.title} className="offer-card-photo" fallback={<ReferenceCategoryArt name="offer"/>}/><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3><a href={`#listing/offer/${offer.id}`}>{offer.title}</a></h3><p>{offer.description}</p><a className="btn secondary" href={`#listing/offer/${offer.id}`}>تفاصيل العرض</a><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
         {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
+      <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
       <RatingPanel business={result.business} ready={ready}/>
     </>:null}
   </main>;

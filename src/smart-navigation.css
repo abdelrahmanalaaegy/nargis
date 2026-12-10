@@ -450,3 +450,10 @@ body[data-app-role] .install-entry>#install-app{display:flex;align-items:center;
 .ad-preview-next{display:flex;align-items:center;gap:8px;overflow:hidden;border-radius:11px;background:#790080;color:#fff;font-weight:800;font-size:11px}.ad-preview-next img{width:40%;height:44px;object-fit:cover}
 .ad-preview-target{display:grid;gap:4px;background:white;padding:11px;border-radius:11px;overflow-wrap:anywhere}.ad-preview-target small,.ad-preview-target span{font-size:11px;color:#566579}.ad-preview-target strong{font-size:13px;color:#20334c}
 .ad-enable{display:flex;align-items:center;justify-content:space-between;padding:11px;border:1px solid #e0e8f5;border-radius:12px;gap:10px}.ad-enable span{display:grid;gap:4px}.ad-enable small{font-size:11px;color:#566579}.ad-enable input{width:22px;height:22px;accent-color:#0055bf;flex:none}
+
+.smart-ad-placement{min-width:0;grid-column:1/-1}
+.smart-ad-placement .resident-section-head{display:flex;justify-content:flex-start;margin-bottom:5px}
+.smart-ad-placement .resident-section-head small{font-size:11px;color:#74697a;font-weight:700}
+.smart-ad-placement .ad-media-placeholder{display:grid;place-items:center;color:#74697a;font-size:12px}
+.smart-community-ad-slot{grid-column:1/-1;min-width:0}
+.smart-community-ad-slot:empty{display:none}
