@@ -443,49 +443,49 @@
       "role": "compatibility",
       "route": "admin",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "review-items",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "review-community",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "review05",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "recover",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "reset-password",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "auth-return",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     },
     {
       "role": "compatibility",
       "route": "more",
       "status": "redirect-or-local-only",
-      "evidence": "Legacy compatibility route; verify separately"
+      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
     }
   ],
   "rpc": [
@@ -869,23 +869,6 @@
   },
   "pendingAcceptanceRuns": [
     {
-      "run": 48600850057,
-      "source": "2af46c31df3c85603bd4ac12dc182723739c666c",
-      "test": "scripts/v10-compatibility-browser.cjs",
-      "status": "queued-at-last-observation",
-      "routes": [
-        "recover",
-        "reset-password",
-        "auth-return",
-        "admin",
-        "review-items",
-        "review-community",
-        "review05",
-        "more"
-      ],
-      "scope": "named-host behavior emulated from local isolated build; no live write"
-    },
-    {
       "run": 48601143978,
       "source": "222cb3f09cacc979f77084840a69aa6d110042ba",
       "test": "scripts/v10-individual-browser.cjs",
@@ -914,6 +897,59 @@
         ]
       },
       "scope": "independent isolated browser cases; not accepted until corresponding job succeeds"
+    },
+    {
+      "run": 48601301441,
+      "source": "d29694ed4faf46c0899f8eb6d2b5898f744ce864",
+      "test": "scripts/v10-compatibility-browser.cjs",
+      "status": "queued-at-last-observation",
+      "scope": "business/control retired auth redirect; resident already asserted"
+    },
+    {
+      "run": 48601441260,
+      "source": "96d769e56e44fc75d0c1debfe5103a2f927c9395",
+      "test": "scripts/v10-directory-privacy-browser.cjs",
+      "status": "queued-at-last-observation",
+      "cases": {
+        "directory": [
+          "category",
+          "specialty",
+          "directory"
+        ],
+        "privacy": [
+          "account-requests",
+          "account-export"
+        ]
+      },
+      "scope": "isolated browser; no real account deletion or data export"
     }
-  ]
+  ],
+  "compatibilityEvidence": {
+    "resident": {
+      "run": 48600850057,
+      "job": 149346469669,
+      "status": "assertions-passed-teardown-failed",
+      "routes": [
+        "recover",
+        "reset-password",
+        "auth-return",
+        "admin",
+        "review-items",
+        "review-community",
+        "review05",
+        "more"
+      ],
+      "note": "Only resident role asserted; do not infer admin alias functionality on control or live deployment behavior."
+    },
+    "remaining": {
+      "run": 48601301441,
+      "source": "d29694ed4faf46c0899f8eb6d2b5898f744ce864",
+      "roles": [
+        "business",
+        "control"
+      ],
+      "status": "queued-at-last-observation",
+      "scope": "retired auth routes for the other two roles; legacy admin alias functionality not asserted on control"
+    }
+  }
 }
