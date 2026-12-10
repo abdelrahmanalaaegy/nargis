@@ -94,20 +94,20 @@
     {
       "role": "resident",
       "route": "category",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "run 48601441260, job 149348826091, browser step and job successful; approved nonpaused public business filter; enabled specialty/category scope; disabled specialty blocked on reload; directory accessible; pre-repair app baseline; no live DML"
     },
     {
       "role": "resident",
       "route": "specialty",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "run 48601441260, job 149348826091, browser step and job successful; approved nonpaused public business filter; enabled specialty/category scope; disabled specialty blocked on reload; directory accessible; pre-repair app baseline; no live DML"
     },
     {
       "role": "resident",
       "route": "directory",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "run 48601441260, job 149348826091, browser step and job successful; approved nonpaused public business filter; enabled specialty/category scope; disabled specialty blocked on reload; directory accessible; pre-repair app baseline; no live DML"
     },
     {
       "role": "resident",
@@ -262,8 +262,8 @@
     {
       "role": "business",
       "route": "catalog-tools",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "run 48601143978, job 149347670968, browser step and job successful; selection excludes suspended catalog item; exact business/item/revision scope; updated availability after accepted RPC; pre-repair app baseline; no live DML"
     },
     {
       "role": "business",
@@ -443,49 +443,49 @@
       "role": "compatibility",
       "route": "admin",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Resident denial of legacy admin aliases or redirect of more asserted before teardown failure in 48600850057. Not proof of authorized admin alias functionality."
     },
     {
       "role": "compatibility",
       "route": "review-items",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Resident denial of legacy admin aliases or redirect of more asserted before teardown failure in 48600850057. Not proof of authorized admin alias functionality."
     },
     {
       "role": "compatibility",
       "route": "review-community",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Resident denial of legacy admin aliases or redirect of more asserted before teardown failure in 48600850057. Not proof of authorized admin alias functionality."
     },
     {
       "role": "compatibility",
       "route": "review05",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Resident denial of legacy admin aliases or redirect of more asserted before teardown failure in 48600850057. Not proof of authorized admin alias functionality."
     },
     {
       "role": "compatibility",
       "route": "recover",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Retired auth redirect asserted on resident (48600850057 before teardown failure), business/control (48601301441 successful browser step); remains compatibility only, not live OAuth validation."
     },
     {
       "role": "compatibility",
       "route": "reset-password",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Retired auth redirect asserted on resident (48600850057 before teardown failure), business/control (48601301441 successful browser step); remains compatibility only, not live OAuth validation."
     },
     {
       "role": "compatibility",
       "route": "auth-return",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Retired auth redirect asserted on resident (48600850057 before teardown failure), business/control (48601301441 successful browser step); remains compatibility only, not live OAuth validation."
     },
     {
       "role": "compatibility",
       "route": "more",
       "status": "redirect-or-local-only",
-      "evidence": "48600850057 resident browser assertions passed (retired auth, disallowed admin aliases, and more redirect; zero observed writes). Full compatibility not accepted; runner failed during resident teardown before other roles. Retry 48601301441 excludes already-passed resident case."
+      "evidence": "Resident denial of legacy admin aliases or redirect of more asserted before teardown failure in 48600850057. Not proof of authorized admin alias functionality."
     }
   ],
   "rpc": [
@@ -838,6 +838,37 @@
         "urgent provider expiry, public visibility and safe request navigation"
       ],
       "databaseEvidence": "Browser fixture only; actual live query results and transactions not validated"
+    },
+    {
+      "feature": "Merchant bulk availability",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-individual-browser.cjs",
+      "run": 48601143978,
+      "job": 149347670968,
+      "acceptedSource": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "testSource": "222cb3f09cacc979f77084840a69aa6d110042ba",
+      "cases": [
+        "selection excludes suspended catalog item",
+        "exact business/item/revision scope",
+        "updated availability after accepted RPC"
+      ],
+      "databaseEvidence": "Browser fixture only; live DML not performed"
+    },
+    {
+      "feature": "Directory and specialty",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-directory-privacy-browser.cjs",
+      "run": 48601441260,
+      "job": 149348826091,
+      "acceptedSource": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "testSource": "96d769e56e44fc75d0c1debfe5103a2f927c9395",
+      "cases": [
+        "approved nonpaused public business filter",
+        "enabled specialty/category scope",
+        "disabled specialty blocked on reload",
+        "directory accessible"
+      ],
+      "databaseEvidence": "Browser fixture only; live DML not performed"
     }
   ],
   "previousEvidence": {
@@ -869,10 +900,10 @@
   },
   "pendingAcceptanceRuns": [
     {
-      "run": 48601143978,
-      "source": "222cb3f09cacc979f77084840a69aa6d110042ba",
-      "test": "scripts/v10-individual-browser.cjs",
-      "status": "queued-at-last-observation",
+      "source": "7a541a88423f4cb443edaa34e963940b204d3a14",
+      "test": "scripts/v10-individual-retry-browser.cjs",
+      "workflow": ".github/workflows/nargis-v10-individual-retry.yml",
+      "status": "committed-push-run-id-not-yet-observed",
       "cases": {
         "search": [
           "discover",
@@ -888,40 +919,34 @@
           "report",
           "my-reports"
         ],
-        "business": [
-          "catalog-tools"
-        ],
         "admin": [
           "account-history",
           "taxonomy"
         ]
       },
-      "scope": "independent isolated browser cases; not accepted until corresponding job succeeds"
+      "previousRun": 48601143978,
+      "failedJobs": [
+        149347670603,
+        149347670849,
+        149347670940,
+        149347671137
+      ]
     },
     {
-      "run": 48601301441,
-      "source": "d29694ed4faf46c0899f8eb6d2b5898f744ce864",
-      "test": "scripts/v10-compatibility-browser.cjs",
-      "status": "queued-at-last-observation",
-      "scope": "business/control retired auth redirect; resident already asserted"
-    },
-    {
-      "run": 48601441260,
-      "source": "96d769e56e44fc75d0c1debfe5103a2f927c9395",
-      "test": "scripts/v10-directory-privacy-browser.cjs",
-      "status": "queued-at-last-observation",
+      "source": "983cff9faa69ee7259713c7d28bdc4750626e8b1",
+      "test": "scripts/v10-privacy-retry-browser.cjs",
+      "workflow": ".github/workflows/nargis-v10-privacy-retry.yml",
+      "status": "committed-push-run-id-not-yet-observed",
       "cases": {
-        "directory": [
-          "category",
-          "specialty",
-          "directory"
-        ],
         "privacy": [
           "account-requests",
           "account-export"
         ]
       },
-      "scope": "isolated browser; no real account deletion or data export"
+      "previousRun": 48601441260,
+      "failedJobs": [
+        149348825841
+      ]
     }
   ],
   "compatibilityEvidence": {
@@ -948,8 +973,29 @@
         "business",
         "control"
       ],
-      "status": "queued-at-last-observation",
-      "scope": "retired auth routes for the other two roles; legacy admin alias functionality not asserted on control"
+      "status": "browser-step-passed",
+      "scope": "retired auth routes for the other two roles; legacy admin alias functionality not asserted on control",
+      "job": 149348272654,
+      "evidence": "Both business and control PASS lines; three retired auth redirects each, no fixture writes or live requests. Admin alias content on control not exercised."
     }
+  },
+  "candidateRepairs": {
+    "applicationSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+    "publishedSourceUnchanged": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+    "changes": [
+      {
+        "sha": "a16964311b781f7e78e3aa9b81fb47ea4a5ba2a9",
+        "file": "src/main.jsx",
+        "reason": "Automatic install modal intercepted clicks on search, posts, reports, privacy; restrict auto-open to role home, preserve manual entry and design."
+      },
+      {
+        "sha": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+        "file": "src/commerce-v4.css",
+        "reason": "Fixed bottom navigation intercepted click targets; reserve scroll padding without visual redesign."
+      }
+    ],
+    "testCorrection": "Admin denial markup uses .empty strong, not heading; test now matches actual semantic markup and verifies no additional history RPC. Center genuine clicks instead of forced clicks.",
+    "status": "candidate-not-yet-accepted-or-published",
+    "localFallback": "Release artifact 16427067883 SHA-256 d3527632eda8bdea366046284122980caca4c4a8c11c53210e3c2e6703571eba verified; local Chromium navigation blocked by administrator before application load; no acceptance counted."
   }
 }
