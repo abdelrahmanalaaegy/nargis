@@ -25,7 +25,8 @@ test('merchant input and asynchronous saves use the correct route',()=>{
  assert.match(main,/await window.nargisSaveBusinessItem\(type,businessId,itemId,item\);if\(location.hash===routeHash\)/);
 });
 test('admin ad refresh keeps unrelated editor keys stable',()=>{
- assert.match(nav,/key=\{i\+'-'\+\(slotVersions\[i\]\|\|0\)\}/);
+ assert.match(nav,/key=\{r\.slot\+'-'\+\(slotVersions\[r\.slot\]\|\|0\)\}/);
+ assert.match(nav,/hidden=\{selected!==r\.slot\}/);
  assert.match(nav,/setSlotVersions\(v=>\(\{\.\.\.v,\[slot\]:\(v\[slot\]\|\|0\)\+1\}\)\)/);
  assert.match(nav,/تعذر تحديث المعاينة/);
 });

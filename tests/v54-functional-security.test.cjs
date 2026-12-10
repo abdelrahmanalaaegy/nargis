@@ -32,9 +32,13 @@ test('V5.4 malformed success bodies and invalid endpoint paths fail closed',asyn
  await assert.rejects(api.rest('../auth/v1/user'),/مسار بيانات غير صالح/);assert.equal(calls,0);
  await assert.rejects(api.rest('businesses'),e=>e.code==='NARGIS_BAD_RESPONSE');assert.equal(calls,1);
 });
-test('V5.4 admin ad preview uses resident origin; route state is bounded',()=>{
+test('Admin ad preview is inline and route state is bounded',()=>{
  const nav=fs.readFileSync('src/smart-navigation.jsx','utf8');
- assert.match(nav,/nargisAppHref\?\.\('resident',href\)/);
+ const preview=nav.slice(nav.indexOf('function AdPlacementPreview('),nav.indexOf('function AdEditor('));
+ assert.match(preview,/className="home-ad-frame"/);
+ assert.match(preview,/<AdCreative row=\{row\}/);
+ assert.match(nav,/<AdCreative row=\{row\} playing=/);
+ assert.doesNotMatch(preview,/<a\s|window\.open|location\.(href|hash)|nargisAppHref/);
  const helper=nav.match(/function rememberRoute\(map,key,value\)\{[^\n]+\}/)[0];
  const map=new Map();const remember=vm.runInNewContext('('+helper+')');
  for(let i=0;i<500;i++)remember(map,'route'+i,i);
