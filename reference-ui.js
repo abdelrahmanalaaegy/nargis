@@ -516,6 +516,12 @@ window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);
 window.nargisNoticePreferencesRead=async function(){const role=document.body.dataset.appRole;if(!['resident','business'].includes(role))return null;const [rows,categories]=await Promise.all([api.rest('notice_preferences_v2',{select:'marketing_enabled,categories',app_role:'eq.'+role,limit:'1'}),api.rest('categories',{select:'id,name',business_enabled:'eq.true',order:'name.asc'})]);return {prefs:rows[0]||{marketing_enabled:false,categories:[]},categories};};
 window.nargisNoticePreferencesSave=async function(enabled,categories){const role=document.body.dataset.appRole;return api.rpc('save_notice_preferences_v2',{p_role:role,p_enabled:enabled,p_categories:categories});};
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
+window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset.appRole){
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
+ if(allowed.includes(destination))return destination;
+ if(typeof destination==='string'&&role==='resident'&&/^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ return '#notices';
+};
 let pendingNoticeV2='',lastOpenedNoticeV2='',openingNoticeV2='',focusNoticeV2='';
 function queueNoticeV2(id){if(!validId(id))return;if(id!==lastOpenedNoticeV2)pendingNoticeV2=id;focusNoticeV2=id;}
 try{const u=new URL(location.href),id=u.searchParams.get('notice');if(validId(id)){queueNoticeV2(id);u.searchParams.delete('notice');history.replaceState(history.state,'',u.href);}}catch{}
@@ -525,7 +531,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
  const data=event.data;if(data?.type!=='NARGIS_OPEN_NOTICE')return;
  try{const source=new URL(event.source?.scriptURL||'');if(source.origin!==location.origin||!source.pathname.endsWith('/sw.js'))return;}catch{return}
  const role=document.body.dataset.appRole,allowed=role==='business'?['#notices','#mine','#growth']:role==='resident'?['#notices','#home','#offers-ui']:['#notices','#admin-center'];
- const destination=allowed.includes(data.destination)?data.destination:'#notices';
+ const destination=window.nargisNoticeDestinationV3(data.destination,role);
  queueNoticeV2(data.id);if(location.hash!==destination)location.hash=destination;else window.nargisFocusNoticeV2();openPendingNoticeV2();
 });
 window.addEventListener('nargis-auth-changed',()=>{lastOpenedNoticeV2='';openPendingNoticeV2()});
