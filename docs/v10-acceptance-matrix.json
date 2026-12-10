@@ -124,8 +124,8 @@
     {
       "role": "resident",
       "route": "favorites",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48600019142 guest login intent and zero requests; 48600559798 successful signed browser step: save, owner-scoped list, filtered display, rejected removal and retry; separately scoped notice metadata; live DML remains untested"
     },
     {
       "role": "resident",
@@ -808,6 +808,22 @@
         "join campaign, inspect membership, leave campaign, return to offers"
       ],
       "databaseEvidence": "Actual Staging policies and column grants inspected; zero campaigns and memberships; no actual live DML tested"
+    },
+    {
+      "feature": "Resident favorites",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-favorites-browser.cjs",
+      "run": 48600559798,
+      "guestRun": 48600019142,
+      "acceptedSource": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "testSource": "6f716d767aa80214363d5a01d604e3ca3a9ad12e",
+      "cases": [
+        "guest login intent and zero favorite requests",
+        "save and owner-scoped public visibility list",
+        "rejected deletion and successful retry",
+        "separate owner-scoped bounded background notice metadata"
+      ],
+      "databaseEvidence": "Browser fixture only; live database writes remain untested"
     }
   ],
   "previousEvidence": {
