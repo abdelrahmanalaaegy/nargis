@@ -19,10 +19,14 @@ export function useSmartPlacements(ready,ids,context){
  const key=ids.join(','),[data,setData]=useState({key:'',state:'loading',rows:[]}),[clock,setClock]=useState(Date.now());
  useEffect(()=>{
   if(!ready||!key)return;
-  let active=true;
-  readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,impressions:seen.get(row.id)||0}))});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});});
+  let active=true,loading=false;
+  const refresh=()=>{if(!active||loading)return;loading=true;readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,impressions:seen.get(row.id)||0}))});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});}).finally(()=>{loading=false});};
+  refresh();
+  const visibility=()=>{if(!document.hidden){setClock(Date.now());refresh();}};
+  document.addEventListener('visibilitychange',visibility);
   const tick=setInterval(()=>{if(!document.hidden)setClock(Date.now());},15000);
-  return()=>{active=false;clearInterval(tick)};
+  const refreshTimer=setInterval(()=>{if(!document.hidden)refresh();},60000);
+  return()=>{active=false;clearInterval(tick);clearInterval(refreshTimer);document.removeEventListener('visibilitychange',visibility)};
  },[ready,key]);
  const valid=ready&&data.key===key;
  return {state:valid?data.state:'loading',ads:valid?selectAds(data.rows,ids,{area:currentArea(),rotationSeed:nonce,...context},Math.max(clock,Date.now())):{}};
