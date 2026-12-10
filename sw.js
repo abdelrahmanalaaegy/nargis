@@ -39,4 +39,32 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
  const destination=allowed.includes(data.destination)?data.destination:'#notices';
  await self.registration.showNotification(data.title.slice(0,80),{body:data.body.slice(0,240),icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
 })())});
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];const target=new URL(role==='business'?'business.html':role==='control'?'control.html':'index.html',ROOT);target.hash=allowed.includes(event.notification.data?.destination)?event.notification.data.destination:'#notices';const id=event.notification.data?.id;if(typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))target.searchParams.set('notice',id);const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients){if(new URL(client.url).origin===ROOT.origin){await client.navigate(target.href);return client.focus()}}return self.clients.openWindow(target.href)})())});
+// Open the canonical role origin, not a .html alias that Pages may redirect.
+// Navigation can return a different WindowClient, null, or reject on Android.
+function notificationTarget(data){
+ const allowed=runtimeRole==='business'?['#notices','#mine','#growth']:runtimeRole==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
+ const target=new URL(ROOT.href);
+ target.hash=allowed.includes(data?.destination)?data.destination:'#notices';
+ const id=data?.id;if(typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))target.searchParams.set('notice',id);
+ return target;
+}
+async function openNotification(data){
+ const target=notificationTarget(data);
+ let windows=[];try{windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})}catch{}
+ const sameOrigin=windows.filter(c=>{try{return new URL(c.url).origin===ROOT.origin}catch{return false}});
+ // Prefer the exact target, then a visible app window. Never focus another role's origin.
+ sameOrigin.sort((a,b)=>Number(b.url===target.href)-Number(a.url===target.href)||Number(b.visibilityState==='visible')-Number(a.visibilityState==='visible'));
+ for(const client of sameOrigin){
+  try{
+   const next=client.url===target.href?client:await client.navigate(target.href);
+   if(!next)continue;
+   // Navigate may resolve to a new client; focus that actual result.
+   await next.focus();
+   // A ready app can consume the explicit notice even when Android reuses its window.
+   try{next.postMessage({type:'NARGIS_OPEN_NOTICE',destination:target.hash,id:target.searchParams.get('notice')||''})}catch{}
+   return;
+  }catch{/* try a different same-origin window, then open a fresh one */}
+ }
+ try{const opened=await self.clients.openWindow(target.href);if(opened)try{await opened.focus()}catch{}}catch{/* browser may reject; notification is still present in the inbox */}
+}
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(openNotification(event.notification.data))});
