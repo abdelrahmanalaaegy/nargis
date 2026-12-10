@@ -460,6 +460,13 @@ window.nargisPushStatus=async function(){
  if(Notification.permission!=='granted')return 'off';
  try{const u=await api.user(),reg=await pushRegistrationV1(),sub=await reg.pushManager.getSubscription();return u&&sub&&pushOwnerV1()===u.id?'on':'off'}catch{return 'off'}
 };
+// Offer eligibility is read-only; browser permission is requested solely by the user's button click.
+window.nargisPushOfferState=async function(){
+ if(!pushSupportedV1()||!['resident','business'].includes(pushRoleV1())||!api.hasSession()||Notification.permission==='denied')return null;
+ const u=await api.user();if(!u?.id)return null;
+ const state=await window.nargisPushStatus();
+ return state==='off'?{userId:u.id}:null;
+};
 window.nargisEnablePush=async function(){
  const role=pushRoleV1();if(!pushSupportedV1()||!['resident','business'].includes(role))throw Error('جهازك أو المتصفح لا يدعم إشعارات الويب.');
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
