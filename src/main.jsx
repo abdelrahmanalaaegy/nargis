@@ -66,7 +66,7 @@ function selectedNav(role,hash) {
     if(page==='home')return '#home';
     if(['publish','new-post'].includes(page))return '#publish';
     if(page==='favorites')return '#favorites';
-    if(['account','recover','reset-password','auth-return','my-reports','account-export'].includes(page))return '#account';
+    if(['account','recover','reset-password','auth-return','my-reports','account-export','loyalty','loyalty-history','my-groups','activity','account-requests','my-posts','my-appeals'].includes(page))return '#account';
     return '#directory-ui';
   }
   if(role==='business'){

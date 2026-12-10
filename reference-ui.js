@@ -457,15 +457,17 @@ window.nargisEnablePush=async function(){
  pushRememberV1(u.id);return true;
  }catch(e){if(created&&sub)await sub.unsubscribe().catch(()=>{});throw e}
 };
-window.nargisDisablePush=async function(){
+window.nargisDisablePush=async function(stillCurrent=()=>true){
+ if(!stillCurrent())return false;
  pushRememberV1('');
  if(!pushSupportedV1())return true;
  const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();
+ if(!stillCurrent())return false;
  if(!sub)return true;
  const endpoint=sub.endpoint;
  const removed=await sub.unsubscribe();
  if(!removed&&await reg.pushManager.getSubscription())throw Error('تعذر إيقاف الإشعارات على الجهاز.');
- if(api.hasSession())await api.rpc('push_register_v1',{p_role:pushRoleV1(),p_endpoint:endpoint,p_enable:false}).catch(()=>{});
+ if(stillCurrent()&&api.hasSession())await api.rpc('push_register_v1',{p_role:pushRoleV1(),p_endpoint:endpoint,p_enable:false}).catch(()=>{});
  return true;
 };
 window.addEventListener('nargis-auth-changed',()=>{
