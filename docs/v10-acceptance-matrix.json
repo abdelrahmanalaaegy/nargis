@@ -1155,10 +1155,10 @@
     "liveAssets": 48522179790
   },
   "manualGates": [
-    "Real Google login",
-    "Real closed-app push on phone",
-    "Real merchant workflows with real authenticated backend",
-    "Post-deployment live asset verification"
+    "Fresh Google login and role-specific UI confirmation (two Google identities with sessions already evidenced)",
+    "Real closed-app push on phone (zero subscriptions)",
+    "Real merchant workflows (zero Google-owned businesses)",
+    "Promote exact accepted package and verify live assets"
   ],
   "inventory": {
     "run": 48588695439,
@@ -1284,5 +1284,60 @@
     "payloadCommit": "bbb18d2490f153d69187f6f28a79e7701cbcff62",
     "checks": "exact source, staging backend only, syntax, build size, split and role guards; all succeeded"
   },
-  "releaseDecision": "Do not promote before real-account/device acceptance; no deployment or schema changes in this task."
+  "releaseDecision": "Do not promote before real-account/device acceptance; no deployment or schema changes in this task.",
+  "liveAcceptance": {
+    "observedAtUtc": "2026-12-10T17:43:00Z",
+    "project": "tvjghotcgsdzafnkeudn",
+    "package": {
+      "artifact": 16433012493,
+      "expired": false,
+      "buildRun": 48605533940,
+      "buildSuccess": true,
+      "sha256": "92330048a21df9991b881505b50971ab59e83b38082241c7a47339ba723e347a",
+      "acceptedSource": "21946194cddb98f68e9475f61e4488f52527f4e2"
+    },
+    "auth": {
+      "googleIdentities": 2,
+      "googleUsersWithSessions": 2,
+      "status": "real Google authentication evidenced in database; fresh OAuth and role-specific UI not independently observed"
+    },
+    "push": {
+      "configured": true,
+      "subscriptions": 0,
+      "residentSubscriptions": 0,
+      "businessSubscriptions": 0,
+      "jobs": 0,
+      "sendPermissionCount": 1,
+      "adminCount": 1,
+      "cronActive": true,
+      "schedule": "* * * * *",
+      "lastSchedulerSuccess": "2026-12-10T17:43:00.079123Z",
+      "failuresLastHour": 0,
+      "status": "blocked: no registered device; scheduler success is not delivery or sound evidence"
+    },
+    "merchant": {
+      "googleOwnedBusinesses": 0,
+      "googleOwnedApprovedBusinesses": 0,
+      "status": "blocked: no real Google-owned business available to exercise merchant workflow"
+    },
+    "currentPublished": {
+      "source": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "resident": {
+        "host": "elnargis.pages.dev",
+        "deployment": "0bdbc221-576c-4b3f-b924-d1709272b948",
+        "stage": "success"
+      },
+      "business": {
+        "host": "nargis-business.pages.dev",
+        "deployment": "f6b00bfd-cdbc-4e45-8fa4-6dd9d3bbfef3",
+        "stage": "success"
+      },
+      "control": {
+        "host": "nargis-admin.pages.dev",
+        "deployment": "dbb1160d-4107-45bd-a934-4638b9608f3e",
+        "stage": "success"
+      }
+    },
+    "promotion": "blocked by physical-device and real merchant acceptance; no deployment, no test data inserted, no notifications sent; read-only observations."
+  }
 }
