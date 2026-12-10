@@ -82,14 +82,14 @@
     {
       "role": "resident",
       "route": "discover",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351450638 success on repaired candidate; Arabic literal query and approved/nonpaused filters; forward/back pagination; search deep-link prefill; isolated browser only, not live DML"
     },
     {
       "role": "resident",
       "route": "search",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351450638 success on repaired candidate; Arabic literal query and approved/nonpaused filters; forward/back pagination; search deep-link prefill; isolated browser only, not live DML"
     },
     {
       "role": "resident",
@@ -130,26 +130,26 @@
     {
       "role": "resident",
       "route": "publish",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451454 success on repaired candidate; publish entry and request creation; owner and revision-scoped edit; close with exact revision and renew affordance; isolated browser only, not live DML"
     },
     {
       "role": "resident",
       "route": "new-post",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451454 success on repaired candidate; publish entry and request creation; owner and revision-scoped edit; close with exact revision and renew affordance; isolated browser only, not live DML"
     },
     {
       "role": "resident",
       "route": "edit-post",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451454 success on repaired candidate; publish entry and request creation; owner and revision-scoped edit; close with exact revision and renew affordance; isolated browser only, not live DML"
     },
     {
       "role": "resident",
       "route": "my-posts",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451454 success on repaired candidate; publish entry and request creation; owner and revision-scoped edit; close with exact revision and renew affordance; isolated browser only, not live DML"
     },
     {
       "role": "resident",
@@ -172,14 +172,14 @@
     {
       "role": "resident",
       "route": "my-reports",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451354 success on repaired candidate; target and reporter scope; rejected submission and successful retry; read own report; isolated browser only, not live DML"
     },
     {
       "role": "resident",
       "route": "report",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451354 success on repaired candidate; target and reporter scope; rejected submission and successful retry; read own report; isolated browser only, not live DML"
     },
     {
       "role": "resident",
@@ -388,8 +388,8 @@
     {
       "role": "control",
       "route": "account-history",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451445 success on repaired candidate; account history scoped RPC; taxonomy edit and disabled state; nonmember denied without another history RPC; isolated browser only, not live DML"
     },
     {
       "role": "control",
@@ -400,8 +400,8 @@
     {
       "role": "control",
       "route": "taxonomy",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48602198554 job 149351451445 success on repaired candidate; account history scoped RPC; taxonomy edit and disabled state; nonmember denied without another history RPC; isolated browser only, not live DML"
     },
     {
       "role": "control",
@@ -884,6 +884,66 @@
         "automatic install offer did not interrupt task"
       ],
       "databaseEvidence": "Resident browser fixture only; no actual closure, live export or database writes"
+    },
+    {
+      "feature": "Advanced discovery and search",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-individual-retry-browser.cjs",
+      "run": 48602198554,
+      "job": 149351450638,
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "testSource": "7a541a88423f4cb443edaa34e963940b204d3a14",
+      "cases": [
+        "Arabic literal query and approved/nonpaused filters",
+        "forward/back pagination",
+        "search deep-link prefill"
+      ],
+      "databaseEvidence": "Browser fixture only; live database operations not tested"
+    },
+    {
+      "feature": "Reports and personal report list",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-individual-retry-browser.cjs",
+      "run": 48602198554,
+      "job": 149351451354,
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "testSource": "7a541a88423f4cb443edaa34e963940b204d3a14",
+      "cases": [
+        "target and reporter scope",
+        "rejected submission and successful retry",
+        "read own report"
+      ],
+      "databaseEvidence": "Browser fixture only; live database operations not tested"
+    },
+    {
+      "feature": "Admin history and taxonomy",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-individual-retry-browser.cjs",
+      "run": 48602198554,
+      "job": 149351451445,
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "testSource": "7a541a88423f4cb443edaa34e963940b204d3a14",
+      "cases": [
+        "account history scoped RPC",
+        "taxonomy edit and disabled state",
+        "nonmember denied without another history RPC"
+      ],
+      "databaseEvidence": "Browser fixture only; live database operations not tested"
+    },
+    {
+      "feature": "Community post creation and lifecycle",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-individual-retry-browser.cjs",
+      "run": 48602198554,
+      "job": 149351451454,
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "testSource": "7a541a88423f4cb443edaa34e963940b204d3a14",
+      "cases": [
+        "publish entry and request creation",
+        "owner and revision-scoped edit",
+        "close with exact revision and renew affordance"
+      ],
+      "databaseEvidence": "Browser fixture only; live database operations not tested"
     }
   ],
   "previousEvidence": {
@@ -913,41 +973,7 @@
       "control": "8007eb55-bbc4-44e1-ab1c-cba77608c76f"
     }
   },
-  "pendingAcceptanceRuns": [
-    {
-      "source": "7a541a88423f4cb443edaa34e963940b204d3a14",
-      "test": "scripts/v10-individual-retry-browser.cjs",
-      "workflow": ".github/workflows/nargis-v10-individual-retry.yml",
-      "status": "committed-push-run-id-not-yet-observed",
-      "cases": {
-        "search": [
-          "discover",
-          "search"
-        ],
-        "posts": [
-          "publish",
-          "new-post",
-          "edit-post",
-          "my-posts"
-        ],
-        "reports": [
-          "report",
-          "my-reports"
-        ],
-        "admin": [
-          "account-history",
-          "taxonomy"
-        ]
-      },
-      "previousRun": 48601143978,
-      "failedJobs": [
-        149347670603,
-        149347670849,
-        149347670940,
-        149347671137
-      ]
-    }
-  ],
+  "pendingAcceptanceRuns": [],
   "compatibilityEvidence": {
     "resident": {
       "run": 48600850057,
@@ -994,12 +1020,22 @@
       }
     ],
     "testCorrection": "Admin denial markup uses .empty strong, not heading; test now matches actual semantic markup and verifies no additional history RPC. Center genuine clicks instead of forced clicks.",
-    "status": "candidate-not-yet-accepted-or-published",
+    "status": "targeted-regressions-passed; candidate not published; full release acceptance and remaining routes pending",
     "localFallback": "Release artifact 16427067883 SHA-256 d3527632eda8bdea366046284122980caca4c4a8c11c53210e3c2e6703571eba verified; local Chromium navigation blocked by administrator before application load; no acceptance counted.",
     "privacyRegression": {
       "run": 48602359887,
       "job": 149351999187,
       "status": "passed-isolated-browser"
+    },
+    "individualRegression": {
+      "run": 48602198554,
+      "status": "success",
+      "jobs": [
+        149351450638,
+        149351451354,
+        149351451445,
+        149351451454
+      ]
     }
   }
 }
