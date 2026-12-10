@@ -532,12 +532,14 @@ function InstallOffer({role,ready,routeHash,installSlot}){
   return()=>{window.removeEventListener('beforeinstallprompt',before);window.removeEventListener('appinstalled',done);mode.removeEventListener?.('change',changed)};
  },[role]);
  useEffect(()=>{
-  if(!ready||installed||seen.current)return;
+  // Never interrupt a deep-linked task or active form with an automatic install offer.
+  // Keep the approved first-entry offer and manual install affordance on each role home.
+  if(!ready||installed||seen.current||!home)return;
   try{if(sessionStorage.getItem(key)==='1'){seen.current=true;return}}catch{}
-  let timer;const show=()=>{if(document.body.hasAttribute('data-booting'))return;observer.disconnect();timer=setTimeout(()=>{if(!standalone()&&!seen.current&&!document.querySelector('dialog[open]')){markSeen();setOpen(true)}},450)};
+  let timer;const show=()=>{if(document.body.hasAttribute('data-booting'))return;observer.disconnect();timer=setTimeout(()=>{if((location.hash||'#'+app.start)==='#'+app.start&&!standalone()&&!seen.current&&!document.querySelector('dialog[open]')){markSeen();setOpen(true)}},450)};
   const observer=new MutationObserver(show);observer.observe(document.body,{attributes:true,attributeFilter:['data-booting']});show();
   return()=>{observer.disconnect();clearTimeout(timer)};
- },[ready,installed,role,routeHash]);
+ },[ready,installed,role,routeHash,home]);
  useEffect(()=>{
   const d=dialog.current;if(!d)return;
   if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();
