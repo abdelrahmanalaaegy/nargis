@@ -4,7 +4,7 @@ import {campaignHref,selectAds} from './ads-engine-v1.js';
 const mimeTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4']);
 const catalogue=new Map(),recorded=new Set(),seen=new Map();
 let nonce='';try{nonce=sessionStorage.getItem('nargis-ad-session-v1')||crypto.randomUUID();sessionStorage.setItem('nargis-ad-session-v1',nonce);}catch{try{nonce=crypto.randomUUID()}catch{nonce=''}}
-function record(campaign,placement,event){if(!nonce)return;const key=campaign.id+':'+placement+':'+event;if(recorded.has(key))return;recorded.add(key);if(event==='impression')seen.set(campaign.id,(seen.get(campaign.id)||0)+1);Promise.resolve().then(()=>window.nargisRecordSmartAd(campaign.id,placement,event,nonce)).catch(()=>{});}
+function record(campaign,placement,event){if(!nonce)return;const key=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})+':'+campaign.id+':'+placement+':'+event;if(recorded.has(key))return;recorded.add(key);if(event==='impression')seen.set(campaign.id,(seen.get(campaign.id)||0)+1);Promise.resolve().then(()=>window.nargisRecordSmartAd(campaign.id,placement,event,nonce)).catch(()=>{});}
 
 const currentArea=()=>document.getElementById('region')?.value||'all';
 function readCatalogue(ids){

@@ -9,37 +9,38 @@ export function normalizeArabic(value){
 }
 // Stable semantic topic IDs, intentionally narrow. Admin targeting uses these IDs.
 const aliases={
- pizza:['بيتزا','بيتسه','pizza'],restaurant:['مطعم','مطاعم','اكل','وجبات','restaurants'],dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market'],produce:['خضار','فاكهه'],
- ac:['تكييف','تكييفات','مكيف','صيانة تكييف'],appliance:['اجهزه كهربائيه','اجهزه منزليه'],electrician:['كهربائي','كهرباء'],plumbing:['سباك','سباكه'],sanitary:['ادوات صحيه','مواسير'],
- fitness:['جيم','رياضه','fitness'],sportswear:['ملابس رياضيه','لبس رياضي'],nursery:['حضانه','nursery'],kidswear:['ملابس اطفال','لبس اطفال'],stationery:['مكتبه','ادوات مدرسيه'],
- furniture:['اثاث','عفش','موبيليا'],moving:['نقل عفش','نقل اثاث'],curtain:['ستاير','ستائر'],salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy'],services:['خدمات منزليه','صنايعيه','services']
+ pizza:['بيتزا','بيتسه','pizza'],restaurant:['مطعم','مطاعم','اكل','وجبات','restaurants','مطاعم وكافيهات','كافيه','كافيهات','dining','cafes'],dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market'],produce:['خضار','فاكهه'],
+ ac:['تكييف','تكيف','تكييفات','مكيف','مكيفات','صيانة تكييف'],appliance:['اجهزه كهربائيه','اجهزه منزليه'],electrician:['كهربائي','كهرباء'],plumbing:['سباك','سباكه'],sanitary:['ادوات صحيه','مواسير'],
+ fitness:['جيم','رياضه','fitness','جيم ورياضه','جيم ولياقه بدنيه'],sportswear:['ملابس رياضيه','لبس رياضي'],nursery:['حضانه','حضانات','حضانات اطفال','nursery'],kidswear:['ملابس اطفال','لبس اطفال'],stationery:['مكتبه','ادوات مدرسيه'],
+ furniture:['اثاث','عفش','موبيليا'],moving:['نقل عفش','نقل اثاث'],curtain:['ستاير','ستائر'],salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy'],services:['خدمات منزليه','صنايعيه','services','خدمات ومهن']
 };
 export const TOPICS=Object.freeze(Object.keys(aliases));
 const graph=Object.freeze({pizza:['dessert'],restaurant:['dessert','produce'],market:['produce'],ac:['appliance','electrician'],plumbing:['sanitary'],fitness:['sportswear'],nursery:['kidswear','stationery'],furniture:['moving','curtain'],salonWomen:['cosmetics'],salonMen:['cosmetics']});
 const parents=Object.freeze({pizza:'restaurant',ac:'services',electrician:'services',plumbing:'services'});
+const matchText=value=>normalizeArabic(value).split(' ').map(t=>t.startsWith('ال')&&t.length>=5?t.slice(2):t).join(' ');
 const phrase=(text,term)=>(' '+text+' ').includes(' '+term+' ');
 const validTopics=xs=>Array.isArray(xs)?[...new Set(xs.filter(x=>TOPICS.includes(x)))]:[];
-const normalizedAliases=Object.entries(aliases).flatMap(([id,terms])=>terms.map(term=>[id,normalizeArabic(term)])).sort((a,b)=>b[1].length-a[1].length);
+const normalizedAliases=Object.entries(aliases).flatMap(([id,terms])=>terms.map(term=>[id,matchText(term)])).sort((a,b)=>b[1].length-a[1].length);
 export function inferTopics(query,category){
- const q=normalizeArabic(query);
+ const q=matchText(query);
  const found=new Set();
  // Consume longer phrases first, so 'نقل عفش' is not also interpreted as buying furniture.
- let remaining=q;
+ let remaining=q||matchText(category);
  for(const [topic,term] of normalizedAliases){
   if(phrase(remaining,term)){found.add(topic);remaining=(' '+remaining+' ').replaceAll(' '+term+' ',' ').trim().replace(/\s+/g,' ');}
  }
  if(found.size)return [...found];
  // Do not classify unknown nonempty queries as direct solely from a broad category.
  if(q)return [];
- const cat=normalizeArabic(category);
+ const cat=matchText(category);
  return [...new Set(normalizedAliases.filter(([,term])=>term===cat).map(([topic])=>topic))];
 }
 export function contextRelation(campaign,context){
  const topics=validTopics(campaign.topics);
- const query=normalizeArabic(context.query);
+ const query=matchText(context.query);
  const inferred=validTopics(context.topics).length?validTopics(context.topics):inferTopics(query,context.category);
- const keywords=Array.isArray(campaign.keywords)?campaign.keywords.map(normalizeArabic).filter(x=>x.length>=3):[];
- if(inferred.some(t=>topics.includes(t))||query&&keywords.some(k=>phrase(query,k)))return {kind:'direct',score:100};
+ const keywords=Array.isArray(campaign.keywords)?campaign.keywords.map(matchText).filter(x=>x.length>=3):[];
+ if(inferred.some(t=>topics.includes(t))||(!inferred.length&&query&&keywords.some(k=>phrase(query,k))))return {kind:'direct',score:100};
  if(inferred.some(t=>(graph[t]||[]).some(n=>topics.includes(n))))return {kind:'complement',score:78};
  if(inferred.some(t=>topics.includes(parents[t])||topics.some(n=>parents[n]===t)))return {kind:'category',score:55};
  return {kind:'none',score:0};
@@ -62,7 +63,8 @@ export function rankAds(campaigns,placementId,context={},now=Date.now()){
  return campaigns.flatMap(c=>{
   if(!eligible(c,p,context,now))return [];
   let relation=contextRelation(c,context);
-  if(p.mode==='general'||p.mode==='offers')relation={kind:'general',score:100};
+  if(p.mode==='general'||p.mode==='offers'&&!context.query?.trim()&&!inferTopics('',context.category).length)relation={kind:'general',score:100};
+  if(p.mode==='offers'&&relation.kind==='none')return [];
   if(p.mode==='direct'&&relation.kind!=='direct')return [];
   if(p.mode==='related'&&relation.kind==='none')return [];
   if(p.mode==='complement'){
