@@ -154,14 +154,14 @@
     {
       "role": "resident",
       "route": "groups",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48593200951 targeted group buying fixture; live transaction remains untested"
     },
     {
       "role": "resident",
       "route": "my-groups",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48593200951 targeted group buying fixture; live transaction remains untested"
     },
     {
       "role": "resident",
@@ -796,6 +796,18 @@
         "rejected write and retry",
         "persisted membership and card link"
       ]
+    },
+    {
+      "feature": "Group buying and personal participation",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-groups-browser.cjs",
+      "run": 48593200951,
+      "acceptedSource": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "cases": [
+        "public browsing and validated post-login return intent, zero anonymous writes",
+        "join campaign, inspect membership, leave campaign, return to offers"
+      ],
+      "databaseEvidence": "Actual Staging policies and column grants inspected; zero campaigns and memberships; no actual live DML tested"
     }
   ],
   "previousEvidence": {
@@ -815,5 +827,14 @@
     "literalRpcReferences": 42,
     "unmatchedRpcReferences": [],
     "note": "Static occurrences, not distinct tested controls"
+  },
+  "publishedBaseline": {
+    "sha": "14e81e50bc3af2c8452e10363ff2f4ce6f4d5b8a",
+    "liveRun": 48589890573,
+    "deployments": {
+      "resident": "5378204a-1683-41f4-9467-c7d538621741",
+      "business": "73ba51c3-5310-4e7b-9797-cce898757c27",
+      "control": "8007eb55-bbc4-44e1-ab1c-cba77608c76f"
+    }
   }
 }
