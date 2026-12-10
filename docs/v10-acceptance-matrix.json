@@ -112,14 +112,14 @@
     {
       "role": "resident",
       "route": "urgent-now",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48600672301 successful browser step; urgent provider browse: active and approved businesses, service categories, availability expiry and service request link; fixture only"
     },
     {
       "role": "resident",
       "route": "compare",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "48600672301 successful browser step; price comparison: approved, available, active offers, non-null price, ascending request order, rejected request and retry; fixture only"
     },
     {
       "role": "resident",
@@ -824,6 +824,20 @@
         "separate owner-scoped bounded background notice metadata"
       ],
       "databaseEvidence": "Browser fixture only; live database writes remain untested"
+    },
+    {
+      "feature": "Price comparison and urgent provider discovery",
+      "status": "passed-isolated-browser",
+      "test": "scripts/v10-discovery-browser.cjs",
+      "run": 48600672301,
+      "acceptedSource": "cc874ef5afa51d76cf114e59232b1a7b38ea8314",
+      "testSource": "3934ff7221156d14a6942c70966af826f74d959a",
+      "cases": [
+        "comparison query filters and fixture price order",
+        "failed comparison request and successful retry",
+        "urgent provider expiry, public visibility and safe request navigation"
+      ],
+      "databaseEvidence": "Browser fixture only; actual live query results and transactions not validated"
     }
   ],
   "previousEvidence": {
