@@ -10,9 +10,9 @@ export function normalizeArabic(value){
 // Stable semantic topic IDs, intentionally narrow. Admin targeting uses these IDs.
 const aliases={
  pizza:['بيتزا','بيتسه','pizza'],restaurant:['مطعم','مطاعم','اكل','وجبات','restaurants','مطاعم وكافيهات','كافيه','كافيهات','dining','cafes'],dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market'],produce:['خضار','فاكهه'],
- ac:['تكييف','تكيف','تكييفات','مكيف','مكيفات','صيانة تكييف'],appliance:['اجهزه كهربائيه','اجهزه منزليه'],electrician:['كهربائي','كهرباء'],plumbing:['سباك','سباكه'],sanitary:['ادوات صحيه','مواسير'],
- fitness:['جيم','رياضه','fitness','جيم ورياضه','جيم ولياقه بدنيه'],sportswear:['ملابس رياضيه','لبس رياضي'],nursery:['حضانه','حضانات','حضانات اطفال','nursery'],kidswear:['ملابس اطفال','لبس اطفال'],stationery:['مكتبه','ادوات مدرسيه'],
- furniture:['اثاث','عفش','موبيليا'],moving:['نقل عفش','نقل اثاث'],curtain:['ستاير','ستائر'],salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy'],services:['خدمات منزليه','صنايعيه','services','خدمات ومهن']
+ ac:['تكييف','تكيف','تكييفات','مكيف','مكيفات','صيانة تكييف','تصليح تكييف','اصلاح تكييف','فني تكييف','شحن فريون','تكييف سبليت'],appliance:['اجهزه كهربائيه','اجهزه منزليه','ثلاجه','ثلاجات','غساله','غسالات','ديب فريزر'],electrician:['كهربائي','كهرباء'],plumbing:['سباك','سباكه','تصليح سباكه','تسريب مياه'],sanitary:['ادوات صحيه','مواسير'],
+ fitness:['جيم','رياضه','gym','fitness','جيم ورياضه','جيم ولياقه بدنيه'],sportswear:['ملابس رياضيه','لبس رياضي'],nursery:['حضانه','حضانات','حضانات اطفال','nursery'],kidswear:['ملابس اطفال','لبس اطفال'],stationery:['مكتبه','ادوات مدرسيه'],
+ furniture:['اثاث','عفش','موبيليا'],moving:['نقل عفش','نقل اثاث','شركه نقل عفش'],curtain:['ستاير','ستائر','تفصيل ستائر'],salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy'],services:['خدمات منزليه','صنايعيه','services','خدمات ومهن']
 };
 export const TOPICS=Object.freeze(Object.keys(aliases));
 const graph=Object.freeze({pizza:['dessert'],restaurant:['dessert','produce'],market:['produce'],ac:['appliance','electrician'],plumbing:['sanitary'],fitness:['sportswear'],nursery:['kidswear','stationery'],furniture:['moving','curtain'],salonWomen:['cosmetics'],salonMen:['cosmetics']});
