@@ -546,3 +546,6 @@ window.addEventListener('nargis-auth-changed',()=>{
  const saved=pushOwnerV1();if(!saved||!pushSupportedV1())return;
  (async()=>{let u=null;try{u=await api.user()}catch{}if(u?.id!==saved){pushRememberV1('');try{const reg=await navigator.serviceWorker.getRegistration();await (await reg?.pushManager?.getSubscription())?.unsubscribe()}catch{}}})().catch(()=>{});
 });
+
+window.nargisMerchantDemand=async function(id){if(!validId(id))throw Error('invalid business');return api.rpc('merchant_demand_v2',{p_business:id});};
+window.nargisConvertAdRequest=async function(id,topics){if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');const result=await api.rpc('convert_ad_request_v2',{p_request:id,p_topics:topics,p_keywords:[]});if(!validId(result))throw Error('تعذر التحويل');return result;};
