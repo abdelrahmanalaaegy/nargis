@@ -253,8 +253,10 @@ async function main(){
     else if(method==='POST'&&p==='/rest/v1/rpc/merchant_search_interest_v2'&&role==='business')data={days:30,topics:[{topic:'ac',searches:8}],catalog_names:['تكييف']};
     else if(method==='GET'&&p==='/rest/v1/rpc/ad_delivery_load_v2')data=[];
     else if(method==='POST'&&p==='/rest/v1/rpc/record_search_interest_v2'&&role==='resident'){const body=req.postDataJSON();assert.deepEqual(Object.keys(body).sort(),['p_area','p_session','p_topics']);assert.ok(Array.isArray(body.p_topics));data=true;}
+    else if(method==='POST'&&p==='/rest/v1/rpc/notice_permissions_read_v2'&&role==='control')data={can_send:true,can_manage:true,members:[]};
+    else if(method==='GET'&&p==='/rest/v1/notice_preferences_v2')data=[];
     else if(method==='GET'&&p==='/rest/v1/smart_broadcasts_v1'&&role==='control')data=[];
-    else if(method==='POST'&&p==='/rest/v1/rpc/smart_broadcast_v1'&&role==='control'){const body=req.postDataJSON();assert.equal(body.p_audience,'business');assert.equal(body.p_area,'n1');if(body.p_preview)broadcastPreview++;else{assert.equal(body.p_title,'اختبار إرسال معزول');broadcastWrites++;}data={people:1,recipients:1,id:smartId(202)};}
+    else if(method==='POST'&&p==='/rest/v1/rpc/smart_broadcast_v2'&&role==='control'){const body=req.postDataJSON();assert.equal(body.p_audience,'business');assert.equal(body.p_area,'n1');if(body.p_preview)broadcastPreview++;else{assert.equal(body.p_title,'اختبار إرسال معزول');broadcastWrites++;}data={people:1,recipients:1,id:smartId(202)};}
     else if(method==='GET'&&p==='/rest/v1/smart_notice_inbox_v1')data=noticeFixture?[{id:smartId(203),title:'إشعار معزول',body:'رسالة اختبار',destination:'#notices',sound:true,available_at:business.created_at,is_read:false}]:[];
     else if(method==='GET'&&p==='/rest/v1/account_notices')data=unreadFixture?[{id:1,is_read:false,entity_type:'catalog_items',entity_id:iid,new_status:'approved',created_at:business.created_at}]:[];
     else if(method==='GET'&&['/rest/v1/moderation_appeals','/rest/v1/account_requests'].includes(p))data=[];
