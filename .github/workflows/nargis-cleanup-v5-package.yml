@@ -1,4 +1,4 @@
-name: Nargis Cleanup V5 release package
+name: Nargis Cleanup V5 release package — runtime regression
 on:
   push:
     branches: [work/nargis-cleanup-v5]
