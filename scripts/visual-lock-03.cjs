@@ -244,6 +244,7 @@ async function main(){
     else if(method==='GET'&&p==='/rest/v1/offers')data=u.searchParams.get('or')?.includes('زيت')?[]:[offer];
     else if(method==='GET'&&p==='/rest/v1/favorites')data=[];
     else if(method==='GET'&&p==='/rest/v1/categories')data=[{id:'shops',name:'محلات',business_enabled:true},{id:'services',name:'خدمات',business_enabled:true}];
+    else if(method==='GET'&&p==='/rest/v1/ad_trial_policy_v2')data=[{enabled:false,duration_days:null,max_awards:null}];
     else if(method==='GET'&&p==='/rest/v1/ad_packages_v1')data=[{id:'reach',title:'انتشار',placements:['A01','A02','A03'],duration_days:7,price:null,enabled:true},{id:'target',title:'استهداف',placements:['A04','A05'],duration_days:7,price:null,enabled:true},{id:'plus',title:'انتشار بلس',placements:['A01','A04'],duration_days:7,price:null,enabled:true}];
     else if(method==='GET'&&p==='/rest/v1/ad_requests_v1')data=growthRequests;
     else if(method==='POST'&&p==='/rest/v1/ad_requests_v1'&&role==='business'){const body=req.postDataJSON();assert.equal(body.business_id,bid);assert.equal(body.package_id,'target');assert.equal(body.needs_design,true);assert.equal(body.status,undefined);growthRequests=[{...body,id:smartId(201),status:'pending',created_at:business.created_at}];growthWrites++;data=growthRequests;}
