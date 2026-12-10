@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+import { defineConfig, transformWithEsbuild } from 'vite';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import react from '@vitejs/plugin-react';
 import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -63,7 +64,7 @@ function legacyShell() {
         res.end(req.method==='HEAD'?undefined:runtime);
       });
     },
-    closeBundle() {
+    async closeBundle() {
       if(!building)return;
       const out = outputDirectory, staging=phoneStagingConfig();
       const readLegacy=legacyReader(staging);
@@ -72,7 +73,13 @@ function legacyShell() {
         else copyFileSync(path.join(root,file),path.join(out,file));
       }
       const runtime=legacyRuntime(readLegacy);
-      writeFileSync(path.join(out,'legacy-runtime.js'),runtime);
+      // Preserve the classic script's top-level names and execution order.
+      const compact = (await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline',sourcemap:false})).code;
+      if(!compact || Buffer.byteLength(compact)>=Buffer.byteLength(runtime))throw Error('Runtime compression did not reduce size');
+      const runtimeVersion=createHash('sha256').update(compact).digest('hex').slice(0,16);
+      const runtimeURL='./legacy-runtime.js?v='+runtimeVersion;
+      console.log('PERF V5 runtime raw='+Buffer.byteLength(runtime)+' compact='+Buffer.byteLength(compact)+' gzip_before='+gzipSync(runtime).length+' gzip_after='+gzipSync(compact).length+' br_before='+brotliCompressSync(runtime).length+' br_after='+brotliCompressSync(compact).length+' version='+runtimeVersion);
+      writeFileSync(path.join(out,'legacy-runtime.js'),compact);
       for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
@@ -83,7 +90,9 @@ function legacyShell() {
         const html = readFileSync(file, 'utf8');
         const link = /<link\b[^>]*\brel="manifest"[^>]*>/g;
         if ((html.match(link) || []).length !== 1) throw new Error('Invalid manifest link: ' + entry);
-        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">'));
+        const preload='href="./legacy-runtime.js"';
+        if(!html.includes(preload))throw Error('Runtime preload missing: '+entry);
+        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">').replace(preload,'href="'+runtimeURL+'"'));
       }
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
@@ -94,6 +103,8 @@ function legacyShell() {
       let sw = readFileSync(path.join(out, 'sw.js'), 'utf8');
       sw = sw.replace(/const CACHE='[^']+';/, `const CACHE='nargis-shell-react-v2-${version}';`);
       sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html',${buildFiles.map(x => `'./build/${x}'`).join(',')},`);
+      if(!sw.includes("'./legacy-runtime.js'"))throw Error('Runtime cache marker missing');
+      sw=sw.replace("'./legacy-runtime.js'","'"+runtimeURL+"'");
       writeFileSync(path.join(out, 'sw.js'), sw);
     }
   };

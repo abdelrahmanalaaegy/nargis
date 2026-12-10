@@ -7,3 +7,6 @@
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+/legacy-runtime.js
+  Cache-Control: no-cache, no-store, must-revalidate

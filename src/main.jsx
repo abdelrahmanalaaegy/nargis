@@ -592,7 +592,11 @@ function AppShell() {
       for (const src of legacyScripts) {
         await new Promise((resolve, reject) => {
           const script = document.createElement('script');
-          script.src = new URL(src, document.baseURI).href;
+          const preload = document.querySelector('link[rel="preload"][as="script"][href*="legacy-runtime.js"]');
+          const runtimeHref=preload?.getAttribute('href')||src;
+          const runtimeURL=new URL(runtimeHref,document.baseURI);
+          if(runtimeURL.origin!==location.origin||!runtimeURL.pathname.endsWith('/legacy-runtime.js')){reject(new Error('Invalid runtime URL'));return;}
+          script.src = runtimeURL.href;
           script.async = false;
           script.onload = resolve;
           script.onerror = () => reject(new Error('تعذر تحميل التطبيق. تحقق من الاتصال ثم أعد المحاولة.'));
