@@ -32,6 +32,9 @@ function legacyReader(staging) {
     if(staging&&file==='_headers'){
       if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
       content=content.replaceAll(sharedBackend,staging.url);
+      const imageDirective="img-src 'self' data: blob:;";
+      if(!content.includes(imageDirective))throw Error('CSP image directive missing');
+      content=content.replace(imageDirective,`img-src 'self' data: blob: ${staging.url}/storage/v1/object/public/nargis-notice-images-v2/;`);
     }
     return content;
   };
