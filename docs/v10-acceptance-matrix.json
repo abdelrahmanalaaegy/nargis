@@ -866,5 +866,54 @@
       "business": "73ba51c3-5310-4e7b-9797-cce898757c27",
       "control": "8007eb55-bbc4-44e1-ab1c-cba77608c76f"
     }
-  }
+  },
+  "pendingAcceptanceRuns": [
+    {
+      "run": 48600850057,
+      "source": "2af46c31df3c85603bd4ac12dc182723739c666c",
+      "test": "scripts/v10-compatibility-browser.cjs",
+      "status": "queued-at-last-observation",
+      "routes": [
+        "recover",
+        "reset-password",
+        "auth-return",
+        "admin",
+        "review-items",
+        "review-community",
+        "review05",
+        "more"
+      ],
+      "scope": "named-host behavior emulated from local isolated build; no live write"
+    },
+    {
+      "run": 48601143978,
+      "source": "222cb3f09cacc979f77084840a69aa6d110042ba",
+      "test": "scripts/v10-individual-browser.cjs",
+      "status": "queued-at-last-observation",
+      "cases": {
+        "search": [
+          "discover",
+          "search"
+        ],
+        "posts": [
+          "publish",
+          "new-post",
+          "edit-post",
+          "my-posts"
+        ],
+        "reports": [
+          "report",
+          "my-reports"
+        ],
+        "business": [
+          "catalog-tools"
+        ],
+        "admin": [
+          "account-history",
+          "taxonomy"
+        ]
+      },
+      "scope": "independent isolated browser cases; not accepted until corresponding job succeeds"
+    }
+  ]
 }
