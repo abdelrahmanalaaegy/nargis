@@ -787,8 +787,9 @@
   "newAcceptance": [
     {
       "feature": "Store loyalty enrollment",
-      "status": "pending",
-      "test": "Targeted browser acceptance required"
+      "status": "passed isolated browser fixture",
+      "test": "scripts/v10-store-loyalty-browser.cjs",
+      "run": 48588695439
     }
   ],
   "previousEvidence": {
@@ -800,5 +801,13 @@
     "Real closed-app push on phone",
     "Real merchant workflows",
     "Individual pending actions"
-  ]
+  ],
+  "inventory": {
+    "staticLinks": 253,
+    "actionOccurrences": 271,
+    "literalRpcReferences": 42,
+    "unmatchedRpcReferences": 0,
+    "run": 48588695439
+  },
+  "acceptedSource": "14e81e50bc3af2c8452e10363ff2f4ce6f4d5b8a"
 }
