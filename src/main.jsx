@@ -600,13 +600,17 @@ function AppShell() {
   useEffect(() => {
     let stopped = false;
     const load = async () => {
-      for (const src of legacyScripts) {
+      const rolePreload=document.querySelector('link[data-legacy-role]');
+      const extra=rolePreload?.getAttribute('href');
+      if(rolePreload&&(!extra||rolePreload.dataset.legacyRole!==role||!['business','control'].includes(role)))throw Error('Invalid role runtime preload');
+      // Classic role declarations precede shared routing; they have no top-level side effects.
+      for (const src of [...(extra?[extra]:[]),...legacyScripts]) {
         await new Promise((resolve, reject) => {
           const script = document.createElement('script');
           const preload = document.querySelector('link[rel="preload"][as="script"][href*="legacy-runtime.js"]');
-          const runtimeHref=preload?.getAttribute('href')||src;
+          const runtimeHref=src===legacyScripts[0]?(preload?.getAttribute('href')||src):src;
           const runtimeURL=new URL(runtimeHref,document.baseURI);
-          if(runtimeURL.origin!==location.origin||!runtimeURL.pathname.endsWith('/legacy-runtime.js')){reject(new Error('Invalid runtime URL'));return;}
+          if(runtimeURL.origin!==location.origin||!(src===legacyScripts[0]?runtimeURL.pathname.endsWith('/legacy-runtime.js'):runtimeURL.pathname.endsWith('/legacy-'+role+'.js')&&/^\?v=[0-9a-f]{16}$/.test(runtimeURL.search))){reject(new Error('Invalid runtime URL'));return;}
           script.src = runtimeURL.href;
           script.async = false;
           script.onload = resolve;

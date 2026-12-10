@@ -1,5 +1,6 @@
 import { defineConfig, transformWithEsbuild } from 'vite';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
+import { splitLegacy } from './scripts/legacy-role-split.mjs';
 import react from '@vitejs/plugin-react';
 import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -79,7 +80,9 @@ function legacyShell() {
         if(file==='_headers')writeFileSync(path.join(out,file),readLegacy(file));
         else copyFileSync(path.join(root,file),path.join(out,file));
       }
-      const runtime=legacyRuntime(readLegacy);
+      const originalRuntime=legacyRuntime(readLegacy);
+      const roleParts=splitLegacy(originalRuntime);
+      const runtime=roleParts.common;
       // Preserve the classic script's top-level names and execution order.
       const compact = (await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline',sourcemap:false})).code;
       if(!compact || Buffer.byteLength(compact)>=Buffer.byteLength(runtime))throw Error('Runtime compression did not reduce size');
@@ -87,6 +90,16 @@ function legacyShell() {
       const runtimeURL='./legacy-runtime.js?v='+runtimeVersion;
       console.log('PERF V5 runtime raw='+Buffer.byteLength(runtime)+' compact='+Buffer.byteLength(compact)+' gzip_before='+gzipSync(runtime).length+' gzip_after='+gzipSync(compact).length+' br_before='+brotliCompressSync(runtime).length+' br_after='+brotliCompressSync(compact).length+' version='+runtimeVersion);
       writeFileSync(path.join(out,'legacy-runtime.js'),compact);
+      const roleURLs={};
+      for(const role of ['business','control']){
+        const file='legacy-'+role+'.js';
+        const code=(await transformWithEsbuild(roleParts[role],file,{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline',sourcemap:false})).code;
+        if(!code)throw Error('Missing role code '+role);
+        writeFileSync(path.join(out,file),code);
+        roleURLs[role]='./'+file+'?v='+createHash('sha256').update(code).digest('hex').slice(0,16);
+        console.log('PERF V7 '+role+' role_js_bytes='+Buffer.byteLength(code)+' gzip='+gzipSync(code).length);
+      }
+      console.log('PERF V7 common_js_bytes='+Buffer.byteLength(compact)+' gzip='+gzipSync(compact).length+' retired_raw_bytes='+roleParts.retiredBytes+' original_raw_bytes='+Buffer.byteLength(originalRuntime));
       for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
@@ -99,7 +112,9 @@ function legacyShell() {
         if ((html.match(link) || []).length !== 1) throw new Error('Invalid manifest link: ' + entry);
         const preload='href="./legacy-runtime.js"';
         if(!html.includes(preload))throw Error('Runtime preload missing: '+entry);
-        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">').replace(preload,'href="'+runtimeURL+'"'));
+        const role=entry==='business.html'?'business':entry==='control.html'?'control':'resident';
+        const extra=roleURLs[role]?'<link rel="preload" as="script" data-legacy-role="'+role+'" href="'+roleURLs[role]+'">':'';
+        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">').replace(preload,'href="'+runtimeURL+'"').replace('</head>',extra+'</head>'));
       }
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
@@ -118,6 +133,8 @@ function legacyShell() {
       sw=sw.replace("'./legacy-runtime.js'","'"+runtimeURL+"'");
       if(!sw.includes('const LAZY_CHUNKS=[];'))throw Error('Missing lazy cache marker');
       sw=sw.replace('const LAZY_CHUNKS=[];','const LAZY_CHUNKS='+JSON.stringify(lazyFiles.map(x=>'./build/'+x))+';');
+      if(!sw.includes('const ROLE_RUNTIME={};'))throw Error('Missing role cache marker');
+      sw=sw.replace('const ROLE_RUNTIME={};','const ROLE_RUNTIME='+JSON.stringify(roleURLs)+';');
       writeFileSync(path.join(out, 'sw.js'), sw);
     }
   };

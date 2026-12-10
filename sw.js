@@ -2,6 +2,12 @@ const CACHE='nargis-shell-react-vite-v2';
 const SHELL=['./','./index.html','./assets/brand/resident-install-v2-192.png','./assets/brand/resident-install-v2-512.png','./assets/brand/business-install-v2-192.png','./assets/brand/business-install-v2-512.png','./assets/brand/control-install-v2-192.png','./assets/brand/control-install-v2-512.png','./startup.js','./boot-mode.js','./legacy-runtime.js','./assets/hd/basket.webp','./assets/hd/offer.webp','./assets/hd/store.webp','./assets/hd/tools.webp','./assets/hd/bowl.webp','./assets/hd/coffee.webp','./assets/hd/request.webp','./assets/hd/news.webp','./assets/hd/used.webp','./business.html','./control.html','./business.webmanifest','./control.webmanifest','./assets/brand/resident-full.svg','./assets/brand/business-full.svg','./assets/brand/control-full.svg','./assets/visual-lock/category-basket.webp','./assets/visual-lock/category-offer.webp','./assets/visual-lock/category-store.webp','./assets/visual-lock/category-tools.webp','./assets/visual-lock/category-bowl.webp','./assets/visual-lock/category-coffee.webp','./assets/visual-lock/resident-logo.webp','./assets/visual-lock/business-symbol.webp','./assets/visual-lock/control-symbol.webp','./assets/visual-lock/hero-food.webp','./assets/editorial-hero-640.webp','./assets/editorial-merchant-640.webp','./icon.svg','./manifest.webmanifest'];
 // The generated legacy-runtime contains these source scripts; do not precache a second copy.
 const ROOT=new URL('./',self.location.href);
+const ROLE_RUNTIME={};
+const runtimeHost=ROOT.hostname;
+const runtimeRole=runtimeHost==='nargis-business.pages.dev'||runtimeHost.endsWith('.nargis-business.pages.dev')?'business':runtimeHost==='nargis-admin.pages.dev'||runtimeHost.endsWith('.nargis-admin.pages.dev')?'control':'resident';
+if(Object.hasOwn(ROLE_RUNTIME,runtimeRole))SHELL.push(ROLE_RUNTIME[runtimeRole]);
+// On local multi-entry previews, role modules can be cached after actual use.
+const ROLE_ASSETS=new Set(Object.values(ROLE_RUNTIME).map(p=>new URL(p,ROOT).href));
 const ASSETS=new Set(SHELL.map(p=>new URL(p,ROOT).href));
 const LAZY_CHUNKS=[];
 const LAZY_ASSETS=new Set(LAZY_CHUNKS.map(p=>new URL(p,ROOT).href));
@@ -21,7 +27,7 @@ async function lazyChunkResponse(request){const c=await caches.open(CACHE);const
 self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==ROOT.origin)return;
  if(req.mode==='navigate'){const pages=['index.html','business.html','control.html'].map(p=>new URL(p,ROOT));const target=u.pathname===ROOT.pathname?ROOT:pages.find(p=>p.pathname===u.pathname||p.pathname.replace(/\.html$/,'')===u.pathname);if(target)e.respondWith(navigationResponse(target.href,req));return;}
  if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
- if(LAZY_ASSETS.has(u.href)){e.respondWith(lazyChunkResponse(req));return;}
+ if(LAZY_ASSETS.has(u.href)||ROLE_ASSETS.has(u.href)){e.respondWith(lazyChunkResponse(req));return;}
  if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
 });
 

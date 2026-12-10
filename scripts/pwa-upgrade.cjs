@@ -36,6 +36,7 @@ const server=http.createServer((req,res)=>{
   console.log('PASS actual old service worker upgraded in same open tab; new shell on reload, session storage retained');
   const files=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('nargis-shell-react-v2-'));return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname)});
   assert.ok(files.includes('/legacy-runtime.js'));
+  assert.ok(!files.includes('/legacy-business.js')&&!files.includes('/legacy-control.js'),'resident eagerly caches role runtime');
   for(const source of ['/backend.js','/app.js','/reference-ui.js','/n13.js','/notices-v52.js'])assert.ok(!files.includes(source),'duplicate source '+source);
   const swSource=fs.readFileSync('dist/sw.js','utf8'),lazyPaths=JSON.parse(swSource.match(/const LAZY_CHUNKS=(\[[^;]*\]);/)[1]).map(x=>x.replace(/^\./,''));
   assert.ok(lazyPaths.length>=5);

@@ -10,3 +10,9 @@
 
 /legacy-runtime.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+/legacy-business.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/legacy-control.js
+  Cache-Control: no-cache, no-store, must-revalidate
