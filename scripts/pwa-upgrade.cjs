@@ -37,7 +37,14 @@ const server=http.createServer((req,res)=>{
   const files=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('nargis-shell-react-v2-'));return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname)});
   assert.ok(files.includes('/legacy-runtime.js'));
   for(const source of ['/backend.js','/app.js','/reference-ui.js','/n13.js','/notices-v52.js'])assert.ok(!files.includes(source),'duplicate source '+source);
+  const swSource=fs.readFileSync('dist/sw.js','utf8'),lazyPaths=JSON.parse(swSource.match(/const LAZY_CHUNKS=(\[[^;]*\]);/)[1]).map(x=>x.replace(/^\./,''));
+  assert.ok(lazyPaths.length>=5);
+  for(const chunk of lazyPaths)assert.ok(!files.includes(chunk),'lazy chunk eagerly cached '+chunk);
+  const used=lazyPaths[0];assert.equal(await page.evaluate(async p=>(await fetch(p)).ok,used),true);
+  assert.equal(await page.evaluate(async p=>!!(await caches.match(p)),used),true);
   await ctx.setOffline(true);
+  assert.equal(await page.evaluate(async p=>(await fetch(p)).ok,used),true);
+  console.log('PASS V6 no eager lazy-chunk cache; used versioned chunk retained offline');
   const offline=await page.reload({waitUntil:'domcontentloaded'});assert.ok(offline.ok()&&offline.fromServiceWorker());
   const runtime=await page.evaluate(async()=>{const href=document.querySelector('link[rel="preload"][as="script"][href*="legacy-runtime.js"]').href;const r=await fetch(href);return {ok:r.ok,content:(await r.text()).includes('nargisRelevantV52')}});
   assert.deepEqual(runtime,{ok:true,content:true});

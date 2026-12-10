@@ -14,13 +14,24 @@ import './role-experiences-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
 import './startup-community.css';
-import {HomeAds,AdminAds,ListingDetail,installNavigation,BackLink} from './smart-navigation.jsx';
-import {MerchantGrowth,GrowthAdmin,BroadcastAdmin} from './growth-v1.jsx';
+import {HomeAds,ListingDetail,installNavigation,BackLink} from './smart-navigation.jsx';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds,recordSearchInterest} from './smart-ads-ui.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
-import {useRatingSummaries,RatingStars,RatingPanel,RatingFeedback} from './ratings.jsx';
+import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
+// Each restricted route imports only its own UI when it is actually opened.
+const AdminAds=React.lazy(()=>import('./ads-admin.jsx').then(m=>({default:m.AdminAds})));
+const MerchantGrowth=React.lazy(()=>import('./growth-v1.jsx').then(m=>({default:m.MerchantGrowth})));
+const GrowthAdmin=React.lazy(()=>import('./growth-admin.jsx').then(m=>({default:m.GrowthAdmin})));
+const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
+const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
+class RouteChunkBoundary extends React.Component {
+  constructor(props){super(props);this.state={failed:false};}
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){return this.state.failed?<main className="smart-page"><section className="resident-empty"><h2>تعذر تحميل الصفحة</h2><p>تحقق من الاتصال ثم حاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>location.reload()}>إعادة المحاولة</button></section></main>:this.props.children;}
+}
+function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري التحميل…</section></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
 installSmartCommunityAds();
 
@@ -571,7 +582,7 @@ function AppShell() {
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
   const [legacyReady,setLegacyReady]=useState(false);
   const [installSlot,setInstallSlot]=useState(null);
-  const role = document.body.dataset.appRole in applications ? document.body.dataset.appRole : 'resident';
+  const role = Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(() => {
@@ -634,11 +645,11 @@ function AppShell() {
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/>}
-      {role==='control'&&routeHash==='#ads-admin'&&<AdminAds ready={legacyReady}/>}
-      {role==='business'&&routeHash==='#growth'&&<MerchantGrowth ready={legacyReady}/>}
-      {role==='control'&&routeHash==='#growth-admin'&&<GrowthAdmin ready={legacyReady}/>}
-      {role==='control'&&routeHash==='#broadcast-admin'&&<BroadcastAdmin ready={legacyReady}/>}
-      {((role==='business'&&routeHash.startsWith('#rating-feedback/'))||(role==='control'&&routeHash==='#ratings-admin'))&&<RatingFeedback key={routeHash} role={role} ready={legacyReady} routeHash={routeHash}/> }
+      {role==='control'&&routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}
+      {role==='business'&&routeHash==='#growth'&&<LazyRoute key={routeHash}><MerchantGrowth ready={legacyReady}/></LazyRoute>}
+      {role==='control'&&routeHash==='#growth-admin'&&<LazyRoute key={routeHash}><GrowthAdmin ready={legacyReady}/></LazyRoute>}
+      {role==='control'&&routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
+      {((role==='business'&&routeHash.startsWith('#rating-feedback/'))||(role==='control'&&routeHash==='#ratings-admin'))&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role={role} ready={legacyReady} routeHash={routeHash}/></LazyRoute> }
       {role==='resident'&&<ResidentStore key={'store:'+routeHash} active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
       {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
       {role==='business'&&<BusinessForm key={'business-form:'+routeHash} active={routeHash==='#business/new'||routeHash.startsWith('#edit/')} ready={legacyReady} routeHash={routeHash}/>}

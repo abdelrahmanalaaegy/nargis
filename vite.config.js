@@ -48,6 +48,7 @@ function legacyRuntime(readLegacy) {
 }
 function legacyShell() {
   let outputDirectory = path.join(root, 'dist'), building=false;
+  const entryChunks=new Set();
   return {
     name: 'nargis-safe-static-shell',
     configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building&&!phoneStagingConfig())throw Error('Build requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)'); },
@@ -63,6 +64,12 @@ function legacyShell() {
         res.setHeader('Cache-Control','no-store');
         res.end(req.method==='HEAD'?undefined:runtime);
       });
+    },
+    generateBundle(_options,bundle) {
+      entryChunks.clear();
+      const visit=name=>{if(entryChunks.has(name))return;const chunk=bundle[name];if(!chunk||chunk.type!=='chunk')throw Error('Missing static dependency '+name);entryChunks.add(name);for(const dep of chunk.imports)visit(dep);};
+      for(const [name,chunk] of Object.entries(bundle))if(chunk.type==='chunk'&&chunk.isEntry)visit(name);
+      if(!entryChunks.size)throw Error('Missing entry chunks');
     },
     async closeBundle() {
       if(!building)return;
@@ -96,15 +103,21 @@ function legacyShell() {
       }
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
+      const lazyFiles=buildFiles.filter(x=>x.endsWith('.js')&&!entryChunks.has('build/'+x));
+      const initialFiles=buildFiles.filter(x=>!lazyFiles.includes(x));
+      if(!lazyFiles.length)throw Error('No lazy route chunks produced');
+      console.log('PERF V6 initial_js_bytes='+initialFiles.filter(x=>x.endsWith('.js')).reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' deferred_js_bytes='+lazyFiles.reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' chunks='+lazyFiles.join(','));
       const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();
       const digest = createHash('sha256');
       for (const file of shellFiles) digest.update(file).update('\0').update(readFileSync(path.join(out, file)));
       const version = digest.digest('hex').slice(0, 10);
       let sw = readFileSync(path.join(out, 'sw.js'), 'utf8');
       sw = sw.replace(/const CACHE='[^']+';/, `const CACHE='nargis-shell-react-v2-${version}';`);
-      sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html',${buildFiles.map(x => `'./build/${x}'`).join(',')},`);
+      sw = sw.replace("const SHELL=['./','./index.html',", `const SHELL=['./','./index.html',${initialFiles.map(x => `'./build/${x}'`).join(',')},`);
       if(!sw.includes("'./legacy-runtime.js'"))throw Error('Runtime cache marker missing');
       sw=sw.replace("'./legacy-runtime.js'","'"+runtimeURL+"'");
+      if(!sw.includes('const LAZY_CHUNKS=[];'))throw Error('Missing lazy cache marker');
+      sw=sw.replace('const LAZY_CHUNKS=[];','const LAZY_CHUNKS='+JSON.stringify(lazyFiles.map(x=>'./build/'+x))+';');
       writeFileSync(path.join(out, 'sw.js'), sw);
     }
   };

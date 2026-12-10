@@ -3,6 +3,8 @@ const SHELL=['./','./index.html','./assets/brand/resident-install-v2-192.png','.
 // The generated legacy-runtime contains these source scripts; do not precache a second copy.
 const ROOT=new URL('./',self.location.href);
 const ASSETS=new Set(SHELL.map(p=>new URL(p,ROOT).href));
+const LAZY_CHUNKS=[];
+const LAZY_ASSETS=new Set(LAZY_CHUNKS.map(p=>new URL(p,ROOT).href));
 // Higher-density editorial photos are fetched only when selected by srcset.
 const HD_IMAGES=new Map(['hero','merchant'].map(n=>[new URL('./assets/editorial-'+n+'-960.webp',ROOT).href,new URL('./assets/editorial-'+n+'-640.webp',ROOT).href]));
 // Install the complete release before activation. An updated worker may take control of old tabs; it never forces them to navigate.
@@ -14,9 +16,12 @@ async function shellResponse(key,request){try{const c=await caches.open(CACHE);c
 // A cached response followed through a Pages redirect cannot be returned directly to a manual navigation request.
 async function navigationResponse(key,request){try{const c=await caches.open(CACHE);const hit=await c.match(key);if(hit){if(hit.redirected)return new Response(hit.body,{status:hit.status,statusText:hit.statusText,headers:hit.headers});return hit;}}catch{}try{const response=await fetch(request);if(response.ok||response.type==='opaqueredirect')return response;}catch{}return new Response('<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>النرجس</title><h1>أنت غير متصل</h1><p>افتح التطبيق مرة أخرى عند توفر الإنترنت.</p></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});}
 async function hdImageResponse(request,fallback){const c=await caches.open(CACHE);const cached=await c.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}return await c.match(fallback)||response;}catch(error){const offline=await c.match(fallback);if(offline)return offline;throw error;}}
+// Cache only versioned, build-generated JavaScript chunks after their first actual use.
+async function lazyChunkResponse(request){const c=await caches.open(CACHE);const hit=await c.match(request);if(hit)return hit;const response=await fetch(request);if(response.ok&&!response.redirected&&/(?:java|ecma)script/i.test(response.headers.get('content-type')||'')){try{await c.put(request,response.clone());}catch{}}return response;}
 self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==ROOT.origin)return;
  if(req.mode==='navigate'){const pages=['index.html','business.html','control.html'].map(p=>new URL(p,ROOT));const target=u.pathname===ROOT.pathname?ROOT:pages.find(p=>p.pathname===u.pathname||p.pathname.replace(/\.html$/,'')===u.pathname);if(target)e.respondWith(navigationResponse(target.href,req));return;}
  if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
+ if(LAZY_ASSETS.has(u.href)){e.respondWith(lazyChunkResponse(req));return;}
  if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
 });
 
