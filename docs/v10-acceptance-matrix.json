@@ -1158,8 +1158,7 @@
     "Real Google login",
     "Real closed-app push on phone",
     "Real merchant workflows with real authenticated backend",
-    "Production candidate packaging and live asset verification",
-    "New integration of loyalty/verification/appeals against isolated PostgreSQL"
+    "Post-deployment live asset verification"
   ],
   "inventory": {
     "run": 48588695439,
@@ -1225,7 +1224,7 @@
       }
     ],
     "testCorrection": "Admin denial markup uses .empty strong, not heading; test now matches actual semantic markup and verifies no additional history RPC. Center genuine clicks instead of forced clicks.",
-    "status": "targeted-regressions-passed; candidate not published; full release acceptance and remaining routes pending",
+    "status": "all targeted browser cases and new disposable database integration passed; release package verified; final real-account/device gates and deployment pending",
     "localFallback": "Release artifact 16427067883 SHA-256 d3527632eda8bdea366046284122980caca4c4a8c11c53210e3c2e6703571eba verified; local Chromium navigation blocked by administrator before application load; no acceptance counted.",
     "privacyRegression": {
       "run": 48602359887,
@@ -1259,5 +1258,31 @@
     "checkedSensitiveRpcAnonDenied": 11,
     "warning": "auth_leaked_password_protection (not enabled; no paid feature or auth change)",
     "scope": "Live staging metadata checks, not transactions"
-  }
+  },
+  "finalIntegration": {
+    "status": "passed",
+    "run": 48605597306,
+    "job": 149363511261,
+    "source": "57d5b92dbdd1ce9f5c35b517676921386169cd71",
+    "script": "supabase/v5/007_v10_remaining_integration.sql",
+    "scope": "Disposable PostgreSQL 17; replayed migration history through V5 candidates; simulated auth identities, transactional loyalty, verification revision, appeal decision, unauthorized self-stamp denial with unchanged balance, outsider privacy; rolled back; not live staging transactions",
+    "failedInitial": {
+      "run": 48605441830,
+      "job": 149362943102,
+      "reason": "Existing guard denied unauthorized stamp using exact 'invalid loyalty membership' instead of insufficient_privilege; corrected expected error and asserted unchanged balance."
+    }
+  },
+  "finalCandidatePackage": {
+    "status": "built-and-isolated-not-deployed",
+    "run": 48605533940,
+    "job": 149363279766,
+    "source": "21946194cddb98f68e9475f61e4488f52527f4e2",
+    "artifact": 16433012493,
+    "digest": "sha256:92330048a21df9991b881505b50971ab59e83b38082241c7a47339ba723e347a",
+    "bytes": 1696559,
+    "payloadBranch": "staging-payload-cleanup-21946194cddb",
+    "payloadCommit": "bbb18d2490f153d69187f6f28a79e7701cbcff62",
+    "checks": "exact source, staging backend only, syntax, build size, split and role guards; all succeeded"
+  },
+  "releaseDecision": "Do not promote before real-account/device acceptance; no deployment or schema changes in this task."
 }
