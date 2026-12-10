@@ -57,7 +57,8 @@ insert into public.loyalty_events(member_id,action) select id,'stamp' from publi
 do $$begin if (select count(*) from public.loyalty_members where balance=1)<>1 then raise exception 'stamp balance wrong';end if;end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
 do $$begin if (select count(*) from public.loyalty_members where balance=1)<>1 then raise exception 'resident balance wrong';end if;
- begin insert into public.loyalty_events(member_id,action) select id,'stamp' from public.loyalty_members;raise exception 'resident self stamp allowed';exception when insufficient_privilege then null;end;
+ begin insert into public.loyalty_events(member_id,action) select id,'stamp' from public.loyalty_members;raise exception 'resident self stamp allowed';exception when insufficient_privilege then null; when raise_exception then if SQLERRM <> 'invalid loyalty membership' then raise; end if; end;
+ if (select count(*) from public.loyalty_members where balance=1)<>1 then raise exception 'denied stamp changed balance';end if;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
 do $$begin if exists(select 1 from public.loyalty_members) or exists(select 1 from public.loyalty_events) or exists(select 1 from public.verification_details) or exists(select 1 from public.moderation_appeals) then raise exception 'foreign private data leaked';end if;end$$;
