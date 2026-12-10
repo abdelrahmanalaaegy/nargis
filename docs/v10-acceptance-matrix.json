@@ -1155,10 +1155,10 @@
     "liveAssets": 48522179790
   },
   "manualGates": [
-    "Fresh Google login and role-specific UI confirmation (two Google identities with sessions already evidenced)",
-    "Real closed-app push on phone (zero subscriptions)",
-    "Real merchant workflows (zero Google-owned businesses)",
-    "Promote exact accepted package and verify live assets"
+    "Build and verify new isolated push-offer release package",
+    "Real registered device and closed-app notification/sound acceptance",
+    "Real Google merchant workflow acceptance",
+    "Promote exact accepted package to three dedicated Pages projects and verify live assets"
   ],
   "inventory": {
     "run": 48588695439,
@@ -1284,7 +1284,7 @@
     "payloadCommit": "bbb18d2490f153d69187f6f28a79e7701cbcff62",
     "checks": "exact source, staging backend only, syntax, build size, split and role guards; all succeeded"
   },
-  "releaseDecision": "Do not promote before real-account/device acceptance; no deployment or schema changes in this task.",
+  "releaseDecision": "Push offer acceptance complete in isolated browser; new candidate not deployed. Do not confuse bridge fixture with physical delivery.",
   "liveAcceptance": {
     "observedAtUtc": "2026-12-10T17:43:00Z",
     "project": "tvjghotcgsdzafnkeudn",
@@ -1339,5 +1339,48 @@
       }
     },
     "promotion": "blocked by physical-device and real merchant acceptance; no deployment, no test data inserted, no notifications sent; read-only observations."
+  },
+  "pushOfferAcceptance": {
+    "status": "passed-isolated-browser-and-bridge; not packaged or deployed",
+    "source": "2db7dec3ff01f88420635b00b7c00820e0f0adb7",
+    "ui": {
+      "originalRun": 48608177195,
+      "passed": [
+        149372841056,
+        149372841378,
+        149372841462,
+        149372844052
+      ],
+      "failed": [
+        149372841502,
+        149372841769,
+        149372841812
+      ],
+      "failureCause": "Headless browser default notification permission denied while eligibility fixture indicated undecided. Test fixture corrected without modifying the application permission guard.",
+      "retryRun": 48608469487,
+      "retryPassed": [
+        149373904482,
+        149373905286,
+        149373905542
+      ],
+      "acceptedCases": 7
+    },
+    "bridge": {
+      "run": 48608676375,
+      "passed": [
+        149374665676,
+        149374666442,
+        149374666573,
+        149374666949
+      ],
+      "acceptedCases": 4,
+      "scope": "Actual application eligibility and enable bridge, explicit native-permission invocation, role-scoped authenticated RPC request, guest and denied exclusion; simulated browser permission/subscription and API responses only."
+    },
+    "deferDays": 7,
+    "roles": [
+      "resident",
+      "business"
+    ],
+    "deployment": "New package preparation tool call blocked; no new package, deployment or old production changes. Real closed-app delivery remains unverified."
   }
 }
