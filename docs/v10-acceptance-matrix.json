@@ -1155,10 +1155,8 @@
     "liveAssets": 48522179790
   },
   "manualGates": [
-    "Build and verify new isolated push-offer release package",
     "Real registered device and closed-app notification/sound acceptance",
-    "Real Google merchant workflow acceptance",
-    "Promote exact accepted package to three dedicated Pages projects and verify live assets"
+    "Real Google merchant workflow acceptance"
   ],
   "inventory": {
     "run": 48588695439,
@@ -1284,7 +1282,7 @@
     "payloadCommit": "bbb18d2490f153d69187f6f28a79e7701cbcff62",
     "checks": "exact source, staging backend only, syntax, build size, split and role guards; all succeeded"
   },
-  "releaseDecision": "Push offer acceptance complete in isolated browser; new candidate not deployed. Do not confuse bridge fixture with physical delivery.",
+  "releaseDecision": "Published accepted opt-in and previous fixes to the three dedicated Nargis Pages projects after package checks; canonical Cloudflare deployment verified; physical notification delivery and merchant field acceptance remain open.",
   "liveAcceptance": {
     "observedAtUtc": "2026-12-10T17:43:00Z",
     "project": "tvjghotcgsdzafnkeudn",
@@ -1341,7 +1339,7 @@
     "promotion": "blocked by physical-device and real merchant acceptance; no deployment, no test data inserted, no notifications sent; read-only observations."
   },
   "pushOfferAcceptance": {
-    "status": "passed-isolated-browser-and-bridge; not packaged or deployed",
+    "status": "passed-isolated-browser-and-bridge; packaged and published to three dedicated Pages projects; live asset check step passed",
     "source": "2db7dec3ff01f88420635b00b7c00820e0f0adb7",
     "ui": {
       "originalRun": 48608177195,
@@ -1381,6 +1379,49 @@
       "resident",
       "business"
     ],
-    "deployment": "New package preparation tool call blocked; no new package, deployment or old production changes. Real closed-app delivery remains unverified."
+    "deployment": {
+      "source": "2db7dec3ff01f88420635b00b7c00820e0f0adb7",
+      "package": {
+        "run": 48609073508,
+        "artifact": 16435001643,
+        "sha256": "091b808b6c728f1401613b6d0f5c453da2ec4b4cbccb64e427a696328112dbf6",
+        "verifiedLocally": true,
+        "files": 69
+      },
+      "transfer": {
+        "run": 48609295957,
+        "branch": "staging-payload-push-2db7dec3ff01",
+        "assets": 61,
+        "manifestPathsPerRole": 68
+      },
+      "deployments": {
+        "resident": {
+          "id": "db846a85-9583-497f-a8e1-0feef15b0722",
+          "host": "elnargis.pages.dev",
+          "stage": "success",
+          "canonical": true
+        },
+        "business": {
+          "id": "2b4abb37-ad21-4fb7-8e89-f8eb8270bbbc",
+          "host": "nargis-business.pages.dev",
+          "stage": "success",
+          "canonical": true
+        },
+        "control": {
+          "id": "3cbc40d9-3fc8-4947-8829-121efdf6228f",
+          "host": "nargis-admin.pages.dev",
+          "stage": "success",
+          "canonical": true
+        }
+      },
+      "liveAssetVerification": {
+        "run": 48610222241,
+        "job": 149380228992,
+        "step": "success",
+        "scope": "six published origins; matched role HTML, runtime, JS/CSS chunks, service worker, headers and isolated backend; whole job still in progress when observed"
+      },
+      "oldProduction": "not touched",
+      "physicalPushDelivery": "not verified"
+    }
   }
 }
