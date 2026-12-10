@@ -1,4 +1,4 @@
-name: Nargis Cleanup V4 release candidate package
+name: Nargis Cleanup V4 release package — verified order regression
 on:
   push:
     branches: [work/nargis-cleanup-v4]
