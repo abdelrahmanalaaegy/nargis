@@ -477,3 +477,6 @@ body[data-app-role] .install-entry>#install-app{display:flex;align-items:center;
 @media(max-width:350px){.studio-two-fields{grid-template-columns:1fr}.studio-summary b{font-size:15px}}
 
 .growth-page .growth-pitch{margin-top:12px;display:grid;gap:8px}.growth-page h2{font-size:18px}.growth-page .panel{min-width:0}.growth-page .growth-notice-preview{display:grid;gap:6px;background:white;border:1px solid #e1e6ef;border-radius:16px;padding:14px;color:#263955}.growth-page .growth-notice-preview small{color:#60738c}.growth-page .growth-notice-preview p{margin:0;overflow-wrap:anywhere}.growth-page textarea{width:100%;min-height:84px;box-sizing:border-box}.growth-page .studio-slot-options input[type=radio]{width:20px;height:20px;accent-color:#0055bf}.business-home a[href="#growth"]{background:#fff3e6;color:#a94e00}
+
+/* Scoped notification preferences, consistent with existing panels. */
+#notice-prefs-controls-v2{display:grid;gap:10px;margin:12px 0}#notice-prefs-controls-v2 label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}#notice-prefs-controls-v2 input{width:20px;height:20px;accent-color:var(--primary,#0055bf);flex:none}#notice-prefs-controls-v2 p{margin:0;color:inherit;font-size:12px}
