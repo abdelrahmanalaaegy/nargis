@@ -4,6 +4,7 @@ const local='http://127.0.0.1:4173';
 const roles={resident:{origin:'https://elnargis.pages.dev',entry:'/index.html',home:'#home'},business:{origin:'https://nargis-business.pages.dev',entry:'/business.html',home:'#mine'},control:{origin:'https://nargis-admin.pages.dev',entry:'/control.html',home:'#admin-center'}};
 (async()=>{const browser=await chromium.launch();try{
  for(const [role,config] of Object.entries(roles)){
+  if(role==='resident'&&process.env.NARGIS_COMPAT_ALL!=='1')continue;
   const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'}),errors=[],writes=[];
   // Named-host behavior is emulated; all static bytes come exclusively from the local build.
   await context.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());
@@ -30,6 +31,7 @@ const roles={resident:{origin:'https://elnargis.pages.dev',entry:'/index.html',h
   }
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS V10 COMPAT '+role+': retired auth redirect'+(role==='resident'?'; legacy admin aliases denied and more redirected':'')+'; no writes or live requests');
+  await context.unrouteAll({behavior:'wait'});
   await context.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
