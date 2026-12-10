@@ -27,7 +27,7 @@ export function inferTopics(query,category){
  // Consume longer phrases first, so 'نقل عفش' is not also interpreted as buying furniture.
  let remaining=q||matchText(category);
  for(const [topic,term] of normalizedAliases){
-  if(phrase(remaining,term)){found.add(topic);remaining=(' '+remaining+' ').replaceAll(' '+term+' ',' ').trim().replace(/\s+/g,' ');}
+  if(phrase(remaining,term)){found.add(topic);remaining=(' '+remaining+' ').replace(new RegExp(' '+term+'(?= )','g'),' ').trim().replace(/\s+/g,' ');}
  }
  if(found.size)return [...found];
  // Do not classify unknown nonempty queries as direct solely from a broad category.
@@ -100,5 +100,5 @@ export function campaignHref(campaign){
  }
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))return null;
  const prefix={business:'#store/',product:'#listing/product/',offer:'#listing/offer/',post:'#post/'}[campaign?.target_kind];
- return prefix?prefix+value:null;
+ return typeof prefix==='string'?prefix+value:null;
 }
