@@ -581,7 +581,7 @@ function NotificationBell({ready,routeHash,onRouteChange}){
 const maintenanceIcons={
  wrench:<path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.5 4.5 0 0 0 5.9-5.9L15 12l-3-3z"/>,
  siren:<path d="M7 18v-6a5 5 0 0 1 10 0v6M3 18h18v3H3zM12 2v2M4 6l2 2m14-2-2 2"/>,
- shop:<path d="M3 9l3-6h12l3 6v3a3 3 0 0 1-4.5 2.6a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5-2.6zM5 15v6h14v-6M10 21v-6h4v6"/>,
+ shop:<path d="M3 9l3-6h12l3 6v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 12zM5 15v6h14v-6M10 21v-6h4v6"/>,
  arrow:<path d="M20 12H4m7-7-7 7 7 7"/>
 };
 function MaintenanceIcon({name,size=20}){return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{maintenanceIcons[name]}</svg>}
