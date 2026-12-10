@@ -276,3 +276,6 @@ body[data-app-role=control] #ref-header .v51-bell[aria-expanded=true]{background
  .shell .resident-offer-copy small{font-size:10px;line-height:1.3}
  .shell .resident-offer-action{font-size:11px;padding-inline:10px}
 }
+
+/* Keep automatic focus/scroll targets out of the approved fixed bottom navigation. */
+html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
