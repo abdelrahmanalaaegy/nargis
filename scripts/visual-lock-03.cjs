@@ -296,6 +296,10 @@ async function main(){
   if(role==='resident'){
    assert.equal(await page.locator('#ref-head-actions a[href="#notices"]').count(),1);
    assert.equal(await page.locator('.region-copy small').innerText(),'منطقتك');assert.ok(await page.locator('#ref-header .region').evaluate(e=>e.getBoundingClientRect().height>=51));assert.equal(await page.locator('#region').evaluate(e=>getComputedStyle(e).appearance),'none');
+   assert.equal(await page.locator('#region').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('#region').evaluate(e=>getComputedStyle(e).fontWeight),'900');assert.equal(await page.locator('.region-copy small').evaluate(e=>getComputedStyle(e).textAlign),'center');
+   assert.equal(await page.locator('.resident-search input').getAttribute('placeholder'),'بتدور على محل أو خدمة؟');
+   assert.equal(await page.locator('.resident-offer-link .resident-offer-action').innerText(),'استكشف منطقتك ←');assert.equal(await page.locator('.resident-offer-link .resident-offer-copy strong').innerText(),'أقرب مما تتخيل');
+   assert.ok(await page.locator('.resident-offer-link').evaluate(el=>{const c=el.querySelector('.resident-offer-copy').getBoundingClientRect(),b=el.querySelector('.resident-offer-action').getBoundingClientRect(),r=el.getBoundingClientRect();return c.bottom<=b.top+1&&b.bottom<=r.bottom+1;}),'banner copy overlaps action at 360px');
    for(const control of await page.locator('#ref-head-actions :is(a,button)').all())assert.ok(await control.evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'header touch target');
   }else{
    assert.equal(await page.locator('#ref-head-actions').isVisible(),true);await page.locator('#ref-header .v51-unread-dot').waitFor();assert.equal(await page.locator('#nav a[href="#notices"]').count(),0);const left=await page.locator('#ref-header .v51-bell').boundingBox(),brand=await page.locator('#ref-header .brand').boundingBox();assert.ok(left.x<brand.x,'bell left of brand');if(role==='business'){unreadFixture=false;await page.evaluate(()=>window.dispatchEvent(new Event('nargis-notices-changed')));await page.locator('.v51-unread-dot').waitFor({state:'detached'});}
@@ -329,7 +333,7 @@ async function main(){
   if(role==='resident'){
    await page.locator('.community-hub').waitFor();
    await page.locator('.resident-featured .resident-business-card').waitFor();
-   assert.equal(await page.locator('.resident-featured h2').innerText(),'محلات في منطقتك');
+   assert.equal(await page.locator('.resident-featured h2').innerText(),'محلات قريبة منك');
    assert.equal(await page.locator('.resident-featured .resident-business-copy').getAttribute('href'),'#store/'+bid);
    await shot('discover-populated-fixture');
    for(const mode of ['empty','error','populated']){

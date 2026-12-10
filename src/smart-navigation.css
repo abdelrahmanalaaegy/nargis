@@ -409,9 +409,9 @@ body[data-app-role] :is(.shell,#main) .btn.secondary,body[data-app-role] .instal
 body[data-app-role] :is(.shell,#main) .btn:disabled{opacity:.55;box-shadow:none}
 #ref-header .app-header-resident .region{position:relative;display:flex;justify-content:flex-start;gap:6px;border:1px solid #e7d8f2;background:#f7effd;border-radius:17px;padding:5px 7px;min-height:51px;text-align:start;box-sizing:border-box}
 #ref-header .region-symbol{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:#fff;color:#7900d5;flex:0 0 28px}
-#ref-header .region-copy{display:grid;min-width:0;flex:1;line-height:1.15}
-#ref-header .region-copy small{font-size:10px;font-weight:500;color:#756780}
-#ref-header .app-header-resident .region select{font-size:12px;line-height:1.35;font-weight:800;min-height:25px;width:100%;padding:0;appearance:none;background:none;border:0;color:#362044}
+#ref-header .region-copy{display:grid;min-width:0;flex:1;line-height:1.15;text-align:center}
+#ref-header .region-copy small{font-size:10px;font-weight:700;color:#756780}
+#ref-header .app-header-resident .region select{font-size:12px;line-height:1.35;font-weight:900;min-height:25px;width:100%;padding:0;appearance:none;background:none;border:0;color:#362044;text-align:center;text-align-last:center}
 #ref-header .region-arrow{color:#7900d5;font-size:17px;flex:none}
 .install-entry{padding:9px 14px 4px}
 body[data-app-role] .install-entry>#install-app{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:1px solid color-mix(in srgb,var(--action-fill) 14%,transparent);border-radius:20px;background:var(--action-soft);padding:10px 13px;color:var(--action-ink);text-align:start;box-shadow:none}
