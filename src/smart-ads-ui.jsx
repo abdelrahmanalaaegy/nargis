@@ -77,6 +77,7 @@ function CommunityAd({context}){
 }
 let communityRoot=null,communityNode=null;
 function clearCommunityAd(){if(communityRoot){communityRoot.unmount();communityRoot=null;communityNode=null;}}
+window.nargisClearSmartCommunityAd=clearCommunityAd;
 export function installSmartCommunityAds(){
  window.addEventListener('hashchange',clearCommunityAd);
  window.nargisMountSmartCommunityAd=(node,context)=>{
