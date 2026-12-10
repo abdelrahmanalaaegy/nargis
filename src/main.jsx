@@ -572,6 +572,52 @@ function InstallOffer({role,ready,routeHash,installSlot}){
   </dialog>
  </>;
 }
+// Contextual opt-in; never trigger native permission without an explicit click.
+function PushOffer({role,ready,routeHash}){
+ const dialog=useRef(null),dismissed=useRef(new Map()),generation=useRef(0),inFlight=useRef(false);
+ const [candidate,setCandidate]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[authRevision,setAuthRevision]=useState(0);
+ const app=applications[role],home=routeHash==='#'+app.start;
+ const key=id=>'nargis-push-offer-v1:'+role+':'+id;
+ const deferred=id=>{let saved=dismissed.current.get(id)||'';try{saved=localStorage.getItem(key(id))||saved}catch{}return saved==='enabled'||Number(saved)>Date.now()};
+ const remember=(id,value)=>{dismissed.current.set(id,value);try{localStorage.setItem(key(id),value)}catch{}};
+ const close=(defer=false)=>{if(defer&&candidate)remember(candidate,String(Date.now()+7*86400000));setCandidate(null);setError('')};
+ useEffect(()=>{const changed=()=>{generation.current++;setCandidate(null);setError('');setAuthRevision(x=>x+1)};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed)},[]);
+ useEffect(()=>{
+  if(!ready||!home||!['resident','business'].includes(role)){setCandidate(null);return}
+  let alive=true,timer;const run=async()=>{
+   if(!alive)return;
+   if(document.body.hasAttribute('data-booting')||document.querySelector('dialog[open]')||inFlight.current||document.visibilityState==='hidden'){timer=setTimeout(run,750);return}
+   try{const state=await window.nargisPushOfferState?.();if(!alive||!state?.userId||deferred(state.userId))return;
+    if(location.hash!=='#'+app.start||document.visibilityState==='hidden')return;
+    if(document.querySelector('dialog[open]')){timer=setTimeout(run,750);return}
+    setError('');setCandidate(state.userId);
+   }catch{/* no prompt when offline or unable to confirm eligibility */}
+  };
+  timer=setTimeout(run,1000);return()=>{alive=false;clearTimeout(timer)};
+ },[role,ready,home,routeHash,authRevision]);
+ useEffect(()=>{const d=dialog.current;if(!d)return;if(candidate&&home&&!d.open){if(!document.querySelector('dialog[open]'))d.showModal();else setCandidate(null)}else if((!candidate||!home)&&d.open)d.close()},[candidate,home]);
+ const enable=async()=>{
+  if(!candidate||busy||inFlight.current)return;
+  const id=candidate,epoch=generation.current;inFlight.current=true;setBusy(true);setError('');
+  try{if(await window.nargisEnablePush()!==true)throw Error('تعذر ربط الجهاز. حاول مرة أخرى.');if(epoch!==generation.current)return;
+   remember(id,'enabled');close();window.nargisSuccessV51?.('تم تفعيل إشعارات الموبايل');window.dispatchEvent(new Event('nargis-notices-changed'));
+  }catch(e){if(epoch!==generation.current)return;if(typeof Notification!=='undefined'&&Notification.permission==='denied'){remember(id,String(Date.now()+7*86400000));setError('الإشعارات محظورة. يمكنك السماح بها لاحقًا من إعدادات المتصفح أو الهاتف.')}else setError(e?.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.')}
+  finally{inFlight.current=false;setBusy(false)}
+ };
+ if(!['resident','business'].includes(role)||!ready)return null;
+ return <dialog ref={dialog} className={'install-offer install-offer-'+role+' push-offer'} aria-labelledby="push-offer-title" aria-describedby="push-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)close(true)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)close(true)}}>
+  <div className="install-offer-body">
+   <button type="button" className="install-offer-close" aria-label="إغلاق" disabled={busy} onClick={()=>close(true)}>×</button>
+   <div className="install-offer-art"><span className="install-offer-device"><Icon name="bell" size={54}/></span></div>
+   <h2 id="push-offer-title">خليك على اطلاع بكل جديد 🔔</h2>
+   <p id="push-offer-desc">{role==='business'?'اعرف أول بأول طلبات العملاء وتحديثات نشاطك ورسائل الإدارة، حتى والتطبيق مقفول.':'تابع الردود على طلباتك والعروض المهمة ورسائل النرجس، حتى والتطبيق مقفول.'}</p>
+   <p className="muted">تقدر توقف الإشعارات أو تغيّر تفضيلاتك في أي وقت.</p>
+   {error&&<p role="status" className="install-offer-guide">{error}</p>}
+   <button type="button" className="install-offer-primary" id="push-offer-enable" disabled={busy||(typeof Notification!=='undefined'&&Notification.permission==='denied')} onClick={enable}>{busy?'جاري التفعيل…':'فعّل الإشعارات'}</button>
+   <button type="button" className="install-offer-later" disabled={busy} onClick={()=>close(true)}>مش دلوقتي</button>
+  </div>
+ </dialog>;
+}
 // Persistent feedback, outside route components, survives navigation.
 function ActionFeedback(){
  const [feedback,setFeedback]=useState(null);
@@ -675,6 +721,7 @@ function AppShell() {
         <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash}/></div>
       </div></header>
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot}/>
+      <PushOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&routeHash==='#maintenance-ui'&&<ResidentMaintenance/>}
