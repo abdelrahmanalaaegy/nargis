@@ -5,10 +5,6 @@ function nargisPublicContactLinks(value){
  return {tel:local,whatsapp:'20'+local.slice(1)};
 }
 if(typeof window!=='undefined')window.nargisPublicContactLinks=nargisPublicContactLinks;
-function nargisEgyptianMobile(value){
- if(typeof value!=='string'||!/^01[0125][0-9]{8}$/.test(value)||value.length!==11)throw Error('أدخل رقم موبايل مصري من 11 رقمًا بالإنجليزية.');
- return '+20'+value.slice(1);
-}
 // Separate public app origins; never transfer session tokens between origins.
 const nargisAppOrigins=Object.freeze({resident:'https://elnargis.pages.dev',business:'https://nargis-business.pages.dev',control:'https://nargis-admin.pages.dev'});
 function nargisNamedHost(host){return Object.values(nargisAppOrigins).some(origin=>host===origin.slice(8));}
@@ -109,13 +105,10 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  // Never send a deferred request using an earlier account's credentials after a session switch.
  function assertCurrentToken(hadSession,token,required=false){if((token&&token!==session?.access_token)||(hadSession&&!token)||(required&&!token))throw Error('تغيرت جلسة الدخول. أعد المحاولة.');}
  async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
- async function signInPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
- async function signUpPhone(number,password){const phone=nargisEgyptianMobile(number),attempt=++authAttempt;const s=await request('/auth/v1/signup',{method:'POST',body:{phone,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  function confirmationURL(){if(typeof location==='undefined'||location.protocol!=='https:')return null;if(nargisNamedHost(location.hostname))return location.origin+'/';return /^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname;}
  async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
  async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
  async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
- async function redeemPhoneRecovery(code,password){const result=await request('/functions/v1/nargis-phone-recovery',{method:'POST',body:{code,password}});if(result?.ok!==true)throw Error('تعذرت استعادة الحساب');++authAttempt;save(null);return true}
  async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
  async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(attempt===authAttempt)++authAttempt;if(epoch===sessionEpoch)save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
  function cancelRecovery(){recoveryToken=null}
@@ -128,7 +121,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function searchInterest(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_search_interest_v2',{method:'POST',body,token});}
  function noticeImageUrl(path){return typeof path==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(path)?url+'/storage/v1/object/public/nargis-notice-images-v2/'+path:'';}
  async function uploadNoticeImage(path,file){if(!noticeImageUrl(path)||!file||file.size>204800||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('invalid image');const epoch=identityEpoch,hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);const r=await fetch(url+'/storage/v1/object/nargis-notice-images-v2/'+path,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':file.type,'Cache-Control':'max-age=86400','x-upsert':'false'},body:file,signal:AbortSignal.timeout(20000)});if(!r.ok||epoch!==identityEpoch)throw Error('تعذر رفع الصورة');return true;}
- return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
+ return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
 
 

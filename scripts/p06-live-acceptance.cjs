@@ -11,7 +11,7 @@ async function check(host,role){
  const base='https://'+host;
  const manifest=payload.named[role].manifest;
  async function get(path,ext,expected){
-  const r=await fetch(base+path,{cache:'no-store',signal:AbortSignal.timeout(15000),redirect:'follow'});
+  let r;for(let attempt=0;attempt<3;attempt++){r=await fetch(base+path,{cache:'no-store',signal:AbortSignal.timeout(15000),redirect:'follow'});if(r.status<500||attempt===2)break;console.warn(host+path+' HTTP '+r.status+' retry '+(attempt+1));await r.arrayBuffer();await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));}
   assert.equal(r.status,200,host+path);assert.equal(new URL(r.url).host,host,'unexpected origin');
   const body=Buffer.from(await r.arrayBuffer());
   assert.equal(sha(body,ext),expected,host+path+' content hash');
@@ -30,4 +30,4 @@ async function check(host,role){
  for(const alias of ['/business.html','/control.html'])await get(alias,'html',manifest[alias]);
  console.log('PASS deployed '+role+' exact accepted HTML, JS, service worker, backend, headers and role aliases');
 }
-(async()=>{for(const [role,host] of Object.entries(domains))await check(host,role)})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const results=await Promise.allSettled(Object.entries(domains).map(([role,host])=>check(host,role)));for(const r of results)if(r.status==='rejected')console.error(r.reason);assert.ok(results.every(r=>r.status==='fulfilled'),'one or more published origins failed')})().catch(e=>{console.error(e);process.exitCode=1});
