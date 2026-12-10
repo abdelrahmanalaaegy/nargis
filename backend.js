@@ -125,7 +125,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function rest(table,params={},options={}){if(!/^(?:rpc\/)?[a-z_][a-z0-9_]*$/.test(table))throw Error('مسار بيانات غير صالح.');if(['POST','PATCH','PUT'].includes(options.method))nargisValidatePublicWrite(table,options.body);const q=new URLSearchParams(params),hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,(options.method||'GET')!=='GET');return scopedResponse('/rest/v1/'+table+'?'+q,{...options,token});}
  async function rpc(name,body){if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);return scopedResponse('/rest/v1/rpc/'+name,{method:'POST',body,token})}
  async function adEvent(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_smart_ad_v1',{method:'POST',body,token});}
- return {rest,rpc,adEvent,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
+ async function searchInterest(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_search_interest_v2',{method:'POST',body,token});}
+ return {rest,rpc,adEvent,searchInterest,user,googleEnabled,signInGoogle,signIn,signUp,signInPhone,signUpPhone,signOut,resendConfirmation,recover,redeemPhoneRecovery,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
 
 

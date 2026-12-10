@@ -16,7 +16,7 @@ import './visual-lock-inner.css';
 import './startup-community.css';
 import {HomeAds,AdminAds,ListingDetail,installNavigation,BackLink} from './smart-navigation.jsx';
 import {MerchantGrowth,GrowthAdmin,BroadcastAdmin} from './growth-v1.jsx';
-import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
+import {SmartPlacement,useSmartPlacements,installSmartCommunityAds,recordSearchInterest} from './smart-ads-ui.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
@@ -233,10 +233,11 @@ function ResidentDirectory({active,ready}) {
     if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
     let cancelled=false;setResult(old=>({...old,state:'loading'}));
     const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area:document.getElementById('region')?.value||'all'})
-      .then(data=>{if(!cancelled)setResult({state:'ready',...data});})
+      .then(data=>{if(!cancelled)setResult({state:'ready',...data,queryKey:q});})
       .catch(()=>{if(!cancelled)setResult({state:'error',items:[],hasMore:false,demo:false});}),180);
     return()=>{cancelled=true;window.clearTimeout(timer);};
   },[active,ready,q,cat,sort,page,refresh,areaVersion]);
+  useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
   const ratings=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);
   const categoryLabel=specialties.find(x=>x.id===cat)?.name||filters.find(x=>x[0]===cat)?.[1]||cat;
   const categoryMode=!!cat&&!q.trim();

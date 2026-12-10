@@ -71,7 +71,7 @@ export function rankAds(campaigns,placementId,context={},now=Date.now()){
    // A detail-page advertisement must be complementary; no competitor/direct/category fallback.
    if(!context.businessId||!c.business_id||relation.kind!=='complement')return [];
   }
-  const impressions=Math.max(0,Number(c.impressions)||0);
+  const impressions=Math.max(0,Number(c.delivery_load?.[placementId]??c.impressions)||0)+Math.max(0,Number(c.session_impressions)||0)*10;
   const fairness=100/(1+impressions/100);
   const score=.6*relation.score+.15*clamp(c.priority)+.15*fairness+.1*clamp(c.quality);
   return [{campaign:c,relation:relation.kind,score}];

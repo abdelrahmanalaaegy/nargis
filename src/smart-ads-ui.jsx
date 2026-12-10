@@ -1,12 +1,21 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {campaignHref,selectAds} from './ads-engine-v1.js';
+import {campaignHref,selectAds,inferTopics} from './ads-engine-v1.js';
 const mimeTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4']);
-const catalogue=new Map(),recorded=new Set(),seen=new Map();
+const catalogue=new Map(),recorded=new Set(),seen=new Map(),searchRecorded=new Set();
 let nonce='';try{nonce=sessionStorage.getItem('nargis-ad-session-v1')||crypto.randomUUID();sessionStorage.setItem('nargis-ad-session-v1',nonce);}catch{try{nonce=crypto.randomUUID()}catch{nonce=''}}
 function record(campaign,placement,event){if(!nonce)return;const key=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})+':'+campaign.id+':'+placement+':'+event;if(recorded.has(key))return;recorded.add(key);if(event==='impression')seen.set(campaign.id,(seen.get(campaign.id)||0)+1);Promise.resolve().then(()=>window.nargisRecordSmartAd(campaign.id,placement,event,nonce)).catch(()=>{});}
 
 const currentArea=()=>document.getElementById('region')?.value||'all';
+export function recordSearchInterest(query){
+ if(!nonce||typeof window.nargisRecordSearchInterest!=='function')return;
+ const area=currentArea(),day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+ if(!['all','n1','n2'].includes(area))return;
+ const topics=inferTopics(query).slice(0,3).filter(t=>!searchRecorded.has(day+':'+area+':'+t));
+ if(!topics.length)return;
+ for(const t of topics)searchRecorded.add(day+':'+area+':'+t);
+ Promise.resolve().then(()=>window.nargisRecordSearchInterest(topics,area,nonce)).catch(()=>{});
+}
 function readCatalogue(ids){
  const key=ids.join(','),cached=catalogue.get(key);
  if(cached&&Date.now()-cached.time<30000)return cached.promise;
@@ -20,7 +29,7 @@ export function useSmartPlacements(ready,ids,context){
  useEffect(()=>{
   if(!ready||!key)return;
   let active=true,loading=false;
-  const refresh=()=>{if(!active||loading)return;loading=true;readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,impressions:seen.get(row.id)||0}))});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});}).finally(()=>{loading=false});};
+  const refresh=()=>{if(!active||loading)return;loading=true;readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,session_impressions:seen.get(row.id)||0}))});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});}).finally(()=>{loading=false});};
   refresh();
   const visibility=()=>{if(!document.hidden){setClock(Date.now());refresh();}};
   document.addEventListener('visibilitychange',visibility);

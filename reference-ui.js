@@ -401,7 +401,7 @@ window.nargisSmartAdList=async function(placements){
   const batch=await api.rest('ad_campaigns_v1',{select,placements:'ov.{'+ids.join(',')+'}',enabled:'eq.true',approval_status:'eq.approved',payment_status:'eq.confirmed',starts_at:'lte.'+now,ends_at:'gt.'+now,order:'id.asc',limit:'100',offset:String(offset)});
   if(!Array.isArray(batch))throw Error('تعذر تحميل الإعلانات');
   rows.push(...batch);
-  if(batch.length<100)return rows;
+  if(batch.length<100){const loads=new Map();try{for(let start=0;start<rows.length;start+=100){const chunk=rows.slice(start,start+100);const values=await api.rest('rpc/ad_delivery_load_v2',{p_ids:'{'+chunk.map(x=>x.id).join(',')+'}'});for(const x of Array.isArray(values)?values:[]){if(!loads.has(x.campaign_id))loads.set(x.campaign_id,{});loads.get(x.campaign_id)[x.placement_id]=Math.max(0,Number(x.load_bucket)||0);}}}catch{}return rows.map(x=>({...x,delivery_load:loads.get(x.id)||{}}));}
  }
  // Do not silently bias delivery when the bounded catalogue is exceeded.
  throw Error('كتالوج الإعلانات تجاوز حد التحميل');
@@ -551,3 +551,6 @@ window.nargisMerchantDemand=async function(id){if(!validId(id))throw Error('inva
 window.nargisConvertAdRequest=async function(id,topics){if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');const result=await api.rpc('convert_ad_request_v2',{p_request:id,p_topics:topics,p_keywords:[]});if(!validId(result))throw Error('تعذر التحويل');return result;};
 
 window.nargisTrialPolicy=async function(body){if(await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');const rows=await api.rest('ad_trial_policy_v2',{singleton:'eq.true'},{method:'PATCH',body,prefer:'return=representation'});if(!Array.isArray(rows)||rows.length!==1)throw Error('تعذر الحفظ');return true;};
+
+window.nargisRecordSearchInterest=async function(topics,area,session){if(!Array.isArray(topics)||!topics.length||topics.length>3||!['all','n1','n2'].includes(area)||!validId(session))return false;return api.searchInterest({p_topics:topics,p_area:area,p_session:session});};
+window.nargisMerchantSearchInterest=async function(id){if(!validId(id))throw Error('invalid business');return api.rpc('merchant_search_interest_v2',{p_business:id});};
