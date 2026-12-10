@@ -20,14 +20,14 @@ const parents=Object.freeze({pizza:'restaurant',ac:'services',electrician:'servi
 const matchText=value=>normalizeArabic(value).split(' ').map(t=>t.startsWith('ال')&&t.length>=5?t.slice(2):t).join(' ');
 const phrase=(text,term)=>(' '+text+' ').includes(' '+term+' ');
 const validTopics=xs=>Array.isArray(xs)?[...new Set(xs.filter(x=>TOPICS.includes(x)))]:[];
-const normalizedAliases=Object.entries(aliases).flatMap(([id,terms])=>terms.map(term=>[id,matchText(term)])).sort((a,b)=>b[1].length-a[1].length);
+const normalizedAliases=Object.entries(aliases).flatMap(([id,terms])=>terms.map(term=>[id,matchText(term)])).sort((a,b)=>b[1].length-a[1].length).map(([id,term])=>[id,term,new RegExp(' '+term+'(?= )','g')]);
 export function inferTopics(query,category){
  const q=matchText(query);
  const found=new Set();
  // Consume longer phrases first, so 'نقل عفش' is not also interpreted as buying furniture.
  let remaining=q||matchText(category);
- for(const [topic,term] of normalizedAliases){
-  if(phrase(remaining,term)){found.add(topic);remaining=(' '+remaining+' ').replace(new RegExp(' '+term+'(?= )','g'),' ').trim().replace(/\s+/g,' ');}
+ for(const [topic,term,pattern] of normalizedAliases){
+  if(phrase(remaining,term)){found.add(topic);remaining=(' '+remaining+' ').replace(pattern,' \u0000').trim().replace(/\s+/g,' ');}
  }
  if(found.size)return [...found];
  // Do not classify unknown nonempty queries as direct solely from a broad category.
