@@ -7,7 +7,7 @@ body[data-app-role] .shell :is(h1,h2,h3){letter-spacing:0}
 body[data-app-role] #ref-header{background:#fffbff;border-bottom:1px solid #f2eaf3;box-shadow:none}
 #ref-header .app-header-resident .region{min-height:51px;border:0;background:#f4e5f6;border-radius:99px;padding:5px 10px}
 #ref-header .app-header-resident .region-symbol{background:transparent;color:#860092}
-#ref-header .app-header-resident .region select{font-weight:700;color:#31173e}
+#ref-header .app-header-resident .region select{font-weight:900;color:#31173e}
 body[data-app-role] :is(.shell,#main) .btn:not(.secondary):not(.yellow){border-radius:99px;box-shadow:none;background:linear-gradient(160deg,var(--action-end),var(--action-fill));font-weight:800}
 body[data-app-role] :is(.shell,#main) .btn.secondary{border-radius:99px;box-shadow:none}
 body[data-app-role] #nav{border:1px solid #f0e8f2;background:#fff;box-shadow:0 -3px 20px #3d17460b}
