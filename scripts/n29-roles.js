@@ -99,7 +99,7 @@
   if(nargisNamedHost(location.hostname)&&obsoleteAuth.has(p)){api.cancelRecovery();location.hash='#account';return}
   if(!p||(p==='home'&&role!=='resident')){history.replaceState(null,'',location.pathname+location.search+'#'+entry[role]);}
   else if(!permits(p,h)){location.hash='#'+entry[role];return}
-  if(window.nargisReactOwnsRoute?.()){main.hidden=true;return;}
+  if(window.nargisReactOwnsRoute?.()){++viewVersion;main.hidden=true;if(main.childNodes.length)main.replaceChildren();return;}
   main.hidden=false;if(p==='listing-photo-review'){const [,raw='0',filter='approved']=h.slice(1).split('/');const v=++viewVersion;main.innerHTML='<p role="status">جاري التحميل…</p>';listingPhotoReviewV5(v,raw,filter).catch(()=>fail(v));return}previous();decorate();
  };
  chrome();

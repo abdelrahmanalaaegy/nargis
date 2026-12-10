@@ -16,7 +16,7 @@ button,input,select,textarea{font-family:inherit}
 body[data-ref-page=home] .ref-region-wrap,body[data-ref-page=directory-ui] .ref-region-wrap,body[data-ref-page=offers-ui] .ref-region-wrap,body[data-ref-page=maintenance-ui] .ref-region-wrap{display:none}
 .region{width:max-content;max-width:100%;min-height:36px;border:1px solid var(--border);background:white;border-radius:12px;padding:3px 9px;color:var(--plum)}
 .region select{font-size:13px;min-height:30px}
-#main{width:100%;max-width:var(--video-width);margin:auto;padding:28px 5% 24px;min-height:60vh;overflow-wrap:anywhere}
+:is(#main,.react-legacy-maintenance){width:100%;max-width:var(--video-width);margin:auto;padding:28px 5% 24px;min-height:60vh;overflow-wrap:anywhere}
 #main h1,#main .panel h1{font-size:28px;font-weight:800;line-height:1.35;color:var(--ink);margin:0 0 10px}
 #main h2,#main .panel h2,.section-head h2{font-size:19px;font-weight:800;line-height:1.4;color:var(--ink)}
 #main p,.muted{color:var(--muted);font-size:14px;line-height:1.75}
@@ -97,8 +97,8 @@ body[data-ref-page=home] .ref-region-wrap,body[data-ref-page=directory-ui] .ref-
 .video-footer>b{font-size:25px;font-weight:900}
 .video-footer a{display:block;font-size:13px;min-height:38px}
 .video-intro{padding:0 0 8px}
-#main .video-intro h1{font-size:clamp(27px,7.1vw,42px);font-weight:900;line-height:1.35;margin:12px 0 10px}
-#main .video-intro p{margin:0 0 7px;color:#817386;font-size:14px}
+:is(#main,.react-legacy-maintenance) .video-intro h1{font-size:clamp(27px,7.1vw,42px);font-weight:900;line-height:1.35;margin:12px 0 10px}
+:is(#main,.react-legacy-maintenance) .video-intro p{margin:0 0 7px;color:#817386;font-size:14px}
 .video-wide{width:100%;display:flex!important;justify-content:center}
 .video-divider{height:1px;background:var(--border);margin:19px 0 18px}
 .video-directory-search{display:flex;gap:8px;margin:0 0 12px}

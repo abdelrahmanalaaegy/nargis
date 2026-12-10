@@ -11,11 +11,6 @@ const groups={
  ['async function catalogTools13(','// Allow only internal, well-formed protected routes as post-login destinations.',['catalogTools13']],
  ['async function merchantInbox12(','async function activity12(',['merchantInbox12']],
  ['async function memberSearch16(','// One source of truth for nav selection across existing route layers.',['memberSearch16']]
- ],
- retired:[
- ['async function videoHome(','function videoFilterOpen(',['videoHome']],
- ['async function videoDirectory(','function videoOfferData(',['videoDirectory']],
- ['function videoOfferData(','function videoMaintenance(',['videoOfferData','videoOfferPhoto','videoOfferPrices','videoOffers']]
  ]
 };
 export function splitLegacy(source){
@@ -32,12 +27,10 @@ export function splitLegacy(source){
  for(let i=1;i<ranges.length;i++)if(ranges[i].i<ranges[i-1].j)throw Error('Overlapping legacy extraction');
  const out={control:"'use strict';\n",business:"'use strict';\n",retiredBytes:0};
  let common=source;
- for(const r of ranges){if(r.role==='retired')out.retiredBytes+=Buffer.byteLength(r.code);else out[r.role]+=r.code+'\n;\n';}
+ for(const r of ranges){out[r.role]+=r.code+'\n;\n';}
  for(const r of ranges.slice().reverse())common=common.slice(0,r.i)+common.slice(r.j);
- // React is the only production owner of these three routes; the unbuilt dev source retains its old fallback.
- const old="  if(p==='home')videoHome(v).catch(()=>fail(v));\n  else if(p==='directory-ui')videoDirectory(v).catch(()=>fail(v));\n  else if(p==='maintenance-ui')videoMaintenance(v);\n  else if(p==='more'){location.replace('#home');}\n  else videoOffers(v).catch(()=>fail(v));return;";
- const next="  if(p==='maintenance-ui')videoMaintenance(v);\n  else if(p==='more'){location.replace('#home');}\n  else if(!window.nargisReactOwnsRoute?.())fail(v);return;";
- if(common.split(old).length!==2)throw Error('Legacy renderer dispatch drift');
- out.common=common.replace(old,next);
+ // React-owned renderers were removed from source; reject accidental reintroduction.
+ for(const name of ["videoHome","videoDirectory","videoOfferData","videoOfferPhoto","videoOfferPrices","videoOffers","videoReturnScroll","videoMoveNotice","videoEditorial","videoCardDecor","videoEmpty","videoFilterOpen","videoChipList","videoMaintenance","videoIntro"])if(new RegExp('(?:async )?function '+name+'\\(').test(common))throw Error('Retired renderer restored '+name);
+ out.common=common;
  return out;
 }

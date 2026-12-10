@@ -10,7 +10,7 @@
 #nav a{min-height:var(--video-nav-h)}
 #nav a svg{width:24px;height:24px}
 #nav a span{font-size:11px}
-#main{padding-inline:var(--video-gutter)}
+:is(#main,.react-legacy-maintenance){padding-inline:var(--video-gutter)}
 #main .video-home-hero h1{font-size:clamp(32px,10.6vw,60px);line-height:1.24;letter-spacing:-.025em}
 .video-home-hero>p{margin-bottom:18px}
 #main .video-search{min-height:clamp(49px,13.4vw,59px);border-radius:8px}
@@ -36,9 +36,9 @@
 .video-local-badge{position:absolute;top:17%;left:2%;width:65px;height:65px;border-radius:50%;background:#f0dfd7;color:var(--merchant-plum);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transform:rotate(9deg);font-size:11px;line-height:1.2;text-align:center}
 .video-peach-dot{position:absolute;top:12%;right:11%;width:38px;height:38px;border-radius:50%;background:var(--merchant-peach)}
 .video-merchant-note{position:absolute;bottom:8%;left:5%;color:#e7d7e5;font-size:10px;transform:rotate(-7deg)}
-#main .video-intro h1{font-size:clamp(26px,7.1vw,42px);line-height:1.38}
-#main .video-intro>p{font-size:13px}
-#main .video-wide{min-height:44px}
+:is(#main,.react-legacy-maintenance) .video-intro h1{font-size:clamp(26px,7.1vw,42px);line-height:1.38}
+:is(#main,.react-legacy-maintenance) .video-intro>p{font-size:13px}
+:is(#main,.react-legacy-maintenance) .video-wide{min-height:44px}
 .video-divider{margin:20px 0 18px}
 .video-area-chips{margin-bottom:7px}
 .video-area-chips .video-chip{min-height:34px;font-size:12px}
@@ -68,7 +68,7 @@
 .video-auth-sheet .actions{gap:8px}
 .video-menu-list>a{min-height:50px}
 @media(min-width:620px){:root{--video-header-h:78px;--video-nav-h:75px}.video-merchant .video-editorial.merchant{height:310px}.video-local-badge{width:82px;height:82px}}
-@media(max-width:360px){#main{padding-inline:5%}.video-merchant{padding-inline:18px}.video-hero-art .video-editorial-caption{width:72%}.video-sheet-inner{padding-inline:5%}}
+@media(max-width:360px){:is(#main,.react-legacy-maintenance){padding-inline:5%}.video-merchant{padding-inline:18px}.video-hero-art .video-editorial-caption{width:72%}.video-sheet-inner{padding-inline:5%}}
 /* UI02 final spacing correction from rendered mobile component comparison. */
 .video-eyebrow{margin-bottom:8px}
 #main .video-home-hero h1{margin-bottom:10px}

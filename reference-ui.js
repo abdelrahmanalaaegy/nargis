@@ -35,7 +35,6 @@ const videoTabs=[['#home','اكتشف','compass'],['#directory-ui','الدليل
 const videoMenu=[['#home','الرئيسية','home'],['#directory-ui','المحلات والخدمات','directory'],['#offers-ui','العروض','tag'],['#category/requests','مين عنده؟','qa'],['#notices','الإشعارات','bell'],['#account','حسابي','user'],['#category/news','أخبار المنطقة','news'],['#favorites','المفضلة','bookmark'],['#publish','شارك مع جيرانك','plus'],['#compare','أوفر فين؟','tag'],['#groups','الشراء الجماعي','tag'],['#my-reports','بلاغاتي','qa']];
 const videoCats=[['','الكل','',''],['dining','مطاعم وكافيهات','shops','مطاعم وكافيهات'],['restaurants','مطاعم','shops','مطاعم'],['cafes','كافيهات','shops','كافيهات'],['bakery','مخبوزات','shops','مخبوزات'],['pharmacy','صيدليات','shops','صيدليات'],['market','سوبر ماركت','shops','سوبر ماركت'],['services','خدمات ومهن','services',''],['fitness','جيم ورياضة','services','جيم ولياقة بدنية'],['nursery','حضانات أطفال','education','حضانة'],['beauty','عناية وجمال','services','مراكز تجميل وعناية شخصية'],['women-salon','كوافير حريمي','services','كوافير حريمي'],['men-salon','حلاقة رجالي','services','حلاق وكوافير رجالي'],...categories.filter(c=>businessCategories.has(c[0])&&!['services'].includes(c[0])).map(c=>[c[0],c[1],c[0],''])];
 const videoAreas=[['all','الكل'],['n1','النرجس 1'],['n2','النرجس 2']];
-const videoSorts=[['auto','تلقائي'],['latest','الأحدث']];
 const videoState={cat:'',q:'',sort:'auto',page:0};
 // Keep return state in memory only, never in persistent storage or public URLs.
 let videoRenderedHash=location.hash||'#home',videoDetailOrigin=null,videoPendingReturn=null;
@@ -43,10 +42,6 @@ const videoDetailKey=h=>{const [p,id='']=String(h).replace(/^#/,'').split('/');r
 function videoOpenDirectory(q='',cat=''){
  videoState.q=String(q).trim().slice(0,80);videoState.cat=videoCats.some(c=>c[0]===cat)?cat:'';videoState.page=0;videoState.sort='auto';
  if(location.hash==='#directory-ui')route();else location.hash='directory-ui';
-}
-function videoReturnScroll(v){
- const pending=videoPendingReturn;if(!pending||!current(v)||pending.source!==(location.hash||'#home'))return;
- videoPendingReturn=null;requestAnimationFrame(()=>{if(!current(v)||pending.source!==(location.hash||'#home'))return;const rail=main.querySelector('.video-featured>.feature-grid');if(rail)rail.scrollLeft=pending.rail;window.scrollTo(0,pending.scroll);});
 }
 function videoRememberDetail(e){
  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -79,38 +74,6 @@ function videoMenuOpen(trigger){
  d.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>d.close()));d.querySelector('#video-menu-area').onchange=e=>{videoSetArea(e.target.value);d.close();route();};const demoToggle=d.querySelector('#video-toggle-demo');if(demoToggle)demoToggle.onclick=()=>{storage.set('nargis-demo',!demoOn());window.dispatchEvent(new Event('nargis-demo-change'));d.close();route();};
 }
 function videoDemoNotice(){demoNotice();const n=document.querySelector('#demo-mode');if(n){n.querySelector('span').textContent=demoOn()?'أمثلة توضيحية — ليست أنشطة حقيقية':'البيانات الحقيقية';n.querySelector('button').onclick=()=>{storage.set('nargis-demo',!demoOn());window.dispatchEvent(new Event('nargis-demo-change'));route();};}}
-function videoMoveNotice(target){videoDemoNotice();const n=document.querySelector('#demo-mode');if(n&&target)target.append(n);}
-function videoIntro(kicker,title,sub){return '<section class="video-intro"><div class="video-kicker">'+kicker+'</div><h1>'+title+'</h1><p>'+sub+'</p></section>';}
-// Photo-only crops from the supplied video; never store a screenshot as a working UI.
-function videoEditorial(kind){
- const merchant=kind==='merchant';
- // Generated editorial illustrations, not photos of actual listed businesses.
- const name=merchant?'merchant':'hero',stem='assets/editorial-'+name;
- const photo='<img class="video-recovered-photo" src="'+stem+'-640.webp" srcset="'+stem+'-640.webp 640w, '+stem+'-960.webp 960w" sizes="'+(merchant?'(max-width: 619px) 48vw, 240px':'(max-width: 619px) 60vw, 340px')+'" alt="" width="640" height="800" '+(merchant?'loading="lazy"':'fetchpriority="high"')+' decoding="async">';
- if(merchant)return '<div class="video-editorial merchant"><div class="video-arch">'+photo+'</div><span class="video-local-badge">'+refIcon('shop',28)+'<b>محلي<br>ومميز</b></span><span class="video-peach-dot" aria-hidden="true"></span><span class="video-merchant-note">من قلب النرجس ♡</span></div>';
- return '<div class="video-editorial video-hero-art"><div class="video-arch">'+photo+'</div><span class="video-editorial-label">'+refIcon('spark',20)+'<span>اختيارات محلية<small>منتقاة ليك</small></span></span><span class="video-rotated">هنا بتحلى الحكاية</span><a class="video-editorial-caption" href="#directory-ui"><span class="video-round-icon">'+refIcon('cup',22)+'</span><span><b>روتين صباحي أحلى</b><small>اختيارات من النرجس</small></span>'+refIcon('arrow',18)+'</a></div>';
-}
-function videoCardDecor(root){
- for(const a of root.querySelectorAll('article.business,article.demo-card')){if(a.dataset.videoCard)continue; a.dataset.videoCard='yes';const cover=a.querySelector('.activity-cover,.demo-art');const tag=a.querySelector('.tag');if(cover&&tag){const label=document.createElement('span');label.className='video-area-badge';const parts=tag.textContent.split(' · ');label.innerHTML=refIcon('pin',12);label.append(document.createTextNode(parts.length>1?parts.at(-1):a.querySelector('p.muted')?.textContent||tag.textContent));cover.append(label);}
- const fav=a.querySelector('[data-fav]');if(fav&&cover){fav.classList.add('video-bookmark');fav.innerHTML=refIcon('bookmark',19);fav.setAttribute('aria-label','حفظ النشاط');cover.append(fav);}
- const link=a.querySelector('a[href^="#store/"],a[href^="#demo-store/"]'),heading=a.querySelector('h2'),meta=a.querySelector('.section-head')||tag;
- if(link&&heading){a.classList.add('video-list-card');if(meta)heading.after(meta);link.classList.add('video-card-detail');link.setAttribute('aria-label','عرض '+heading.textContent);link.innerHTML='<span>التفاصيل</span>'+refIcon('arrow',17);}
- }
-}
-function videoEmpty(){return '<div class="video-empty">'+refIcon('search',38)+'<strong>ملقيناش اللي بتدور عليه</strong><p>جرّب كلمة أو تصنيف أو منطقة مختلفة.</p></div>';}
-async function videoHome(v){
- const mood=videoCats.filter(x=>x[0]).slice(0,6);
- if(!setView(v,'<section class="video-home-hero"><div class="video-kicker video-eyebrow"><i></i>نبض الحي <span></span> حكايات محلية</div><h1>كل اللي بتحبه،<br><em>أقرب مما تتخيّل.</em></h1><p>اكتشف أحلى الأماكن والعروض والخدمات حوالين بيتك في النرجس 1 و2.</p><form class="search video-search" id="video-home-search" role="search">'+refIcon('search',22)+'<input name="q" type="search" maxlength="80" aria-label="بحث" placeholder="بتدور على إيه النهاردة؟"><button class="btn" aria-label="بحث">'+refIcon('arrow',22)+'</button></form><div class="video-location">'+refIcon('pin',16)+' مجتمع النرجس <span>•</span>'+refIcon('building',16)+' النرجس 1 و2</div>'+videoEditorial('hero')+'</section><a class="video-v2-offer" href="#offers-ui"><span><small>من قلب الحي</small><b>عروض وأنشطة قريبة منك</b></span><span class="video-v2-offer-action">اكتشف العروض '+refIcon('arrow',17)+'</span></a><div id="video-notice-slot"></div><section class="video-section"><div class="video-kicker">اختار على مزاجك</div><h2>كل مشوار وله حكاية.</h2><div class="video-moods">'+mood.map(([id,label],i)=>'<button type="button" data-mood="'+esc(id)+'"><span style="--mood:'+['#F3E5FF','#FFF0F8','#FFF2DF','#E3FAFF','#F2FFD7','#E4F0FF'][i%6]+'">'+refIcon(['cup','cup','shop','plus','shop','wrench'][i],27)+'</span>'+esc(label)+'</button>').join('')+'</div></section><section class="video-section"><div class="video-kicker">حاجات تستاهل التجربة</div><div class="video-section-head"><h2>مختارة ليك</h2><a href="#directory-ui">شوف كل الأنشطة '+refIcon('arrow',15)+'</a></div><div id="video-featured" class="video-featured" aria-live="polite">جاري التحميل…</div></section><section class="video-merchant"><div class="video-kicker">فرصتك تبقى جزء من الحكاية</div><h2>عندك مكان بتحبه؟<br><em>خلّي الجيران يعرفوه.</em></h2><p>ضيف نشاطك أو مهنتك الحرة لدليل النرجس ووصّل للناس اللي حواليك.</p><a class="btn" href="#business/new">أضف نشاطك '+refIcon('arrow',19)+'</a><a class="video-preview-link" href="#preview-business">عاين نشاطك أولًا</a>'+videoEditorial('merchant')+'</section><section class="video-section"><div class="video-kicker">مساحتنا المشتركة</div><h2>الخدمات العامة على رادارك</h2><a class="video-maint-card" href="#maintenance-ui">'+refIcon('wrench',29)+'<span>خدمات الصيانة<small>صنايعية وخدمات قريبة منك</small></span>'+refIcon('arrow')+'</a><div class="video-community-links">'+[['#category/requests','مين عنده؟'],['#category/news','أخبار المنطقة'],['#category/food','هناكل إيه النهارده؟'],['#explore','كل الأقسام']].map(([u,l])=>'<a href="'+u+'">'+l+'</a>').join('')+'</div></section><footer class="video-footer"><b>النرجس</b><p>دليلك المحلي لحياة أقرب</p><a href="#account">الخصوصية والحساب</a><a href="#publish">انشر نشاطك</a><a href="#explore">كل الخدمات</a></footer>'))return;
- videoMoveNotice(main.querySelector('#video-notice-slot'));
- main.querySelector('#video-home-search').onsubmit=e=>{e.preventDefault();const q=String(new FormData(e.target).get('q')||'').trim();videoOpenDirectory(q);};
- main.querySelectorAll('[data-mood]').forEach(x=>x.onclick=()=>{videoOpenDirectory('',x.dataset.mood);});
- main.querySelectorAll('a[href="#directory-ui"]').forEach(a=>a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();videoOpenDirectory();}));
- const out=main.querySelector('#video-featured');
- try{const rows=demoOn()?demoSearch().slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});if(!current(v))return;out.innerHTML=rows.length?(demoOn()?demoGrid(rows):cardsBusinesses(rows)):videoEmpty();if(!demoOn()){wireStores();wireFavorites();}videoCardDecor(out);}catch{if(current(v))out.textContent='تعذر تحميل الأنشطة. افتح الدليل للمحاولة مرة أخرى.';}finally{videoReturnScroll(v);}
-}
-function videoFilterOpen(trigger,onApply=route){const d=videoDialog('اختار اللي يناسبك','تصفية النتائج','<form id="video-filter-form"><label class="field">ترتيب حسب<select name="sort">'+videoOption(videoSorts,videoState.sort)+'</select></label><label class="field">الفئة<select name="cat">'+videoOption(videoCats,videoState.cat)+'</select></label><label class="field">المنطقة<select name="area">'+videoOption(videoAreas,region.value)+'</select></label><div class="video-filter-actions"><button type="button" class="btn secondary" id="video-clear">مسح الفلاتر</button><button class="btn" type="submit">عرض النتائج '+refIcon('arrow',18)+'</button></div></form>',trigger);
- const f=d.querySelector('form');d.querySelector('#video-clear').onclick=()=>{f.elements.sort.value='auto';f.elements.cat.value='';f.elements.area.value='all';};f.onsubmit=e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f));videoState.sort=videoSorts.some(a=>a[0]===x.sort)?x.sort:'auto';videoState.cat=videoCats.some(a=>a[0]===x.cat)?x.cat:'';videoState.page=0;videoSetArea(x.area);d.close();onApply();};}
-function videoChipList(list,val,attr){return list.map(([id,label])=>'<button type="button" class="video-chip" '+attr+'="'+esc(id)+'" aria-pressed="'+String(id===val)+'">'+esc(label)+'</button>').join('');}
 function directorySpecialtyId(value){const v=String(value||'');return v.startsWith('specialty:')&&validId(v.slice(10))?v.slice(10):null;}
 async function videoDirectoryRows(state,stillCurrent=()=>true){
  const specialty=directorySpecialtyId(state.cat);
@@ -125,43 +88,6 @@ async function videoDirectoryRows(state,stillCurrent=()=>true){
  }
  const params=queryParams('businesses',{q:state.q,area:state.area||region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:({dining:'in.(مطاعم,كافيهات)',nursery:'in.(حضانة,حضانة أطفال)',fitness:'in.(جيم ولياقة بدنية,أكاديميات رياضية)',beauty:'in.(مراكز تجميل وعناية شخصية,كوافير حريمي,حلاق وكوافير رجالي)'})[state.cat]||'eq.'+sub,enabled:'eq.true',limit:'10'});if(!stillCurrent())return [];const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
 }
-async function videoDirectory(v){
- const s={...videoState};if(!setView(v,videoIntro('دليلك المحلي','أماكن قريبة، ناس بتحب<br>شغلها.','كل اللي محتاجه حواليك، من المطاعم المفضلة للخدمات اليومية.')+'<a class="btn video-wide" href="#business/new">'+refIcon('plus',21)+' أضف نشاطك</a><div class="video-divider"></div><form class="video-directory-search" id="video-directory-search"><div class="video-search-field">'+refIcon('search',22)+'<input type="search" name="q" maxlength="80" aria-label="بحث الدليل" placeholder="اسم مكان، خدمة، أو كلمة مفتاحية" value="'+esc(s.q)+'"></div><button type="button" class="btn secondary" id="video-filter">'+refIcon('filter',22)+' تصفية النتائج</button><button type="submit" class="video-sr">بحث</button></form><div class="video-area-chips">'+videoChipList(videoAreas,region.value,'data-area')+'</div><div class="video-category-rail">'+videoChipList(videoCats,s.cat,'data-cat')+'</div><div class="video-result-head"><span id="video-result-count" role="status">جاري التحميل…</span><button type="button" id="video-sort">'+refIcon('sort',20)+esc(videoSorts.find(x=>x[0]===s.sort)?.[1]||'تلقائي')+'</button></div><div id="video-directory-results" class="video-directory-results" aria-live="polite"></div><div id="video-notice-slot"></div><a class="video-advanced" id="video-advanced-search" href="#discover">بحث متقدم في المنتجات والخدمات '+refIcon('arrow',16)+'</a>'))return;
- videoMoveNotice(main.querySelector('#video-notice-slot'));
- const form=main.querySelector('#video-directory-search'),input=form.elements.q,out=main.querySelector('#video-directory-results'),count=main.querySelector('#video-result-count');
- let searchTimer,seq=0;
- const areaChips=[...main.querySelectorAll('[data-area]')],catChips=[...main.querySelectorAll('[data-cat]')],sortButton=main.querySelector('#video-sort');
- const advanced=main.querySelector('#video-advanced-search');const syncAdvanced=()=>{advanced.href=input.value.trim()?'#search/'+encodeURIComponent(input.value.trim().slice(0,80)):'#discover';};syncAdvanced();
- const markPending=()=>{count.textContent='جاري التحميل…';out.setAttribute('aria-busy','true');out.inert=true;out.querySelectorAll('[data-page]').forEach(x=>x.disabled=true);};
- const load=async()=>{
-   if(!current(v))return;const request=++seq,query={...videoState};markPending();
-   try{const rows=await videoDirectoryRows(query,()=>current(v)&&request===seq);if(!current(v)||request!==seq)return;const shown=rows.slice(0,24);count.textContent=shown.length+' نشاط محلي'+(rows.length>24?' في هذه الصفحة':'')+(demoOn()?' · أمثلة':'');
-    out.innerHTML=(shown.length?(demoOn()?demoGrid(shown):cardsBusinesses(shown)):videoEmpty()+'<button type="button" class="btn secondary video-wide" id="video-reset-results">مسح البحث والفلاتر</button>')+'<div class="video-page-controls">'+(query.page?'<button class="btn secondary" data-page="-1">السابق</button>':'')+(rows.length>24?'<button class="btn secondary" data-page="1">التالي</button>':'')+'</div>';
-    if(!demoOn()){wireStores();wireFavorites();}videoCardDecor(out);
-    const reset=out.querySelector('#video-reset-results');if(reset)reset.onclick=()=>{input.value='';videoState.cat='';videoState.sort='auto';videoSetArea('all');applyFilters();input.focus({preventScroll:true});};
-    out.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>{if(!current(v)||request!==seq)return;videoState.page=Math.max(0,query.page+Number(x.dataset.page));load();});
-   }catch{if(current(v)&&request===seq){count.textContent='تعذر التحميل';out.innerHTML='<button class="btn" id="video-retry">حاول مرة أخرى</button>';out.querySelector('button').onclick=load;}}
-   finally{if(current(v)&&request===seq){out.removeAttribute('aria-busy');out.inert=false;}}
- };
- const syncFilters=()=>{for(const x of areaChips)x.setAttribute('aria-pressed',String(x.dataset.area===region.value));for(const x of catChips)x.setAttribute('aria-pressed',String(x.dataset.cat===videoState.cat));sortButton.innerHTML=refIcon('sort',20)+esc(videoSorts.find(x=>x[0]===videoState.sort)?.[1]||'تلقائي');};
- const applyFilters=()=>{clearTimeout(searchTimer);if(!current(v))return;videoState.q=input.value.trim();videoState.page=0;syncAdvanced();syncFilters();return load();};
- const openFilters=e=>videoFilterOpen(e.currentTarget,applyFilters);
- main.querySelector('#video-filter').onclick=openFilters;sortButton.onclick=openFilters;
- form.onsubmit=e=>{e.preventDefault();applyFilters();};
- input.addEventListener('input',()=>{if(!current(v))return;syncAdvanced();clearTimeout(searchTimer);videoState.q=input.value.trim();videoState.page=0;++seq;markPending();searchTimer=setTimeout(applyFilters,300);});
- areaChips.forEach(x=>x.onclick=()=>{videoSetArea(x.dataset.area);applyFilters();});
- catChips.forEach(x=>x.onclick=()=>{videoState.cat=x.dataset.cat;applyFilters();});
- await load();videoReturnScroll(v);
-}
-function videoOfferData(x,isDemo){return isDemo?{title:x.item,description:x.description,name:x.name,area:x.area_id,price:x.price,old:x.price+Math.ceil(x.price*.2),url:'#demo-store/'+esc(x.id),demo:true}:{title:x.title,description:x.description,name:x.businesses?.name||'نشاط محلي',area:x.businesses?.area_id,price:x.price,old:x.old_price,url:'#store/'+esc(x.business_id),report:'#report/offer_id/'+esc(x.id),bid:x.business_id,cat:x.businesses?.category_id};}
-function videoOfferPhoto(o){return o.bid&&validId(o.bid)?photoCover09('business',o.bid,o.cat):'<div class="video-offer-placeholder">'+refIcon('tag',36)+'</div>';}
-function videoOfferPrices(o){return '<span class="video-price">'+(o.old!=null?'<del>'+esc(priceText(o.old))+'</del>':'')+'<strong>'+esc(priceText(o.price))+'</strong></span>';}
-async function videoOffers(v){
- if(!setView(v,videoIntro('عروض الحي','حاجات حلوة، <em>بسعر أحلى.</em>','عروض محلية من أنشطة النرجس. التفاصيل عند صاحب النشاط مباشرة.')+'<div class="video-divider"></div><div id="video-offer-results" aria-live="polite">جاري التحميل…</div><div id="video-notice-slot"></div><a class="video-advanced" href="#compare">أوفر فين؟ '+refIcon('arrow',16)+'</a>'))return;
- videoMoveNotice(main.querySelector('#video-notice-slot'));const out=main.querySelector('#video-offer-results');
- try{const rows=demoOn()?demoSearch().filter(x=>x.price!=null).slice(0,8):await api.rest('offers',queryParams('offers',{area:region.value}));if(!current(v))return;if(!rows.length){out.innerHTML='<div class="video-empty">'+refIcon('tag',38)+'<strong>مفيش عروض متاحة دلوقتي</strong><p>تقدر تستكشف الأنشطة القريبة منك.</p><a class="btn secondary" href="#directory-ui">افتح الدليل</a></div>';return;}const all=rows.map(x=>videoOfferData(x,demoOn())),a=all[0];out.innerHTML='<article class="video-offer-feature"><div><span class="video-offer-pill">'+(a.demo?'عرض توضيحي':'من عروض الحي')+'</span><h2>'+esc(a.title)+'</h2><p>'+esc(a.description)+'</p>'+videoOfferPrices(a)+'<a class="btn" href="'+a.url+'">تفاصيل العرض '+refIcon('arrow',18)+'</a>'+(a.report?'<a class="video-report" href="'+a.report+'">إبلاغ</a>':'')+'</div><div class="video-offer-arch">'+videoOfferPhoto(a)+'</div></article><section class="video-section"><div class="video-kicker">محدثة من أصحاب الأنشطة</div><h2>عروض شغالة دلوقتي</h2><div class="video-offer-list">'+all.map(o=>'<article><a class="video-offer-row" href="'+o.url+'">'+videoOfferPhoto(o)+'<span><small>'+esc(o.area?areaName(o.area):'النرجس')+(o.demo?' · مثال':'')+'</small><b>'+esc(o.title)+'</b><small>'+esc(o.name)+'</small>'+videoOfferPrices(o)+'</span>'+refIcon('chevron',18)+'</a>'+(o.report?'<a class="video-report" href="'+o.report+'">إبلاغ</a>':'')+'</article>').join('')+'</div></section>';}catch{if(current(v)){out.innerHTML='<div class="video-empty"><p>تعذر تحميل العروض.</p><button type="button" class="btn secondary" id="video-retry-offers">حاول مرة أخرى</button></div>';out.querySelector('#video-retry-offers').onclick=()=>{if(current(v))route();};}}finally{videoReturnScroll(v);}
-}
-function videoMaintenance(v){setView(v,videoIntro('مساحتنا المشتركة','خدمات الصيانة','صنايعية وخدمات قريبة منك في النرجس.')+'<a class="video-maint-card" href="#category/services">'+refIcon('wrench',32)+'<span>دليل الصنايعية<small>استكشف خدمات الصيانة</small></span>'+refIcon('arrow')+'</a><a class="video-maint-card" href="#community/urgent">'+refIcon('siren',30)+'<span>الحقني<small>طلبات الخدمات العاجلة</small></span>'+refIcon('arrow')+'</a><a class="video-maint-card" href="#urgent-now">'+refIcon('shop',30)+'<span>متاح دلوقتي<small>الخدمات المتاحة حاليًا</small></span>'+refIcon('arrow')+'</a><a class="btn video-wide" href="#publish">انشر طلبك أو نشاطك</a>');}
 function decorateAccountBrand(){
  const panel=main.querySelector('section.auth-flow');if(!panel||panel.querySelector('.lock-auth-brand'))return;
  const role=document.body.dataset.appRole;
@@ -179,11 +105,8 @@ route=function(){
  document.querySelector('#video-dialog')?.close();
  if(['home','directory-ui','offers-ui','maintenance-ui','more'].includes(p)||(p==='category'&&cat==='offers')){
   const v=++viewVersion;videoDemoNotice();videoMark();
-  if(p==='home')videoHome(v).catch(()=>fail(v));
-  else if(p==='directory-ui')videoDirectory(v).catch(()=>fail(v));
-  else if(p==='maintenance-ui')videoMaintenance(v);
-  else if(p==='more'){location.replace('#home');}
-  else videoOffers(v).catch(()=>fail(v));return;
+  if(p==='more'){location.replace('#home');}
+  else if(!window.nargisReactOwnsRoute?.())fail(v);return;
  }
  videoBeforeRoute();videoDecor();
 };
