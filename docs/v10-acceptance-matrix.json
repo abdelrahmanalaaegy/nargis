@@ -1155,7 +1155,7 @@
     "liveAssets": 48522179790
   },
   "manualGates": [
-    "Real registered device and closed-app notification/sound acceptance",
+    "Real physical-device tap to exact item after refresh and new notification",
     "Real Google merchant workflow acceptance"
   ],
   "inventory": {
@@ -1282,7 +1282,7 @@
     "payloadCommit": "bbb18d2490f153d69187f6f28a79e7701cbcff62",
     "checks": "exact source, staging backend only, syntax, build size, split and role guards; all succeeded"
   },
-  "releaseDecision": "Published accepted opt-in and previous fixes to the three dedicated Nargis Pages projects after package checks; canonical Cloudflare deployment verified; physical notification delivery and merchant field acceptance remain open.",
+  "releaseDecision": "Deep-link fixes accepted in isolated browser, Service Worker and delivery worker tests and staging rollback checks; published all three named Nargis projects; actual device tap and marketing delivery require real phone and opt-in.",
   "liveAcceptance": {
     "observedAtUtc": "2026-12-10T17:43:00Z",
     "project": "tvjghotcgsdzafnkeudn",
@@ -1423,5 +1423,102 @@
       "oldProduction": "not touched",
       "physicalPushDelivery": "not verified"
     }
+  },
+  "deepLinkAcceptance": {
+    "status": "accepted and published; physical device click remains pending",
+    "frontendSource": "96c6bcb2cc58752e0ccb5cf33eefd38fa5a71a7c",
+    "previousClick": {
+      "run": 48612202054,
+      "job": 149387278874,
+      "status": "passed"
+    },
+    "entityClick": {
+      "run": 48614727269,
+      "job": 149396336966,
+      "status": "passed",
+      "cases": 15,
+      "scope": "actual Service Worker source with mocked WindowClient APIs"
+    },
+    "browser": {
+      "run": 48615147726,
+      "jobs": {
+        "post": 149397833884,
+        "offer": 149397834534,
+        "product": 149397834620,
+        "business": 149397834699
+      },
+      "status": "passed",
+      "scope": "browser UI with fixture API; admin picker, exact preview destination, inbox click, direct content load, expired offer fallback"
+    },
+    "database": {
+      "project": "tvjghotcgsdzafnkeudn",
+      "candidate": "supabase/v5/008_v10_notice_destination_candidate.sql",
+      "blob": "5a41fed34c3c11cd79fea82de6968db0243dcd70",
+      "status": "transactional checks passed; applied to isolated project and verified",
+      "checks": [
+        "existing store/product/post preview",
+        "temporary active offer preview and scheduled expiration denial",
+        "invalid URI, malformed ID, nonresident role and marketing purpose rejection",
+        "unauthorized caller denied",
+        "actual post broadcast and push queue exact destination in rollback transaction",
+        "zero marketing-consented recipients excluded",
+        "anon denied, both table RLS enabled",
+        "zero retained test broadcasts"
+      ],
+      "warning": "Existing auth_leaked_password_protection disabled; no new ERROR advisor findings"
+    },
+    "worker": {
+      "source": "e4eb6a725b41dfcf1c4a9ba22955276aadcc8165",
+      "blob": "ac35034186c04aff30811931963c4693f0a71740",
+      "run": 48615511099,
+      "job": 149399173708,
+      "status": "passed mock provider actual worker; deployed active v3 verified",
+      "version": 3,
+      "scope": "exact destinations preserved; existing X-Nargis-Worker authorization retained"
+    },
+    "package": {
+      "run": 48615227725,
+      "artifact": 16437677119,
+      "sha256": "1c20e25f218f7b1f1a170ecd1ffc3727a46824f07a09f1840eeb289558ebef0f",
+      "transferRun": 48615521714,
+      "payloadBranch": "staging-payload-deep-96c6bcb2cc58",
+      "assets": 61,
+      "manifestPathsPerRole": 68
+    },
+    "deployments": {
+      "resident": {
+        "id": "e8e1fe01-88d1-4023-a7ee-707a65755391",
+        "host": "elnargis.pages.dev",
+        "canonical": true,
+        "stage": "success"
+      },
+      "business": {
+        "id": "ba135607-1822-42fe-b37f-f0b89e51cf2c",
+        "host": "nargis-business.pages.dev",
+        "canonical": true,
+        "stage": "success"
+      },
+      "control": {
+        "id": "41a7e362-0776-4f22-b466-263e13457f82",
+        "host": "nargis-admin.pages.dev",
+        "canonical": true,
+        "stage": "success"
+      }
+    },
+    "liveAssets": {
+      "run": 48616202787,
+      "job": 149401656146,
+      "step": "success",
+      "scope": "six origins exact release files and role-specific routes, SW and runtime markers; post-job cleanup not yet observed"
+    },
+    "field": {
+      "registeredDevices": 2,
+      "residentDevices": 1,
+      "activeOffers": 0,
+      "marketingRecipients": 0,
+      "actualDeviceTap": "not independently observed after deployment",
+      "actualTestBroadcast": "none committed"
+    },
+    "oldProduction": "not touched"
   }
 }
