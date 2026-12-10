@@ -43,7 +43,7 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\)\)/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
-  assert.match(roles,/main\.hidden=true;return/);
+  assert.match(roles,/\+\+viewVersion;main\.hidden=true;if\(main\.childNodes\.length\)main\.replaceChildren\(\);return/);
   assert.match(app,/state==='unauthorized'/);
 });
 
@@ -131,10 +131,10 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   assert.match(read('assets/brand/control-full.svg'),/درع تحكم/);
 });
 
-test('resident discovery uses six primary categories and vector category icons',()=>{
-  assert.match(read('reference-ui.js'),/filter\(x=>x\[0\]\)\.slice\(0,6\)/);
+test('resident discovery preserves eight approved primary categories and current offer cards',()=>{
+  const app=read('src/main.jsx');const block=app.slice(app.indexOf('const homeCategories=['),app.indexOf('const referenceArt='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery']);assert.match(app,/homeCategories\.map/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
-  assert.match(read('reference-ui.js'),/video-v2-offer/);
+  assert.match(app,/className="offer-card"/);
   assert.match(read('src/main.jsx'),/function ResidentDirectory/);
   assert.match(read('src/main.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);

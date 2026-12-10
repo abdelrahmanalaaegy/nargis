@@ -1,4 +1,4 @@
-name: Nargis Cleanup V8 release package
+name: Nargis Cleanup V8 release package — lifecycle regression
 on:
   push:
     branches: [work/nargis-cleanup-v8]
