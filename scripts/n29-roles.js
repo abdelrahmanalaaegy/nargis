@@ -2,8 +2,8 @@
 // Role-specific presentation separation. Server-side membership and RLS remain authoritative.
 (()=>{
  const role=document.body.dataset.appRole||'resident', entry={resident:'home',business:'mine',control:'admin-center'}, label={resident:'النرجس',business:'النرجس بيزنس',control:'إدارة النرجس'};
- const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business','rating-feedback']);
- const admin=new Set(['ads-admin','admin-center','moderate','photo-review','listing-photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05','ratings-admin']);
+ const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business','rating-feedback','growth']);
+ const admin=new Set(['ads-admin','growth-admin','broadcast-admin','admin-center','moderate','photo-review','listing-photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05','ratings-admin']);
  const shared=new Set(['account','notices','account-requests','account-export']);
  const obsoleteAuth=new Set(['recover','reset-password','auth-return']);
  const merchantShared=new Set(['decisions','my-appeals','post']);

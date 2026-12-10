@@ -19,3 +19,13 @@ self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.
  if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
  if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
 });
+
+// External web-push receiver. Server delivery is independent of the in-app inbox.
+self.addEventListener('push',event=>{event.waitUntil((async()=>{
+ let data;try{data=event.data?.json()}catch{return}if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
+ const role=self.location.hostname==='nargis-business.pages.dev'?'business':self.location.hostname==='nargis-admin.pages.dev'?'control':'resident';
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
+ const destination=allowed.includes(data.destination)?data.destination:'#notices';
+ await self.registration.showNotification(data.title.slice(0,80),{body:data.body.slice(0,240),icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,data:{destination}});
+})())});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const role=self.location.hostname==='nargis-business.pages.dev'?'business':self.location.hostname==='nargis-admin.pages.dev'?'control':'resident';const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];const target=new URL(role==='business'?'business.html':role==='control'?'control.html':'index.html',ROOT);target.hash=allowed.includes(event.notification.data?.destination)?event.notification.data.destination:'#notices';const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients){if(new URL(client.url).origin===ROOT.origin){await client.navigate(target.href);return client.focus()}}return self.clients.openWindow(target.href)})())});

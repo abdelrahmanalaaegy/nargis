@@ -242,6 +242,7 @@ async function main(){
     else if(method==='POST'&&p==='/rest/v1/rpc/business_rating_feedback')data=[{business_id:bid,business_name:business.name,stars:4,reason:'سبب خاص لا يظهر للجمهور',updated_at:business.created_at}];
     else if(method==='GET'&&p==='/rest/v1/catalog_items')data=smartFixture&&u.searchParams.get('or')?.includes('التكييف')?Array.from({length:4},(_,i)=>({...item,id:smartId(40+i),name:'تكييف اختباري '+i,businesses:business})):relevantFixture&&u.searchParams.get('business_id')?.startsWith('in.')?[{...item,name:'زيت'}]:u.searchParams.get('or')?.includes('زيت')?[{...item,name:'زيت',businesses:business}]:[item];
     else if(method==='GET'&&p==='/rest/v1/offers')data=u.searchParams.get('or')?.includes('زيت')?[]:[offer];
+    else if(method==='GET'&&p==='/rest/v1/smart_notice_inbox_v1')data=[];
     else if(method==='GET'&&p==='/rest/v1/account_notices')data=unreadFixture?[{id:1,is_read:false,entity_type:'catalog_items',entity_id:iid,new_status:'approved',created_at:business.created_at}]:[];
     else if(method==='GET'&&['/rest/v1/moderation_appeals','/rest/v1/account_requests'].includes(p))data=[];
     else if(method==='POST'&&p==='/rest/v1/rpc/my_account_control'&&role!=='resident'){assert.equal(req.headers().authorization,'Bearer isolated-fixture-only');assert.deepEqual(req.postDataJSON(),{});data=[];}

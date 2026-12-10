@@ -22,7 +22,7 @@ function previewContext(placement,query,row){
  const candidate={...row,id:row.id||'preview',business_id:row.business_id||(['business','product','offer'].includes(row.target_kind)?'preview-advertiser':null),enabled:true,approval_status:'approved',payment_status:'confirmed',starts_at:new Date(Date.now()-60000).toISOString(),ends_at:new Date(Date.now()+60000).toISOString()};
  return rankAds([candidate],placement,{page:p.page,query,category:query,area:'all',businessId:p.page==='detail'?'preview-other-business':undefined})[0];
 }
-function PlacementPreview({placement,row,source,type,target,query,setQuery}){
+export function PlacementPreview({placement,row,source,type,target,query,setQuery}){
  const related=previewContext(placement,query,row),contextual=['A04','A05','A07','A08','A09','A10'].includes(placement);
  const organic=(name,n=1)=><div className="studio-preview-organic" aria-hidden="true">{Array.from({length:n},(_,i)=><div key={i}><span/><b>{name}</b><i/></div>)}</div>;
  const categories=<div className="studio-preview-categories" aria-hidden="true">{['مطاعم','ماركت','صيدليات','خدمات'].map(x=><span key={x}>{x}</span>)}</div>;
