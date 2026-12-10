@@ -6,9 +6,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const legacyFiles = [
+const runtimeSourceFiles = [
   'backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js',
   'n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','notices-v52.js','video-ui05.js','n29-roles.js',
+ ];
+// Only the combined runtime is shipped; classic source modules remain available for development and tests.
+const staticShellFiles = [
   'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
 ];
 
@@ -40,7 +43,7 @@ function legacyReader(staging) {
   };
 }
 function legacyRuntime(readLegacy) {
-  return legacyFiles.slice(0,legacyFiles.indexOf('startup.js')).map(readLegacy).join('\n;\n');
+  return runtimeSourceFiles.map(readLegacy).join('\n;\n');
 }
 function legacyShell() {
   let outputDirectory = path.join(root, 'dist'), building=false;
@@ -64,9 +67,9 @@ function legacyShell() {
       if(!building)return;
       const out = outputDirectory, staging=phoneStagingConfig();
       const readLegacy=legacyReader(staging);
-      for (const file of legacyFiles) {
-        if(staging&&['backend.js','_headers'].includes(file))writeFileSync(path.join(out,file),readLegacy(file));
-        else copyFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),path.join(out,file));
+      for (const file of staticShellFiles) {
+        if(file==='_headers')writeFileSync(path.join(out,file),readLegacy(file));
+        else copyFileSync(path.join(root,file),path.join(out,file));
       }
       const runtime=legacyRuntime(readLegacy);
       writeFileSync(path.join(out,'legacy-runtime.js'),runtime);

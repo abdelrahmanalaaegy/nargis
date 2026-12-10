@@ -19,3 +19,7 @@ Older N01–N19 documents are retained as project history, not as current build 
 N12–N17 are already applied in the development database. Their canonical, timestamped migration files remain under `supabase/migrations/`; duplicate `supabase/pending/` copies were removed to prevent accidental replay. Do not rerun those migrations. No database changes were made during the current cleanup.
 
 Current V2 progress, verification evidence, and remaining release blockers are tracked in [docs/NARGIS-V2-DELIVERY.md](docs/NARGIS-V2-DELIVERY.md). Build and test the current React/Vite app with `npm run build` and `npm test`.
+
+## Cleanup V4 distribution
+
+Classic modules remain source files and are concatenated in their existing order into `legacy-runtime.js`. The V4 static build no longer publishes the 19 duplicate standalone JavaScript files. `scripts/cleanup-v4-build-size.cjs` verifies the distribution contract. The three React entry points, offline cache and isolated backend remain unchanged.
