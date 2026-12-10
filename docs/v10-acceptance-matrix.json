@@ -76,8 +76,8 @@
     {
       "role": "resident",
       "route": "explore",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055416, success: Search entry navigates to populated search route. Fixture, not live database DML."
     },
     {
       "role": "resident",
@@ -166,8 +166,8 @@
     {
       "role": "resident",
       "route": "activity",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357706135, success: Three owner-scoped reads; merchant-only link hidden. Fixture, not live database DML."
     },
     {
       "role": "resident",
@@ -184,8 +184,8 @@
     {
       "role": "resident",
       "route": "photo",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055967, success: Image compression and exact post ownership. Fixture, not live database DML."
     },
     {
       "role": "business",
@@ -244,20 +244,20 @@
     {
       "role": "business",
       "route": "edit",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055648, success: Business edit exact owner; foreign-owner denied. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "business-life",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055533, success: Pause and resume exact business and revision; hours not independently tested. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "merchant05",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357706354, success: Metrics scope, exact card lookup, stamp balance update, revision-scoped program edit. Fixture, not live database DML."
     },
     {
       "role": "business",
@@ -268,56 +268,56 @@
     {
       "role": "business",
       "route": "verification-details",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055479, success: Verification submission exact business, method, note, revision. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "loyalty-member-search",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357706354, success: Metrics scope, exact card lookup, stamp balance update, revision-scoped program edit. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "program",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357706354, success: Metrics scope, exact card lookup, stamp balance update, revision-scoped program edit. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "photo",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055456, success: Image compression, exact parent and foreign-owner refusal. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "preview-business",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "redirect-or-local-only",
+      "evidence": "Run 48603533334, job 149356055353, success: Compatibility navigation only; intentional business form or preview path, not full preview interaction. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "decisions",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055584, success: Merchant decision and owner/revision scoped appeal. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "my-appeals",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055584, success: Merchant decision and owner/revision scoped appeal. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "post",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055548, success: Request category and merchant reply path. Fixture, not live database DML."
     },
     {
       "role": "business",
       "route": "category",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055548, success: Request category and merchant reply path. Fixture, not live database DML."
     },
     {
       "role": "control",
@@ -364,26 +364,26 @@
     {
       "role": "control",
       "route": "moderate",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356054782, success: Dismiss report with revision and reason; audit read; nonmember denied. Fixture, not live database DML."
     },
     {
       "role": "control",
       "route": "photo-review",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357705346, success: Entity and listing photo decision revision; corrected button target. Fixture, not live database DML."
     },
     {
       "role": "control",
       "route": "listing-photo-review",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48604007585, job 149357705346, success: Entity and listing photo decision revision; corrected button target. Fixture, not live database DML."
     },
     {
       "role": "control",
       "route": "request-admin",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055566, success: Admin scoped account request decision. Fixture, not live database DML."
     },
     {
       "role": "control",
@@ -394,8 +394,8 @@
     {
       "role": "control",
       "route": "audit-log",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356054782, success: Dismiss report with revision and reason; audit read; nonmember denied. Fixture, not live database DML."
     },
     {
       "role": "control",
@@ -406,8 +406,8 @@
     {
       "role": "control",
       "route": "exact-review",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055577, success: Reject approval without evidence, then approve with verification details. Fixture, not live database DML."
     },
     {
       "role": "shared",
@@ -424,20 +424,20 @@
     {
       "role": "shared",
       "route": "decisions",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055570, success: Resident decision list and owner/revision scoped appeal. Fixture, not live database DML."
     },
     {
       "role": "shared",
       "route": "my-appeals",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055570, success: Resident decision list and owner/revision scoped appeal. Fixture, not live database DML."
     },
     {
       "role": "shared",
       "route": "notices",
-      "status": "pending-individual",
-      "evidence": "Needs individual runtime acceptance"
+      "status": "passed-isolated-browser",
+      "evidence": "Run 48603533334, job 149356055529, success: Resident inbox recipient-scoped mark read; closed-app push not tested. Fixture, not live database DML."
     },
     {
       "role": "compatibility",
@@ -944,6 +944,210 @@
         "close with exact revision and renew affordance"
       ],
       "databaseEvidence": "Browser fixture only; live database operations not tested"
+    },
+    {
+      "feature": "moderate, audit-log",
+      "role": "control",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356054782,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Dismiss report with revision and reason; audit read; nonmember denied"
+      ]
+    },
+    {
+      "feature": "preview-business",
+      "role": "business",
+      "status": "redirect-or-local-only",
+      "run": 48603533334,
+      "job": 149356055353,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Compatibility navigation only; intentional business form or preview path, not full preview interaction"
+      ]
+    },
+    {
+      "feature": "explore",
+      "role": "resident",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055416,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Search entry navigates to populated search route"
+      ]
+    },
+    {
+      "feature": "photo",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055456,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Image compression, exact parent and foreign-owner refusal"
+      ]
+    },
+    {
+      "feature": "verification-details",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055479,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Verification submission exact business, method, note, revision"
+      ]
+    },
+    {
+      "feature": "notices",
+      "role": "shared",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055529,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Resident inbox recipient-scoped mark read; closed-app push not tested"
+      ]
+    },
+    {
+      "feature": "business-life",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055533,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Pause and resume exact business and revision; hours not independently tested"
+      ]
+    },
+    {
+      "feature": "post, category",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055548,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Request category and merchant reply path"
+      ]
+    },
+    {
+      "feature": "request-admin",
+      "role": "control",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055566,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Admin scoped account request decision"
+      ]
+    },
+    {
+      "feature": "decisions, my-appeals",
+      "role": "shared",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055570,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Resident decision list and owner/revision scoped appeal"
+      ]
+    },
+    {
+      "feature": "exact-review",
+      "role": "control",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055577,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Reject approval without evidence, then approve with verification details"
+      ]
+    },
+    {
+      "feature": "decisions, my-appeals",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055584,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Merchant decision and owner/revision scoped appeal"
+      ]
+    },
+    {
+      "feature": "edit",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055648,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Business edit exact owner; foreign-owner denied"
+      ]
+    },
+    {
+      "feature": "photo",
+      "role": "resident",
+      "status": "passed-isolated-browser",
+      "run": 48603533334,
+      "job": 149356055967,
+      "test": "scripts/v10-final-routes-browser.cjs",
+      "acceptedSource": "ae5c0ee22aac78c194d395e2ebd0296200085a04",
+      "cases": [
+        "Image compression and exact post ownership"
+      ]
+    },
+    {
+      "feature": "photo-review, listing-photo-review",
+      "role": "control",
+      "status": "passed-isolated-browser",
+      "run": 48604007585,
+      "job": 149357705346,
+      "test": "scripts/v10-final-routes-retry-browser.cjs",
+      "acceptedSource": "21946194cddb98f68e9475f61e4488f52527f4e2",
+      "cases": [
+        "Entity and listing photo decision revision; corrected button target"
+      ]
+    },
+    {
+      "feature": "activity",
+      "role": "resident",
+      "status": "passed-isolated-browser",
+      "run": 48604007585,
+      "job": 149357706135,
+      "test": "scripts/v10-final-routes-retry-browser.cjs",
+      "acceptedSource": "21946194cddb98f68e9475f61e4488f52527f4e2",
+      "cases": [
+        "Three owner-scoped reads; merchant-only link hidden"
+      ]
+    },
+    {
+      "feature": "merchant05, loyalty-member-search, program",
+      "role": "business",
+      "status": "passed-isolated-browser",
+      "run": 48604007585,
+      "job": 149357706354,
+      "test": "scripts/v10-final-routes-retry-browser.cjs",
+      "acceptedSource": "21946194cddb98f68e9475f61e4488f52527f4e2",
+      "cases": [
+        "Metrics scope, exact card lookup, stamp balance update, revision-scoped program edit"
+      ]
     }
   ],
   "previousEvidence": {
@@ -953,8 +1157,9 @@
   "manualGates": [
     "Real Google login",
     "Real closed-app push on phone",
-    "Real merchant workflows",
-    "Individual pending actions"
+    "Real merchant workflows with real authenticated backend",
+    "Production candidate packaging and live asset verification",
+    "New integration of loyalty/verification/appeals against isolated PostgreSQL"
   ],
   "inventory": {
     "run": 48588695439,
@@ -1036,6 +1241,23 @@
         149351451445,
         149351451454
       ]
+    },
+    "listingPhotoRepair": {
+      "source": "21946194cddb98f68e9475f61e4488f52527f4e2",
+      "run": 48604007585,
+      "job": 149357705346,
+      "status": "passed-isolated-browser"
     }
+  },
+  "stagingSecurityObservation": {
+    "project": "tvjghotcgsdzafnkeudn",
+    "publicTables": 39,
+    "rlsEnabled": 39,
+    "withPolicies": 39,
+    "privateTables": 20,
+    "privateClientTableAndColumnAccess": 0,
+    "checkedSensitiveRpcAnonDenied": 11,
+    "warning": "auth_leaked_password_protection (not enabled; no paid feature or auth change)",
+    "scope": "Live staging metadata checks, not transactions"
   }
 }
