@@ -36,15 +36,21 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
  let data;try{data=event.data?.json()}catch{return}if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
- const destination=allowed.includes(data.destination)?data.destination:'#notices';
+ const destination=safeNoticeDestination(data.destination,role);
  await self.registration.showNotification(data.title.slice(0,80),{body:data.body.slice(0,240),icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
 })())});
 // Open the canonical role origin, not a .html alias that Pages may redirect.
 // Navigation can return a different WindowClient, null, or reject on Android.
+function safeNoticeDestination(destination,role){
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
+ if(allowed.includes(destination))return destination;
+ if(typeof destination==='string'&&role==='resident'&&/^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ return '#notices';
+}
 function notificationTarget(data){
  const allowed=runtimeRole==='business'?['#notices','#mine','#growth']:runtimeRole==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
  const target=new URL(ROOT.href);
- target.hash=allowed.includes(data?.destination)?data.destination:'#notices';
+ target.hash=safeNoticeDestination(data?.destination,runtimeRole);
  const id=data?.id;if(typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))target.searchParams.set('notice',id);
  return target;
 }
