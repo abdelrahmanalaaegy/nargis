@@ -1,4 +1,4 @@
-name: Nargis Cleanup V7 release package
+name: Nargis Cleanup V7 release package — role regression
 on:
   push:
     branches: [work/nargis-cleanup-v7]
