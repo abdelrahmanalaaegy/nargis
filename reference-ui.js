@@ -213,6 +213,26 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0){
  const [items,offers,photos,availability]=await Promise.all([api.rest('catalog_items',params('catalog_items',ip)),api.rest('offers',params('offers',op)),api.rest('entity_photos',{select:'image_b64,business_id',business_id:'eq.'+id,status:'eq.approved',limit:'1'}).catch(()=>[]),api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'}).catch(()=>[])]);
  return {state:'ready',business:businesses[0],items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photo:photos[0]?.image_b64||null,availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):''};
 };
+// Restore the approved loyalty workflow on the React-owned store.
+window.nargisStoreLoyalty=async function(id){
+ if(!validId(id)||demoOn())return {state:'unavailable'};
+ const programs=await api.rest('loyalty_programs',{select:'id,reward,target',business_id:'eq.'+id,status:'eq.approved',limit:'1'});
+ const program=programs[0];if(!program||!validId(program.id))return {state:'unavailable'};
+ const u=await api.user();
+ if(!u)return {state:'signed-out',program};
+ const members=await api.rest('loyalty_members',{select:'id,balance',program_id:'eq.'+program.id,resident_id:'eq.'+u.id,limit:'1'});
+ return {state:members.length?'joined':'eligible',program,member:members[0]||null};
+};
+window.nargisJoinStoreLoyalty=async function(id){
+ if(!validId(id)||demoOn())throw Error('النشاط غير متاح.');
+ if(!api.hasSession()){storage.set('nargis-auth-intent13','#store/'+id);location.hash='account';return 'signed-out';}
+ const data=await window.nargisStoreLoyalty(id);
+ if(data.state==='joined')return 'joined';
+ if(data.state!=='eligible')throw Error('برنامج الولاء غير متاح.');
+ try{await write05('loyalty_members',{program_id:data.program.id});}
+ catch(e){if(e.status!==409)throw e;const latest=await window.nargisStoreLoyalty(id);if(latest.state!=='joined')throw e;}
+ return 'joined';
+};
 window.nargisRecordStoreInteraction=(id,event)=>record05(id,event);
 window.nargisBusinessFormData=async function(id=''){
  const user=await api.user();if(!user)return {state:'signed-out'};

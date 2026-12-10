@@ -299,6 +299,17 @@ function ResidentOffers({active,ready}) {
     {feed.state==='ready'&&!feed.offers.length?<section className="resident-empty"><b>مفيش عروض متاحة حاليًا</b><p>ارجع لاحقًا أو استكشف الأنشطة المنشورة في منطقتك.</p><a href="#directory-ui" className="btn secondary">استكشف الأنشطة</a></section>:null}
   </div>;
 }
+function StoreLoyalty({id,ready}) {
+ const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
+ const mounted=useRef(false);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+ useEffect(()=>{const update=()=>{setData({state:'loading'});setNote('');setRevision(n=>n+1)};window.addEventListener('nargis-auth-changed',update);return()=>window.removeEventListener('nargis-auth-changed',update)},[]);
+ useEffect(()=>{if(!ready)return;let stale=false;window.nargisStoreLoyalty(id).then(x=>{if(!stale)setData(x)}).catch(()=>{if(!stale)setData({state:'error'})});return()=>{stale=true}},[ready,id,revision]);
+ if(data.state==='unavailable'||data.state==='loading')return null;
+ const join=async()=>{if(busy)return;setBusy(true);setNote('');try{const result=await window.nargisJoinStoreLoyalty(id);if(mounted.current&&result==='joined')setRevision(n=>n+1)}catch{if(mounted.current)setNote('تعذر الانضمام. تأكد من إتاحة البرنامج وحاول مرة أخرى.')}finally{if(mounted.current)setBusy(false)}};
+ return <section className="panel" data-store-loyalty="true"><h2>كارت الولاء</h2>{data.state==='error'?<><p role="status">تعذر تحميل برنامج الولاء.</p><button className="btn secondary" type="button" onClick={()=>setRevision(n=>n+1)}>حاول مرة تانية</button></>:<><p>{data.program.reward} بعد {data.program.target} أختام</p>{data.state==='joined'?<><p>رصيدك: {data.member.balance} / {data.program.target}</p><a className="btn secondary" href="#loyalty">كارتك</a></>:<button className="btn secondary" type="button" disabled={busy} onClick={join}>{busy?'جاري الانضمام…':data.state==='signed-out'?'سجل دخولك للانضمام':'انضم للولاء'}</button>}</>}{note&&<p role="status">{note}</p>}</section>;
+}
+
 function ResidentStore({active,ready,routeHash}) {
   const parts=routeHash.slice(1).split('/');
   const id=(()=>{try{return decodeURIComponent(parts[1]||'');}catch{return '__invalid__';}})();
@@ -346,6 +357,7 @@ function ResidentStore({active,ready,routeHash}) {
         {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
       </section>
       <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
+      <StoreLoyalty id={id} ready={ready}/>
       <RatingPanel business={result.business} ready={ready}/>
     </>:null}
   </main>;
