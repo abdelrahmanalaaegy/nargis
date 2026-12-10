@@ -2,7 +2,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {campaignHref,selectAds} from './ads-engine-v1.js';
 const mimeTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4']);
-const catalogue=new Map();
+const catalogue=new Map(),recorded=new Set(),seen=new Map();
+let nonce='';try{nonce=sessionStorage.getItem('nargis-ad-session-v1')||crypto.randomUUID();sessionStorage.setItem('nargis-ad-session-v1',nonce);}catch{try{nonce=crypto.randomUUID()}catch{nonce=''}}
+function record(campaign,placement,event){if(!nonce)return;const key=campaign.id+':'+placement+':'+event;if(recorded.has(key))return;recorded.add(key);if(event==='impression')seen.set(campaign.id,(seen.get(campaign.id)||0)+1);Promise.resolve().then(()=>window.nargisRecordSmartAd(campaign.id,placement,event,nonce)).catch(()=>{});}
+
 const currentArea=()=>document.getElementById('region')?.value||'all';
 function readCatalogue(ids){
  const key=ids.join(','),cached=catalogue.get(key);
@@ -17,30 +20,30 @@ export function useSmartPlacements(ready,ids,context){
  useEffect(()=>{
   if(!ready||!key)return;
   let active=true;
-  readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref)});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});});
+  readCatalogue(key.split(',')).then(rows=>{if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,impressions:seen.get(row.id)||0}))});}).catch(()=>{if(active)setData({key,state:'error',rows:[]});});
   const tick=setInterval(()=>{if(!document.hidden)setClock(Date.now());},15000);
   return()=>{active=false;clearInterval(tick)};
  },[ready,key]);
  const valid=ready&&data.key===key;
- return {state:valid?data.state:'loading',ads:valid?selectAds(data.rows,ids,{area:currentArea(),...context},Math.max(clock,Date.now())):{}};
+ return {state:valid?data.state:'loading',ads:valid?selectAds(data.rows,ids,{area:currentArea(),rotationSeed:nonce,...context},Math.max(clock,Date.now())):{}};
 }
 function mediaSrc(media){
  if(!media||!mimeTypes.has(media.media_type)||typeof media.media_b64!=='string'||media.media_b64.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(media.media_b64))return null;
  return 'data:'+media.media_type+';base64,'+media.media_b64;
 }
-export function CampaignCreative({title,source,type,playing=false,onError}){
+export function CampaignCreative({title,source,type,playing=false,onError,onLoad,preview=false}){
  const video=useRef(null);
  useEffect(()=>{const element=video.current;if(!element)return;if(playing)element.play().catch(()=>{});else element.pause();},[source,playing]);
- return <>{source?(type==='video/mp4'?<video ref={video} src={source} muted loop playsInline preload="metadata" aria-label={title} onError={onError}/>:<img src={source} alt={title} decoding="async" onError={onError}/>):<div className="ad-media-placeholder" role="status">جاري تحميل الإعلان…</div>}<span className="ad-caption">{title} <b aria-hidden="true">‹</b></span></>
+ return <>{source?(type==='video/mp4'?<video ref={video} src={source} muted loop playsInline preload="metadata" aria-label={title} controls={preview} onLoadedData={onLoad} onError={onError}/>:<img src={source} alt={title} decoding="async" onLoad={onLoad} onError={onError}/>):<div className="ad-media-placeholder" role="status">جاري تحميل الإعلان…</div>}<span className="ad-caption">{title} <b aria-hidden="true">‹</b></span></>
 }
 function SmartAd({campaign,placement}){
- const holder=useRef(null),[media,setMedia]=useState(null),[failed,setFailed]=useState(false),[near,setNear]=useState(false),[visible,setVisible]=useState(false);
+ const holder=useRef(null),[media,setMedia]=useState(null),[failed,setFailed]=useState(false),[near,setNear]=useState(false),[visible,setVisible]=useState(false),[loaded,setLoaded]=useState(false),[pageVisible,setPageVisible]=useState(!document.hidden);
  const href=campaignHref(campaign);
  useEffect(()=>{
   if(!holder.current)return;
   if(!('IntersectionObserver' in window)){setNear(true);setVisible(true);return;}
   const prefetch=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){setNear(true);prefetch.disconnect();}},{rootMargin:'160px'});
-  const observer=new IntersectionObserver(entries=>setVisible(entries.some(x=>x.isIntersecting)),{threshold:.25});
+  const observer=new IntersectionObserver(entries=>setVisible(entries.some(x=>x.isIntersecting&&x.intersectionRatio>=.5)),{threshold:[0,.5]});
   prefetch.observe(holder.current);observer.observe(holder.current);
   return()=>{prefetch.disconnect();observer.disconnect()};
  },[]);
@@ -49,12 +52,14 @@ function SmartAd({campaign,placement}){
   window.nargisSmartAdCreative(campaign.id).then(row=>{if(live){const source=mediaSrc(row);if(source)setMedia({source,type:row.media_type});else setFailed(true)}}).catch(()=>{if(live)setFailed(true)});
   return()=>{live=false};
  },[near,campaign.id]);
+ useEffect(()=>{const change=()=>setPageVisible(!document.hidden);document.addEventListener('visibilitychange',change);return()=>document.removeEventListener('visibilitychange',change)},[]);
+ useEffect(()=>{if(!loaded||!visible||!pageVisible||failed)return;const timer=setTimeout(()=>record(campaign,placement,'impression'),1000);return()=>clearTimeout(timer)},[loaded,visible,pageVisible,failed,campaign.id,placement]);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(failed||!href)return null;
  return <section ref={holder} className="home-ad-section smart-ad-placement" data-placement={placement} aria-label="إعلان ممول">
   <div className="resident-section-head"><small>إعلان ممول</small></div>
-  <a className="home-ad-frame" href={href} aria-label={campaign.title} target={campaign.target_kind==='external'?'_blank':undefined} rel={campaign.target_kind==='external'?'noopener noreferrer':undefined}>
-   <CampaignCreative title={campaign.title} source={media?.source} type={media?.type} playing={visible&&!reduced&&!document.hidden} onError={()=>setFailed(true)}/>
+  <a className="home-ad-frame" href={href} aria-label={campaign.title} target={campaign.target_kind==='external'?'_blank':undefined} rel={campaign.target_kind==='external'?'noopener noreferrer':undefined} onClick={e=>{if(e.nativeEvent.isTrusted&&loaded)record(campaign,placement,'click')}}>
+   <CampaignCreative title={campaign.title} source={media?.source} type={media?.type} playing={visible&&!reduced&&pageVisible} onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)}/>
   </a>
  </section>
 }

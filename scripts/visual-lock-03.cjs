@@ -254,7 +254,8 @@ async function main(){
     else if(p==='/rest/v1/listing_photos_v5'&&method==='GET')data=listingPhoto&&u.searchParams.get('catalog_id')==='eq.'+iid?[listingPhoto]:[];
     else if(p==='/rest/v1/listing_photos_v5'&&method==='POST'&&role==='business'){const body=req.postDataJSON();assert.equal(body.catalog_id,iid);assert.match(body.image_b64,/^\/9j\//);listingPhoto={id:'88888888-8888-4888-8888-888888888888',...body,status:'approved',review_revision:1};listingWrites++;data=[listingPhoto];}
 
-    else if(method==='GET'&&p==='/rest/v1/ad_campaigns_v1'){assert.ok(u.searchParams.get('placements')?.startsWith('ov.{'));assert.equal(u.searchParams.has('q'),false);data=[];}
+    else if(method==='GET'&&p==='/rest/v1/ad_campaigns_v1'){if(role!=='control')assert.ok(u.searchParams.get('placements')?.startsWith('ov.{'));assert.equal(u.searchParams.has('q'),false);data=[];}
+    else if(method==='POST'&&p==='/rest/v1/rpc/ad_admin_summary_v1'&&role==='control')data=[];
     else if(method==='GET'&&p==='/rest/v1/home_ad_slots'){const ads=[{slot:1,title:'إعلان عرض اختباري',media_type:'image/png',target_kind:'offer',target_value:offer.id,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'},{slot:2,title:'إعلان منتج اختباري',media_type:'image/png',target_kind:'product',target_value:iid,enabled:true,starts_at:'2026-12-01T00:00:00Z',ends_at:'2099-01-01T00:00:00Z'}];if(adTitle)ads[0].title=adTitle;if(adRemoved)ads.shift();data=u.searchParams.has('slot')?[{media_type:'image/png',media_b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2cAAAAASUVORK5CYII='}]:ads;}
     else if(method==='PATCH'&&p==='/rest/v1/home_ad_slots'&&role==='control'){assert.equal(u.searchParams.get('slot'),'eq.1');adTitle=req.postDataJSON().title;adWrites++;data=[{slot:1,title:adTitle}];}
     else if(method==='DELETE'&&p==='/rest/v1/home_ad_slots'&&role==='control'){assert.equal(u.searchParams.get('slot'),'eq.1');adDeletes++;adRemoved=true;data=[{slot:1}];}
@@ -537,7 +538,7 @@ async function main(){
    await taxonomy.click();
    await page.locator('#tax-add13').waitFor({timeout:12000});
    await shot('control-taxonomy-fixture');
-   await go('ads-admin','.ad-editor');assert.equal(await page.locator('.ad-editor').count(),3);await shot('admin-ads-fixture');
+   await go('ads-admin','.smart-ads-studio');await page.getByRole('button',{name:'+ حملة إعلانية جديدة',exact:true}).waitFor();await page.getByRole('button',{name:'الإعلانات السابقة',exact:true}).click();await page.locator('.ad-editor').first().waitFor();assert.equal(await page.locator('.ad-editor').count(),3);await shot('admin-ads-fixture');
    const editor=page.locator('.ad-editor').first();await editor.locator('select').nth(1).locator('option[value="'+offer.id+'"]').waitFor({state:'attached'});assert.equal(await editor.locator('.ad-preview-target strong').innerText(),await editor.locator('select').nth(1).locator('option:checked').innerText());assert.equal(await editor.locator('.ad-placement a').count(),0);assert.equal(await editor.locator('.ad-placement .home-ad-frame').count(),1);assert.equal(await page.locator('.ad-slot-picker button').count(),3);
    await editor.getByLabel('العنوان',{exact:true}).fill('مسودة إعلان');assert.match(await editor.locator('.ad-placement .ad-caption').innerText(),/مسودة إعلان/);
    await page.locator('.ad-slot-picker button').nth(1).click();await page.locator('.ad-slot-picker button').first().click();assert.equal(await editor.getByLabel('العنوان',{exact:true}).inputValue(),'مسودة إعلان');assert.equal(new URL(page.url()).hash,'#ads-admin');assert.equal(ctx.pages().length,1);assert.equal(adWrites,0);await editor.locator('select').nth(1).locator('option[value="'+offer.id+'"]').waitFor({state:'attached'});

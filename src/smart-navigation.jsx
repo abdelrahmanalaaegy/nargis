@@ -1,5 +1,6 @@
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
+import {SmartAdsStudio} from './smart-ads-studio.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 const mimeTypes=['image/jpeg','image/png','image/webp','image/gif','video/mp4'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,14 +58,15 @@ function AdEditor({initial,onChange,active}){
  {initial.title&&<button type="button" disabled={busy} className="btn secondary" onClick={async()=>{if(!confirm('حذف الإعلان؟'))return;setBusy(true);try{await window.nargisAdDelete(row.slot);window.nargisSuccessV51?.('تم حذف الإعلان');onChange(row.slot,'تم حذف الإعلان')}catch{setMsg('تعذر الحذف')}finally{setBusy(false)}}}>حذف الإعلان</button>}
  <p role="status">{msg}</p></form>
 }
-export function AdminAds({ready}){
+function LegacyAdminAds({ready,onSmart}){
  const [data,setData]=useState({state:'loading'}),[version,setVersion]=useState(0),[slotVersions,setSlotVersions]=useState({}),[notice,setNotice]=useState(''),[selected,setSelected]=useState(1);
  useEffect(()=>{if(!ready)return;let live=true;Promise.resolve().then(()=>window.nargisAdsRead(true)).then(r=>{if(live)setData(r)}).catch(()=>{if(live)setData({state:'error'})});return()=>{live=false}},[ready,version]);
  const changed=async(slot,message)=>{setNotice(message);try{const latest=await window.nargisAdsRead(true);if(latest.state!=='ready'){setData(latest);return;}setData(current=>current.state==='ready'?{...current,rows:[...current.rows.filter(r=>r.slot!==slot),...latest.rows.filter(r=>r.slot===slot)]}:latest);setSlotVersions(v=>({...v,[slot]:(v[slot]||0)+1}));}catch{setNotice(message+'، لكن تعذر تحديث المعاينة. أعد تحميل الصفحة بعد حفظ مسوداتك.');}};
  const rows=data.state==='ready'?[1,2,3].map(i=>data.rows.find(r=>r.slot===i)||blank(i)):[];
- return <main className="smart-page ad-center"><BackLink fallback="#admin-center"/><div className="ad-center-intro"><small>إدارة الحملات</small><h1>إعلانات الرئيسية</h1><p>3 مساحات إعلانية حصرية في تطبيق السكان.</p>{data.state==='ready'&&<div className="ad-center-stats"><span><b>{rows.filter(r=>adStatus(r)[0]==='live').length}</b> نشطة</span><span><b>{rows.filter(r=>adStatus(r)[0]==='scheduled').length}</b> مجدولة</span><span><b>{rows.filter(r=>!r.title).length}</b> متاحة</span></div>}</div><p role="status" aria-live="polite">{notice}</p>
+ return <main className="smart-page ad-center"><BackLink fallback="#admin-center"/><div className="ad-center-intro"><small>إدارة الحملات</small><h1>إعلانات الرئيسية السابقة</h1><button className="btn secondary" type="button" onClick={onSmart}>مركز الإعلانات الذكية</button><p>3 مساحات إعلانية سابقة في تطبيق السكان.</p>{data.state==='ready'&&<div className="ad-center-stats"><span><b>{rows.filter(r=>adStatus(r)[0]==='live').length}</b> نشطة</span><span><b>{rows.filter(r=>adStatus(r)[0]==='scheduled').length}</b> مجدولة</span><span><b>{rows.filter(r=>!r.title).length}</b> متاحة</span></div>}</div><p role="status" aria-live="polite">{notice}</p>
  {data.state==='ready'?<><div className="ad-slot-picker" aria-label="المساحات الإعلانية">{rows.map(r=><button type="button" key={r.slot} aria-pressed={selected===r.slot} onClick={()=>setSelected(r.slot)}><b>الإعلان {r.slot}</b><span className={'ad-status ad-status-'+adStatus(r)[0]}>{adStatus(r)[1]}</span></button>)}</div>{rows.map(r=><div key={r.slot} className="ad-slot-panel" hidden={selected!==r.slot}><AdEditor key={r.slot+'-'+(slotVersions[r.slot]||0)} initial={r} active={selected===r.slot} onChange={changed}/></div>)}</>:<section className="resident-empty">{data.state==='signed-out'?<a href="#account">سجّل الدخول</a>:data.state==='unauthorized'?'الإدارة فقط':data.state==='error'?<><p>تعذر تحميل الإعلانات</p><button type="button" className="btn secondary" onClick={()=>{setData({state:'loading'});setVersion(v=>v+1)}}>إعادة المحاولة</button></>:'جاري التحميل…'}</section>}</main>
 }
+export function AdminAds({ready}){const [legacy,setLegacy]=useState(false);return legacy?<LegacyAdminAds ready={ready} onSmart={()=>setLegacy(false)}/>:<SmartAdsStudio ready={ready} onLegacy={()=>setLegacy(true)}/>}
 export function ListingDetail({ready,hash}){
  const [,kind,id]=hash.slice(1).split('/');
  const [row,setRow]=useState(undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0);

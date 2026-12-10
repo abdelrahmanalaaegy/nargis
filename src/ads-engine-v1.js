@@ -77,7 +77,9 @@ export function rankAds(campaigns,placementId,context={},now=Date.now()){
   // A04 requires direct matches; A05 prefers complementary inventory after A04.
   if(placementId==='A05'){const pref=x=>x.relation==='complement'?2:x.relation==='direct'?1:0;const d=pref(b)-pref(a);if(d)return d;}
   else {const d=({direct:3,complement:2,category:1,general:0}[b.relation]??0)-({direct:3,complement:2,category:1,general:0}[a.relation]??0);if(d)return d;}
-  return b.score-a.score||a.campaign.id.localeCompare(b.campaign.id);
+  const diff=b.score-a.score;if(diff)return diff;
+  if(context.rotationSeed){const hash=id=>{let h=2166136261;for(const char of String(context.rotationSeed)+id)h=Math.imul(h^char.charCodeAt(0),16777619);return h>>>0;};const d=hash(a.campaign.id)-hash(b.campaign.id);if(d)return d;}
+  return a.campaign.id.localeCompare(b.campaign.id);
  });
 }
 export function selectAds(campaigns,placementIds,context={},now=Date.now()){

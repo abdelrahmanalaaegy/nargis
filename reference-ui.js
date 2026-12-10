@@ -410,3 +410,35 @@ window.nargisSmartAdCreative=async function(id){
  const [row]=await api.rest('ad_creatives_v1',{select:'media_type,media_b64',campaign_id:'eq.'+id,limit:'1'});
  return row||null;
 };
+
+async function smartAdAdminAllowed(){
+ const user=await api.user();if(!user)return 'signed-out';
+ const rows=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'});
+ return rows.length?'ready':'unauthorized';
+}
+window.nargisSmartAdAdminRead=async function(){
+ const state=await smartAdAdminAllowed();if(state!=='ready')return {state};
+ const rows=[],select='id,business_id,title,target_kind,target_value,placements,topics,keywords,areas,starts_at,ends_at,enabled,approval_status,payment_status,priority,quality,created_at,ad_creatives_v1(campaign_id,media_type),ad_bookings_v1(campaign_id,agreed_amount,received_amount,status,confirmed_at,currency)';
+ for(let offset=0;offset<2000;offset+=100){
+  const page=await api.rest('ad_campaigns_v1',{select,order:'created_at.desc,id.asc',limit:'100',offset:String(offset)});
+  if(!Array.isArray(page))throw Error('تعذر تحميل الحملات');
+  rows.push(...page);if(page.length<100)break;if(offset===1900)throw Error('تجاوز عدد الحملات حد التحميل');
+ }
+ let stats=null;try{const values=await api.rpc('ad_admin_summary_v1',{p_days:30});if(Array.isArray(values))stats=values}catch{}
+ return {state:'ready',rows,stats};
+};
+window.nargisSmartAdSave=async function(id,campaign,creative,booking){
+ if(id!=null&&!validId(id))throw Error('حملة غير صالحة');
+ if(await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
+ const saved=await api.rpc('save_smart_ad_v1',{p_id:id||null,p_campaign:campaign,p_creative:creative||null,p_booking:booking||null});
+ if(!validId(saved))throw Error('تعذر تأكيد الحفظ');return saved;
+};
+window.nargisSmartAdPause=async function(id){
+ if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
+ const rows=await api.rest('ad_campaigns_v1',{id:'eq.'+id},{method:'PATCH',body:{enabled:false},prefer:'return=representation'});
+ if(!Array.isArray(rows)||rows.length!==1)throw Error('تعذر إيقاف الحملة');return true;
+};
+window.nargisRecordSmartAd=async function(id,placement,event,session){
+ if(!validId(id)||!validId(session)||!/^A(?:0[1-9]|10)$/.test(placement)||!['impression','click'].includes(event))return false;
+ return api.adEvent({p_campaign_id:id,p_placement:placement,p_event:event,p_session:session});
+};
