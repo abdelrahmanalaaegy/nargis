@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 
-const homeCategories=[
+export const homeCategories=[
   ['restaurants','مطاعم','coffee'],['market','سوبر ماركت','basket'],['pharmacy','صيدليات','store'],['fitness','جيم','tools'],['services','خدمات منزلية','tools'],['men-salon','كوافير رجالي','store'],['women-salon','كوافير حريمي','store'],['nursery','حضانة','request'],['games','الألعاب','store'],['car_services','خدمات السيارات','tools']
 ];
-const homeCategorySections={restaurants:'shops',market:'shops',pharmacy:'shops',fitness:'services',services:'services','men-salon':'services','women-salon':'services',nursery:'education',games:'games',car_services:'car_services'};
+export const homeCategorySections={restaurants:'shops',market:'shops',pharmacy:'shops',fitness:'services',services:'services','men-salon':'services','women-salon':'services',nursery:'education',games:'games',car_services:'car_services'};
 
 const commerceArtIds=['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery'];
-function CommerceCategoryArt({id}){if(id==='games')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🎮</span>;if(id==='car_services')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🚗</span>;return <span aria-hidden="true" className="commerce-art" data-art={commerceArtIds.indexOf(id)}><img src="assets/hd/commerce-v4-icons.svg" alt="" width="320" height="128" decoding="async"/></span>;}
+export function CommerceCategoryArt({id}){if(id==='games')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🎮</span>;if(id==='car_services')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🚗</span>;return <span aria-hidden="true" className="commerce-art" data-art={commerceArtIds.indexOf(id)}><img src="assets/hd/commerce-v4-icons.svg" alt="" width="320" height="128" decoding="async"/></span>;}
 
 export function ResidentApprovedBusinessCard({row,index,rating,Icon,ApprovedBusinessPhoto,RatingStars}) {
  const [saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
