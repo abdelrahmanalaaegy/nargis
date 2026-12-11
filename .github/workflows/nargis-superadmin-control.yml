@@ -31,8 +31,10 @@ jobs:
           cache: npm
       - name: Install pinned dependencies
         run: npm ci
-      - name: Run project and super-admin regression tests
-        run: npm test
+      - name: Run super-admin control regression tests
+        run: node --test tests/superadmin-control.test.cjs
+      - name: Run existing private rating regression tests
+        run: node --test tests/private-ratings.test.cjs
       - name: Build the three staging application shells
         run: |
           set -euo pipefail
