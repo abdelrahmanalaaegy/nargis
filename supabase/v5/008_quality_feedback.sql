@@ -172,6 +172,9 @@ create or replace function public.moderate_business_rating(p_business_id uuid,p_
 returns boolean language sql security definer set search_path=''
 as $function$ select nargis_private.moderate_business_rating(p_business_id,p_reviewer_id,p_status) $function$;
 
+revoke all on function public.business_rating_public_comments(uuid,integer) from public,anon,authenticated;
+revoke all on function public.reply_business_rating(uuid,uuid,text) from public,anon,authenticated;
+revoke all on function public.moderate_business_rating(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function nargis_private.reply_business_rating(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function nargis_private.moderate_business_rating(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function nargis_rating_internal.business_rating_public_comments(uuid,integer) from public,anon,authenticated;
