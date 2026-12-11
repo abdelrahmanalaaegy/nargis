@@ -120,8 +120,9 @@ function ApprovedBusinessCard({row,index,rating}) {
  </article>;
 }
 function ResidentHome({active,ready,installSlotRef}) {
-  const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
+  const [feed,setFeed]=useState({state:'loading',rows:[],demo:false,error:false});
   const [visibleSections,setVisibleSections]=useState(null);
+  const [sectionsError,setSectionsError]=useState(false);
   const [reload,setReload]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
   useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
@@ -135,12 +136,12 @@ function ResidentHome({active,ready,installSlotRef}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
     let cancelled=false;
-    setFeed(old=>({...old,state:'loading'}));
-    window.nargisHomeFeed().then(result=>{if(!cancelled)setFeed({state:'ready',rows:result.rows,demo:result.demo});})
-      .catch(()=>{if(!cancelled)setFeed({state:'error',rows:[],demo:false});});
+    setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false}));
+    window.nargisHomeFeed().then(result=>{if(!cancelled)setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});})
+      .catch(()=>{if(!cancelled)setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));});
     return()=>{cancelled=true;};
   },[active,ready,reload,areaVersion]);
-  useEffect(()=>{if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;let cancelled=false;window.nargisVisibleSectionIds().then(ids=>{if(!cancelled)setVisibleSections(new Set(ids));}).catch(()=>{if(!cancelled)setVisibleSections(new Set());});return()=>{cancelled=true;};},[active,ready,reload]);
+  useEffect(()=>{if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;let cancelled=false;window.nargisVisibleSectionIds().then(ids=>{if(!cancelled){setVisibleSections(new Set(ids));setSectionsError(false);}}).catch(()=>{if(!cancelled)setSectionsError(true);});return()=>{cancelled=true;};},[active,ready,reload]);
   useEffect(()=>{const refresh=()=>setReload(value=>value+1);const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
   const ratings=useRatingSummaries(feed.rows,active&&ready&&feed.state==='ready'&&!feed.demo);
   const homeAds=useSmartPlacements(active&&ready,['A01','A02','A03'],{page:'home'});
@@ -165,9 +166,12 @@ function ResidentHome({active,ready,installSlotRef}) {
     </a>:null}
     <section className="resident-section">
       <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
+      {sectionsError&&<p className="resident-load-error" role="alert">تعذر تحميل الأقسام. البيانات السابقة محفوظة إن وُجدت. <button type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></p>}
+      {!visibleSections&&!sectionsError&&<p className="resident-load-status" role="status">جاري تحميل الأقسام…</p>}
       <div className="resident-category-grid">{visibleHomeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art">{id==='games'?'🎮':id==='car_services'?'🚗':<CommerceCategoryArt id={id}/>}</span><b>{label}</b></button>)}</div>
     </section>
     <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
+    {feed.error&&<p className="resident-load-error" role="alert">تعذر تحديث المحلات. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></p>}
     {feed.state==='ready'&&!feed.demo&&feed.rows.length>0&&<section className="resident-section resident-featured">
       <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
       <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} rating={ratings[row.id]} key={row.id}/>)}</div>
