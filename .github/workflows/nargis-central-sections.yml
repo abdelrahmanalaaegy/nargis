@@ -1,7 +1,7 @@
 name: NARGIS central sections staging validation
 on:
   push:
-    branches: [work/nargis-central-sections-v1]
+    branches: [work/nargis-central-sections-v1, work/nargis-performance-repair-v1]
     paths:
       - 'src/**'
       - 'reference-ui.js'
@@ -18,7 +18,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    if: github.repository == 'abdelrahmanalaaegy/nargis' && github.ref == 'refs/heads/work/nargis-central-sections-v1'
+    if: github.repository == 'abdelrahmanalaaegy/nargis' && contains(fromJSON('["refs/heads/work/nargis-central-sections-v1","refs/heads/work/nargis-performance-repair-v1"]'), github.ref)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
