@@ -70,8 +70,22 @@ async function inspectRole(browser, role, path) {
     }
 
     let adminData = null;
+    let residentMaintenanceLoadedBeforeRoute = null;
+    let residentMaintenanceLoadedOnRoute = null;
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
+    if (role === 'resident') {
+      residentMaintenanceLoadedBeforeRoute = requested.some(url => /resident-maintenance/.test(url));
+      assert.equal(residentMaintenanceLoadedBeforeRoute, false, 'resident maintenance chunk must not load on the resident home route');
+      await page.evaluate(() => {
+        window.nargisVisibleSectionIds = async () => ['services'];
+        location.hash = '#maintenance-ui';
+      });
+      await page.waitForSelector('[data-react-maintenance="true"]', { timeout: 10000 });
+      residentMaintenanceLoadedOnRoute = requested.some(url => /resident-maintenance/.test(url));
+      assert.equal(residentMaintenanceLoadedOnRoute, true, 'resident maintenance chunk must load only when the maintenance route opens');
+    }
+
     if (role === 'business') {
       businessWorkspaceLoadedBeforeRoute = requested.some(url => /business-workspace/.test(url));
       assert.equal(businessWorkspaceLoadedBeforeRoute, false, 'business workspace chunk must not load on the business home route');
@@ -129,6 +143,8 @@ async function inspectRole(browser, role, path) {
       cssByFile: css.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
       jsResources,
       residentDiscoveryCssLoadedOnRoute,
+      residentMaintenanceLoadedBeforeRoute,
+      residentMaintenanceLoadedOnRoute,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
       adminData
