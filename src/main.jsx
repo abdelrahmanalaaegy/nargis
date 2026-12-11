@@ -237,7 +237,7 @@ function ResidentDirectory({active,ready}) {
     if(!active||!ready)return;
     const selection=window.nargisDirectorySelection?.();
     if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
-    setFilters(window.nargisDirectoryFilters?.()||[]);
+    Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)setFilters(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setFilters([]);});
   },[active,ready]);
   useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
   useEffect(()=>{
@@ -365,8 +365,8 @@ function ResidentStore({active,ready,routeHash}) {
 function BusinessForm({active,ready,routeHash}) {
   const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
-  const [config,setConfig]=useState({categories:[],specialties:[],modes:{}});
-  const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',contact_consent:false});
+  const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],modes:{}});
+  const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',contact_consent:false,directory_section_ids:['shops']});
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -376,7 +376,7 @@ function BusinessForm({active,ready,routeHash}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;setState('loading');setNotice('');
-    window.nargisBusinessFormData(editId).then(data=>{if(cancelled)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,modes:data.modes});setForm(data.business);setState('ready');})
+    window.nargisBusinessFormData(editId).then(data=>{if(cancelled)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],modes:data.modes});setForm(data.business);setState('ready');})
       .catch(()=>{if(!cancelled)setState('error');});
     return()=>{cancelled=true;};
   },[active,ready,editId,attempt]);
@@ -397,6 +397,7 @@ function BusinessForm({active,ready,routeHash}) {
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
       <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="80" value={form.name} onChange={e=>set('name',e.target.value)}/></label>
       <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label><SpecialtyPicker items={specialties} value={form.subcategory_id||''} label="التخصص (اختياري)" placeholder="اختار تخصص" emptyLabel="بدون تخصص" onChange={value=>set('subcategory_id',value)}/></div>
+      {config.directorySections.length?<fieldset className="business-directory-sections"><legend>الأدلة التي يظهر فيها نشاطك</legend><p className="muted">اختار كل الأدلة المناسبة. ملف نشاطك واحد ولن يتكرر.</p><div className="business-directory-options">{config.directorySections.map(section=><label className="business-consent" key={section.id}><input type="checkbox" checked={(form.directory_section_ids||[]).includes(section.id)} onChange={e=>set('directory_section_ids',e.target.checked?[...new Set([...(form.directory_section_ids||[]),section.id])].slice(0,5):(form.directory_section_ids||[]).filter(id=>id!==section.id))}/><span>{section.name}</span></label>)}</div></fieldset>:null}
       <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
       <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
       <button className="btn business-next" type="button" onClick={()=>{const fields=[...formRef.current.querySelectorAll('[data-step="1"] input,[data-step="1"] select,[data-step="1"] textarea')];if(fields.every(field=>field.reportValidity()))moveStep(2)}}>التالي: التواصل</button>
@@ -507,10 +508,11 @@ function RoleHome({role,active,ready}) {
       <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
       <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
       <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b>{keys.length?<strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong>:null}<small>{keys.length?'عنصر بانتظار الإجراء':'فتح القائمة'}</small></a>;})}</div>
-      <div className="role-home-shortcuts"><a href="#ratings-admin"><span aria-hidden="true">★</span> تقييمات الأنشطة</a><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#admin-businesses-control/0"><Icon name="briefcase" size={20}/> التحكم في الأنشطة</a><a href="#admin-control-audit/0"><Icon name="clipboard-list" size={20}/> سجل قرارات التحكم</a><a href="#ads-admin"><Icon name="tag" size={20}/> إدارة الإعلانات</a><a href="#growth-admin"><Icon name="tag" size={20}/> طلبات الإعلانات والباقات</a><a href="#broadcast-admin"><Icon name="bell" size={20}/> إرسال الإشعارات</a><a href="#taxonomy"><Icon name="list" size={20}/> التصنيفات والتخصصات</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
+      <div className="role-home-shortcuts"><a href="#ratings-admin"><span aria-hidden="true">★</span> تقييمات الأنشطة</a><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#admin-businesses-control/0"><Icon name="briefcase" size={20}/> التحكم في الأنشطة</a><a href="#admin-control-audit/0"><Icon name="clipboard-list" size={20}/> سجل قرارات التحكم</a><a href="#ads-admin"><Icon name="tag" size={20}/> إدارة الإعلانات</a><a href="#growth-admin"><Icon name="tag" size={20}/> طلبات الإعلانات والباقات</a><a href="#broadcast-admin"><Icon name="bell" size={20}/> إرسال الإشعارات</a><a href="#taxonomy"><Icon name="list" size={20}/> التصنيفات والتخصصات</a><a href="#admin-sections"><Icon name="list" size={20}/> إدارة أقسام التطبيق</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
     </>:null}
   </div>;
 }
+const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
 const legacyScripts = ['legacy-runtime.js'];
 
 // Installation is a browser-controlled PWA action, never an APK download.
@@ -727,6 +729,7 @@ function AppShell() {
       {role==='resident'&&routeHash==='#maintenance-ui'&&<ResidentMaintenance/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/>}
+      {role==='control'&&routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {role==='control'&&routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}
       {role==='business'&&routeHash==='#growth'&&<LazyRoute key={routeHash}><MerchantGrowth ready={legacyReady}/></LazyRoute>}
       {role==='control'&&routeHash==='#growth-admin'&&<LazyRoute key={routeHash}><GrowthAdmin ready={legacyReady}/></LazyRoute>}
@@ -743,6 +746,6 @@ function AppShell() {
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#maintenance-ui'||hash==='#category/offers'||hash.startsWith('#store/')||hash.startsWith('#listing/'))||role==='business'&&(!hash||hash==='#mine'||hash==='#growth'||hash==='#business/new'||hash.startsWith('#edit/')||hash.startsWith('#manage/')||hash.startsWith('#item/')||hash.startsWith('#rating-feedback/'))||role==='control'&&(!hash||(hash==='#admin-center'||hash==='#ads-admin'||hash==='#ratings-admin'||hash==='#growth-admin'||hash==='#broadcast-admin'));};
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#maintenance-ui'||hash==='#category/offers'||hash.startsWith('#store/')||hash.startsWith('#listing/'))||role==='business'&&(!hash||hash==='#mine'||hash==='#growth'||hash==='#business/new'||hash.startsWith('#edit/')||hash.startsWith('#manage/')||hash.startsWith('#item/')||hash.startsWith('#rating-feedback/'))||role==='control'&&(!hash||(hash==='#admin-center'||hash==='#admin-sections'||hash==='#ads-admin'||hash==='#ratings-admin'||hash==='#growth-admin'||hash==='#broadcast-admin'));};
 
 createRoot(document.getElementById('root')).render(<AppShell/>);
