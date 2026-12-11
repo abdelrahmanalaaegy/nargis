@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtimeSourceFiles = [
   'backend.js','app.js','n02.js','n03.js','n04.js','n05.js','n06.js','n07.js','demo.js','n09.js',
-  'n12.js','n13.js','n14.js','n15.js','n16.js','reference-ui.js','notices-v52.js','video-ui05.js','n29-roles.js',
+  'n12.js','n13.js','n14.js','n15.js','n16.js','n18.js','reference-ui.js','notices-v52.js','video-ui05.js','n29-roles.js',
  ];
 // Only the combined runtime is shipped; classic source modules remain available for development and tests.
 const staticShellFiles = [
