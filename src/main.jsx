@@ -145,7 +145,7 @@ function SpecialtyPicker({items,value,onChange,disabled=false,label='التخص�
       </div>
     </dialog></div>;
 }
-const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,CommerceFilters,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest})})));
+const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,homeCategories,CommerceCategoryArt,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest})})));
 
 let residentOffersPromise;
 const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,SmartPlacement,ListingPhoto,ReferenceCategoryArt,useSmartPlacements}));

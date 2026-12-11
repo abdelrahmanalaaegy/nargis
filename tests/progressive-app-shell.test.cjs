@@ -58,3 +58,10 @@ test('per-role startup timings and initial/deferred asset budgets are emitted', 
   assert.match(build, /deferred_css=/);
   assert.match(build, /largest_initial=/);
 });
+
+
+test('resident directory factory receives all extracted filter dependencies',()=>{
+  const source=read('src/main.jsx');
+  assert.match(source,/createResidentDirectory\(\{Icon,homeCategories,CommerceCategoryArt,ContentSkeleton/);
+  assert.match(read('src/resident-directory-workspace.jsx'),/ResidentCommerceFilters/);
+});
