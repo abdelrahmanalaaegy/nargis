@@ -22,7 +22,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
   const until=r.suspended_until?' · حتى '+new Date(r.suspended_until).toLocaleString('ar-EG'):'';
-  const controlLocked=r.protected||r.is_super_admin;
+  const controlLocked=r.protected||r.is_super_admin||r.is_admin;
   const suspensionForm=r.deleted_at||controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
    '<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>'+
