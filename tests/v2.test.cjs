@@ -81,10 +81,10 @@ test('business dashboard shows only owner-scoped 30-day interaction metrics',()=
 });
 
 test('resident activity detail uses approved local data and consented contact actions',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-store-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function ResidentStore/);
-  assert.match(app,/hash\.startsWith\('#store\/'\)/);
-  assert.match(app,/role==='resident'&&<ResidentStore/);
+  assert.match(app,/routeHash\.startsWith\('#store\/'\)/);
+  assert.match(app,/role==='resident'&&routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
   assert.match(app,/window\.nargisPublicContactLinks\?\.\(result\.business\?\.public_phone\)/);
   assert.match(app,/publicContact\?<><a className="btn" href=\{`tel:\$\{publicContact\.tel\}`} /);
   assert.match(app,/https:\/\/wa\.me\/\$\{publicContact\.whatsapp\}/);

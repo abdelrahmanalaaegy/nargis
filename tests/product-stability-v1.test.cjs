@@ -14,5 +14,7 @@ test('directory explicitly retries identical searches and caps pagination to bac
   assert.doesNotMatch(directory,/setPage\(x=>\{/);
 });
 test('store state is scoped to the route so previous activity cannot flash on a new route',()=>{
-  assert.match(source,/<ResidentStore key=\{'store:'\+routeHash\} active=\{routeHash\.startsWith\('#store\/'\)\}/);
+  assert.match(source,/routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
+  assert.match(source,/import\('\.\/resident-store-workspace\.jsx'\)/);
+  assert.match(store,/function ResidentStore/);
 });
