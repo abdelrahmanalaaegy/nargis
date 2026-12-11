@@ -123,7 +123,7 @@ function legacyShell() {
       const entryPages=[['resident','index.html'],['business','business.html'],['control','control.html']];
       for(const [role,page] of entryPages){
         const html=readFileSync(path.join(out,page),'utf8');
-        const initialNames=[...html.matchAll(/(?:src|href)="\\.\\/build\\/([^"]+\\.(?:js|css))"/g)].map(match=>match[1]);
+        const initialNames=[...html.matchAll(/(?:src|href)="\.\/build\/([^"]+\.(?:js|css))"/g)].map(match=>match[1]);
         const initial=[...new Set(initialNames)].map(name=>({name,bytes:statSync(path.join(buildDir,name)).size}));
         const js=initial.filter(x=>x.name.endsWith('.js')),css=initial.filter(x=>x.name.endsWith('.css'));
         const sum=items=>items.reduce((total,item)=>total+item.bytes,0);
