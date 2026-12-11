@@ -1,0 +1,141 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const origin = 'http://127.0.0.1:4175';
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
+  stdio: 'ignore',
+  env: process.env
+});
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const response = await fetch(origin);
+      if (response.ok) return;
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error('Vite preview did not become ready');
+}
+
+async function inspectRole(browser, role, path) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const requested = [];
+  page.on('request', request => requested.push(new URL(request.url()).pathname));
+  await page.addInitScript(() => {
+    // Intercept the real role-feed function at assignment time. This keeps the
+    // React rendering measurement deterministic without contacting any backend.
+    let feed;
+    Object.defineProperty(window, 'nargisRoleHomeFeed', {
+      configurable: true,
+      get() { return feed; },
+      set(value) {
+        feed = async roleName => {
+          if (roleName !== 'control') return value(roleName);
+          window.__adminFeedStartedAt = performance.now();
+          await new Promise(resolve => setTimeout(resolve, 350));
+          const result = {
+            state: 'ready',
+            total: 4,
+            queue: { businesses: 2, catalog_items: 0, offers: 1, community_posts: 0, request_replies: 0, business_verifications: 0, reports: 1, moderation_appeals: 0, account_requests: 0, entity_photos: 0 }
+          };
+          window.__adminFeedResolvedAt = performance.now();
+          return result;
+        };
+      }
+    });
+  });
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
+    if (url.hostname.endsWith('.supabase.co')) return route.abort();
+    return route.continue();
+  });
+
+  await page.coverage.startCSSCoverage({ resetOnNavigation: false });
+  try {
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
+    await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
+
+    if (role === 'resident') {
+      await page.waitForSelector('.resident-home', { timeout: 10000 });
+    } else {
+      await page.waitForSelector('.role-home', { timeout: 10000 });
+    }
+
+    let adminData = null;
+    if (role === 'control') {
+      await page.waitForSelector('.control-live-total', { timeout: 10000 });
+      adminData = await page.evaluate(() => ({
+        feedStartedAt: window.__adminFeedStartedAt,
+        feedResolvedAt: window.__adminFeedResolvedAt,
+        dataVisibleAt: performance.now(),
+        visibleTotal: document.querySelector('.control-live-total b')?.textContent || null,
+        visibleQueueCards: document.querySelectorAll('.control-queue-grid .control-queue').length
+      }));
+      assert.equal(adminData.visibleTotal, '٤', 'admin summary should render the returned queue total');
+      assert.equal(adminData.visibleQueueCards, 13, 'all admin queue shortcuts should render');
+      assert.ok(adminData.feedStartedAt > 0 && adminData.feedResolvedAt >= adminData.feedStartedAt, 'admin feed timing should be captured');
+      adminData.feedToDataVisibleMs = Number((adminData.dataVisibleAt - adminData.feedStartedAt).toFixed(1));
+      adminData.feedExecutionMs = Number((adminData.feedResolvedAt - adminData.feedStartedAt).toFixed(1));
+      assert.ok(adminData.feedToDataVisibleMs >= 300, 'admin data timing must include the controlled 350ms feed delay');
+      assert.ok(adminData.feedToDataVisibleMs < 5000, 'admin data should render promptly');
+    }
+
+    await sleep(150);
+    const coverage = await page.coverage.stopCSSCoverage();
+    const css = coverage.map(entry => {
+      const used = entry.ranges.reduce((sum, range) => sum + range.end - range.start, 0);
+      return { url: entry.url, bytes: Buffer.byteLength(entry.text), usedBytes: Math.round(used), unusedBytes: Math.max(0, Buffer.byteLength(entry.text) - Math.round(used)) };
+    }).filter(entry => entry.bytes > 0);
+    const totalBytes = css.reduce((sum, entry) => sum + entry.bytes, 0);
+    const usedBytes = css.reduce((sum, entry) => sum + entry.usedBytes, 0);
+    const jsResources = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(entry => entry.initiatorType === 'script' || /\.js(?:\?|$)/.test(entry.name))
+      .map(entry => ({ name: new URL(entry.name).pathname, transferSize: entry.transferSize || 0, durationMs: Number(entry.duration.toFixed(1)) })));
+    assert.equal(requested.some(url => /supabase\.co/.test(url)), false, 'browser profiling must not contact any Supabase host');
+    const result = {
+      role,
+      cssFiles: css.length,
+      cssBytes: totalBytes,
+      cssUsedBytes: usedBytes,
+      cssUnusedBytes: Math.max(0, totalBytes - usedBytes),
+      cssByFile: css.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
+      jsResources,
+      adminData
+    };
+    process.stdout.write('PERF ROLE ' + JSON.stringify(result) + '\n');
+    return result;
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  let browser;
+  try {
+    await waitForServer();
+    browser = await chromium.launch({ headless: true });
+    const results = [];
+    for (const [role, path] of [
+      ['resident', '/index.html'],
+      ['business', '/business.html'],
+      ['control', '/control.html']
+    ]) results.push(await inspectRole(browser, role, path));
+    const control = results.find(result => result.role === 'control');
+    assert.ok(control.adminData.feedToDataVisibleMs >= 300, 'admin startup measurement must reach visible data, not only the React shell');
+    process.stdout.write('PERF ROLE SUMMARY ' + JSON.stringify(results.map(({ role, cssBytes, cssUsedBytes, cssUnusedBytes }) => ({ role, cssBytes, cssUsedBytes, cssUnusedBytes }))) + '\n');
+  } finally {
+    if (browser) await browser.close();
+    server.kill('SIGTERM');
+  }
+})().catch(error => {
+  process.stderr.write((error && error.stack) || String(error));
+  process.exitCode = 1;
+});
