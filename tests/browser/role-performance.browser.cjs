@@ -27,9 +27,6 @@ async function inspectRole(browser, role, path) {
   const page = await context.newPage();
   const requested = [];
   page.on('request', request => requested.push(new URL(request.url()).pathname));
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Network.enable');
-  cdp.on('Network.requestWillBeSent', event => { if (/resident-maintenance/.test(event.request.url)) console.log('MAINTENANCE INITIATOR', JSON.stringify({url:event.request.url,hash:page.url(),initiator:event.initiator})); });
   await page.addInitScript(() => {
     // Intercept the real role-feed function at assignment time. This keeps the
     // React rendering measurement deterministic without contacting any backend.
@@ -62,8 +59,7 @@ async function inspectRole(browser, role, path) {
 
   await page.coverage.startCSSCoverage({ resetOnNavigation: false });
   try {
-    const navigation = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-    if (role === 'resident') { const html = await navigation.text(); console.log('RESIDENT HTML PRELOADS', JSON.stringify([...html.matchAll(/.{0,180}(?:resident-maintenance|modulepreload).{0,240}/g)].map(match => match[0]))); }
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
@@ -79,7 +75,6 @@ async function inspectRole(browser, role, path) {
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
     if (role === 'resident') {
-      console.log('RESIDENT MAINTENANCE REQUESTS', JSON.stringify({hash:page.url(),requests:requested.filter(url => /resident-maintenance/.test(url))}));
       residentMaintenanceLoadedBeforeRoute = requested.some(url => /resident-maintenance.*\.js$/.test(url));
       assert.equal(residentMaintenanceLoadedBeforeRoute, false, 'resident maintenance chunk must not load on the resident home route');
       await page.evaluate(() => {

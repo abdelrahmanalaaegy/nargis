@@ -7,7 +7,7 @@ const maintenanceIcons={
  arrow:<path d="M20 12H4m7-7-7 7 7 7"/>
 };
 function MaintenanceIcon({name,size=20}){return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{maintenanceIcons[name]}</svg>}
-function ResidentMaintenance({ready}){
+export function ResidentMaintenance({ready}){
  const [enabled,setEnabled]=useState(false);
  useEffect(()=>{if(!ready)return;let cancelled=false;window.nargisVisibleSectionIds?.().then(ids=>{if(!cancelled)setEnabled(ids.includes('services'));}).catch(()=>{if(!cancelled)setEnabled(false);});return()=>{cancelled=true;};},[ready]);
  if(!ready||!enabled)return null;
