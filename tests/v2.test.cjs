@@ -36,7 +36,7 @@ test('React owns the role navigation and legacy UI binds without replacing the s
 });
 
 test('role landing pages are React owned and use scoped or verified account data',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-home-workspace.jsx')+read('src/control-home-workspace.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-home-workspace.jsx')+read('src/control-home-workspace.jsx')+read('src/business-routes.jsx')+read('src/control-routes.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
   assert.match(app,/role==='business'.*<BusinessHome/s);
   assert.match(app,/role==='control'.*<ControlHome/s);assert.match(read('src/business-home-workspace.jsx'),/إدارة نشاطك/);assert.match(read('src/control-home-workspace.jsx'),/لوحة المراجعة/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
@@ -48,7 +48,7 @@ test('role landing pages are React owned and use scoped or verified account data
 });
 
 test('business submission is React owned, consent gated and owner scoped',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
   assert.match(app,/const BusinessForm=React\.lazy/);
   assert.match(app,/window\.nargisSaveBusiness\(editId,form\)/);
@@ -81,7 +81,7 @@ test('business dashboard shows only owner-scoped 30-day interaction metrics',()=
 });
 
 test('resident activity detail uses approved local data and consented contact actions',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-store-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function ResidentStore/);
   assert.match(app,/routeHash\.startsWith\('#store\/'\)/);
   assert.match(app,/role==='resident'&&routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
@@ -135,11 +135,11 @@ test('resident discovery includes the original and new approved directory catego
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-home-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-offers.jsx')+read('src/resident-catalog-shared.jsx');const block=read('src/resident-catalog-shared.jsx').slice(0,read('src/resident-catalog-shared.jsx').indexOf('const commerceArtIds='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery','games','car_services']);assert.match(app,/visibleHomeCategories\.map/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(app,/className="offer-card"/);
-  assert.match(read('src/resident-directory-workspace.jsx'),/function ResidentDirectory/);assert.ok(read('src/main.jsx').includes('resident-directory-workspace.jsx'));
+  assert.match(read('src/resident-directory-workspace.jsx'),/function ResidentDirectory/);assert.ok(read('src/resident-routes.jsx').includes('resident-directory-workspace.jsx'));
   assert.match(read('src/resident-directory-workspace.jsx')+read('src/resident-commerce-filters.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
   assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
-  assert.match(read('src/resident-offers.jsx'),/function ResidentOffers/);assert.match(read('src/main.jsx'),/createResidentOffers/);
+  assert.match(read('src/resident-offers.jsx'),/function ResidentOffers/);assert.match(read('src/resident-routes.jsx'),/createResidentOffers/);
   assert.match(read('reference-ui.js'),/window\.nargisOffersFeed=async function/);
   assert.match(read('reference-ui.js'),/oldPrice:null/);
 });
@@ -182,7 +182,7 @@ test('visual lock 03 scopes internal surfaces by role and keeps approved images 
 
  test('advertising capacity is server bounded and links use explicit destinations',()=>{const sql=read('scripts/smart-ads-schema.sql'),app=read('src/smart-navigation.jsx');assert.match(sql,/slot smallint primary key check\(slot between 1 and 3\)/);assert.match(sql,/enable row level security/);assert.match(sql,/home_ads_admin/);assert.match(app,/#listing\/offer\//);assert.match(app,/prefers-reduced-motion/);assert.match(read('src/resident-home-workspace.jsx'),/HomeAds ready/);});
 
- test('discover home section occupies no DOM space for empty, loading, error or demo feeds',()=>{const home=read('src/resident-home-workspace.jsx');assert.match(home,/feed\.state==='ready'&&!feed\.demo&&feed\.rows\.length>0&&<section className="resident-section resident-featured">/);assert.ok(home.includes('محلات قريبة منك'));assert.ok(!home.includes('مفيش أنشطة منشورة في المنطقة دي لسه'));assert.ok(!home.includes('resident-business-skeleton'));assert.match(read('src/main.jsx'),/resident-home-workspace\.jsx/);});
+ test('discover home section occupies no DOM space for empty, loading, error or demo feeds',()=>{const home=read('src/resident-home-workspace.jsx');assert.match(home,/feed\.state==='ready'&&!feed\.demo&&feed\.rows\.length>0&&<section className="resident-section resident-featured">/);assert.ok(home.includes('محلات قريبة منك'));assert.ok(!home.includes('مفيش أنشطة منشورة في المنطقة دي لسه'));assert.ok(!home.includes('resident-business-skeleton'));assert.match(read('src/resident-routes.jsx'),/resident-home-workspace\.jsx/);});
 
  test('React route keys are distinct by screen type',()=>{const app=read('src/main.jsx')+read('src/resident-routes.jsx')+read('src/business-routes.jsx')+read('src/business-workspace.jsx');assert.ok(app.includes("LazyRoute key={'listing:'+routeHash}"),'ListingDetail route boundary');assert.ok(app.includes("ListingDetail key={'listing:'+routeHash}"),'ListingDetail component key');for(const [component,prefix] of [['BusinessForm','business-form'],['BusinessManage','business-manage']])assert.ok(app.includes(component+" key={'"+prefix+":'+routeHash}"),component);assert.ok(app.includes('resident-store-workspace.jsx'));assert.match(app,/routeHash\.startsWith\('#store\/'\).*ResidentStore/s);});
 
