@@ -675,7 +675,7 @@ function AppShell() {
   const [installSlot,setInstallSlot]=useState(null);
   const role = Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
-  useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./resident-discovery-v2.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
+  useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./resident-discovery-v2.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(() => {
