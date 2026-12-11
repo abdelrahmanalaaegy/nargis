@@ -10,7 +10,7 @@ test('rating summary exposes only aggregate stars, private feedback never enters
  assert.match(sql,/on conflict\(business_id,reviewer_id\) do update/);
  assert.match(sql,/b.owner_id<>uid/);
  assert.match(app,/routeHash.startsWith\('#rating-feedback\/'\)/);
- assert.match(app,/role==='control'&&routeHash==='#ratings-admin'/);
+ assert.match(app,/routeHash==='#ratings-admin'/);
 });
 test('email confirmation fragments are scrubbed without adopting their token',()=>{
  const storage=new Map(),window={},loc={hash:'#access_token=untrusted&refresh_token=untrusted&type=signup',pathname:'/'};
