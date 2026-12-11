@@ -22,6 +22,9 @@ do $$begin
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'private review leaked publicly'; end if;
 end$$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+do $begin
+ if not exists(select 1 from public.business_rating_feedback('20000000-0000-4000-8000-000000000010',0) where reviewer_id='20000000-0000-4000-8000-000000000003' and stars=5 and reason='') then raise exception 'owner cannot read complete private feedback'; end if;
+end$;
 select public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','شكرًا لملاحظتك، نعمل على التحسين.');
 do $$begin
  begin perform public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','محاولة تعديل الرد'); raise exception 'second owner reply accepted';
@@ -33,6 +36,9 @@ end$$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000005',false);
 select public.submit_business_rating('20000000-0000-4000-8000-000000000010',4,'الخدمة تحتاج إلى تحسين سرعة التنفيذ');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+do $begin
+ if (select count(*) from public.business_rating_feedback(null,0))<>2 then raise exception 'admin cannot read all private quality feedback'; end if;
+end$;
 select public.moderate_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','approved');
 do $$begin
  if (select count(*) from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20))<>1 then raise exception 'approved comment not public'; end if;
