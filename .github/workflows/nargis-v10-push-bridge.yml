@@ -1,8 +1,8 @@
 name: Nargis V10 push opt-in actual bridge acceptance
 on:
   push:
-    branches: [work/nargis-v10-favorites]
-    paths: ['.github/workflows/nargis-v10-push-bridge.yml','scripts/v10-push-bridge-browser.cjs']
+    branches: [work/nargis-v10-favorites, fix/nargis-push-business-eligibility-v1]
+    paths: ['.github/workflows/nargis-v10-push-bridge.yml','scripts/v10-push-bridge-browser.cjs','reference-ui.js']
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [resident, business, denied, guest]
+        case: [resident, business, business-unapproved, denied, guest]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:

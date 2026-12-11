@@ -482,9 +482,20 @@ window.nargisPushStatus=async function(){
  try{const u=await api.user(),reg=await pushRegistrationV1(),sub=await reg.pushManager.getSubscription();return u&&sub&&pushOwnerV1()===u.id?'on':'off'}catch{return 'off'}
 };
 // Offer eligibility is read-only; browser permission is requested solely by the user's button click.
+async function pushBusinessEligibleV1(userId){
+ if(typeof userId!=='string'||!userId)return false;
+ try{
+  const rows=await api.rest('businesses',{select:'id',owner_id:'eq.'+userId,status:'eq.approved',paused:'eq.false',limit:'1'});
+  return Array.isArray(rows)&&rows.length>0;
+ }catch{return false}
+}
 window.nargisPushOfferState=async function(){
- if(!pushSupportedV1()||!['resident','business'].includes(pushRoleV1())||!api.hasSession()||Notification.permission==='denied')return null;
+ const role=pushRoleV1();
+ if(!pushSupportedV1()||!['resident','business'].includes(role)||!api.hasSession()||Notification.permission==='denied')return null;
  const u=await api.user();if(!u?.id)return null;
+ // Registration is restricted to approved, active businesses in the database.
+ // Do not show an opt-in that the server is guaranteed to reject.
+ if(role==='business'&&!await pushBusinessEligibleV1(u.id))return null;
  const state=await window.nargisPushStatus();
  return state==='off'?{userId:u.id}:null;
 };
@@ -493,6 +504,7 @@ window.nargisEnablePush=async function(){
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw Error('اسمح بالإشعارات من إعدادات المتصفح أو الهاتف.');
  const u=await api.user();if(!u?.id)throw Error('سجّل الدخول أولًا.');
+ if(role==='business'&&!await pushBusinessEligibleV1(u.id))throw Error('إشعارات النشاط متاحة بعد اعتماد نشاطك وإضافته إلى حسابك.');
  const reg=await pushRegistrationV1(),key=await api.rpc('push_public_key_v1',{});
  if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
  let sub=await reg.pushManager.getSubscription();
