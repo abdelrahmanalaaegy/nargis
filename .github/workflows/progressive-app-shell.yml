@@ -48,3 +48,9 @@ jobs:
           NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
         run: npm run build
       - run: npm test
+      - name: Install isolated browser test runner
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Measure shell and legacy readiness in Chromium for all roles
+        run: node tests/browser/progressive-app-shell.browser.cjs
