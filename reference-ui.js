@@ -465,8 +465,9 @@ window.nargisSmartNoticeRead=async function(id){
  window.dispatchEvent(new Event('nargis-notices-changed'));return true;
 };
 
-/* Browser notifications: only an explicit user action requests permission. */
+/* Browser notifications: permission is requested only after the user's explicit choice. */
 const pushOwnerKeyV1='nargis-push-owner-v1';
+const pushPendingKeyV1='nargis-push-pending-v1';
 const pushRoleV1=()=>document.body.dataset.appRole;
 const pushSupportedV1=()=>typeof Notification!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&window.isSecureContext;
 function pushRegistrationV1(){
@@ -474,14 +475,9 @@ function pushRegistrationV1(){
 }
 function pushOwnerV1(){try{return localStorage.getItem(pushOwnerKeyV1)||''}catch{return ''}}
 function pushRememberV1(value){try{if(value)localStorage.setItem(pushOwnerKeyV1,value);else localStorage.removeItem(pushOwnerKeyV1)}catch{}}
+function pushPendingV1(){try{return localStorage.getItem(pushPendingKeyV1)==='1'}catch{return false}}
+function pushRememberPendingV1(value){try{if(value)localStorage.setItem(pushPendingKeyV1,'1');else localStorage.removeItem(pushPendingKeyV1)}catch{}}
 function decodePushKeyV1(value){return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4)),x=>x.charCodeAt(0));}
-window.nargisPushStatus=async function(){
- if(!pushSupportedV1()||!['resident','business'].includes(pushRoleV1()))return 'unsupported';
- if(Notification.permission==='denied')return 'denied';
- if(Notification.permission!=='granted')return 'off';
- try{const u=await api.user(),reg=await pushRegistrationV1(),sub=await reg.pushManager.getSubscription();return u&&sub&&pushOwnerV1()===u.id?'on':'off'}catch{return 'off'}
-};
-// Offer eligibility is read-only; browser permission is requested solely by the user's button click.
 async function pushBusinessEligibleV1(userId){
  if(typeof userId!=='string'||!userId)return false;
  try{
@@ -489,51 +485,83 @@ async function pushBusinessEligibleV1(userId){
   return Array.isArray(rows)&&rows.length>0;
  }catch{return false}
 }
+async function pushLinkCurrentSubscriptionV1(){
+ const role=pushRoleV1();
+ if(!pushSupportedV1()||Notification.permission!=='granted'||!['resident','business'].includes(role)||!api.hasSession())return false;
+ const u=await api.user();if(!u?.id)return false;
+ if(role==='business'&&!await pushBusinessEligibleV1(u.id))return false;
+ const reg=await pushRegistrationV1(),key=await api.rpc('push_public_key_v1',{});
+ if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
+ let sub=await reg.pushManager.getSubscription();
+ const owner=pushOwnerV1();
+ if(sub&&owner&&owner!==u.id){await sub.unsubscribe();sub=null;pushRememberV1('');}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKeyV1(key)});
+ const j=sub.toJSON();
+ if(await api.rpc('push_register_v1',{p_role:role,p_endpoint:j.endpoint,p_p256dh:j.keys?.p256dh,p_auth:j.keys?.auth,p_enable:true})!==true)throw Error('تعذر ربط الجهاز.');
+ const verified=await api.user();if(verified?.id!==u.id)throw Error('تغير الحساب.');
+ pushRememberV1(u.id);pushRememberPendingV1(false);return true;
+}
+let pushLinkPromiseV1=null;
+window.nargisSyncPushRegistration=async function(){
+ if(pushLinkPromiseV1)return pushLinkPromiseV1;
+ pushLinkPromiseV1=pushLinkCurrentSubscriptionV1().catch(()=>false).finally(()=>{pushLinkPromiseV1=null});
+ return pushLinkPromiseV1;
+};
+window.nargisPushStatus=async function(){
+ if(!pushSupportedV1()||!['resident','business'].includes(pushRoleV1()))return 'unsupported';
+ if(Notification.permission==='denied')return 'denied';
+ if(Notification.permission!=='granted')return 'off';
+ try{const u=await api.user(),reg=await pushRegistrationV1(),sub=await reg.pushManager.getSubscription();return u&&sub&&pushOwnerV1()===u.id?'on':'off'}catch{return 'off'}
+};
 window.nargisPushOfferState=async function(){
  const role=pushRoleV1();
- if(!pushSupportedV1()||!['resident','business'].includes(role)||!api.hasSession()||Notification.permission==='denied')return null;
- const u=await api.user();if(!u?.id)return null;
- // Registration is restricted to approved, active businesses in the database.
- // Do not show an opt-in that the server is guaranteed to reject.
- if(role==='business'&&!await pushBusinessEligibleV1(u.id))return null;
- const state=await window.nargisPushStatus();
- return state==='off'?{userId:u.id}:null;
+ if(!pushSupportedV1()||!['resident','business'].includes(role)||Notification.permission==='denied')return null;
+ if(Notification.permission==='granted'){
+  if(pushPendingV1()&&api.hasSession())await window.nargisSyncPushRegistration();
+  return null;
+ }
+ let saved='';try{saved=localStorage.getItem('nargis-push-onboarding-v2:'+role)||''}catch{}
+ if(saved==='enabled'||Number(saved)>Date.now())return null;
+ return {offer:true,role};
 };
 window.nargisEnablePush=async function(){
  const role=pushRoleV1();if(!pushSupportedV1()||!['resident','business'].includes(role))throw Error('جهازك أو المتصفح لا يدعم إشعارات الويب.');
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw Error('اسمح بالإشعارات من إعدادات المتصفح أو الهاتف.');
- const u=await api.user();if(!u?.id)throw Error('سجّل الدخول أولًا.');
- if(role==='business'&&!await pushBusinessEligibleV1(u.id))throw Error('إشعارات النشاط متاحة بعد اعتماد نشاطك وإضافته إلى حسابك.');
- const reg=await pushRegistrationV1(),key=await api.rpc('push_public_key_v1',{});
- if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
- let sub=await reg.pushManager.getSubscription();
- if(sub&&pushOwnerV1()!==u.id){await sub.unsubscribe();sub=null;}
- let created=false;
- try{if(!sub){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKeyV1(key)});created=true;}
- const j=sub.toJSON();
- if(await api.rpc('push_register_v1',{p_role:role,p_endpoint:j.endpoint,p_p256dh:j.keys?.p256dh,p_auth:j.keys?.auth,p_enable:true})!==true)throw Error('تعذر ربط الجهاز.');
- const verified=await api.user();if(verified?.id!==u.id)throw Error('تغير الحساب.');
- pushRememberV1(u.id);return true;
- }catch(e){if(created&&sub)await sub.unsubscribe().catch(()=>{});throw e}
+ // Store consent locally first; authenticated linking and subscription creation happen after signup.
+ pushRememberPendingV1(true);
+ if(api.hasSession())await window.nargisSyncPushRegistration();
+ return true;
 };
 window.nargisDisablePush=async function(stillCurrent=()=>true){
  if(!stillCurrent())return false;
- pushRememberV1('');
+ pushRememberV1('');pushRememberPendingV1(false);
  if(!pushSupportedV1())return true;
  const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager?.getSubscription();
  if(!stillCurrent())return false;
  if(!sub)return true;
- const endpoint=sub.endpoint;
- const removed=await sub.unsubscribe();
+ const endpoint=sub.endpoint,removed=await sub.unsubscribe();
  if(!removed&&await reg.pushManager.getSubscription())throw Error('تعذر إيقاف الإشعارات على الجهاز.');
  if(stillCurrent()&&api.hasSession())await api.rpc('push_register_v1',{p_role:pushRoleV1(),p_endpoint:endpoint,p_enable:false}).catch(()=>{});
  return true;
 };
 window.addEventListener('nargis-auth-changed',()=>{
- const saved=pushOwnerV1();if(!saved||!pushSupportedV1())return;
- (async()=>{let u=null;try{u=await api.user()}catch{}if(u?.id!==saved){pushRememberV1('');try{const reg=await navigator.serviceWorker.getRegistration();await (await reg?.pushManager?.getSubscription())?.unsubscribe()}catch{}}})().catch(()=>{});
+ (async()=>{
+  const saved=pushOwnerV1(),u=await api.user();
+  if(saved&&u?.id!==saved){
+   pushRememberV1('');
+   try{const reg=await navigator.serviceWorker.getRegistration();await (await reg?.pushManager?.getSubscription())?.unsubscribe()}catch{}
+   return;
+  }
+  if(pushPendingV1()&&u?.id)await window.nargisSyncPushRegistration();
+ })().catch(()=>{});
 });
+// Reconcile a permission accepted before signup when the app is opened again.
+function pushBootSyncV1(){
+ if(pushPendingV1()&&api.hasSession())window.nargisSyncPushRegistration();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pushBootSyncV1,{once:true});
+else Promise.resolve().then(pushBootSyncV1);
 
 window.nargisMerchantDemand=async function(id){if(!validId(id))throw Error('invalid business');return api.rpc('merchant_demand_v2',{p_business:id});};
 window.nargisConvertAdRequest=async function(id,topics){if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');const result=await api.rpc('convert_ad_request_v2',{p_request:id,p_topics:topics,p_keywords:[]});if(!validId(result))throw Error('تعذر التحويل');return result;};

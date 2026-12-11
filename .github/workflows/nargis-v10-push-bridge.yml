@@ -1,8 +1,11 @@
-name: Nargis V10 push opt-in actual bridge acceptance
+name: Nargis V10 first-open push onboarding acceptance
 on:
   push:
-    branches: [work/nargis-v10-favorites, fix/nargis-push-business-eligibility-v1]
-    paths: ['.github/workflows/nargis-v10-push-bridge.yml','scripts/v10-push-bridge-browser.cjs','reference-ui.js']
+    branches: [fix/nargis-first-open-push-onboarding-v1]
+    paths: ['.github/workflows/nargis-v10-push-bridge.yml','scripts/v10-push-bridge-browser.cjs','reference-ui.js','src/main.jsx']
+  pull_request:
+    branches: [work/nargis-performance-repair-v1]
+    paths: ['.github/workflows/nargis-v10-push-bridge.yml','scripts/v10-push-bridge-browser.cjs','reference-ui.js','src/main.jsx']
 permissions:
   contents: read
 jobs:
@@ -34,7 +37,7 @@ jobs:
             grep -q 'aaaaaaaaaaaaaaaaaaaa.supabase.co' "$f"
             ! grep -Eq 'tvjghotcgsdzafnkeudn.supabase.co|bgvexegmjzzwjnovikqx.supabase.co' "$f"
           done
-      - name: Browser remaining route acceptance
+      - name: Browser first-open and delayed-link acceptance
         run: |
           set -euo pipefail
           npm install --prefix /tmp/nargis-browser --no-save playwright@1.56.1
