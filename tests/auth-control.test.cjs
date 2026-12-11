@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const migration=fs.readFileSync('supabase/migrations/20261211124000_nargis_auth_ban_session_revocation_v1.sql','utf8');
 const retry=fs.readFileSync('supabase/migrations/20261211124100_nargis_auth_sync_retry_v1.sql','utf8');
+const audit=fs.readFileSync('supabase/migrations/20261211124210_nargis_auth_audit_shape_fix.sql','utf8');
 const edge=fs.readFileSync('supabase/functions/nargis-superadmin-auth-control/index.ts','utf8');
 const ui=fs.readFileSync('n18.js','utf8');
 
@@ -28,6 +29,9 @@ test('Auth control is fail-closed, preserves unrelated bans and can retry safely
  assert.match(retry,/p_action='sync'/);
  assert.match(retry,/not c\.auth_sync_pending/);
  assert.match(retry,/admin_auth_control_audit/);
+ assert.match(audit,/nargis_private\.admin_auth_control_audit/);
+ assert.match(audit,/account_auth_suspend/);
+ assert.match(audit,/sessions_revoked/);
 });
 
 test('Edge Function verifies the caller, applies Auth ban and revokes sessions server-side',()=>{
