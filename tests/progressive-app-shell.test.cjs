@@ -33,3 +33,25 @@ test('startup reveals only the React root and preserves the legacy failure/retry
   assert.ok(startup.includes('retry.hidden=false'));
   assert.ok(startup.includes("nargis-boot-ready"));
 });
+
+test('role-specific resident styles are deferred until the resident entry is selected', () => {
+  const source = read('src/main.jsx');
+  for (const file of ['resident-home.css', 'resident-discovery-v2.css', 'startup-community.css']) {
+    assert.ok(source.includes("import('./" + file + "')"), file + ' must be dynamically imported');
+    assert.ok(!source.includes("import './" + file + "';"), file + ' must not be in the initial CSS graph');
+  }
+  assert.match(source, /residentStylesReady/);
+  assert.match(source, /nargis-resident-styles-ready/);
+});
+
+test('per-role startup timings and initial/deferred asset budgets are emitted', () => {
+  const startup = read('startup.js');
+  assert.match(startup, /nargis-\+role\+\'-start-to-react-shell'/);
+  assert.match(startup, /nargis-\+role\+\'-start-to-legacy-ready'/);
+  const build = read('vite.config.js');
+  for (const role of ['resident', 'business', 'control']) assert.ok(build.includes("['" + role + "'"));
+  assert.match(build, /initial_js_bytes=/);
+  assert.match(build, /initial_css_bytes=/);
+  assert.match(build, /deferred_bytes=/);
+  assert.match(build, /largest_initial=/);
+});
