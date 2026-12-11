@@ -234,16 +234,21 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  const state={q:term,cat:safeCat,sort:sort==='latest'?'latest':'auto',page:safePage,area:scope};
  const shopResult=row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),publicPhone:demo?'':String(row.public_phone||''),demo});
  if(!term||demo){const rows=await videoDirectoryRows(state);return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(shopResult),listings:[],posts:[]};}
- const selected=videoCats.find(x=>x[0]===safeCat)||videoCats[0],specialty=directorySpecialtyId(safeCat);
- let catId=selected[2]||'',subIds=specialty?[specialty]:[];
- if(!specialty&&selected[3]){const names=({dining:'in.(مطاعم,كافيهات)',nursery:'in.(حضانة,حضانة أطفال)',fitness:'in.(جيم ولياقة بدنية,أكاديميات رياضية)',beauty:'in.(مراكز تجميل وعناية شخصية,كوافير حريمي,حلاق وكوافير رجالي)'})[safeCat]||'eq.'+selected[3];subIds=(await api.rest('business_subcategories',{select:'id',category_id:'eq.'+catId,name:names,enabled:'eq.true',limit:'10'})).map(x=>x.id).filter(validId);if(!subIds.length)return {demo:false,hasMore:false,items:[],listings:[],posts:[]};}
- const listingQuery=table=>{const p=queryParams(table,{q:term,area:scope,cat:catId,offset:safePage*24});p.limit='25';if(subIds.length)p['businesses.subcategory_id']='in.('+subIds.join(',')+')';return api.rest(table,p);};
+ const selected=videoCats.find(x=>x[0]===safeCat)||videoCats[0];
+ const shops=await videoDirectoryRows(state);
+ const businessIds=shops.slice(0,24).map(x=>x.id).filter(validId);
+ const listingQuery=table=>{
+  if(safeCat&&!businessIds.length)return Promise.resolve([]);
+  const p=queryParams(table,{q:term,area:scope,offset:safePage*24});p.limit='25';
+  if(safeCat)p.business_id='in.('+businessIds.join(',')+')';
+  return api.rest(table,p);
+ };
  const postQuery=()=>{if(safeCat)return Promise.resolve([]);const p={select:'id,kind,area_id,title,description,created_at',status:'eq.approved',closed:'eq.false',expires_at:'gt.'+new Date().toISOString(),...smartSearchV51(term,['title','description']),order:'created_at.desc,id.asc',limit:'25',offset:String(safePage*24)};if(scope!=='all')p.area_id='eq.'+scope;return api.rest('community_posts',p);};
- const [shops,products,offers,posts]=await Promise.all([videoDirectoryRows(state),listingQuery('catalog_items'),listingQuery('offers'),postQuery()]);
+ const [products,offers,posts]=await Promise.all([listingQuery('catalog_items'),listingQuery('offers'),postQuery()]);
  const found=new Map(shops.slice(0,24).map(x=>[x.id,shopResult(x)]));
  const listings=[...products.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...offers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
  for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
- return {demo:false,hasMore:[shops,products,offers,posts].some(x=>x.length>24),items:[...found.values()],listings: listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:posts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)}))};
+ return {demo:false,hasMore:[shops,products,offers,posts].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:posts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)}))};
 };
 window.nargisOffersFeed=async function({q='',cat='',page=0}={}){
  const demo=demoOn(),safeCat=businessCategories.has(cat)?cat:'',safePage=Number.isSafeInteger(page)&&page>=0?Math.min(page,100):0;
