@@ -2,6 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const migration=fs.readFileSync('supabase/migrations/20261211122340_nargis_superadmin_control_v1.sql','utf8');
 const expiry=fs.readFileSync('supabase/migrations/20261211122436_nargis_superadmin_control_expiry_fix.sql','utf8');
 const guard=fs.readFileSync('supabase/migrations/20261211122705_nargis_business_control_null_action_guard.sql','utf8');
+const auditFix=fs.readFileSync('supabase/migrations/20261211123046_nargis_superadmin_audit_union_shape_fix.sql','utf8');
 const ui=fs.readFileSync('n18.js','utf8'),vite=fs.readFileSync('vite.config.js','utf8'),roles=fs.readFileSync('scripts/n29-roles.js','utf8'),main=fs.readFileSync('src/main.jsx','utf8');
 test('account controls are super-admin-only, expiring and reversible',()=>{
  assert.match(migration,/nargis_private\.v5_is_super_admin\(\)/);
@@ -20,6 +21,9 @@ test('business controls preserve moderation state and support restore/expiry',()
  assert.match(migration,/business_restore/);
  assert.match(migration,/admin_paused_until<=now\(\)/);
  assert.match(guard,/p_action is null/);
+ assert.match(auditFix,/nargis_private\.account_control_audit/);
+ assert.match(auditFix,/nargis_private\.admin_access_audit_v5/);
+ assert.match(auditFix,/union all/);
 });
 test('admin UI routes are included in the staging build and protected shell',()=>{
  assert.match(vite,/'n18\.js'/);
