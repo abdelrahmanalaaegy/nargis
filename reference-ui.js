@@ -177,7 +177,7 @@ window.nargisRoleHomeFeed=async function(role){
 window.nargisAdminSectionsFeed=async function(){
  const user=await api.user();if(!user)return {state:'signed-out'};
  const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'});if(!admins.length)return {state:'unauthorized'};
- const [sections,audit]=await Promise.all([api.rest('app_sections',{select:'id,name,description,sort_order,is_enabled,revision,updated_at',order:'sort_order.asc,id.asc',limit:'100'}),api.rest('app_section_audit',{select:'id,section_id,previous_enabled,new_enabled,created_at',order:'created_at.desc,id.desc',limit:'20'}).catch(()=>[])]);
+ const [sections,audit]=await Promise.all([api.rest('app_sections',{select:'id,name,description,sort_order,is_enabled,revision,updated_at',order:'sort_order.asc,id.asc',limit:'100'}),api.rest('app_section_audit',{select:'id,section_id,actor_id,previous_enabled,new_enabled,created_at',order:'created_at.desc,id.desc',limit:'20'}).catch(()=>[])]);
  return {state:'ready',sections,audit};
 };
 window.nargisSetSectionVisibility=async function(id,enabled,revision){
