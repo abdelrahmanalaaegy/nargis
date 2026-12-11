@@ -23,7 +23,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const state=r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
   const until=r.suspended_until?' · حتى '+new Date(r.suspended_until).toLocaleString('ar-EG'):'';
   const controlLocked=r.protected||r.is_super_admin;
-  const suspensionForm=r.deleted_at||r.is_super_admin?'':(
+  const suspensionForm=r.deleted_at||controlLocked?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
    '<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>'+
    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
@@ -128,7 +128,7 @@ async function adminControlAudit18(v,raw='0',type='',id=''){
  const page=page12(raw),targetType=['account','business','admin_role'].includes(type)?type:null,targetId=validId(id)?id:null;
  const rows=await api.rpc('admin_control_audit_v1',{p_offset:page*50,p_target_type:targetType,p_target_id:targetId});
  if(!Array.isArray(rows))throw Error('تعذر تحميل سجل القرارات');
- const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
+ const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',admin_request:'طلب صلاحية مدير',admin_reject:'رفض طلب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>سجل التحكم الشامل</h1>'+
  (targetId?'<p class="notice">السجل مفلتر على '+esc(targetType||'العنصر')+' · '+esc(targetId)+'</p>':'')+
  rows.slice(0,50).map(r=>'<article class="panel"><h2>'+esc(labels[r.action]||r.action)+'</h2><p>'+esc(r.actor_email||'مسؤول غير متاح')+' · '+esc(r.target_type)+' · '+esc(r.target_id)+'</p><p>'+esc(r.reason)+'</p><small>'+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</small><details><summary>تفاصيل الحالة قبل وبعد</summary><pre>'+esc(JSON.stringify({before:r.before_state,after:r.after_state},null,2))+'</pre></details></article>').join('')||empty('لا توجد قرارات مسجلة','')+
