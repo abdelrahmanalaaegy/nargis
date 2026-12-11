@@ -62,6 +62,14 @@ test('per-role startup timings and initial/deferred asset budgets are emitted', 
 
 test('resident directory factory receives all extracted filter dependencies',()=>{
   const source=read('src/main.jsx');
-  assert.match(source,/createResidentDirectory\(\{Icon,ApprovedBusinessPhoto,RatingStars,ContentSkeleton/);
+  assert.match(source,/createResidentDirectory\(\{Icon,ApprovedBusinessPhoto,ContentSkeleton/);
   assert.match(read('src/resident-directory-workspace.jsx'),/ResidentCommerceFilters/);
+});
+
+
+test('shared React shell excludes resident-only ads, ratings and media modules',()=>{
+  const source=read('src/main.jsx');
+  for(const path of ["from './smart-ads-ui.jsx'","from './ratings.jsx'","from './listing-photo-v5.jsx'","from './smart-navigation.jsx'"]) assert.equal(source.includes(path),false,path+' must stay out of the common entry');
+  assert.match(source,/import \{installNavigation\} from '\.\/navigation-core\.jsx'/);
+  assert.match(source,/React\.lazy\(\(\)=>import\('\.\/smart-navigation\.jsx'\)/);
 });

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
 
 export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon,SpecialtyPicker}=shared;
@@ -55,7 +56,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   </div>;
 }
 export function BusinessManage({active,ready,routeHash,shared}) {
-  const {Icon,ReferenceCategoryArt,businessState,ListingPhoto,ListingPhotoEditor}=shared;
+  const {Icon,ReferenceCategoryArt,businessState}=shared;
   const parts=routeHash.slice(1).split('/');
   const mode=parts[0]==='manage'?'manage':parts[0]==='item'?'item':'';
   const type=mode==='item'?(parts[1]==='offers'||parts[1]==='catalog_items'?parts[1]:'__invalid__'):'catalog_items';

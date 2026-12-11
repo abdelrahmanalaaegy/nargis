@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
+import {ListingPhoto} from './listing-photo-v5.jsx';
 
 export function createResidentOffers(shared) {
-  const {Icon,ContentSkeleton,SmartPlacement,ListingPhoto,ReferenceCategoryArt,useSmartPlacements}=shared;
+  const {Icon,ContentSkeleton,ReferenceCategoryArt}=shared;
   function ResidentOffers({active,ready}) {
     const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
     const [refresh,setRefresh]=useState(0);

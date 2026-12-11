@@ -1,9 +1,13 @@
 import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
 import React, { useEffect, useState } from 'react';
 import {HomeAds} from './smart-navigation.jsx';
+import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
+import {useRatingSummaries,RatingStars} from './ratings.jsx';
+
+installSmartCommunityAds();
 
 export function createResidentHome(shared) {
-  const {Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries}=shared;
+  const {Icon,ApprovedBusinessPhoto}=shared;
   const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   function ResidentHome({active,ready,installSlotRef}) {
     const [feed,setFeed]=useState({state:'loading',rows:[],demo:false,error:false});

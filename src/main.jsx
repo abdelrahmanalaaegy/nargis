@@ -15,11 +15,8 @@ import './visual-lock.css';
 import './visual-lock-inner.css';
 
 import {installNavigation} from './navigation-core.jsx';
-import {SmartPlacement,useSmartPlacements,installSmartCommunityAds,recordSearchInterest} from './smart-ads-ui.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
-import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
-import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 // Each restricted route imports only its own UI when it is actually opened.
 const AdminAds=React.lazy(()=>import('./ads-admin.jsx').then(m=>({default:m.AdminAds})));
 const MerchantGrowth=React.lazy(()=>import('./growth-v1.jsx').then(m=>({default:m.MerchantGrowth})));
@@ -35,7 +32,6 @@ class RouteChunkBoundary extends React.Component {
 }
 function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري التحميل…</section></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
-installSmartCommunityAds();
 
 window.nargisReactShell = true;
 
@@ -101,7 +97,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   if(photo?.id===businessId&&photo.src)return <img ref={card} className={className} src={photo.src} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
   return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
 }
-const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,useSmartPlacements,useRatingSummaries})})));
+const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto})})));
 
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
@@ -125,14 +121,14 @@ function SpecialtyPicker({items,value,onChange,disabled=false,label='التخص�
       </div>
     </dialog></div>;
 }
-const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,ApprovedBusinessPhoto,RatingStars,ContentSkeleton,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest})})));
+const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,ApprovedBusinessPhoto,ContentSkeleton})})));
 
 let residentOffersPromise;
-const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,SmartPlacement,ListingPhoto,ReferenceCategoryArt,useSmartPlacements}));
+const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,ReferenceCategoryArt}));
 const ResidentOffers=React.lazy(()=>loadResidentOffers().then(Component=>({default:Component})));
 
 let residentStorePromise;
-const loadResidentStore=()=>residentStorePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}));
+const loadResidentStore=()=>residentStorePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ReferenceCategoryArt,catName,areaName}));
 const ResidentStore=React.lazy(()=>loadResidentStore().then(Component=>({default:Component})));
 
 const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#moderate/catalog_items/all/0','المنتجات والمنيو','tag',['catalog_items']],['#moderate/offers/all/0','العروض','tag',['offers']],['#moderate/community_posts/all/0','المنشورات','list',['community_posts']],['#moderate/request_replies/all/0','ردود مين عنده؟','list',['request_replies']],['#moderate/business_verifications/pending/0','طلبات التوثيق','check',['business_verifications']],['#moderate/reports/pending/0','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','صور الأنشطة والمنشورات','list',['entity_photos']],['#listing-photo-review/0/approved','صور المنتجات والعروض','shop',[]],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
@@ -378,7 +374,7 @@ function AppShell({entryRole}={}) {
       {role==='resident'&&routeHash.startsWith('#store/')&&<LazyRoute key={routeHash}><ResidentStore active ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {role==='business'&&routeHash==='#mine'&&<LazyRoute key={routeHash}><BusinessHome active ready={legacyReady}/></LazyRoute>}
       {role==='business'&&(routeHash==='#business/new'||routeHash.startsWith('#edit/'))&&<LazyRoute key={routeHash}><BusinessForm key={'business-form:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,SpecialtyPicker}}/></LazyRoute>}
-      {role==='business'&&(routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))&&<LazyRoute key={routeHash}><BusinessManage key={'business-manage:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,ReferenceCategoryArt,businessState,ListingPhoto,ListingPhotoEditor}}/></LazyRoute>}
+      {role==='business'&&(routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))&&<LazyRoute key={routeHash}><BusinessManage key={'business-manage:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,ReferenceCategoryArt,businessState}}/></LazyRoute>}
       {role==='control'&&routeHash==='#admin-center'&&<LazyRoute key={routeHash}><ControlHome active ready={legacyReady}/></LazyRoute>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>

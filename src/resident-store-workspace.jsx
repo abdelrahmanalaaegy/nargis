@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {BackLink} from './smart-navigation.jsx';
+import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
+import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
+import {ListingPhoto} from './listing-photo-v5.jsx';
 
 export function createResidentStore(shared) {
-  const {Icon,BackLink,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}=shared;
+  const {Icon,ReferenceCategoryArt,catName,areaName}=shared;
   function StoreLoyalty({id,ready}) {
    const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
    const mounted=useRef(false);
