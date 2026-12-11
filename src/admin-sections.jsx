@@ -75,7 +75,7 @@ export default function AdminSections({ready}){
         {audit.length?audit.map(row=><article className="admin-section-audit-row" key={row.id}>
           <strong>{sections.find(section=>section.id===row.section_id)?.name||row.section_id}</strong>
           <span>{row.previous_enabled?'ظاهر':'مخفي'} ← {row.new_enabled?'ظاهر':'مخفي'}</span>
-          <small>{dateText(row.created_at)}</small>
+          <small>{dateText(row.created_at)} · بواسطة حساب الأدمن {String(row.actor_id||'').slice(0,8)||'غير محدد'}</small>
         </article>):<p className="muted">لا توجد تغييرات مسجلة حتى الآن.</p>}
       </section>
     </>:null}
