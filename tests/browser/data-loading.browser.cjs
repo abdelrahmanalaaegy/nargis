@@ -153,6 +153,9 @@ async function residentRecovery(browser) {
     assert.equal(await page.locator('.resident-load-error button').count(), 2, 'both failed resources must expose a retry action');
 
     // One retry action reloads both independently managed resources.
+    // The PWA install prompt is a modal overlay in a fresh browser profile; dismiss it
+    // so the retry control receives a real pointer interaction.
+    await page.locator('dialog.install-offer[open]').evaluateAll(dialogs => dialogs.forEach(dialog => dialog.close()));
     await page.locator('.resident-load-error button').first().click();
     await page.waitForFunction(() => document.querySelectorAll('.resident-load-error').length === 0, null, { timeout: 10000 });
     assert.equal(await page.locator('.resident-business-card').count(), 1, 'business cards must recover after retry');
