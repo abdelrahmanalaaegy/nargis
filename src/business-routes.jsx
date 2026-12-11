@@ -1,7 +1,7 @@
 import React from 'react';
 
 export function createBusinessRoutes(shared) {
-  const {useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState,LazyRoute,SpecialtyPicker,ReferenceCategoryArt}=shared;
+  const {useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState,LazyRoute,ReferenceCategoryArt}=shared;
   let homePromise;
   const loadHome=()=>homePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}));
   const BusinessHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
