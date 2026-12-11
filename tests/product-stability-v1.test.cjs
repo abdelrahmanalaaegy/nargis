@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const source=fs.readFileSync('src/main.jsx','utf8');
+const source=fs.readFileSync('src/resident-routes.jsx','utf8');
 const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 test('directory resets pagination when region or demo mode changes',()=>{
