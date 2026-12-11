@@ -5,6 +5,7 @@ on:
     branches: [work/nargis-superadmin-publish-integration]
     paths:
       - 'n18.js'
+      - 'scripts/n29-roles.js'
       - 'src/main.jsx'
       - 'vite.config.js'
       - 'tests/**'
