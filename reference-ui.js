@@ -67,10 +67,14 @@ function videoDialog(title,eyebrow,body,trigger){
  document.body.append(d);d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close();});d.addEventListener('close',()=>{d.remove();if(prev?.isConnected&&location.hash===openedHash)prev.focus({preventScroll:true});},{once:true});d.showModal();return d;
 }
 function videoSetArea(a){if(!videoAreas.some(x=>x[0]===a))return;region.value=a;storage.set('nargis-region',a);videoState.page=0;}
-function videoMenuOpen(trigger){
+async function videoMenuOpen(trigger){
+ const activeIds=new Set(await window.nargisVisibleSectionIds().catch(()=>[]));
+ const directoryIds=['shops','food','services','homebiz','delivery','property','health','education','games','car_services'];
+ const visible=item=>{const href=item[0];if(href==='#directory-ui')return directoryIds.some(id=>activeIds.has(id));if(href==='#offers-ui')return activeIds.has('offers');if(href==='#category/requests')return activeIds.has('requests');if(href==='#category/news')return activeIds.has('news');return true;};
+ const primaryItems=videoMenu.slice(0,6).filter(visible),extraItems=videoMenu.slice(6).filter(visible);
  const rows=items=>items.map(([url,label,icon])=>'<a href="'+url+'"><span>'+refIcon(icon,21)+esc(label)+'</span>'+refIcon('chevron',17)+'</a>').join('');
- const extras='<details class="video-menu-extra"><summary>المزيد من الخدمات '+refIcon('chevron',17)+'</summary><div class="video-menu-list">'+rows(videoMenu.slice(6))+'</div><label class="field video-menu-area">منطقتك<select id="video-menu-area">'+videoOption(videoAreas,region.value)+'</select></label>'+(demoAllowed()?'<button type="button" class="btn secondary video-wide" id="video-toggle-demo">'+(demoOn()?'عرض البيانات الحقيقية':'شوف أمثلة العرض')+'</button>':'')+'</details>';
- const d=videoDialog('القائمة','', '<div class="video-menu-list video-menu-primary">'+rows(videoMenu.slice(0,6))+'</div>'+extras,trigger);d.classList.add('video-menu-sheet');
+ const extras='<details class="video-menu-extra"><summary>المزيد من الخدمات '+refIcon('chevron',17)+'</summary><div class="video-menu-list">'+rows(extraItems)+'</div><label class="field video-menu-area">منطقتك<select id="video-menu-area">'+videoOption(videoAreas,region.value)+'</select></label>'+(demoAllowed()?'<button type="button" class="btn secondary video-wide" id="video-toggle-demo">'+(demoOn()?'عرض البيانات الحقيقية':'شوف أمثلة العرض')+'</button>':'')+'</details>';
+ const d=videoDialog('القائمة','', '<div class="video-menu-list video-menu-primary">'+rows(primaryItems)+'</div>'+extras,trigger);d.classList.add('video-menu-sheet');
  d.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>d.close()));d.querySelector('#video-menu-area').onchange=e=>{videoSetArea(e.target.value);d.close();route();};const demoToggle=d.querySelector('#video-toggle-demo');if(demoToggle)demoToggle.onclick=()=>{storage.set('nargis-demo',!demoOn());window.dispatchEvent(new Event('nargis-demo-change'));d.close();route();};
 }
 function videoDemoNotice(){demoNotice();const n=document.querySelector('#demo-mode');if(n){n.querySelector('span').textContent=demoOn()?'أمثلة توضيحية — ليست أنشطة حقيقية':'البيانات الحقيقية';n.querySelector('button').onclick=()=>{storage.set('nargis-demo',!demoOn());window.dispatchEvent(new Event('nargis-demo-change'));route();};}}
