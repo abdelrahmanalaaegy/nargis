@@ -1,7 +1,9 @@
+import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
 import React, { useEffect, useState } from 'react';
 
 export function createResidentHome(shared) {
-  const {Icon,homeCategories,homeCategorySections,CommerceCategoryArt,ApprovedBusinessPhoto,RatingStars,ApprovedBusinessCard,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries}=shared;
+  const {Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries}=shared;
+  const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   function ResidentHome({active,ready,installSlotRef}) {
     const [feed,setFeed]=useState({state:'loading',rows:[],demo:false,error:false});
     const [visibleSections,setVisibleSections]=useState(null);

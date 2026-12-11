@@ -1,8 +1,10 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
+import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
 import React, { useEffect, useState } from 'react';
 
 export function createResidentDirectory(shared) {
-  const {Icon,homeCategories,CommerceCategoryArt,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest}=shared;
+  const {Icon,ApprovedBusinessPhoto,RatingStars,ContentSkeleton,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest}=shared;
+  const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   const CommerceFilters=props=><ResidentCommerceFilters {...props} Icon={Icon} CommerceCategoryArt={CommerceCategoryArt} homeCategories={homeCategories}/>;
   function ResidentDirectory({active,ready}) {
     const [q,setQ]=useState('');

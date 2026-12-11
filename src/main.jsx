@@ -82,18 +82,12 @@ function selectedNav(role,hash) {
   if(['account','recover','reset-password','auth-return'].includes(page))return '#account';
   return '#admin-center';
 }
-const homeCategories=[
-  ['restaurants','مطاعم','coffee'],['market','سوبر ماركت','basket'],['pharmacy','صيدليات','store'],['fitness','جيم','tools'],['services','خدمات منزلية','tools'],['men-salon','كوافير رجالي','store'],['women-salon','كوافير حريمي','store'],['nursery','حضانة','request'],['games','الألعاب','store'],['car_services','خدمات السيارات','tools']
-];
-const homeCategorySections={restaurants:'shops',market:'shops',pharmacy:'shops',fitness:'services',services:'services','men-salon':'services','women-salon':'services',nursery:'education',games:'games',car_services:'car_services'};
 const referenceArt='assets/visual-lock/';
 function BrandLock({role,large=false}) {
  const app=applications[role];
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" decoding="async"/>;}
-const commerceArtIds=['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery'];
-function CommerceCategoryArt({id}){if(id==='games')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🎮</span>;if(id==='car_services')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🚗</span>;return <span aria-hidden="true" className="commerce-art" data-art={commerceArtIds.indexOf(id)}><img src="assets/hd/commerce-v4-icons.svg" alt="" width="320" height="128" decoding="async"/></span>;}
 function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
   const [photo,setPhoto]=useState(null);
@@ -107,21 +101,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   if(photo?.id===businessId&&photo.src)return <img ref={card} className={className} src={photo.src} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
   return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
 }
-function ApprovedBusinessCard({row,index,rating}) {
- const [saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
- const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
- const links=!row.demo?window.nargisPublicContactLinks?.(row.publicPhone):null;
- const record=()=>window.nargisRecordStoreInteraction?.(row.id,'contact');
- const save=async()=>{if(busy||saved)return;setBusy(true);setNotice('');try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved'){setSaved(true);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else if(status!=='signed-out')setNotice('تعذر الحفظ، حاول مرة أخرى.');}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.');}finally{setBusy(false);}};
- return <article className="resident-business-card lock-business-card">
-  <div className="lock-card-cover"><a href={href} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/></a>
-  {!row.demo&&<button className={'lock-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved} aria-label={saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={20}/></button>}</div>
-  <a className="resident-business-copy" href={href}><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating}/></a>
-  {links?<div className="lock-card-actions"><a href={`tel:${links.tel}`} onClick={record}><Icon name="phone" size={15}/> اتصال</a><a href={`https://wa.me/${links.whatsapp}`} onClick={record} target="_blank" rel="noopener noreferrer">واتساب</a></div>:null}
-  {notice&&<small className="lock-card-notice" role="status">{notice}</small>}
- </article>;
-}
-const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,homeCategories,homeCategorySections,CommerceCategoryArt,ApprovedBusinessPhoto,RatingStars,ApprovedBusinessCard,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries})})));
+const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries})})));
 
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
@@ -145,7 +125,7 @@ function SpecialtyPicker({items,value,onChange,disabled=false,label='التخص�
       </div>
     </dialog></div>;
 }
-const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,homeCategories,CommerceCategoryArt,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest})})));
+const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,ApprovedBusinessPhoto,RatingStars,ContentSkeleton,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest})})));
 
 let residentOffersPromise;
 const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,SmartPlacement,ListingPhoto,ReferenceCategoryArt,useSmartPlacements}));
