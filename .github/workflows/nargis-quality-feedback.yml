@@ -2,7 +2,7 @@ name: Nargis quality feedback isolated acceptance
 on:
   push:
     branches: [work/nargis-quality-feedback]
-    paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','scripts/v10-quality-feedback-integration.sql','src/ratings.jsx','src/rating-feedback.jsx']
+    paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','scripts/v10-quality-feedback-integration.sql','backend.js','src/ratings.jsx','src/rating-feedback.jsx','src/main.jsx','src/commerce-v4.css','tests/private-ratings.test.cjs']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Install dependencies and run rating UI/runtime regression tests
+        run: npm ci && node --test tests/private-ratings.test.cjs
       - name: Replay and test quality feedback in disposable PostgreSQL
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
