@@ -1,5 +1,6 @@
 name: Nargis published admin control deployment
 on:
+  workflow_dispatch:
   push:
     branches: [work/nargis-superadmin-publish-integration]
     paths:
@@ -45,7 +46,13 @@ jobs:
           mkdir -p dist-admin
           cp -R dist/. dist-admin/
           cp dist/control.html dist-admin/index.html
+          rm -f dist-admin/business.html dist-admin/business.webmanifest dist-admin/manifest.webmanifest
           node --check dist-admin/legacy-control.js
           test -s dist-admin/index.html
+          test ! -e dist-admin/business.html
+          test ! -e dist-admin/business.webmanifest
+          if grep -R -n 'bgvexegmjzzwjnovikqx.supabase.co' dist-admin; then echo 'Production backend reference detected; refusing deployment'; exit 1; fi
+          grep -q 'tvjghotcgsdzafnkeudn.supabase.co' dist-admin/legacy-runtime.js
+          grep -q 'nargis-superadmin-auth-control' dist-admin/legacy-control.js
       - name: Publish admin app to its existing production Pages project
         run: npx --yes wrangler@4 pages deploy dist-admin --project-name=nargis-admin --branch=main
