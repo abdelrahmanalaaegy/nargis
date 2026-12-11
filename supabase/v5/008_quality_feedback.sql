@@ -6,6 +6,9 @@ alter table nargis_private.business_ratings
   add column if not exists owner_reply text,
   add column if not exists owner_reply_at timestamptz;
 
+alter table nargis_private.business_ratings drop constraint if exists business_ratings_reason_check;
+alter table nargis_private.business_ratings add constraint business_ratings_reason_check check (reason = '' or char_length(btrim(reason)) between 3 and 500);
+
 comment on column nargis_private.business_ratings.reason is
   'Private feedback visible only to the business owner and Nargis administrators.';
 comment on column nargis_private.business_ratings.public_status is
