@@ -381,14 +381,14 @@ function NotificationBell({ready,routeHash,onRouteChange}){
 // React owns this static screen; keep the approved legacy labels, links, icons and layout.
 const ResidentMaintenance=React.lazy(()=>import('./resident-maintenance.jsx').then(m=>({default:m.ResidentMaintenance})));
 
-function AppShell() {
+function AppShell({entryRole}={}) {
+  const role = Object.hasOwn(applications,entryRole) ? entryRole : (Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident');
   const navRef = useRef(null);
-  const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[document.body.dataset.appRole]?.start||'home'));
+  const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
   const [legacyReady,setLegacyReady]=useState(false);
-  const [residentStylesReady,setResidentStylesReady]=useState(()=>document.body.dataset.appRole!=='resident');
+  const [residentStylesReady,setResidentStylesReady]=useState(()=>role!=='resident');
   const [residentDiscoveryStylesReady,setResidentDiscoveryStylesReady]=useState(false);
   const [installSlot,setInstallSlot]=useState(null);
-  const role = Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;import('./resident-discovery-v2.css').then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
@@ -483,4 +483,8 @@ function AppShell() {
 
 window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#maintenance-ui'||hash==='#category/offers'||hash.startsWith('#store/')||hash.startsWith('#listing/'))||role==='business'&&(!hash||hash==='#mine'||hash==='#growth'||hash==='#business/new'||hash.startsWith('#edit/')||hash.startsWith('#manage/')||hash.startsWith('#item/')||hash.startsWith('#rating-feedback/'))||role==='control'&&(!hash||(hash==='#admin-center'||hash==='#admin-sections'||hash==='#ads-admin'||hash==='#ratings-admin'||hash==='#growth-admin'||hash==='#broadcast-admin'));};
 
-createRoot(document.getElementById('root')).render(<AppShell/>);
+export function mountNargisApp(role) {
+  if(!Object.hasOwn(applications,role))throw new Error('Unknown Nargis application entry: '+role);
+  if(document.body.dataset.appRole!==role)throw new Error('Nargis entry does not match the HTML role');
+  createRoot(document.getElementById('root')).render(<AppShell entryRole={role}/>);
+}
