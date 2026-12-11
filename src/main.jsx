@@ -655,7 +655,10 @@ const maintenanceIcons={
  arrow:<path d="M20 12H4m7-7-7 7 7 7"/>
 };
 function MaintenanceIcon({name,size=20}){return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{maintenanceIcons[name]}</svg>}
-function ResidentMaintenance(){
+function ResidentMaintenance({ready}){
+ const [enabled,setEnabled]=useState(false);
+ useEffect(()=>{if(!ready)return;let cancelled=false;window.nargisVisibleSectionIds?.().then(ids=>{if(!cancelled)setEnabled(ids.includes('services'));}).catch(()=>{if(!cancelled)setEnabled(false);});return()=>{cancelled=true;};},[ready]);
+ if(!ready||!enabled)return null;
  return <main className="react-legacy-maintenance" data-react-maintenance="true"><section className="video-intro"><div className="video-kicker">مساحتنا المشتركة</div><h1>خدمات الصيانة</h1><p>صنايعية وخدمات قريبة منك في النرجس.</p></section>{[
  ['#category/services','wrench',32,'دليل الصنايعية','استكشف خدمات الصيانة'],
  ['#community/urgent','siren',30,'الحقني','طلبات الخدمات العاجلة'],
@@ -734,7 +737,7 @@ function AppShell() {
       <PushOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/>}
       {role==='resident'&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
-      {role==='resident'&&routeHash==='#maintenance-ui'&&<ResidentMaintenance/>}
+      {role==='resident'&&routeHash==='#maintenance-ui'&&<ResidentMaintenance ready={legacyReady}/>}
       {role==='resident'&&<ResidentOffers active={routeHash==='#offers-ui'||routeHash==='#category/offers'} ready={legacyReady}/>}
       {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/>}
       {role==='control'&&routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
