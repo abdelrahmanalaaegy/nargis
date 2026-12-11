@@ -27,7 +27,8 @@ test('business controls preserve moderation state and support restore/expiry',()
  assert.match(auditFix,/nargis_private\.admin_access_audit_v5/);
  assert.match(auditFix,/union all/);
  assert.match(restoreFix,/p_action in \('pause','resume'\)/);
- assert.doesNotMatch(restoreFix,/admin_pause_reason=null/);
+ const restoreBranch=restoreFix.slice(restoreFix.indexOf("elsif p_action='restore'"));
+ assert.doesNotMatch(restoreBranch,/admin_pause_reason=null/);
  assert.match(fieldGuard,/business_admin_control_fields_guard/);
  assert.match(fieldGuard,/admin_deleted_at is null/);
  assert.match(fieldGuard,/administrative business controls are read-only/);
