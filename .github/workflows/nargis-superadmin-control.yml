@@ -9,6 +9,7 @@ on:
       - 'src/main.jsx'
       - 'supabase/migrations/*superadmin_control*.sql'
       - 'supabase/migrations/*business_control_null_action_guard.sql'
+      - 'supabase/migrations/*superadmin_audit*.sql'
       - 'tests/superadmin-control.test.cjs'
       - '.github/workflows/nargis-superadmin-control.yml'
 permissions:
