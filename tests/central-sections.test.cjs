@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8');
 const migration=read('supabase/migrations/20261211140249_nargis_central_sections_v1.sql');
 const bridge=read('reference-ui.js');
-const app=read('src/main.jsx');
+const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-routes.jsx');
 const admin=read('src/admin-sections.jsx');
 const business=read('n02.js');
 const roles=read('scripts/n29-roles.js');

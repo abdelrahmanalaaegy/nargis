@@ -37,8 +37,8 @@ test('business controls preserve moderation state and support restore/expiry',()
 test('admin UI routes are included in the staging build and protected shell',()=>{
  assert.match(vite,/'n18\.js'/);
  assert.match(roles,/'admin-businesses-control','admin-control-audit'/);
- assert.match(main,/#admin-businesses-control\/0/);
- assert.match(main,/#admin-control-audit\/0/);
+ assert.match(main+fs.readFileSync('src/control-home-workspace.jsx','utf8'),/#admin-businesses-control\/0/);
+ assert.match(main+fs.readFileSync('src/control-home-workspace.jsx','utf8'),/#admin-control-audit\/0/);
  assert.match(ui,/admin_accounts_control_v2/);
  assert.match(ui,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
  assert.doesNotMatch(ui,/api\.rpc\('set_account_control_v2'/);

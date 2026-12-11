@@ -34,13 +34,14 @@ test('V5.4 malformed success bodies and invalid endpoint paths fail closed',asyn
 });
 test('Admin ad preview is inline and route state is bounded',()=>{
  const nav=fs.readFileSync('src/smart-navigation.jsx','utf8');
+ const core=fs.readFileSync('src/navigation-core.jsx','utf8');
  const admin=fs.readFileSync('src/ads-admin.jsx','utf8');
  const preview=admin.slice(admin.indexOf('function AdPlacementPreview('),admin.indexOf('function AdEditor('));
  assert.match(preview,/className="home-ad-frame"/);
  assert.match(preview,/<AdCreative row=\{row\}/);
  assert.match(nav,/<AdCreative row=\{row\} playing=/);
  assert.doesNotMatch(preview,/<a\s|window\.open|location\.(href|hash)|nargisAppHref/);
- const helper=nav.match(/function rememberRoute\(map,key,value\)\{[^\n]+\}/)[0];
+ const helper=core.match(/function rememberRoute\(map,key,value\)\{[^\n]+\}/)[0];
  const map=new Map();const remember=vm.runInNewContext('('+helper+')');
  for(let i=0;i<500;i++)remember(map,'route'+i,i);
  assert.equal(map.size,80);assert.equal(map.get('route499'),499);assert.equal(map.has('route0'),false);

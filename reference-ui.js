@@ -121,7 +121,7 @@ if(menuButton)menuButton.onclick=e=>videoMenuOpen(e.currentTarget);
 // React resident home consumes the same live public feed and directory navigation as the legacy app.
 window.nargisHomeFeed=async function(){
  const demo=demoOn();
- const rows=demo?demoRegion(demoData).slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'});
+ const rows=demo?demoRegion(demoData).slice(0,6):await api.rest('businesses',{...queryParams('businesses',{area:region.value}),limit:'6'},{public:true});
  return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),publicPhone:demo?'':String(row.public_phone||''),demo}))};
 };
 // The React discovery cards request one approved public cover only when visible.
@@ -165,8 +165,7 @@ window.nargisSaveFavorite=async function(id){
 window.nargisRoleHomeFeed=async function(role){
  const user=await api.user();if(!user)return {state:'signed-out'};
  if(role==='business'){
-  const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
-  const rows=await api.rest('businesses',{select:'id,name,status,category_id,area_id,paused',owner_id:'eq.'+user.id,order:'created_at.desc,id.desc',limit:'25'});
+  const [profile,rows]=await Promise.all([api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'}),api.rest('businesses',{select:'id,name,status,category_id,area_id,paused',owner_id:'eq.'+user.id,order:'created_at.desc,id.desc',limit:'25'})]);if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
   return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id)}))};
  }
  const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'});if(!admins.length)return {state:'unauthorized'};
@@ -185,7 +184,7 @@ window.nargisSetSectionVisibility=async function(id,enabled,revision){
  const rows=await api.rpc('admin_set_app_section_visibility',{p_section_id:id,p_enabled:enabled,p_expected_revision:Number(revision)});
  if(!Array.isArray(rows)||!rows.length)throw Error('تعذر حفظ حالة القسم.');return rows[0];
 };
-window.nargisVisibleSectionIds=async function(){const rows=await api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'});return rows.map(x=>x.id);};
+window.nargisVisibleSectionIds=async function(){const rows=await api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'},{public:true});return rows.map(x=>x.id);};
 window.nargisDirectorySelection=()=>({q:videoState.q||'',cat:videoState.cat||'',sort:videoState.sort||'auto',page:videoState.page||0});
 window.nargisDirectoryUpdate=({q=videoState.q,cat=videoState.cat,sort=videoState.sort,page=videoState.page}={})=>{videoState.q=String(q||'').trim().slice(0,80);videoState.cat=videoCats.some(row=>row[0]===cat)||directorySpecialtyId(cat)?cat:'';videoState.sort=sort==='latest'?'latest':'auto';videoState.page=Number.isInteger(page)&&page>=0?Math.min(page,100):0;};
 window.nargisDirectoryFilters=async()=>{const rows=await api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'});const active=new Set(rows.map(x=>x.id));return videoCats.filter(row=>row[0]&&(!row[2]||active.has(row[2]))).map(([id,label])=>[id,label]);};

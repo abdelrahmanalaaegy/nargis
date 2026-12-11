@@ -120,6 +120,19 @@ function legacyShell() {
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
       const lazyFiles=buildFiles.filter(x=>x.endsWith('.js')&&!entryChunks.has('build/'+x));
       const initialFiles=buildFiles.filter(x=>!lazyFiles.includes(x));
+      const entryPages=[['resident','index.html'],['business','business.html'],['control','control.html']];
+      for(const [role,page] of entryPages){
+        const html=readFileSync(path.join(out,page),'utf8');
+        const initialNames=[...html.matchAll(/(?:src|href)="\.\/build\/([^"]+\.(?:js|css))"/g)].map(match=>match[1]);
+        const initial=[...new Set(initialNames)].map(name=>({name,bytes:statSync(path.join(buildDir,name)).size}));
+        const js=initial.filter(x=>x.name.endsWith('.js')),css=initial.filter(x=>x.name.endsWith('.css'));
+        const sum=items=>items.reduce((total,item)=>total+item.bytes,0);
+        const gzip=items=>items.reduce((total,item)=>total+gzipSync(readFileSync(path.join(buildDir,item.name))).length,0);
+        const deferred=buildFiles.filter(name=>!initialNames.includes(name)).map(name=>({name,bytes:statSync(path.join(buildDir,name)).size}));
+        const deferredJS=deferred.filter(x=>x.name.endsWith('.js')),deferredCSS=deferred.filter(x=>x.name.endsWith('.css'));
+        const top=[...initial].sort((a,b)=>b.bytes-a.bytes).slice(0,5).map(x=>x.name+':'+x.bytes).join(',');
+        console.log('PERF V8 role='+role+' initial_js_bytes='+sum(js)+' initial_js_gzip='+gzip(js)+' initial_css_bytes='+sum(css)+' initial_css_gzip='+gzip(css)+' initial_total_bytes='+(sum(js)+sum(css))+' deferred_js_bytes='+sum(deferredJS)+' deferred_css_bytes='+sum(deferredCSS)+' deferred_css='+deferredCSS.map(x=>x.name+':'+x.bytes).join(',')+' deferred_total_bytes='+sum(deferred)+' largest_initial='+top);
+      }
       if(!lazyFiles.length)throw Error('No lazy route chunks produced');
       console.log('PERF V6 initial_js_bytes='+initialFiles.filter(x=>x.endsWith('.js')).reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' deferred_js_bytes='+lazyFiles.reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' chunks='+lazyFiles.join(','));
       const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();

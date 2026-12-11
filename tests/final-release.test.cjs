@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const backend=fs.readFileSync('backend.js','utf8'),demo=fs.readFileSync('demo.js','utf8'),legacy=fs.readFileSync('reference-ui.js','utf8'),roles=fs.readFileSync('scripts/n29-roles.js','utf8'),account=fs.readFileSync('n02.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8');
+const backend=fs.readFileSync('backend.js','utf8'),demo=fs.readFileSync('demo.js','utf8'),legacy=fs.readFileSync('reference-ui.js','utf8'),roles=fs.readFileSync('scripts/n29-roles.js','utf8'),account=fs.readFileSync('n02.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8')+fs.readFileSync('src/control-home-workspace.jsx','utf8');
 test('official domains always show real data even when an old demo preference exists',()=>{
  const named=backend.slice(backend.indexOf('const nargisAppOrigins='),backend.indexOf('function nargisAppHref('));
  const predicates=demo.split('\n').filter(l=>l.startsWith('const demoAllowed=')||l.startsWith('const demoOn=')).join('\n');
