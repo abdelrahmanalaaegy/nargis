@@ -96,6 +96,13 @@ async function inspectRole(browser, role, path) {
     }).filter(entry => entry.bytes > 0);
     const totalBytes = css.reduce((sum, entry) => sum + entry.bytes, 0);
     const usedBytes = css.reduce((sum, entry) => sum + entry.usedBytes, 0);
+    let residentDiscoveryCssLoadedOnRoute = null;
+    if (role === 'resident') {
+      await page.evaluate(() => { location.hash = '#directory-ui'; });
+      await page.waitForSelector('.resident-directory', { timeout: 10000 });
+      residentDiscoveryCssLoadedOnRoute = requested.some(url => /resident-discovery-v2/.test(url));
+      assert.equal(residentDiscoveryCssLoadedOnRoute, true, 'directory CSS must load when the directory route opens');
+    }
     const jsResources = await page.evaluate(() => performance.getEntriesByType('resource')
       .filter(entry => entry.initiatorType === 'script' || /\.js(?:\?|$)/.test(entry.name))
       .map(entry => ({ name: new URL(entry.name).pathname, transferSize: entry.transferSize || 0, durationMs: Number(entry.duration.toFixed(1)) })));
@@ -108,6 +115,7 @@ async function inspectRole(browser, role, path) {
       cssUnusedBytes: Math.max(0, totalBytes - usedBytes),
       cssByFile: css.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
       jsResources,
+      residentDiscoveryCssLoadedOnRoute,
       adminData
     };
     process.stdout.write('PERF ROLE ' + JSON.stringify(result) + '\n');
