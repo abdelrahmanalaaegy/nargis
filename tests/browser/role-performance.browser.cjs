@@ -75,7 +75,8 @@ async function inspectRole(browser, role, path) {
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
     if (role === 'resident') {
-      process.stdout.write('RESIDENT MAINTENANCE REQUESTS '+JSON.stringify(requested.filter(url => /resident-maintenance/.test(url)))+'\\n');\n      residentMaintenanceLoadedBeforeRoute = requested.some(url => /resident-maintenance.*\.js$/.test(url));
+      console.log('RESIDENT MAINTENANCE REQUESTS', requested.filter(url => /resident-maintenance/.test(url)));
+      residentMaintenanceLoadedBeforeRoute = requested.some(url => /resident-maintenance.*\.js$/.test(url));
       assert.equal(residentMaintenanceLoadedBeforeRoute, false, 'resident maintenance chunk must not load on the resident home route');
       await page.evaluate(() => {
         window.nargisVisibleSectionIds = async () => ['services'];
