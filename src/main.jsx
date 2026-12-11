@@ -280,9 +280,11 @@ function ResidentOffers({active,ready}) {
   const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
   const [refresh,setRefresh]=useState(0);
   const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[page,setPage]=useState(0);
+  const [offerCategories,setOfferCategories]=useState([]);
   const [areaVersion,setAreaVersion]=useState(0);
   useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>{setPage(0);setAreaVersion(x=>x+1);};region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
+  useEffect(()=>{if(!active||!ready)return;let cancelled=false;Promise.resolve().then(()=>window.nargisOfferCategories?.()||[]).then(rows=>{if(!cancelled)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setOfferCategories([]);});return()=>{cancelled=true;};},[active,ready]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
     let cancelled=false;setFeed(old=>({...old,state:'loading'}));
@@ -291,12 +293,12 @@ function ResidentOffers({active,ready}) {
     return()=>{cancelled=true;clearTimeout(timer);};
   },[active,ready,refresh,areaVersion,query,cat,page]);
   const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
-  if(!active)return null;
+  if(!active||feed.state==='ready'&&feed.disabled)return null;
   const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   return <div className="resident-offers">
     <section className="offers-heading"><div><h1>العروض</h1><p>عروض وخصومات من محلات منطقتك</p></div><span><Icon name="tag" size={26}/></span></section>
     <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setRefresh(x=>x+1)}}><Icon name="search" size={21}/><input type="search" maxLength={80} aria-label="ابحث في العروض" placeholder="ابحث عن عرض أو منتج" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></form>
-    <div className="commerce-offer-filters" aria-label="تصنيف العروض">{[{id:'',label:'الكل'},...(window.nargisOfferCategories?.()||[])].map(x=><button key={x.id} type="button" aria-pressed={cat===x.id} onClick={()=>{setCat(x.id);setPage(0)}}><Icon name={x.id==='services'?'wrench':x.id==='shops'?'shop':'tag'} size={21}/><span>{x.label}</span></button>)}</div>
+    <div className="commerce-offer-filters" aria-label="تصنيف العروض">{[{id:'',label:'الكل'},...offerCategories].map(x=><button key={x.id} type="button" aria-pressed={cat===x.id} onClick={()=>{setCat(x.id);setPage(0)}}><Icon name={x.id==='services'?'wrench':x.id==='shops'?'shop':'tag'} size={21}/><span>{x.label}</span></button>)}</div>
     {feed.state==='ready'&&!feed.demo&&<SmartPlacement placement="A06" match={offerAds.ads.A06}/>}
     {feed.state==='loading'?<div className="offers-grid" role="status" aria-label="جاري تحميل العروض">{[0,1,2].map(i=><ContentSkeleton key={i} kind="offer"/>)}</div>:null}
     {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل العروض</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>حاول مرة تانية</button></section>:null}
