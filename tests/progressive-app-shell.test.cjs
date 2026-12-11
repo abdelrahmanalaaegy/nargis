@@ -83,3 +83,14 @@ test('business specialty picker is excluded from the common React entry',()=>{
   assert.match(workspace,/import SpecialtyPicker from '\.\/business-specialty-picker\.jsx'/);
   assert.match(picker,/export default function SpecialtyPicker\(\{Icon,/);
 });
+
+
+test('business and control feed helpers are isolated from the shared shell',()=>{
+  const main=read('src/main.jsx'),business=read('src/business-routes.jsx'),control=read('src/control-routes.jsx'),feed=read('src/role-home-feed.jsx');
+  assert.doesNotMatch(main,/function useRoleHomeFeed|const controlLinks=|const businessState=/);
+  assert.match(business,/import \{useRoleHomeFeed\} from '\.\/role-home-feed\.jsx'/);
+  assert.match(control,/import \{useRoleHomeFeed\} from '\.\/role-home-feed\.jsx'/);
+  assert.match(control,/const controlLinks=/);
+  assert.match(business,/const businessState=/);
+  assert.match(feed,/export \{useRoleHomeFeed\}/);
+});

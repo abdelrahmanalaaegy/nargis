@@ -108,7 +108,7 @@ test('public contact links reject missing or malformed Egyptian phone numbers',(
 });
 
 test('control dashboard counts only the authenticated reviewer queue',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-home-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-home-workspace.jsx')+read('src/control-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);
   assert.match(legacy,/api\.rpc\('admin_queue_counts',\{\}\)/);
   assert.match(app,/control-live-total/);
@@ -169,7 +169,7 @@ test('visual lock keeps legacy content below header and caches extensionless rol
 
 test('visual lock 03 scopes internal surfaces by role and keeps approved images bound to their business',()=>{const css=read('src/visual-lock-inner.css'),app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-offers.jsx');assert.match(css,/body\[data-app-role=business\]\{--lock-accent:#b74400/);assert.match(css,/body\[data-app-role=control\]\{--lock-accent:#0051bf/);assert.ok(app.includes("setPhoto({id:businessId,src})"));assert.ok(app.includes("photo?.id===businessId&&photo.src"));assert.ok(app.includes('lock-form-section'));assert.ok(app.includes('ListingPhoto kind="offer"'));const media=read('src/listing-photo-v5.jsx');assert.ok(media.includes('photo?.key===key'));assert.ok(media.includes('const key=kind+\':\'+id'));assert.ok(read('reference-ui.js').includes("kind==='offer'?'offer_id'"));});
 
- test('control verification and report cards target supported moderation routes',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.ok(app.includes('#moderate/business_verifications/pending/0'));assert.ok(app.includes('#moderate/reports/pending/0'));assert.doesNotMatch(app,/#review05\//);});
+ test('control verification and report cards target supported moderation routes',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-routes.jsx');assert.ok(app.includes('#moderate/business_verifications/pending/0'));assert.ok(app.includes('#moderate/reports/pending/0'));assert.doesNotMatch(app,/#review05\//);});
 
  test('loading a user does not attempt automatic admin invitation claims',()=>{assert.doesNotMatch(read('demo.js'),/claim_first_admin|originalUser08|lastClaim08/);assert.match(read('scripts/n29-roles.js'),/b\.onclick=async[\s\S]*api\.rpc\('claim_first_admin'/);});
 
