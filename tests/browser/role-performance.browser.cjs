@@ -64,10 +64,14 @@ async function inspectRole(browser, role, path) {
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
     let residentHomeChunkLoaded = null;
+    let residentDirectoryLoadedBeforeRoute = null;
+    let residentDirectoryLoadedOnRoute = null;
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
+      residentDirectoryLoadedBeforeRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
+      assert.equal(residentDirectoryLoadedBeforeRoute, false, 'resident directory workspace must wait until its route opens');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
@@ -140,6 +144,9 @@ async function inspectRole(browser, role, path) {
     if (role === 'resident') {
       await page.evaluate(() => { location.hash = '#directory-ui'; });
       await page.waitForSelector('.resident-directory', { timeout: 10000 });
+      await page.waitForSelector('.resident-directory', { timeout: 10000 });
+      residentDirectoryLoadedOnRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
+      assert.equal(residentDirectoryLoadedOnRoute, true, 'resident directory workspace must load when its route opens');
       residentDiscoveryCssLoadedOnRoute = requested.some(url => /resident-discovery-v2/.test(url));
       assert.equal(residentDiscoveryCssLoadedOnRoute, true, 'directory CSS must load when the directory route opens');
     }
@@ -156,6 +163,8 @@ async function inspectRole(browser, role, path) {
       cssByFile: css.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
       jsResources,
       residentDiscoveryCssLoadedOnRoute,
+      residentDirectoryLoadedBeforeRoute,
+      residentDirectoryLoadedOnRoute,
       residentMaintenanceLoadedBeforeRoute,
       residentMaintenanceLoadedOnRoute,
       residentOffersLoadedBeforeRoute,
