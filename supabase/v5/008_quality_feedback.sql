@@ -60,13 +60,15 @@ begin
    and b.id=r.business_id and b.owner_id=uid and r.owner_reply is null;
  get diagnostics affected=row_count;
  if affected=0 then raise exception 'reply not allowed or already submitted' using errcode='42501'; end if;
+ insert into public.moderation_audit(actor_id,entity_type,entity_id,previous_status,new_status)
+ values(uid,'business_rating_reply',p_business_id::text||':'||p_reviewer_id::text,'unanswered','replied');
  return true;
 end $function$;
 
 create or replace function nargis_private.moderate_business_rating(p_business_id uuid,p_reviewer_id uuid,p_status text)
 returns boolean language plpgsql security definer set search_path=''
 as $function$
-declare uid uuid:=auth.uid(); affected integer;
+declare uid uuid:=auth.uid(); affected integer; old_status text;
 begin
  if uid is null or not exists(select 1 from public.admin_members a where a.user_id=uid) then
    raise exception 'admin required' using errcode='42501';
@@ -74,10 +76,14 @@ begin
  if p_status not in ('approved','rejected','private') then
    raise exception 'invalid moderation state' using errcode='22023';
  end if;
- update nargis_private.business_ratings set public_status=p_status
- where business_id=p_business_id and reviewer_id=p_reviewer_id and public_status in ('private','pending');
+ select r.public_status into old_status from nargis_private.business_ratings r
+ where r.business_id=p_business_id and r.reviewer_id=p_reviewer_id and r.public_status in ('private','pending') for update;
+ if old_status is null then raise exception 'review not pending' using errcode='40001'; end if;
+ update nargis_private.business_ratings set public_status=p_status where business_id=p_business_id and reviewer_id=p_reviewer_id;
  get diagnostics affected=row_count;
  if affected=0 then raise exception 'review not pending' using errcode='40001'; end if;
+ insert into public.moderation_audit(actor_id,entity_type,entity_id,previous_status,new_status)
+ values(uid,'business_rating',p_business_id::text||':'||p_reviewer_id::text,old_status,p_status);
  return true;
 end $function$;
 
