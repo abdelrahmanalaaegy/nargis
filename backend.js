@@ -38,7 +38,8 @@ function nargisValidatePublicWrite(table,body){
 }
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
- let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0;
+ let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0,userCache=null,userLookup=null;
+ const userCacheTtlMs=10000;
  // Recovery credentials are kept only in memory; never adopt them as a login session.
  if(typeof location!=='undefined' && typeof history!=='undefined'){
   const params=new URLSearchParams(String(location.hash||'').replace(/^#/,''));
@@ -57,7 +58,7 @@ const api=(()=>{
   }
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
- function save(s){const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(changed&&typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-auth-changed'));}
+ function save(s){const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;userCache=null;userLookup=null;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(changed&&typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-auth-changed'));}
  async function request(path,{method='GET',body,token,prefer}={}){const headers={apikey:key,Accept:'application/json'};if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;let r,raw;try{r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});raw=await r.text();}catch(error){const e=new Error(method==='GET'?'تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.':'تعذر تأكيد نتيجة العملية. تحقق من حالتها قبل إعادة المحاولة.');e.code=error?.name==='TimeoutError'?'NARGIS_TIMEOUT':'NARGIS_NETWORK';throw e;}let data=null;try{data=raw?JSON.parse(raw):null}catch{if(r.ok){const e=new Error('استجابة غير صالحة من الخادم. تحقق من حالة العملية.');e.code='NARGIS_BAD_RESPONSE';throw e;}}if(!r.ok){const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e}return data;}
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});return true}
  // Google OAuth uses a single-use PKCE verifier bound to this tab and origin.
@@ -112,7 +113,27 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
  async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(attempt===authAttempt)++authAttempt;if(epoch===sessionEpoch)save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
  function cancelRecovery(){recoveryToken=null}
- async function user(){const token=await access();if(!token||token!==session?.access_token)return null;const epoch=sessionEpoch;try{const u=await request('/auth/v1/user',{token});return epoch===sessionEpoch?u:null}catch(e){if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}throw e}}
+ async function user(){
+  const token=await access();
+  if(!token||token!==session?.access_token)return null;
+  const epoch=sessionEpoch,now=Date.now();
+  if(userCache&&userCache.token===token&&userCache.epoch===epoch&&now-userCache.at<userCacheTtlMs)return userCache.value;
+  if(userLookup&&userLookup.token===token&&userLookup.epoch===epoch)return userLookup.promise;
+  const lookup={token,epoch,promise:null};
+  lookup.promise=(async()=>{
+   try{
+    const u=await request('/auth/v1/user',{token});
+    if(epoch!==sessionEpoch||token!==session?.access_token)return null;
+    if(u&&typeof u.id==='string')userCache={token,epoch,at:Date.now(),value:u};
+    return u;
+   }catch(e){
+    if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}
+    throw e;
+   }finally{if(userLookup===lookup)userLookup=null}
+  })();
+  userLookup=lookup;
+  return lookup.promise;
+ }
  async function signOut(){
  const attempt=++authAttempt,identity=identityEpoch;
  const stillCurrent=()=>attempt===authAttempt&&identity===identityEpoch;
