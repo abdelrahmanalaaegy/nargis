@@ -39,6 +39,17 @@ do $$begin
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20) where comment ilike '%quality-resident%') then raise exception 'reviewer identity leaked'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating')<>1 then raise exception 'moderation audit missing or duplicated'; end if;
 end$$;
+reset role;
+set role anon;
+do $begin
+ if (select count(*) from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20))<>1 then raise exception 'approved public comment not visible to anon'; end if;
+ begin perform public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','anonymous reply'); raise exception 'anonymous reply was allowed';
+ exception when insufficient_privilege then null; end;
+ begin perform public.moderate_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','rejected'); raise exception 'anonymous moderation was allowed';
+ exception when insufficient_privilege then null; end;
+end$;
+reset role;
+set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000004',false);
 do $$begin
  begin perform * from public.business_rating_feedback('20000000-0000-4000-8000-000000000010',0); raise exception 'outsider read private feedback';
