@@ -20,22 +20,23 @@ export function RatingPanel({business,ready}){
  const [stars,setStars]=useState(0),[reason,setReason]=useState(''),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[revision,setRevision]=useState(0),[signIn,setSignIn]=useState(false);
  const summary=useRatingSummaries([business],ready,revision)[business.id];
  const submit=async e=>{
-  e.preventDefault();if(busy||!stars||reason.trim().length<3)return;
+  e.preventDefault();if(busy||!stars)return;
   setBusy(true);setMessage('');setSignIn(false);
   try{
-   const result=await window.nargisSubmitRating(business.id,stars,reason);
+   const result=await window.nargisSubmitRating(business.id,stars,reason.trim());
    if(result==='signed-out'){setSignIn(true);setMessage('سجّل الدخول لتتمكن من إرسال تقييمك.');return}
-   setReason('');setStars(0);setOpen(false);setRevision(n=>n+1);setMessage('تم إرسال تقييمك. السبب متاح لصاحب النشاط والإدارة فقط.');window.nargisSuccessV51?.('تم إرسال تقييمك');
-  }catch{setMessage('تعذر إرسال التقييم. سجّل الدخول بحساب Google وتأكد أن النشاط ليس نشاطك.')}
+   setReason('');setStars(0);setOpen(false);setRevision(n=>n+1);setMessage('تم إرسال تقييمك. التقييم لا يمكن تعديله، والتعليق لا يظهر للجمهور إلا بعد مراجعته.');window.nargisSuccessV51?.('تم إرسال تقييمك');
+  }catch{setMessage('تعذر إرسال التقييم. ربما سبق لك تقييم هذا النشاط، أو أن النشاط غير مؤهل للتقييم.') }
   finally{setBusy(false)}
  };
  return <section className="store-rating-panel">
   <div className="store-rating-heading"><div><h2>تقييم النشاط</h2>{summary?<RatingStars rating={summary}/>:<small>التقييمات غير متاحة حاليًا</small>}</div><button className="rating-action" type="button" onClick={()=>{setOpen(v=>!v);setMessage('')}} aria-expanded={open}>قيّم تجربتك</button></div>
   {open&&<form className="rating-form" onSubmit={submit}>
+   <p>تقييمك بيساعد صاحب النشاط وإدارة النرجس على تحسين الخدمة.</p>
    <fieldset disabled={busy}><legend>اختار عدد النجوم</legend><div className="rating-picker" role="radiogroup" aria-label="عدد النجوم">{[1,2,3,4,5].map(n=><label key={n} className={n<=stars?'selected':''}><input type="radio" name="stars" value={n} checked={stars===n} onChange={()=>setStars(n)} required aria-label={n+' من 5'}/><span aria-hidden="true">★</span></label>)}</div></fieldset>
-   <label className="field">سبب التقييم<textarea required minLength={3} maxLength={500} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="إيه اللي عجبك أو محتاج يتحسن؟"/></label>
-   <p className="rating-privacy">🔒 سبب التقييم خاص بصاحب النشاط وإدارة النرجس. الجمهور يرى متوسط النجوم وعدد التقييمات فقط.</p>
-   <button className="btn" disabled={busy||!stars||reason.trim().length<3}>{busy?'جاري الإرسال…':'إرسال التقييم'}</button>
+   <label className="field">احكيلنا عن تجربتك (اختياري)<textarea maxLength={500} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)} placeholder="إيه اللي عجبك؟ وإيه اللي محتاج يتحسن؟"/></label>
+   <p className="rating-privacy">🔒 صاحب النشاط وإدارة النرجس يقدروا يشوفوا تقييمك وتعليقك. التعليقات لا تظهر للجمهور إلا بعد مراجعة الإدارة واعتمادها. التقييم مرتبط بحساب موثّق، ومتاح مرة واحدة لكل نشاط.</p>
+   <button className="btn" disabled={busy||!stars}>{busy?'جاري الإرسال…':'إرسال التقييم'}</button>
   </form>}
   {message&&<p className="rating-message" role="status">{message}{signIn&&<a href="#account"> تسجيل الدخول</a>}</p>}
  </section>;
