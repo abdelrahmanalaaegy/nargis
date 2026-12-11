@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {BackLink} from './smart-navigation.jsx';
 
 export function createResidentStore(shared) {
   const {Icon,BackLink,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}=shared;

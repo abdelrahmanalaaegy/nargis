@@ -14,7 +14,7 @@ import './role-experiences-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
 
-import {HomeAds,ListingDetail,installNavigation,BackLink} from './smart-navigation.jsx';
+import {installNavigation} from './navigation-core.jsx';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds,recordSearchInterest} from './smart-ads-ui.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
@@ -101,7 +101,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   if(photo?.id===businessId&&photo.src)return <img ref={card} className={className} src={photo.src} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
   return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
 }
-const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries})})));
+const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,useSmartPlacements,useRatingSummaries})})));
 
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
@@ -132,7 +132,7 @@ const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers
 const ResidentOffers=React.lazy(()=>loadResidentOffers().then(Component=>({default:Component})));
 
 let residentStorePromise;
-const loadResidentStore=()=>residentStorePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,BackLink,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}));
+const loadResidentStore=()=>residentStorePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}));
 const ResidentStore=React.lazy(()=>loadResidentStore().then(Component=>({default:Component})));
 
 const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#moderate/catalog_items/all/0','المنتجات والمنيو','tag',['catalog_items']],['#moderate/offers/all/0','العروض','tag',['offers']],['#moderate/community_posts/all/0','المنشورات','list',['community_posts']],['#moderate/request_replies/all/0','ردود مين عنده؟','list',['request_replies']],['#moderate/business_verifications/pending/0','طلبات التوثيق','check',['business_verifications']],['#moderate/reports/pending/0','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','صور الأنشطة والمنشورات','list',['entity_photos']],['#listing-photo-review/0/approved','صور المنتجات والعروض','shop',[]],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
@@ -283,6 +283,7 @@ function NotificationBell({ready,routeHash,onRouteChange}){
  return <a className="header-action icon-only v51-bell" href="#notices" onClick={toggle} aria-expanded={open} aria-label={open?'إغلاق الإشعارات':unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>;
 }
 // React owns this static screen; keep the approved legacy labels, links, icons and layout.
+const ListingDetail=React.lazy(()=>import('./smart-navigation.jsx').then(m=>({default:m.ListingDetail})));
 const ResidentMaintenance=React.lazy(()=>import('./resident-maintenance.jsx').then(m=>({default:m.ResidentMaintenance})));
 
 function AppShell({entryRole}={}) {
@@ -366,7 +367,7 @@ function AppShell({entryRole}={}) {
       {role==='resident'&&routeHash==='#directory-ui'&&residentDiscoveryStylesReady&&<LazyRoute key={routeHash}><ResidentDirectory active ready={legacyReady}/></LazyRoute>}
       {role==='resident'&&routeHash==='#maintenance-ui'&&<LazyRoute key={routeHash}><ResidentMaintenance ready={legacyReady}/></LazyRoute>}
       {role==='resident'&&(routeHash==='#offers-ui'||routeHash==='#category/offers')&&<LazyRoute key={routeHash}><ResidentOffers active ready={legacyReady}/></LazyRoute>}
-      {role==='resident'&&routeHash.startsWith('#listing/')&&<ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/>}
+      {role==='resident'&&routeHash.startsWith('#listing/')&&<LazyRoute key={'listing:'+routeHash}><ListingDetail ready={legacyReady} hash={routeHash}/></LazyRoute>}
       </>}
       {role==='control'&&routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {role==='control'&&routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}

@@ -66,6 +66,7 @@ async function inspectRole(browser, role, path) {
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
     let residentHomeChunkLoaded = null;
+    let smartNavigationUiLoaded = null;
     let businessHomeChunkLoaded = null;
     let controlHomeChunkLoaded = null;
     let residentDirectoryLoadedBeforeRoute = null;
@@ -74,6 +75,8 @@ async function inspectRole(browser, role, path) {
     let residentStoreLoadedOnRoute = null;
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
+      smartNavigationUiLoaded = requested.some(url => url.includes('smart-navigation') && url.endsWith('.js'));
+      assert.equal(smartNavigationUiLoaded, true, 'resident navigation UI should load for the resident home');
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
       residentStoreLoadedBeforeRoute = requested.some(url => url.includes('resident-store-workspace') && url.endsWith('.js'));
@@ -82,6 +85,8 @@ async function inspectRole(browser, role, path) {
       assert.equal(residentDirectoryLoadedBeforeRoute, false, 'resident directory workspace must wait until its route opens');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
+      smartNavigationUiLoaded = requested.some(url => url.includes('smart-navigation') && url.endsWith('.js'));
+      assert.equal(smartNavigationUiLoaded, false, 'resident navigation UI must not load in business or control');
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, false, 'resident home workspace must not load in business or control applications');
     }
@@ -194,6 +199,7 @@ async function inspectRole(browser, role, path) {
       residentOffersLoadedOnRoute,
       residentHomeChunkLoaded,
       roleEntryLoaded,
+      smartNavigationUiLoaded,
       businessHomeChunkLoaded,
       controlHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,

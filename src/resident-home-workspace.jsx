@@ -1,5 +1,6 @@
 import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
 import React, { useEffect, useState } from 'react';
+import {HomeAds} from './smart-navigation.jsx';
 
 export function createResidentHome(shared) {
   const {Icon,ApprovedBusinessPhoto,RatingStars,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries}=shared;
