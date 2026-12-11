@@ -54,7 +54,7 @@ jobs:
           test ! -e dist-admin/business.webmanifest
           if grep -R -n 'bgvexegmjzzwjnovikqx.supabase.co' dist-admin; then echo 'Production backend reference detected; refusing deployment'; exit 1; fi
           grep -q 'tvjghotcgsdzafnkeudn.supabase.co' dist-admin/legacy-runtime.js
-          grep -q 'nargis-superadmin-auth-control' dist-admin/legacy-control.js
+          grep -q 'nargis-superadmin-auth-control' dist-admin/legacy-runtime.js
       - name: Verify admin-only artifact is complete
         run: |
           set -euo pipefail
