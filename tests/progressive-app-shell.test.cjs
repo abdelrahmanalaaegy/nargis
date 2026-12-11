@@ -46,8 +46,8 @@ test('role-specific resident styles are deferred until the resident entry is sel
 
 test('per-role startup timings and initial/deferred asset budgets are emitted', () => {
   const startup = read('startup.js');
-  assert.match(startup, /nargis-\+role\+\'-start-to-react-shell'/);
-  assert.match(startup, /nargis-\+role\+\'-start-to-legacy-ready'/);
+  assert.ok(startup.includes("performance.measure('nargis-'+role+'-start-to-react-shell'"));
+  assert.ok(startup.includes("performance.measure('nargis-'+role+'-start-to-legacy-ready'"));
   const build = read('vite.config.js');
   for (const role of ['resident', 'business', 'control']) assert.ok(build.includes("['" + role + "'"));
   assert.match(build, /initial_js_bytes=/);
