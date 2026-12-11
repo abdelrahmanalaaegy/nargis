@@ -674,6 +674,7 @@ function AppShell() {
   const [installSlot,setInstallSlot]=useState(null);
   const role = Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident';
   const app = applications[role];
+  useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(() => {
     const updateCurrent = () => {
