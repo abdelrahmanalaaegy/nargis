@@ -60,6 +60,8 @@ async function inspectRole(browser, role, path) {
   await page.coverage.startCSSCoverage({ resetOnNavigation: false });
   try {
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    const roleEntryLoaded = requested.some(url => url.includes('/build/'+role+'-') && url.endsWith('.js'));
+    assert.equal(roleEntryLoaded, true, role+' HTML must load its dedicated React entry chunk');
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
@@ -180,6 +182,7 @@ async function inspectRole(browser, role, path) {
       residentOffersLoadedBeforeRoute,
       residentOffersLoadedOnRoute,
       residentHomeChunkLoaded,
+      roleEntryLoaded,
       businessHomeChunkLoaded,
       controlHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,
