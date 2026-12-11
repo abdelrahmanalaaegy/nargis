@@ -367,7 +367,7 @@ function AppShell({entryRole}={}) {
       {role==='resident'&&routeHash==='#directory-ui'&&residentDiscoveryStylesReady&&<LazyRoute key={routeHash}><ResidentDirectory active ready={legacyReady}/></LazyRoute>}
       {role==='resident'&&routeHash==='#maintenance-ui'&&<LazyRoute key={routeHash}><ResidentMaintenance ready={legacyReady}/></LazyRoute>}
       {role==='resident'&&(routeHash==='#offers-ui'||routeHash==='#category/offers')&&<LazyRoute key={routeHash}><ResidentOffers active ready={legacyReady}/></LazyRoute>}
-      {role==='resident'&&routeHash.startsWith('#listing/')&&<LazyRoute key={'listing:'+routeHash}><ListingDetail ready={legacyReady} hash={routeHash}/></LazyRoute>}
+      {role==='resident'&&routeHash.startsWith('#listing/')&&<LazyRoute key={'listing:'+routeHash}><ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/></LazyRoute>}
       </>}
       {role==='control'&&routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {role==='control'&&routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}
