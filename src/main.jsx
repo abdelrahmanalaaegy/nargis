@@ -233,7 +233,7 @@ function ResidentStore({active,ready,routeHash}) {
 }
 const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#moderate/catalog_items/all/0','المنتجات والمنيو','tag',['catalog_items']],['#moderate/offers/all/0','العروض','tag',['offers']],['#moderate/community_posts/all/0','المنشورات','list',['community_posts']],['#moderate/request_replies/all/0','ردود مين عنده؟','list',['request_replies']],['#moderate/business_verifications/pending/0','طلبات التوثيق','check',['business_verifications']],['#moderate/reports/pending/0','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','صور الأنشطة والمنشورات','list',['entity_photos']],['#listing-photo-review/0/approved','صور المنتجات والعروض','shop',[]],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
-function RoleHome({role,active,ready}) {
+function useRoleHomeFeed(role,active,ready) {
   const [feed,setFeed]=useState({state:'loading'});
   const [reload,setReload]=useState(0);
   useEffect(()=>{
@@ -243,30 +243,14 @@ function RoleHome({role,active,ready}) {
       .catch(()=>{if(!cancelled)setFeed({state:'error'});});
     return()=>{cancelled=true;};
   },[role,active,ready,reload]);
-  if(!active)return null;
-  const control=role==='control';
-  const branding=applications[role];
-  const title=control?'لوحة المراجعة':'إدارة نشاطك';
-  const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
-  return <div className={`role-home ${control?'control-home':'business-home'}`}>
-    <section className="role-home-hero"><div className="role-home-brand"><img src={referenceArt+role+"-symbol.webp"} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">{control?'مركز الإشراف':'مساحة صاحب النشاط'}</span><h1>{title}</h1><p>{control?'راقب المحتوى المنشور والبلاغات واعتماد الأنشطة الجديدة من مكان واحد.':'تابع حالة نشاطك وأكمل تحديث بياناته بسرعة.'}</p>{!control&&feed.state==='ready'&&feed.businesses.length>0?<a className="btn" href="#business/new"><Icon name="plus" size={18}/> إضافة نشاط</a>:null}</section>
-    {feed.state==='loading'?<div className={control?"ux-queue-skeletons":"ux-owned-skeletons"} role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind={control?"queue":"owned"}/>)}</div>:null}
-    {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section>:null}
-    {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
-    {feed.state==='profile-required'?<section className="role-home-message"><b>كمّل بياناتك للبدء</b><p>سجّل اسمك ورقم تليفونك أولًا، ثم أضف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
-    {feed.state==='ready'&&!control?<>
-      <div className="role-home-section-title"><div><h2>أنشطتك</h2></div>{feed.businesses.length>0&&<a href="#business/new">إضافة نشاط</a>}</div>
-      {feed.businesses.length?<div className="owned-businesses">{feed.businesses.map((b,i)=><article className="owned-business" key={b.id}><ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/><div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.status}`}>{businessState[b.status]||'الحالة قيد التحقق'}{b.paused?' · متوقف مؤقتًا':''}</span></div><a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>{b.status==='rejected'?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}</article>)}</div>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
-      <div className="role-home-shortcuts"><a href="#growth"><Icon name="tag" size={20}/> روّج لنشاطك</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
-    </>:null}
-    {feed.state==='ready'&&control?<>
-      <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
-      <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
-      <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span><Icon name={icon} size={22}/></span><b>{label}</b>{keys.length?<strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong>:null}<small>{keys.length?'عنصر بانتظار الإجراء':'فتح القائمة'}</small></a>;})}</div>
-      <div className="role-home-shortcuts"><a href="#ratings-admin"><span aria-hidden="true">★</span> تقييمات الأنشطة</a><a href="#admin-accounts/0"><Icon name="user" size={20}/> إدارة الحسابات</a><a href="#admin-businesses-control/0"><Icon name="briefcase" size={20}/> التحكم في الأنشطة</a><a href="#admin-control-audit/0"><Icon name="clipboard-list" size={20}/> سجل قرارات التحكم</a><a href="#ads-admin"><Icon name="tag" size={20}/> إدارة الإعلانات</a><a href="#growth-admin"><Icon name="tag" size={20}/> طلبات الإعلانات والباقات</a><a href="#broadcast-admin"><Icon name="bell" size={20}/> إرسال الإشعارات</a><a href="#taxonomy"><Icon name="list" size={20}/> التصنيفات والتخصصات</a><a href="#admin-sections"><Icon name="list" size={20}/> إدارة أقسام التطبيق</a><a href="#account"><Icon name="user" size={20}/> الحساب والإعدادات</a></div>
-    </>:null}
-  </div>;
+  return {feed,retry:()=>setReload(x=>x+1)};
 }
+let businessHomePromise,controlHomePromise;
+const loadBusinessHome=()=>businessHomePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}));
+const loadControlHome=()=>controlHomePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
+const BusinessHome=React.lazy(()=>loadBusinessHome().then(Component=>({default:Component})));
+const ControlHome=React.lazy(()=>loadControlHome().then(Component=>({default:Component})));
+
 const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
 const legacyScripts = ['legacy-runtime.js'];
 
@@ -487,10 +471,10 @@ function AppShell() {
       {role==='control'&&routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
       {((role==='business'&&routeHash.startsWith('#rating-feedback/'))||(role==='control'&&routeHash==='#ratings-admin'))&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role={role} ready={legacyReady} routeHash={routeHash}/></LazyRoute> }
       {role==='resident'&&<ResidentStore key={'store:'+routeHash} active={routeHash.startsWith('#store/')} ready={legacyReady} routeHash={routeHash}/>}
-      {role==='business'&&<RoleHome role={role} active={(routeHash||'#mine')==='#mine'} ready={legacyReady}/>}
+      {role==='business'&&routeHash==='#mine'&&<LazyRoute key={routeHash}><BusinessHome active ready={legacyReady}/></LazyRoute>}
       {role==='business'&&(routeHash==='#business/new'||routeHash.startsWith('#edit/'))&&<LazyRoute key={routeHash}><BusinessForm key={'business-form:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,SpecialtyPicker}}/></LazyRoute>}
       {role==='business'&&(routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))&&<LazyRoute key={routeHash}><BusinessManage key={'business-manage:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,ReferenceCategoryArt,businessState,ListingPhoto,ListingPhotoEditor}}/></LazyRoute>}
-      {role==='control'&&<RoleHome role={role} active={(routeHash||'#admin-center')==='#admin-center'} ready={legacyReady}/>}
+      {role==='control'&&routeHash==='#admin-center'&&<LazyRoute key={routeHash}><ControlHome active ready={legacyReady}/></LazyRoute>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
 

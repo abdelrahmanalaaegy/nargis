@@ -64,6 +64,8 @@ async function inspectRole(browser, role, path) {
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
     let residentHomeChunkLoaded = null;
+    let businessHomeChunkLoaded = null;
+    let controlHomeChunkLoaded = null;
     let residentDirectoryLoadedBeforeRoute = null;
     let residentDirectoryLoadedOnRoute = null;
     if (role === 'resident') {
@@ -104,6 +106,10 @@ async function inspectRole(browser, role, path) {
     }
 
     if (role === 'business') {
+      businessHomeChunkLoaded = requested.some(url => url.includes('business-home-workspace') && url.endsWith('.js'));
+      controlHomeChunkLoaded = requested.some(url => url.includes('control-home-workspace') && url.endsWith('.js'));
+      assert.equal(businessHomeChunkLoaded, true, 'business home workspace must load for the business application');
+      assert.equal(controlHomeChunkLoaded, false, 'control home workspace must not load in the business application');
       businessWorkspaceLoadedBeforeRoute = requested.some(url => /business-workspace/.test(url));
       assert.equal(businessWorkspaceLoadedBeforeRoute, false, 'business workspace chunk must not load on the business home route');
       await page.evaluate(() => { location.hash = '#business/new'; });
@@ -115,6 +121,10 @@ async function inspectRole(browser, role, path) {
     }
 
     if (role === 'control') {
+      controlHomeChunkLoaded = requested.some(url => url.includes('control-home-workspace') && url.endsWith('.js'));
+      businessHomeChunkLoaded = requested.some(url => url.includes('business-home-workspace') && url.endsWith('.js'));
+      assert.equal(controlHomeChunkLoaded, true, 'control home workspace must load for the control application');
+      assert.equal(businessHomeChunkLoaded, false, 'business home workspace must not load in the control application');
       await page.waitForSelector('.control-live-total', { timeout: 10000 });
       adminData = await page.evaluate(() => ({
         feedStartedAt: window.__adminFeedStartedAt,
@@ -170,6 +180,8 @@ async function inspectRole(browser, role, path) {
       residentOffersLoadedBeforeRoute,
       residentOffersLoadedOnRoute,
       residentHomeChunkLoaded,
+      businessHomeChunkLoaded,
+      controlHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
       adminData
