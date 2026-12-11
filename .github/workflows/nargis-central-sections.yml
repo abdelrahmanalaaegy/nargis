@@ -38,6 +38,25 @@ jobs:
         run: npm test
       - name: Build all three isolated staging apps
         run: npm run build
+      - name: Run isolated admin browser preview (no deployment)
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+          (npm run dev -- --host 127.0.0.1 --port 4179 > /tmp/nargis-vite.log 2>&1 & echo $! > /tmp/nargis-vite.pid)
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4179/tests/visual/admin-sections-preview.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/visual/admin-sections-preview.mjs
+      - name: Upload visual preview screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-admin-sections-visual-preview
+          path: /tmp/nargis-admin-preview/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verify built role runtimes and staging-only configuration
         run: |
           set -euo pipefail
