@@ -34,7 +34,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<button class="btn secondary">'+(r.deleted_at?'استعادة الحساب':'أرشفة الحساب')+'</button><p role="status"></p></form>');
   const roleForm=r.is_super_admin?'':(
    '<form class="account-action18 panel" data-action="role" data-user="'+r.user_id+'" data-granted="'+(!r.is_admin)+'">'+
-   '<label class="field">سبب '+(r.is_admin?'سحب':'منح')+' صلاحية الإدارة+'<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
+   '<label class="field">سبب '+(r.is_admin?'سحب':'منح')+' صلاحية الإدارة<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary" '+(!r.is_admin&&r.deleted_at?'disabled':'')+'>'+(r.is_admin?'سحب صلاحية المدير':'ترقية إلى مدير')+'</button><p role="status"></p></form>');
   return '<article class="panel"><h2>'+esc(r.display_name||'حساب بدون اسم')+'</h2><p dir="ltr">'+esc(r.email||'بدون بريد')+'</p><p>'+state+until+(r.is_admin?' · مدير':'')+'</p>'+
    (r.reason?'<p>'+esc(r.reason)+'</p>':'')+
