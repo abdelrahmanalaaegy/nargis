@@ -1,0 +1,69 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const read=path=>fs.readFileSync(path,'utf8');
+const migration=read('supabase/migrations/20261211160000_nargis_central_sections_v1.sql');
+const bridge=read('reference-ui.js');
+const app=read('src/main.jsx');
+const admin=read('src/admin-sections.jsx');
+const business=read('n02.js');
+const roles=read('scripts/n29-roles.js');
+
+test('central section settings preserve content and record every visibility change',()=>{
+  assert.match(migration,/create table if not exists public\.app_sections/);
+  assert.match(migration,/create table if not exists public\.app_section_audit/);
+  assert.match(migration,/admin_set_app_section_visibility/);
+  assert.match(migration,/previous_enabled/);
+  assert.match(migration,/new_enabled/);
+  assert.match(migration,/revision=s\.revision\+1/);
+  assert.doesNotMatch(migration,/delete\s+from\s+public\.businesses/i);
+});
+
+test('section changes require an authenticated admin and stale revisions are rejected',()=>{
+  assert.match(migration,/exists\(select 1 from public\.admin_members a where a\.user_id=\(select auth\.uid\(\)\)\)/);
+  assert.match(migration,/section changed; refresh and retry/);
+  assert.match(migration,/revoke all on function public\.admin_set_app_section_visibility/);
+  assert.match(migration,/grant execute on function public\.admin_set_app_section_visibility\(text,boolean,bigint\) to authenticated/);
+});
+
+test('business profiles can belong to multiple directories without duplication',()=>{
+  assert.match(migration,/create table if not exists public\.business_directory_sections/);
+  assert.match(migration,/primary key \(business_id, section_id\)/);
+  assert.match(migration,/save_business_directory_sections/);
+  assert.match(bridge,/save_business_directory_sections/);
+  assert.match(bridge,/business_directory_sections/);
+  assert.match(app,/الأدلة التي يظهر فيها نشاطك/);
+  assert.match(app,/ملف نشاطك واحد ولن يتكرر/);
+});
+
+test('games and car services are real business categories with specializations',()=>{
+  assert.match(business,/games/);
+  assert.match(business,/car_services/);
+  assert.match(migration,/\('games','الألعاب','/);
+  assert.match(migration,/\('car_services','خدمات السيارات','/);
+  for(const label of ['محلات ألعاب الأطفال','متاجر ألعاب الفيديو','مراكز صيانة السيارات','قطع غيار السيارات'])assert.ok(migration.includes(label));
+});
+
+test('resident directory reads only enabled section memberships',()=>{
+  assert.match(bridge,/window\.nargisDirectoryFilters=async/);
+  assert.match(bridge,/window\.nargisVisibleSectionIds/);
+  assert.match(bridge,/api\.rest\('business_directory_sections'/);
+  assert.match(bridge,/businesses!inner/);
+  assert.match(migration,/businesses_public_read/);
+  assert.match(migration,/exists\(select 1 from public\.business_directory_sections m\s+join public\.app_sections s/);
+});
+
+test('admin app exposes the section management screen and audit trail',()=>{
+  assert.match(app,/#admin-sections/);
+  assert.match(app,/AdminSections/);
+  assert.match(roles,/'admin-sections'/);
+  assert.match(admin,/إدارة أقسام التطبيق/);
+  assert.match(admin,/إخفاء القسم/);
+  assert.match(admin,/إظهار القسم/);
+  assert.match(admin,/سجل ظهور الأقسام/);
+});
+
+test('directory visibility does not point the staging branch at production backend',()=>{
+  assert.doesNotMatch(migration,/bgvexegmjzzwjnovikqx/);
+});
