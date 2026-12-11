@@ -10,7 +10,7 @@ test('resident, business and admin HTML reveal the React root independently of l
   for (const file of ['index.html', 'business.html', 'control.html']) {
     const html = read(file);
     assert.ok(html.includes('body[data-react-shell-ready] #root{visibility:visible!important}'), file);
-    assert.ok(html.includes('#boot-splash:not([data-failed]),body[data-react-shell-ready] #boot-resume:not([data-failed])'), file);
+    assert.ok(html.includes('html body[data-react-shell-ready][data-booting] #boot-splash:not([data-failed]),html body[data-react-shell-ready][data-booting] #boot-resume:not([data-failed])'), file);
     assert.ok(html.includes('body[data-booting] #root,body[data-booting] #main{visibility:hidden!important}'), file);
   }
 });
