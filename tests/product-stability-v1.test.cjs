@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync('src/main.jsx','utf8');
-const directory=source.slice(source.indexOf('function ResidentDirectory('),source.indexOf('function ResidentOffers('));
+const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 test('directory resets pagination when region or demo mode changes',()=>{
   assert.match(directory,/const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setRefresh/);
   assert.match(directory,/const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setAreaVersion/);
