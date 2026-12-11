@@ -1,0 +1,51 @@
+name: Nargis published admin control deployment
+on:
+  push:
+    branches: [work/nargis-superadmin-publish-integration]
+    paths:
+      - 'n18.js'
+      - 'src/main.jsx'
+      - 'vite.config.js'
+      - 'tests/superadmin-control.test.cjs'
+      - '.github/workflows/nargis-superadmin-publish.yml'
+permissions:
+  contents: read
+jobs:
+  publish-admin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NARGIS_PHONE_STAGING: '1'
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+      CLOUDFLARE_ACCOUNT_ID: 743fb82cdba6863f3c4bb114354764ba
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Run complete regression suite
+        run: npm test
+      - name: Validate super-admin runtime
+        run: node --check n18.js
+      - name: Build isolated Staging application shells
+        run: npm run build
+      - name: Prepare admin-only Pages artifact
+        run: |
+          set -euo pipefail
+          test -s dist/control.html
+          test -s dist/legacy-control.js
+          test -s dist/assets
+          mkdir -p dist-admin
+          cp -R dist/. dist-admin/
+          cp dist/control.html dist-admin/index.html
+          node --check dist-admin/legacy-control.js
+          test -s dist-admin/index.html
+      - name: Publish admin app to its existing production Pages project
+        run: npx --yes wrangler@4 pages deploy dist-admin --project-name=nargis-admin --branch=main
