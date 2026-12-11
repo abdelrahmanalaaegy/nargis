@@ -146,7 +146,7 @@ if(typeof window!=='undefined'){
   return Object.fromEntries((Array.isArray(rows)?rows:[]).filter(x=>list.includes(x.business_id)).map(x=>[x.business_id,{average:Number(x.average_stars)||0,count:Number(x.rating_count)||0}]));
  };
  window.nargisSubmitRating=async (id,stars,reason)=>{
-  if(!validRatingId(id)||!Number.isInteger(stars)||stars<1||stars>5||typeof reason!=='string'||reason.trim().length<3||reason.trim().length>500)throw Error('أكمل التقييم وسبب التقييم.');
+  if(!validRatingId(id)||!Number.isInteger(stars)||stars<1||stars>5||typeof reason!=='string'||reason.trim().length>500)throw Error('أكمل التقييم وسبب التقييم.');
   if(!api.hasSession())return 'signed-out';
   if(await api.rpc('submit_business_rating',{p_business_id:id,p_stars:stars,p_reason:reason.trim()})!==true)throw Error('تعذر حفظ التقييم.');
   return 'saved';
@@ -156,5 +156,28 @@ if(typeof window!=='undefined'){
   if(!api.hasSession())return {state:'signed-out',rows:[]};
   const rows=await api.rpc('business_rating_feedback',{p_business_id:id,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))});
   return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+ };
+ window.nargisReplyRating=async (businessId,reviewerId,reply)=>{
+  if(!validRatingId(businessId)||!validRatingId(reviewerId)||typeof reply!=='string'||reply.trim().length<2||reply.trim().length>500)throw Error('الرد غير صالح');
+  if(!api.hasSession())return 'signed-out';
+  if(await api.rpc('reply_business_rating',{p_business_id:businessId,p_reviewer_id:reviewerId,p_reply:reply.trim()})!==true)throw Error('تعذر حفظ الرد');
+  return 'saved';
+ };
+ window.nargisModerateRating=async (businessId,reviewerId,status)=>{
+  if(!validRatingId(businessId)||!validRatingId(reviewerId)||!['approved','rejected'].includes(status))throw Error('قرار المراجعة غير صالح');
+  if(!api.hasSession())return 'signed-out';
+  if(await api.rpc('moderate_business_rating',{p_business_id:businessId,p_reviewer_id:reviewerId,p_status:status})!==true)throw Error('تعذر حفظ قرار المراجعة');
+  return 'saved';
+ };
+ window.nargisRatingQualityMetrics=async businessId=>{
+  if(businessId!==null&&!validRatingId(businessId))throw Error('نشاط غير صالح');
+  if(!api.hasSession())return {state:'signed-out',rows:[]};
+  const rows=await api.rpc('business_rating_quality_metrics',{p_business_id:businessId});
+  return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+ };
+ window.nargisPublicRatingComments=async businessId=>{
+  if(!validRatingId(businessId))throw Error('نشاط غير صالح');
+  const rows=await api.rpc('business_rating_public_comments',{p_business_id:businessId,p_limit:20});
+  return Array.isArray(rows)?rows:[];
  };
 }
