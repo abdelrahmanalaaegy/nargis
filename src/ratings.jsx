@@ -16,6 +16,16 @@ export function RatingStars({rating}){
  const count=Number(rating.count)||0,average=Math.max(0,Math.min(5,Number(rating.average)||0));
  return <span className="rating-summary" aria-label={count?average+' من 5، '+count+' تقييم':'لا توجد تقييمات بعد'}><span className="rating-stars" aria-hidden="true">{[1,2,3,4,5].map(n=><span key={n} className={n<=Math.round(average)?'filled':''}>★</span>)}</span><b>{count?average.toFixed(1):'جديد'}</b>{count>0&&<small>({count})</small>}</span>;
 }
+
+function PublicRatingComments({businessId}){
+ const [rows,setRows]=useState([]),[state,setState]=useState('loading');
+ useEffect(()=>{let active=true;window.nargisPublicRatingComments(businessId).then(data=>{if(active){setRows(data);setState('ready')}}).catch(()=>{if(active)setState('error')});return()=>{active=false}},[businessId]);
+ if(state==='loading')return <p className="public-rating-status">جاري تحميل التعليقات المعتمدة…</p>;
+ if(state==='error')return <p className="public-rating-status">تعذر تحميل التعليقات حاليًا.</p>;
+ if(!rows.length)return null;
+ return <section className="public-rating-comments"><h3>آراء العملاء المعتمدة</h3>{rows.map((r,i)=><article key={r.updated_at+'-'+i}><RatingStars rating={{average:r.stars,count:1}}/><p>{r.comment}</p>{r.owner_reply&&<div className="public-owner-reply"><b>رد صاحب النشاط</b><p>{r.owner_reply}</p></div>}</article>)}</section>;
+}
+
 export function RatingPanel({business,ready}){
  const [stars,setStars]=useState(0),[reason,setReason]=useState(''),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[revision,setRevision]=useState(0),[signIn,setSignIn]=useState(false);
  const summary=useRatingSummaries([business],ready,revision)[business.id];
@@ -39,5 +49,6 @@ export function RatingPanel({business,ready}){
    <button className="btn" disabled={busy||!stars}>{busy?'جاري الإرسال…':'إرسال التقييم'}</button>
   </form>}
   {message&&<p className="rating-message" role="status">{message}{signIn&&<a href="#account"> تسجيل الدخول</a>}</p>}
+  <PublicRatingComments businessId={business.id}/>
  </section>;
 }
