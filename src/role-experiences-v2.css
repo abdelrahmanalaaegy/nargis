@@ -94,3 +94,22 @@ body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4
  body[data-app-role=business] .business-form-heading h1,body[data-app-role=business] .business-manage-heading h1{font-size:25px}
 }
 @media(prefers-reduced-motion:reduce){.control-queue{transition:none}}
+
+
+/* Central section visibility and multi-directory membership */
+.admin-section-list{display:grid;gap:12px;margin:18px 0}
+.admin-section-card{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.admin-section-copy{min-width:0;flex:1}
+.admin-section-copy h2{font-size:1.05rem;margin:8px 0 4px}
+.admin-section-copy p{margin:0;color:var(--muted,#64748b);font-size:.9rem}
+.admin-section-card>.btn{flex:0 0 auto;min-width:128px}
+.admin-section-audit{margin-top:22px}
+.admin-section-audit-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line,#e2e8f0)}
+.admin-section-audit-row small{grid-column:1/-1;color:var(--muted,#64748b)}
+.business-directory-sections{border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:14px;margin:16px 0}
+.business-directory-sections legend{font-weight:800;padding:0 6px}
+.business-directory-sections>p{margin:4px 0 12px}
+.business-directory-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.business-directory-options .business-consent{margin:0;padding:10px;border:1px solid var(--line,#e2e8f0);border-radius:12px}
+.admin-sections-page{padding-bottom:28px}
+@media(max-width:560px){.admin-section-card{align-items:stretch;flex-direction:column}.admin-section-card>.btn{width:100%}.business-directory-options{grid-template-columns:1fr}}
