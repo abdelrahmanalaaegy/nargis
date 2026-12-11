@@ -96,9 +96,6 @@ create policy business_directory_sections_public_read on public.business_directo
 for select to anon, authenticated
 using (
   exists(select 1 from public.app_sections s where s.id=section_id and s.is_enabled)
-  and exists(select 1 from public.businesses b where b.id=business_id and b.status='approved'
-    and b.admin_deleted_at is null and not b.paused
-    and (not b.admin_paused or (b.admin_paused_until is not null and b.admin_paused_until<=now())))
 );
 drop policy if exists business_directory_sections_owner_read on public.business_directory_sections;
 create policy business_directory_sections_owner_read on public.business_directory_sections
