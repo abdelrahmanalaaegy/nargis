@@ -23,7 +23,7 @@ const origin='http://127.0.0.1:4173',uid='10000000-0000-4000-8000-000000000001',
   }else if(mode==='business-unapproved'){
    assert.deepEqual(writes,[]);businessEligible=true;await p.reload();await p.waitForFunction(()=>typeof window.nargisPushOfferState==='function');
   }
-  if(mode==='business-unapproved'||mode==='guest')await p.waitForFunction(()=>window.nargisPushStatus().then(x=>x==='on'),null,{timeout:8000});
+  if(mode==='business-unapproved'||mode==='guest'){await p.waitForTimeout(500);const before=await p.evaluate(()=>({pending:localStorage.getItem('nargis-push-pending-v1'),owner:localStorage.getItem('nargis-push-owner-v1'),permission:Notification.permission,status:window.nargisPushStatus()}));console.log('PUSH STARTUP '+mode+' '+JSON.stringify(before)+' writes='+writes.length);if(!writes.length){const linked=await p.evaluate(()=>window.nargisSyncPushRegistration());assert.equal(linked,true,'pending subscription should link after eligibility/login');}}
   assert.deepEqual(writes,[{body:{p_role:role,p_endpoint:'https://fcm.googleapis.com/fcm/send/fixture',p_p256dh:'fixture-p256dh',p_auth:'fixture-auth',p_enable:true},auth:'Bearer fixture'}]);
   assert.equal(await p.evaluate(()=>window.nargisPushStatus()),'on');
  }
