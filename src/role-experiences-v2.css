@@ -113,3 +113,10 @@ body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4
 .business-directory-options .business-consent{margin:0;padding:10px;border:1px solid var(--line,#e2e8f0);border-radius:12px}
 .admin-sections-page{padding-bottom:28px}
 @media(max-width:560px){.admin-section-card{align-items:stretch;flex-direction:column}.admin-section-card>.btn{width:100%}.business-directory-options{grid-template-columns:1fr}}
+
+/* Central section manager: keep the page heading stacked inside the shared global header rules. */
+.admin-sections-page>.business-form-heading{display:block;align-items:initial;justify-content:initial;margin:0 0 20px;padding:22px;border:1px solid #d7e8f7;border-radius:20px;background:linear-gradient(115deg,#eff8ff,#fff);box-shadow:none}
+.admin-sections-page>.business-form-heading small{display:block;color:#0052c2;font-size:13px;font-weight:800}
+.admin-sections-page>.business-form-heading h1{margin:8px 0;font-size:clamp(24px,4vw,32px);line-height:1.25;color:#171321}
+.admin-sections-page>.business-form-heading p{max-width:760px;margin:0;color:#46566a;font-size:14px;line-height:1.75}
+@media(max-width:560px){.admin-sections-page>.business-form-heading{padding:17px 15px}.admin-sections-page>.business-form-heading h1{font-size:25px}.admin-sections-page>.business-form-heading p{font-size:13px}}
