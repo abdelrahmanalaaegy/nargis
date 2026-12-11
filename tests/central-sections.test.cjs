@@ -3,16 +3,16 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 const read=path=>fs.readFileSync(path,'utf8');
-const migration=read('supabase/migrations/20261211160000_nargis_central_sections_v1.sql');
+const migration=read('supabase/migrations/20261211140249_nargis_central_sections_v1.sql');
 const bridge=read('reference-ui.js');
 const app=read('src/main.jsx');
 const admin=read('src/admin-sections.jsx');
 const business=read('n02.js');
 const roles=read('scripts/n29-roles.js');
-const communityMigration=read('supabase/migrations/20261211180000_nargis_section_visibility_community_v1.sql');
-const inlineMigration=read('supabase/migrations/20261211182000_nargis_section_visibility_policy_inline_v1.sql');
-const authReadMigration=read('supabase/migrations/20261211184000_nargis_section_visibility_authenticated_read_v1.sql');
-const publicPolicyMigration=read('supabase/migrations/20261211190000_nargis_section_public_policy_split_v1.sql');
+const communityMigration=read('supabase/migrations/20261211141120_nargis_section_visibility_community_v1.sql');
+const inlineMigration=read('supabase/migrations/20261211141136_nargis_section_visibility_policy_inline_v1.sql');
+const authReadMigration=read('supabase/migrations/20261211141213_nargis_section_visibility_authenticated_read_v1.sql');
+const publicPolicyMigration=read('supabase/migrations/20261211141301_nargis_section_public_policy_split_v1.sql');
 
 test('central section settings preserve content and record every visibility change',()=>{
   assert.match(migration,/create table if not exists public\.app_sections/);
