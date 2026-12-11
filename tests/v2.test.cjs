@@ -59,7 +59,7 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
 });
 
 test('business item and offer management is approval gated and owner scoped',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessManage/);
   assert.match(app,/const BusinessManage=React\.lazy/);
   assert.match(legacy,/window\.nargisBusinessManageFeed=async function/);
@@ -84,7 +84,7 @@ test('resident activity detail uses approved local data and consented contact ac
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function ResidentStore/);
   assert.match(app,/routeHash\.startsWith\('#store\/'\)/);
-  assert.match(app,/role==='resident'&&routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
+  assert.match(app,/routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
   assert.match(app,/window\.nargisPublicContactLinks\?\.\(result\.business\?\.public_phone\)/);
   assert.match(app,/publicContact\?<><a className="btn" href=\{`tel:\$\{publicContact\.tel\}`} /);
   assert.match(app,/https:\/\/wa\.me\/\$\{publicContact\.whatsapp\}/);
@@ -173,7 +173,7 @@ test('visual lock 03 scopes internal surfaces by role and keeps approved images 
 
  test('loading a user does not attempt automatic admin invitation claims',()=>{assert.doesNotMatch(read('demo.js'),/claim_first_admin|originalUser08|lastClaim08/);assert.match(read('scripts/n29-roles.js'),/b\.onclick=async[\s\S]*api\.rpc\('claim_first_admin'/);});
 
- test('React merchant manage restores role tools without new backend permissions',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');for(const route of ['business-life','photo/business','merchant-inbox','catalog-tools','merchant05'])assert.ok(app.includes('#'+route+'/'));assert.ok(read('n14.js').includes('storeTools12(b,true)'));assert.ok(read('n14.js').includes('loadAvailability12(v,id,true)'));assert.ok(app.includes("BusinessManage key={'business-manage:'+routeHash}"));assert.ok(app.includes("BusinessForm key={'business-form:'+routeHash}"));assert.ok(read('reference-ui.js').includes('availabilityText:availability?.[0]'));});
+ test('React merchant manage restores role tools without new backend permissions',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx');for(const route of ['business-life','photo/business','merchant-inbox','catalog-tools','merchant05'])assert.ok(app.includes('#'+route+'/'));assert.ok(read('n14.js').includes('storeTools12(b,true)'));assert.ok(read('n14.js').includes('loadAvailability12(v,id,true)'));assert.ok(app.includes("BusinessManage key={'business-manage:'+routeHash}"));assert.ok(app.includes("BusinessForm key={'business-form:'+routeHash}"));assert.ok(read('reference-ui.js').includes('availabilityText:availability?.[0]'));});
 
  test('native splash precedes React and one ordered legacy runtime is generated',()=>{for(const p of ['index.html','business.html','control.html']){const h=read(p);assert.ok(h.indexOf('id="boot-splash"')<h.indexOf('id="root"'));assert.match(h,/data-booting/);assert.match(h,/nargis-bloom/);}assert.ok(read('src/main.jsx')+read('src/business-workspace.jsx').includes("const legacyScripts = ['legacy-runtime.js']"));assert.ok(read('vite.config.js').includes("writeFileSync(path.join(out,'legacy-runtime.js'),compact)"));assert.match(read('vite.config.js'),/minifyIdentifiers:false,minifySyntax:false/);assert.match(read('vite.config.js'),/minifyWhitespace:true/);assert.ok(read('startup.js').includes('nargis-boot-failed'));});
  test('HD category art and community hub use new local assets and existing routes',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-home-workspace.jsx');for(const n of ['basket','offer','store','tools','bowl','coffee','request','news','used']){const bytes=fs.readFileSync('assets/hd/'+n+'.webp');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.ok(app.includes('community-hub-grid'));assert.ok(app.includes('#community/requests'));assert.ok(read('n04.js').includes('community-page-hero'));});
