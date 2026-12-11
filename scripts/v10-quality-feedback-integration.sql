@@ -36,10 +36,10 @@ do $$begin
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20) where comment ilike '%quality-resident%') then raise exception 'reviewer identity leaked'; end if;
 end$$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000004',false);
-do $begin
+do $$begin
  begin perform * from public.business_rating_feedback('20000000-0000-4000-8000-000000000010',0); raise exception 'outsider read private feedback';
  exception when insufficient_privilege then null; end;
-end$;
+end$$;
 reset role;
 rollback;
 \echo 'PASS quality feedback: optional rating, duplicate denial, private-by-default comment, owner immutable reply, admin-only publication, outsider isolation'
