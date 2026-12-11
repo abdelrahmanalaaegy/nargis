@@ -14,33 +14,38 @@ async function adminAccountsControl18(v,raw='0',query=''){
  if(!await needAdmin(v))return;
  const page=page12(raw);
  try{query=decodeURIComponent(query).slice(0,254)}catch{query=''}
- const rows=await api.rpc('admin_accounts_control_v1',{p_query:query,p_offset:page*25});
+ const rows=await api.rpc('admin_accounts_control_v2',{p_query:query,p_offset:page*25});
  if(!Array.isArray(rows))throw Error('تعذر تحميل الحسابات');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الحسابات</h1>'+
  '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم أو معرف الحساب<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p>'+
  rows.slice(0,25).map(r=>{
-  const state=r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
+  const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
   const until=r.suspended_until?' · حتى '+new Date(r.suspended_until).toLocaleString('ar-EG'):'';
   const controlLocked=r.protected||r.is_super_admin;
-  const suspensionForm=r.deleted_at||controlLocked?'':(
+  const suspensionForm=r.deleted_at||controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
    '<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>'+
    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn '+(r.suspended?'secondary':'')+'">'+(r.suspended?'فك الإيقاف':'إيقاف الحساب')+'</button><p role="status"></p></form>');
-  const deleteForm=controlLocked?'':(
+  const deleteForm=controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="archive" data-user="'+r.user_id+'" data-deleted="'+(!r.deleted_at)+'" data-revision="'+r.revision+'">'+
    '<label class="field">سبب '+(r.deleted_at?'الاستعادة':'الأرشفة')+'<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary">'+(r.deleted_at?'استعادة الحساب':'أرشفة الحساب')+'</button><p role="status"></p></form>');
-  const roleForm=r.is_super_admin?'':(
+  const roleForm=r.is_super_admin||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="role" data-user="'+r.user_id+'" data-granted="'+(!r.is_admin)+'">'+
    '<label class="field">سبب '+(r.is_admin?'سحب':'منح')+' صلاحية الإدارة<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary" '+(!r.is_admin&&r.deleted_at?'disabled':'')+'>'+(r.is_admin?'سحب صلاحية المدير':'ترقية إلى مدير')+'</button><p role="status"></p></form>');
+  const syncForm=r.auth_sync_pending?(
+   '<form class="account-action18 panel" data-action="sync" data-user="'+r.user_id+'" data-revision="'+r.revision+'">'+
+   '<input type="hidden" name="reason" value="'+esc((r.reason||'استكمال مزامنة الحظر').slice(0,500))+'">'+
+   '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة Auth وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
+   '<button class="btn">إعادة مزامنة الحظر والجلسات</button><p role="status"></p></form>'):'';
   return '<article class="panel"><h2>'+esc(r.display_name||'حساب بدون اسم')+'</h2><p dir="ltr">'+esc(r.email||'بدون بريد')+'</p><p>'+state+until+(r.is_admin?' · مدير':'')+'</p>'+
    (r.reason?'<p>'+esc(r.reason)+'</p>':'')+
    '<a class="btn secondary" href="#admin-control-audit/0/account/'+r.user_id+'">سجل قرارات الحساب</a>'+
    (controlLocked?'<p class="notice">الحساب محمي من الإيقاف والأرشفة. يمكن سحب صلاحية المدير من الحسابات الإدارية الأخرى فقط.</p>':'')+
-   suspensionForm+deleteForm+roleForm+'</article>';
+   suspensionForm+deleteForm+roleForm+syncForm+'</article>';
  }).join('')||empty('لا توجد حسابات مطابقة','')+
  controlPager18('admin-accounts-control',page,rows.length>25);
  if(!setView(v,html))return;
@@ -56,14 +61,24 @@ async function adminAccountsControl18(v,raw='0',query=''){
    if(form.dataset.action==='suspension'){
     const suspended=form.dataset.suspended==='true';
     const duration=form.elements.duration.value;
-    result=await api.rpc('set_account_control_v2',{
-     p_user:user,p_suspended:suspended,p_reason:reason,p_revision:Number(form.dataset.revision),
-     p_suspended_until:suspended&&duration!=='forever'?controlUntil18(duration):null
-    });
+    const {data,error}=await api.functions.invoke('nargis-superadmin-auth-control',{body:{
+     action:suspended?'suspend':'unsuspend',user_id:user,reason,revision:Number(form.dataset.revision),
+     suspended_until:suspended&&duration!=='forever'?controlUntil18(duration):null
+    }});
+    if(error||data?.ok!==true)throw Error('auth sync failed');
+    result=true;
    }else if(form.dataset.action==='archive'){
-    result=await api.rpc('set_account_deleted_v1',{
-     p_user:user,p_deleted:form.dataset.deleted==='true',p_reason:reason,p_revision:Number(form.dataset.revision)
-    });
+    const {data,error}=await api.functions.invoke('nargis-superadmin-auth-control',{body:{
+     action:form.dataset.deleted==='true'?'archive':'restore',user_id:user,reason,revision:Number(form.dataset.revision)
+    }});
+    if(error||data?.ok!==true)throw Error('auth sync failed');
+    result=true;
+   }else if(form.dataset.action==='sync'){
+    const {data,error}=await api.functions.invoke('nargis-superadmin-auth-control',{body:{
+     action:'sync',user_id:user,reason,revision:Number(form.dataset.revision)
+    }});
+    if(error||data?.ok!==true)throw Error('auth sync failed');
+    result=true;
    }else{
     result=await api.rpc('set_admin_role_v1',{p_user:user,p_granted:form.dataset.granted==='true',p_reason:reason});
    }
