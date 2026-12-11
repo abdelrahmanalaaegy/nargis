@@ -63,7 +63,7 @@ async function inspectRole(browser, role, path) {
   await page.coverage.startCSSCoverage({ resetOnNavigation: false });
   try {
     const navigation = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-    if (role === 'resident') { const html = await navigation.text(); console.log('RESIDENT HTML PRELOADS', html.split(/\\n/).filter(line => /resident-maintenance|modulepreload/.test(line)).map(line => line.slice(0,1800))); }
+    if (role === 'resident') { const html = await navigation.text(); console.log('RESIDENT HTML PRELOADS', JSON.stringify([...html.matchAll(/.{0,180}(?:resident-maintenance|modulepreload).{0,240}/g)].map(match => match[0]))); }
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
