@@ -3,7 +3,7 @@ import {RatingStars} from './ratings.jsx';
 
 function Metric({label,value}){return <article className="quality-metric"><small>{label}</small><strong>{value??'—'}</strong></article>}
 export function RatingFeedback({role,ready,routeHash}){
- const id=role==='control'?null:decodeURIComponent(routeHash.split('/')[1]||'');
+ const id=decodeURIComponent(routeHash.split('/')[1]||'')||null;
  const [page,setPage]=useState(0),[retry,setRetry]=useState(0),[result,setResult]=useState({state:'loading',rows:[]});
  const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[busy,setBusy]=useState(''),[notice,setNotice]=useState('');
  const load=()=>setRetry(v=>v+1);
@@ -26,17 +26,17 @@ export function RatingFeedback({role,ready,routeHash}){
  const metricRows=metrics.rows||[];
  const totals=metricRows.reduce((a,r)=>({reviews:a.reviews+Number(r.total_reviews||0),low:a.low+Number(r.low_reviews||0),pending:a.pending+Number(r.pending_comments||0),approved:a.approved+Number(r.approved_comments||0)}),{reviews:0,low:0,pending:0,approved:0});
  return <main className="rating-feedback-page">
-  <a className="form-back" href={role==='control'?'#admin-center':'#manage/'+encodeURIComponent(id)}>‹ رجوع</a>
+  <a className="form-back" href={role==='control'?'#ratings-admin':'#manage/'+encodeURIComponent(id||'')}>‹ رجوع</a>
   <header className="rating-feedback-heading"><h1>{role==='control'?'متابعة جودة الأنشطة':'تحسين جودة نشاطك'}</h1><p>{role==='control'?'راجع التقييمات والتعليقات قبل إظهارها للجمهور.':'كل تقييم فرصة لتحسين الخدمة. التقييمات خاصة بك وبإدارة النرجس.'}</p></header>
   {metrics.state==='ready'&&<section className="quality-dashboard" aria-label="مؤشرات الجودة">
-   <Metric label="إجمالي التقييمات" value={role==='control'?totals.reviews:metricRows[0]?.total_reviews??0}/>
-   <Metric label="متوسط النجوم" value={role==='control'?(metricRows.length? (metricRows.reduce((n,r)=>n+Number(r.average_stars||0)*Number(r.total_reviews||0),0)/(totals.reviews||1)).toFixed(1):'—'):(metricRows[0]?.average_stars??'—')}/>
-   <Metric label="تقييمات منخفضة (1–2)" value={role==='control'?totals.low:metricRows[0]?.low_reviews??0}/>
-   <Metric label="تعليقات بانتظار المراجعة" value={role==='control'?totals.pending:metricRows[0]?.pending_comments??0}/>
-   {role==='control'&&<Metric label="تعليقات منشورة" value={totals.approved}/>}
+   <Metric label="إجمالي التقييمات" value={role==='control'&&!id?totals.reviews:metricRows[0]?.total_reviews??0}/>
+   <Metric label="متوسط النجوم" value={role==='control'&&!id?(metricRows.length? (metricRows.reduce((n,r)=>n+Number(r.average_stars||0)*Number(r.total_reviews||0),0)/(totals.reviews||1)).toFixed(1):'—'):(metricRows[0]?.average_stars??'—')}/>
+   <Metric label="تقييمات منخفضة (1–2)" value={role==='control'&&!id?totals.low:metricRows[0]?.low_reviews??0}/>
+   <Metric label="تعليقات بانتظار المراجعة" value={role==='control'&&!id?totals.pending:metricRows[0]?.pending_comments??0}/>
+   {role==='control'&&!id&&<Metric label="تعليقات منشورة" value={totals.approved}/>}
   </section>}
   {metrics.state==='error'&&<p className="quality-note">تعذر تحميل مؤشرات الجودة. تحقق من صلاحيات الحساب.</p>}
-  {role==='control'&&metrics.state==='ready'&&<section className="quality-business-list"><h2>مؤشرات الأنشطة</h2>{metricRows.map(r=><a key={r.business_id} href={'#ratings-admin/'+r.business_id}><b>{r.business_name}</b><span>{r.total_reviews} تقييم · {r.average_stars??'—'} ★ · {r.low_reviews} منخفض</span></a>)}</section>}
+  {role==='control'&&!id&&metrics.state==='ready'&&<section className="quality-business-list"><h2>مؤشرات الأنشطة</h2>{metricRows.map(r=><a key={r.business_id} href={'#ratings-admin/'+r.business_id}><b>{r.business_name}</b><span>{r.total_reviews} تقييم · {r.average_stars??'—'} ★ · {r.low_reviews} منخفض</span></a>)}</section>}
   <h2 className="quality-section-title">{role==='control'?'مراجعة التعليقات والتقييمات':'تقييمات العملاء وردودك'}</h2>
   {result.state==='loading'&&<p role="status">جاري تحميل التقييمات…</p>}
   {result.state==='signed-out'&&<section className="panel"><p>سجّل الدخول للوصول إلى التقييمات.</p><a className="btn" href="#account">تسجيل الدخول</a></section>}
