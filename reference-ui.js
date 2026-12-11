@@ -492,9 +492,10 @@ async function pushLinkCurrentSubscriptionV1(){
  if(role==='business'&&!await pushBusinessEligibleV1(u.id))return false;
  const reg=await pushRegistrationV1(),key=await api.rpc('push_public_key_v1',{});
  if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
- let sub=await reg.pushManager.getSubscription();if(!sub)return false;
+ let sub=await reg.pushManager.getSubscription();
  const owner=pushOwnerV1();
- if(owner&&owner!==u.id){await sub.unsubscribe();pushRememberV1('');pushRememberPendingV1(false);return false;}
+ if(sub&&owner&&owner!==u.id){await sub.unsubscribe();sub=null;pushRememberV1('');}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKeyV1(key)});
  const j=sub.toJSON();
  if(await api.rpc('push_register_v1',{p_role:role,p_endpoint:j.endpoint,p_p256dh:j.keys?.p256dh,p_auth:j.keys?.auth,p_enable:true})!==true)throw Error('تعذر ربط الجهاز.');
  const verified=await api.user();if(verified?.id!==u.id)throw Error('تغير الحساب.');
@@ -527,17 +528,8 @@ window.nargisEnablePush=async function(){
  const role=pushRoleV1();if(!pushSupportedV1()||!['resident','business'].includes(role))throw Error('جهازك أو المتصفح لا يدعم إشعارات الويب.');
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw Error('اسمح بالإشعارات من إعدادات المتصفح أو الهاتف.');
- const reg=await pushRegistrationV1(),key=await api.rpc('push_public_key_v1',{});
- if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
- let sub=await reg.pushManager.getSubscription(),owner=pushOwnerV1();
- if(sub&&owner&&api.hasSession()){
-  const current=await api.user();
-  if(current?.id!==owner){await sub.unsubscribe();sub=null;pushRememberV1('');}
- }
- if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKeyV1(key)});
+ // Store consent locally first; authenticated linking and subscription creation happen after signup.
  pushRememberPendingV1(true);
- // Permission and device subscription are valid before account creation.
- // Link only when the signed-in role is eligible; keep pending otherwise.
  if(api.hasSession())await window.nargisSyncPushRegistration();
  return true;
 };
