@@ -17,14 +17,6 @@ import './visual-lock-inner.css';
 import {installNavigation} from './navigation-core.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
-// Each restricted route imports only its own UI when it is actually opened.
-const AdminAds=React.lazy(()=>import('./ads-admin.jsx').then(m=>({default:m.AdminAds})));
-const MerchantGrowth=React.lazy(()=>import('./growth-v1.jsx').then(m=>({default:m.MerchantGrowth})));
-const GrowthAdmin=React.lazy(()=>import('./growth-admin.jsx').then(m=>({default:m.GrowthAdmin})));
-const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
-const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
-const BusinessForm=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessForm})));
-const BusinessManage=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessManage})));
 class RouteChunkBoundary extends React.Component {
   constructor(props){super(props);this.state={failed:false};}
   static getDerivedStateFromError(){return {failed:true};}
@@ -97,8 +89,6 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   if(photo?.id===businessId&&photo.src)return <img ref={card} className={className} src={photo.src} alt="" width="640" height="400" loading="lazy" decoding="async"/>;
   return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
 }
-const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,ApprovedBusinessPhoto})})));
-
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
 }
@@ -121,16 +111,6 @@ function SpecialtyPicker({items,value,onChange,disabled=false,label='التخص�
       </div>
     </dialog></div>;
 }
-const ResidentDirectory=React.lazy(()=>import('./resident-directory-workspace.jsx').then(m=>({default:m.createResidentDirectory({Icon,ApprovedBusinessPhoto,ContentSkeleton})})));
-
-let residentOffersPromise;
-const loadResidentOffers=()=>residentOffersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,ReferenceCategoryArt}));
-const ResidentOffers=React.lazy(()=>loadResidentOffers().then(Component=>({default:Component})));
-
-let residentStorePromise;
-const loadResidentStore=()=>residentStorePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ReferenceCategoryArt,catName,areaName}));
-const ResidentStore=React.lazy(()=>loadResidentStore().then(Component=>({default:Component})));
-
 const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#moderate/catalog_items/all/0','المنتجات والمنيو','tag',['catalog_items']],['#moderate/offers/all/0','العروض','tag',['offers']],['#moderate/community_posts/all/0','المنشورات','list',['community_posts']],['#moderate/request_replies/all/0','ردود مين عنده؟','list',['request_replies']],['#moderate/business_verifications/pending/0','طلبات التوثيق','check',['business_verifications']],['#moderate/reports/pending/0','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','صور الأنشطة والمنشورات','list',['entity_photos']],['#listing-photo-review/0/approved','صور المنتجات والعروض','shop',[]],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
 const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
 function useRoleHomeFeed(role,active,ready) {
@@ -145,16 +125,10 @@ function useRoleHomeFeed(role,active,ready) {
   },[role,active,ready,reload]);
   return {feed,retry:()=>setReload(x=>x+1)};
 }
-let businessHomePromise,controlHomePromise;
-const loadBusinessHome=()=>businessHomePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}));
-const loadControlHome=()=>controlHomePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
-const BusinessHome=React.lazy(()=>loadBusinessHome().then(Component=>({default:Component})));
-const ControlHome=React.lazy(()=>loadControlHome().then(Component=>({default:Component})));
+const ResidentRoutes=React.lazy(()=>import('./resident-routes.jsx').then(m=>({default:m.createResidentRoutes({Icon,ApprovedBusinessPhoto,ContentSkeleton,ReferenceCategoryArt,catName,areaName,LazyRoute})})));
+const BusinessRoutes=React.lazy(()=>import('./business-routes.jsx').then(m=>({default:m.createBusinessRoutes({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState,LazyRoute,SpecialtyPicker,ReferenceCategoryArt})})));
+const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks,LazyRoute})})));
 
-const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
-const legacyScripts = ['legacy-runtime.js'];
-
-// Installation is a browser-controlled PWA action, never an APK download.
 function InstallOffer({role,ready,routeHash,installSlot}){
  const app=applications[role],key='nargis-install-offer-v2:'+role;
  const native=useRef(null),dialog=useRef(null),seen=useRef(false);
@@ -278,10 +252,6 @@ function NotificationBell({ready,routeHash,onRouteChange}){
  useEffect(()=>{if(!ready)return;let live=true,busy=false,queued=false,generation=0;const refresh=async()=>{if(!live||document.visibilityState==='hidden')return;if(busy){queued=true;return}busy=true;const token=generation;try{const value=await window.nargisUnreadV51();if(live&&token===generation)setUnread(Boolean(value));}catch{}finally{if(token===generation){busy=false;if(queued){queued=false;refresh()}}}};const authChanged=()=>{generation++;busy=false;queued=false;setUnread(false);refresh()};refresh();const timer=setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);window.addEventListener('nargis-notices-changed',refresh);window.addEventListener('nargis-auth-changed',authChanged);return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('nargis-notices-changed',refresh);window.removeEventListener('nargis-auth-changed',authChanged)}},[ready]);
  return <a className="header-action icon-only v51-bell" href="#notices" onClick={toggle} aria-expanded={open} aria-label={open?'إغلاق الإشعارات':unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>;
 }
-// React owns this static screen; keep the approved legacy labels, links, icons and layout.
-const ListingDetail=React.lazy(()=>import('./smart-navigation.jsx').then(m=>({default:m.ListingDetail})));
-const ResidentMaintenance=React.lazy(()=>import('./resident-maintenance.jsx').then(m=>({default:m.ResidentMaintenance})));
-
 function AppShell({entryRole}={}) {
   const role = Object.hasOwn(applications,entryRole) ? entryRole : (Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident');
   const navRef = useRef(null);
@@ -357,25 +327,9 @@ function AppShell({entryRole}={}) {
       <InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot}/>
       <PushOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&!residentStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الصفحة…</section></main>}
-      {role==='resident'&&residentStylesReady&&<>
-      {role==='resident'&&<LazyRoute key="resident-home"><ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/></LazyRoute>}
-      {role==='resident'&&routeHash==='#directory-ui'&&!residentDiscoveryStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الاستكشاف…</section></main>}
-      {role==='resident'&&routeHash==='#directory-ui'&&residentDiscoveryStylesReady&&<LazyRoute key={routeHash}><ResidentDirectory active ready={legacyReady}/></LazyRoute>}
-      {role==='resident'&&routeHash==='#maintenance-ui'&&<LazyRoute key={routeHash}><ResidentMaintenance ready={legacyReady}/></LazyRoute>}
-      {role==='resident'&&(routeHash==='#offers-ui'||routeHash==='#category/offers')&&<LazyRoute key={routeHash}><ResidentOffers active ready={legacyReady}/></LazyRoute>}
-      {role==='resident'&&routeHash.startsWith('#listing/')&&<LazyRoute key={'listing:'+routeHash}><ListingDetail key={'listing:'+routeHash} ready={legacyReady} hash={routeHash}/></LazyRoute>}
-      </>}
-      {role==='control'&&routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
-      {role==='control'&&routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}
-      {role==='business'&&routeHash==='#growth'&&<LazyRoute key={routeHash}><MerchantGrowth ready={legacyReady}/></LazyRoute>}
-      {role==='control'&&routeHash==='#growth-admin'&&<LazyRoute key={routeHash}><GrowthAdmin ready={legacyReady}/></LazyRoute>}
-      {role==='control'&&routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
-      {((role==='business'&&routeHash.startsWith('#rating-feedback/'))||(role==='control'&&routeHash==='#ratings-admin'))&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role={role} ready={legacyReady} routeHash={routeHash}/></LazyRoute> }
-      {role==='resident'&&routeHash.startsWith('#store/')&&<LazyRoute key={routeHash}><ResidentStore active ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
-      {role==='business'&&routeHash==='#mine'&&<LazyRoute key={routeHash}><BusinessHome active ready={legacyReady}/></LazyRoute>}
-      {role==='business'&&(routeHash==='#business/new'||routeHash.startsWith('#edit/'))&&<LazyRoute key={routeHash}><BusinessForm key={'business-form:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,SpecialtyPicker}}/></LazyRoute>}
-      {role==='business'&&(routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))&&<LazyRoute key={routeHash}><BusinessManage key={'business-manage:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,ReferenceCategoryArt,businessState}}/></LazyRoute>}
-      {role==='control'&&routeHash==='#admin-center'&&<LazyRoute key={routeHash}><ControlHome active ready={legacyReady}/></LazyRoute>}
+      {role==='resident'&&residentStylesReady&&<LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute>}
+      {role==='business'&&<LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute>}
+      {role==='control'&&<LazyRoute key="control-routes"><ControlRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute>}
       <nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>
     </div>
 
