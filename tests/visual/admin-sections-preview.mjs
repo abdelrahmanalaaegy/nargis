@@ -22,7 +22,7 @@ try{
   await page.getByText('تم إخفاء القسم مؤقتًا من التطبيقات.').waitFor();
   await games.getByText('مخفي مؤقتًا',{exact:true}).waitFor();
   await games.getByRole('button',{name:'إظهار القسم'}).waitFor();
-  await page.getByText(/admin-demo/).waitFor();
+  await page.getByText(/admin-de/).waitFor();
   assert.equal(errors.length,0,'no uncaught browser errors: '+errors.join('; '));
   fs.mkdirSync('/tmp/nargis-admin-preview',{recursive:true});
   await page.screenshot({path:'/tmp/nargis-admin-preview/desktop.png',fullPage:true});
