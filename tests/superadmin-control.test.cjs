@@ -39,9 +39,9 @@ test('admin UI routes are included in the staging build and protected shell',()=
  assert.match(roles,/'admin-businesses-control','admin-control-audit'/);
  assert.match(main,/#admin-businesses-control\/0/);
  assert.match(main,/#admin-control-audit\/0/);
- assert.match(ui,/admin_accounts_control_v1/);
- assert.match(ui,/set_account_control_v2/);
- assert.match(ui,/set_account_deleted_v1/);
+ assert.match(ui,/admin_accounts_control_v2/);
+ assert.doesNotMatch(ui,/api\.rpc\('set_account_control_v2'/);
+ assert.doesNotMatch(ui,/api\.rpc\('set_account_deleted_v1'/);
  assert.match(ui,/set_admin_role_v1/);
  assert.match(ui,/admin_businesses_control_v1/);
  assert.match(ui,/admin_control_audit_v1/);
