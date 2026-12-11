@@ -6,3 +6,18 @@ test('signup without session waits for confirmation',async()=>{const {api}=setup
 test('refresh expired session before request',async()=>{const {api,calls}=setup([[200,{access_token:'new',refresh_token:'rotated',expires_in:3600}],[200,[]]],{access_token:'old',refresh_token:'refresh',expires_at:1});await api.rest('businesses');assert.match(calls[0].url,/refresh_token/);assert.equal(calls[1].headers.Authorization,'Bearer new')});
 test('logout revokes session and clears local store',async()=>{const {api,map,calls}=setup([[204,null]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600});await api.signOut();assert.match(calls[0].url,/logout/);assert.equal(map.size,0)});
 test('unauthorized user lookup clears session',async()=>{const {api,map}=setup([[401,{}]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600});assert.equal(await api.user(),null);assert.equal(map.size,0)});
+
+test('concurrent and repeated verified user lookups share one request for a short window',async()=>{
+ const {api,calls}=setup([[200,{id:'test',email:'test@example.invalid'}]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'test'}});
+ const [first,second]=await Promise.all([api.user(),api.user()]);
+ assert.equal(first.id,'test');assert.equal(second.id,'test');
+ assert.equal((await api.user()).id,'test');
+ assert.equal(calls.length,1);
+});
+test('verified user cache is invalidated when the login session changes',async()=>{
+ const {api,calls}=setup([[200,{id:'first'}],[200,{access_token:'next',refresh_token:'rotated',expires_in:3600,user:{id:'second'}}],[200,{id:'second'}]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'first'}});
+ assert.equal((await api.user()).id,'first');
+ await api.signIn('second@example.invalid','password');
+ assert.equal((await api.user()).id,'second');
+ assert.equal(calls.length,3);
+});
