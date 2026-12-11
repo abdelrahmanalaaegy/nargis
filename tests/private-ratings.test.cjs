@@ -4,7 +4,7 @@ test('rating summary exposes only aggregate stars, private feedback never enters
  const summary=baseSql.slice(baseSql.indexOf('create function public.business_rating_summary'),baseSql.indexOf('create function nargis_private.submit_business_rating'));
  assert.match(summary,/returns table\(average_stars numeric,rating_count bigint\)/);
  assert.doesNotMatch(summary,/reviewer_id|\.reason/);
- assert.match(sql,/revoke all on nargis_private.business_ratings from public,anon,authenticated/);
+ assert.match(baseSql,/revoke all on nargis_private.business_ratings from public,anon,authenticated/);
  assert.match(sql,/b.owner_id=uid/);
  assert.match(sql,/is_admin/);
  assert.match(sql,/on conflict\(business_id,reviewer_id\) do nothing/);
