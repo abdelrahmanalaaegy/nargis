@@ -564,6 +564,12 @@ window.addEventListener('nargis-auth-changed',()=>{
   if(pushPendingV1()&&u?.id)await window.nargisSyncPushRegistration();
  })().catch(()=>{});
 });
+// Reconcile a permission accepted before signup when the app is opened again.
+function pushBootSyncV1(){
+ if(pushPendingV1()&&api.hasSession())window.nargisSyncPushRegistration();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pushBootSyncV1,{once:true});
+else Promise.resolve().then(pushBootSyncV1);
 
 window.nargisMerchantDemand=async function(id){if(!validId(id))throw Error('invalid business');return api.rpc('merchant_demand_v2',{p_business:id});};
 window.nargisConvertAdRequest=async function(id,topics){if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');const result=await api.rpc('convert_ad_request_v2',{p_request:id,p_topics:topics,p_keywords:[]});if(!validId(result))throw Error('تعذر التحويل');return result;};
