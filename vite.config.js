@@ -129,8 +129,9 @@ function legacyShell() {
         const sum=items=>items.reduce((total,item)=>total+item.bytes,0);
         const gzip=items=>items.reduce((total,item)=>total+gzipSync(readFileSync(path.join(buildDir,item.name))).length,0);
         const deferred=buildFiles.filter(name=>!initialNames.includes(name)).map(name=>({name,bytes:statSync(path.join(buildDir,name)).size}));
+        const deferredJS=deferred.filter(x=>x.name.endsWith('.js')),deferredCSS=deferred.filter(x=>x.name.endsWith('.css'));
         const top=[...initial].sort((a,b)=>b.bytes-a.bytes).slice(0,5).map(x=>x.name+':'+x.bytes).join(',');
-        console.log('PERF V8 role='+role+' initial_js_bytes='+sum(js)+' initial_js_gzip='+gzip(js)+' initial_css_bytes='+sum(css)+' initial_css_gzip='+gzip(css)+' initial_total_bytes='+(sum(js)+sum(css))+' deferred_bytes='+sum(deferred)+' largest_initial='+top);
+        console.log('PERF V8 role='+role+' initial_js_bytes='+sum(js)+' initial_js_gzip='+gzip(js)+' initial_css_bytes='+sum(css)+' initial_css_gzip='+gzip(css)+' initial_total_bytes='+(sum(js)+sum(css))+' deferred_js_bytes='+sum(deferredJS)+' deferred_css_bytes='+sum(deferredCSS)+' deferred_css='+deferredCSS.map(x=>x.name+':'+x.bytes).join(',')+' deferred_total_bytes='+sum(deferred)+' largest_initial='+top);
       }
       if(!lazyFiles.length)throw Error('No lazy route chunks produced');
       console.log('PERF V6 initial_js_bytes='+initialFiles.filter(x=>x.endsWith('.js')).reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' deferred_js_bytes='+lazyFiles.reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' chunks='+lazyFiles.join(','));
