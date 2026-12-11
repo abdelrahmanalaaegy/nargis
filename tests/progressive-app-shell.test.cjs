@@ -42,6 +42,7 @@ test('role-specific resident styles are deferred until the resident entry is sel
   }
   assert.match(source, /residentStylesReady/);
   assert.match(source, /nargis-resident-styles-ready/);
+  assert.match(source, /nargis-resident-react-shell-to-styles/);
 });
 
 test('per-role startup timings and initial/deferred asset budgets are emitted', () => {
@@ -52,6 +53,8 @@ test('per-role startup timings and initial/deferred asset budgets are emitted', 
   for (const role of ['resident', 'business', 'control']) assert.ok(build.includes("['" + role + "'"));
   assert.match(build, /initial_js_bytes=/);
   assert.match(build, /initial_css_bytes=/);
-  assert.match(build, /deferred_bytes=/);
+  assert.match(build, /deferred_js_bytes=/);
+  assert.match(build, /deferred_css_bytes=/);
+  assert.match(build, /deferred_css=/);
   assert.match(build, /largest_initial=/);
 });
