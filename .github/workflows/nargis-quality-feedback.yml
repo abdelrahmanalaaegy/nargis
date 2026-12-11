@@ -4,7 +4,12 @@ on:
     branches: [work/nargis-quality-feedback]
     paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','scripts/v10-quality-feedback-integration.sql','backend.js','src/ratings.jsx','src/rating-feedback.jsx','src/main.jsx','src/commerce-v4.css','tests/private-ratings.test.cjs']
 permissions:
-  contents: read
+  contents: write
+  actions: read
+env:
+  NARGIS_PHONE_STAGING: '1'
+  NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+  NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
 jobs:
   quality-feedback:
     runs-on: ubuntu-24.04
@@ -28,8 +33,41 @@ jobs:
           persist-credentials: false
       - name: Install dependencies and run rating UI/runtime regression tests
         run: npm ci && node --test tests/private-ratings.test.cjs
-      - name: Build all three Nargis application entries
-        run: npm run build
+      - name: Build and validate all three Nargis application entries
+        run: |
+          set -euo pipefail
+          npm run build
+          for entry in index business control; do test -s "dist/$entry.html"; done
+          node --check dist/legacy-runtime.js
+          node --check dist/legacy-business.js
+          node --check dist/legacy-control.js
+          node --check dist/sw.js
+      - name: Package static transfer for the three isolated Pages projects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/nargis-upload --no-save @noble/hashes@1.8.0
+          export NODE_PATH=/tmp/nargis-upload/node_modules
+          payload=$(mktemp -d)
+          node scripts/pages-preview-payload.cjs dist "$payload" "$GITHUB_SHA"
+          branch="staging-payload-quality-${GITHUB_SHA:0:12}"
+          git -C "$payload" init -b "$branch"
+          git -C "$payload" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$payload" config user.name "github-actions[bot]"
+          git -C "$payload" add .
+          git -C "$payload" commit -qm "NARGIS quality feedback static assets for $GITHUB_SHA"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C "$payload" -c "http.extraHeader=Authorization: Basic $auth" push "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
+          echo "PAYLOAD_BRANCH=$branch"
+      - name: Save validated application build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-quality-feedback-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
       - name: Replay and test quality feedback in disposable PostgreSQL
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
