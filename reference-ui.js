@@ -500,8 +500,11 @@ async function pushLinkCurrentSubscriptionV1(){
  const verified=await api.user();if(verified?.id!==u.id)throw Error('تغير الحساب.');
  pushRememberV1(u.id);pushRememberPendingV1(false);return true;
 }
+let pushLinkPromiseV1=null;
 window.nargisSyncPushRegistration=async function(){
- try{return await pushLinkCurrentSubscriptionV1()}catch{return false}
+ if(pushLinkPromiseV1)return pushLinkPromiseV1;
+ pushLinkPromiseV1=pushLinkCurrentSubscriptionV1().catch(()=>false).finally(()=>{pushLinkPromiseV1=null});
+ return pushLinkPromiseV1;
 };
 window.nargisPushStatus=async function(){
  if(!pushSupportedV1()||!['resident','business'].includes(pushRoleV1()))return 'unsupported';
