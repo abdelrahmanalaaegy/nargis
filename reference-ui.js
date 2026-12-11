@@ -76,17 +76,46 @@ function videoMenuOpen(trigger){
 function videoDemoNotice(){demoNotice();const n=document.querySelector('#demo-mode');if(n){n.querySelector('span').textContent=demoOn()?'أمثلة توضيحية — ليست أنشطة حقيقية':'البيانات الحقيقية';n.querySelector('button').onclick=()=>{storage.set('nargis-demo',!demoOn());window.dispatchEvent(new Event('nargis-demo-change'));route();};}}
 function directorySpecialtyId(value){const v=String(value||'');return v.startsWith('specialty:')&&validId(v.slice(10))?v.slice(10):null;}
 async function videoDirectoryRows(state,stillCurrent=()=>true){
- const specialty=directorySpecialtyId(state.cat);
- if(specialty){if(demoOn())return [];const rows=await api.rest('business_subcategories',{select:'id,category_id',id:'eq.'+specialty,enabled:'eq.true',limit:'1'});if(!stillCurrent()||!rows.length||!businessCategories.has(rows[0].category_id))return [];const params=queryParams('businesses',{q:state.q,area:state.area||region.value,cat:rows[0].category_id,offset:state.page*24});params.limit='25';params.subcategory_id='eq.'+specialty;if(state.sort==='latest')params.order='created_at.desc,id.asc';return api.rest('businesses',params);}
- const selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];const [,label,cat,sub]=selected;
+ const specialty=directorySpecialtyId(state.cat),selected=videoCats.find(x=>x[0]===state.cat)||videoCats[0];
+ let sectionId=selected[2]||'',subIds=specialty?[specialty]:[];
+ if(specialty){
+  if(demoOn())return [];
+  const rows=await api.rest('business_subcategories',{select:'id,category_id',id:'eq.'+specialty,enabled:'eq.true',limit:'1'});
+  if(!stillCurrent()||!rows.length||!businessCategories.has(rows[0].category_id))return [];
+  sectionId=rows[0].category_id;
+ }else if(selected[3]){
+  const names=({dining:'in.(مطاعم,كافيهات)',nursery:'in.(حضانة,حضانة أطفال)',fitness:'in.(جيم ولياقة بدنية,أكاديميات رياضية)',beauty:'in.(مراكز تجميل وعناية شخصية,كوافير حريمي,حلاق وكوافير رجالي)'})[state.cat]||'eq.'+selected[3];
+  const rows=await api.rest('business_subcategories',{select:'id',category_id:'eq.'+sectionId,name:names,enabled:'eq.true',limit:'10'});
+  subIds=rows.map(x=>x.id).filter(validId);
+  if(!subIds.length)return [];
+ }
  if(demoOn()){
-  let rows=demoSearch(state.q,cat);if(state.area&&state.area!=='all')rows=rows.filter(row=>row.area_id===state.area);
-  // These aliases apply to the existing fictional names only, never to real taxonomy or records.
+  let rows=demoSearch(state.q,sectionId);if(state.area&&state.area!=='all')rows=rows.filter(row=>row.area_id===state.area);
   const aliases={dining:['مطعم','مطاعم','كافيه','كافيهات','مقهى','مقاهي'],restaurants:['مطعم','مطاعم'],cafes:['كافيه','كافيهات','مقهى','مقاهي'],bakery:['مخبز','مخابز','مخبوزات'],pharmacy:['صيدلية','صيدليات'],market:['سوبر ماركت'],beauty:['عناية وجمال','صالون','كوافير']};
-  if(sub){const terms=aliases[state.cat]||[sub,label];rows=rows.filter(r=>terms.some(term=>normalize(r.name).includes(normalize(term))));}
+  if(selected[3]){const terms=aliases[state.cat]||[selected[3],selected[1]];rows=rows.filter(r=>terms.some(term=>normalize(r.name).includes(normalize(term))));}
   return rows.slice(state.page*24,state.page*24+25);
  }
- const params=queryParams('businesses',{q:state.q,area:state.area||region.value,cat,offset:state.page*24});params.limit='25';if(state.sort==='latest')params.order='created_at.desc,id.asc';if(sub){const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,name:({dining:'in.(مطاعم,كافيهات)',nursery:'in.(حضانة,حضانة أطفال)',fitness:'in.(جيم ولياقة بدنية,أكاديميات رياضية)',beauty:'in.(مراكز تجميل وعناية شخصية,كوافير حريمي,حلاق وكوافير رجالي)'})[state.cat]||'eq.'+sub,enabled:'eq.true',limit:'10'});if(!stillCurrent())return [];const ids=rows.map(x=>x.id).filter(validId);if(!ids.length)return [];params.subcategory_id='in.('+ids.join(',')+')';}return api.rest('businesses',params);
+ if(!sectionId){
+  const params=queryParams('businesses',{q:state.q,area:state.area||region.value,offset:state.page*24});params.limit='25';
+  if(state.sort==='latest')params.order='created_at.desc,id.asc';
+  return api.rest('businesses',params);
+ }
+ const params={
+  select:'business_id,businesses!inner('+businessFields+')',
+  section_id:'eq.'+sectionId,
+  'businesses.status':'eq.approved',
+  'businesses.paused':'eq.false',
+  order:'created_at.desc,business_id.asc',
+  limit:'25',
+  offset:String(state.page*24)
+ };
+ const area=state.area||region.value;if(area==='n1'||area==='n2')params['businesses.area_id']='eq.'+area;
+ if(subIds.length)params['businesses.subcategory_id']='in.('+subIds.join(',')+')';
+ const term=cleanSearch(state.q);if(term)params['businesses.name']='ilike.*'+term+'*';
+ if(state.sort==='latest')params.order='created_at.desc,business_id.asc';
+ const memberships=await api.rest('business_directory_sections',params);
+ if(!stillCurrent())return [];
+ return memberships.map(row=>row.businesses).filter(row=>row&&validId(row.id));
 }
 function decorateAccountBrand(){
  const panel=main.querySelector('section.auth-flow');if(!panel||panel.querySelector('.lock-auth-brand'))return;
