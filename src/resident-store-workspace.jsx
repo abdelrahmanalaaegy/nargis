@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export function createResidentStore(shared) {
   const {Icon,BackLink,ListingPhoto,ReferenceCategoryArt,SmartPlacement,useRatingSummaries,RatingStars,RatingPanel,useSmartPlacements,catName,areaName}=shared;
