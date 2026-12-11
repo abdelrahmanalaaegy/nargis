@@ -1,0 +1,55 @@
+name: NARGIS central sections staging validation
+on:
+  push:
+    branches: [work/nargis-central-sections-v1]
+    paths:
+      - 'src/**'
+      - 'reference-ui.js'
+      - 'app.js'
+      - 'n02.js'
+      - 'scripts/n29-roles.js'
+      - 'supabase/migrations/**'
+      - 'tests/**'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/nargis-central-sections.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'abdelrahmanalaaegy/nargis' && github.ref == 'refs/heads/work/nargis-central-sections-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NARGIS_PHONE_STAGING: '1'
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run full regression suite
+        run: npm test
+      - name: Build all three isolated staging apps
+        run: npm run build
+      - name: Verify built role runtimes and staging-only configuration
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/business.html
+          test -s dist/control.html
+          node --check dist/legacy-runtime.js
+          node --check dist/legacy-business.js
+          node --check dist/legacy-control.js
+          if grep -R -n 'bgvexegmjzzwjnovikqx.supabase.co' dist; then
+            echo 'Production backend reference detected; refusing validation.'
+            exit 1
+          fi
+          grep -q 'tvjghotcgsdzafnkeudn.supabase.co' dist/legacy-runtime.js
+          echo 'PASS: three role apps built against isolated Staging; no deployment performed.'
