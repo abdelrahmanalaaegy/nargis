@@ -136,7 +136,7 @@ test('resident discovery includes the original and new approved directory catego
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(app,/className="offer-card"/);
   assert.match(read('src/resident-directory-workspace.jsx'),/function ResidentDirectory/);assert.ok(read('src/main.jsx').includes('resident-directory-workspace.jsx'));
-  assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/aria-label="ترتيب النتائج"/);
+  assert.match(read('src/resident-directory-workspace.jsx')+read('src/resident-commerce-filters.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
   assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
   assert.match(read('src/resident-offers.jsx'),/function ResidentOffers/);assert.match(read('src/main.jsx'),/createResidentOffers/);

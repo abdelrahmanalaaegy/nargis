@@ -1,7 +1,9 @@
+import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
 import React, { useEffect, useState } from 'react';
 
 export function createResidentDirectory(shared) {
-  const {Icon,CommerceFilters,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest}=shared;
+  const {Icon,homeCategories,CommerceCategoryArt,ContentSkeleton,ApprovedBusinessCard,SmartPlacement,useRatingSummaries,useSmartPlacements,recordSearchInterest}=shared;
+  const CommerceFilters=props=><ResidentCommerceFilters {...props} Icon={Icon} CommerceCategoryArt={CommerceCategoryArt} homeCategories={homeCategories}/>;
   function ResidentDirectory({active,ready}) {
     const [q,setQ]=useState('');
     const [cat,setCat]=useState('');
