@@ -65,8 +65,12 @@ async function inspectRole(browser, role, path) {
 
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
+      residentHomeChunkLoaded = requested.some(url => /resident-home-workspace.*\\.js$/.test(url));
+      assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
+      residentHomeChunkLoaded = requested.some(url => /resident-home-workspace.*\\.js$/.test(url));
+      assert.equal(residentHomeChunkLoaded, false, 'resident home workspace must not load in business or control applications');
     }
 
     let adminData = null;
@@ -74,6 +78,7 @@ async function inspectRole(browser, role, path) {
     let residentMaintenanceLoadedOnRoute = null;
     let residentOffersLoadedBeforeRoute = null;
     let residentOffersLoadedOnRoute = null;
+    let residentHomeChunkLoaded = null;
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
     if (role === 'resident') {
@@ -155,6 +160,7 @@ async function inspectRole(browser, role, path) {
       residentMaintenanceLoadedOnRoute,
       residentOffersLoadedBeforeRoute,
       residentOffersLoadedOnRoute,
+      residentHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
       adminData

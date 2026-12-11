@@ -121,72 +121,8 @@ function ApprovedBusinessCard({row,index,rating}) {
   {notice&&<small className="lock-card-notice" role="status">{notice}</small>}
  </article>;
 }
-function ResidentHome({active,ready,installSlotRef}) {
-  const [feed,setFeed]=useState({state:'loading',rows:[],demo:false,error:false});
-  const [visibleSections,setVisibleSections]=useState(null);
-  const [sectionsError,setSectionsError]=useState(false);
-  const [reload,setReload]=useState(0);
-  const [areaVersion,setAreaVersion]=useState(0);
-  useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
-  useEffect(()=>{
-    const region=document.getElementById('region');
-    if(!region)return;
-    const changed=()=>setAreaVersion(x=>x+1);
-    region.addEventListener('change',changed);
-    return()=>region.removeEventListener('change',changed);
-  },[]);
-  useEffect(()=>{
-    if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
-    let cancelled=false;
-    setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false}));
-    window.nargisHomeFeed().then(result=>{if(!cancelled)setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});})
-      .catch(()=>{if(!cancelled)setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));});
-    return()=>{cancelled=true;};
-  },[active,ready,reload,areaVersion]);
-  useEffect(()=>{if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;let cancelled=false;window.nargisVisibleSectionIds().then(ids=>{if(!cancelled){setVisibleSections(new Set(ids));setSectionsError(false);}}).catch(()=>{if(!cancelled)setSectionsError(true);});return()=>{cancelled=true;};},[active,ready,reload]);
-  useEffect(()=>{const refresh=()=>setReload(value=>value+1);const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
-  const ratings=useRatingSummaries(feed.rows,active&&ready&&feed.state==='ready'&&!feed.demo);
-  const homeAds=useSmartPlacements(active&&ready,['A01','A02','A03'],{page:'home'});
-  if(!active)return null;
-  const search=e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();window.nargisOpenDirectory?.(q);};
-  const openCategory=id=>{
-    if(id==='offers'){location.hash='#offers-ui';return;}
-    window.nargisOpenDirectory?.('',id);
-  };
-  const visibleHomeCategories=visibleSections?homeCategories.filter(([id])=>visibleSections.has(homeCategorySections[id])):[];
-  return <div className="resident-home" aria-label="اكتشف النرجس">
-    <form className="resident-search" role="search" onSubmit={search}>
-      <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="بتدور على محل أو خدمة؟"/>
-      <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
-    </form>
-    <div className="resident-install-slot" ref={installSlotRef}/>
-    {homeAds.ads.A01?<SmartPlacement placement="A01" match={homeAds.ads.A01}/>:homeAds.state!=='loading'?<HomeAds ready={ready}/>:null}
-    {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
-      <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
-      <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
-      <span className="resident-offer-action">استكشف منطقتك ←</span>
-    </a>:null}
-    <section className="resident-section">
-      <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
-      {sectionsError&&<p className="resident-load-error" role="alert">تعذر تحميل الأقسام. البيانات السابقة محفوظة إن وُجدت. <button type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></p>}
-      {!visibleSections&&!sectionsError&&<p className="resident-load-status" role="status">جاري تحميل الأقسام…</p>}
-      <div className="resident-category-grid">{visibleHomeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art">{id==='games'?'🎮':id==='car_services'?'🚗':<CommerceCategoryArt id={id}/>}</span><b>{label}</b></button>)}</div>
-    </section>
-    <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
-    {feed.error&&<p className="resident-load-error" role="alert">تعذر تحديث المحلات. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></p>}
-    {feed.state==='ready'&&!feed.demo&&feed.rows.length>0&&<section className="resident-section resident-featured">
-      <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
-      <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} rating={ratings[row.id]} key={row.id}/>)}</div>
-    </section>}
-    <SmartPlacement placement="A03" match={homeAds.ads.A03}/>
-    <section className="community-hub" aria-label="مجتمع النرجس">
-      <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
-      {visibleSections?.has('requests')?<a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>:null}
-      <div className="community-hub-grid">{[['used','بيع وشراء المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].filter(([route])=>visibleSections?.has(route==='urgent'?'requests':route)).map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
-    </section>
-    <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
-  </div>;
-}
+const ResidentHome=React.lazy(()=>import('./resident-home-workspace.jsx').then(m=>({default:m.createResidentHome({Icon,homeCategories,homeCategorySections,CommerceCategoryArt,ApprovedBusinessPhoto,RatingStars,ApprovedBusinessCard,SmartPlacement,HomeAds,useSmartPlacements,useRatingSummaries})})));
+
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
 }
@@ -592,7 +528,7 @@ function AppShell() {
       <PushOffer role={role} ready={legacyReady} routeHash={routeHash}/>
       {role==='resident'&&!residentStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الصفحة…</section></main>}
       {role==='resident'&&residentStylesReady&&<>
-      {role==='resident'&&<ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/>}
+      {role==='resident'&&<LazyRoute key="resident-home"><ResidentHome active={(routeHash||'#home')==='#home'} ready={legacyReady} installSlotRef={setInstallSlot}/></LazyRoute>}
       {role==='resident'&&routeHash==='#directory-ui'&&!residentDiscoveryStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الاستكشاف…</section></main>}
       {role==='resident'&&residentDiscoveryStylesReady&&<ResidentDirectory active={routeHash==='#directory-ui'} ready={legacyReady}/>}
       {role==='resident'&&routeHash==='#maintenance-ui'&&<LazyRoute key={routeHash}><ResidentMaintenance ready={legacyReady}/></LazyRoute>}
