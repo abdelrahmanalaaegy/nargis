@@ -26,7 +26,9 @@ select public.reply_business_rating('20000000-0000-4000-8000-000000000010','2000
 do $$begin
  begin perform public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','محاولة تعديل الرد'); raise exception 'second owner reply accepted';
  exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
  if (select count(*) from public.moderation_audit where entity_type='business_rating_reply')<>1 then raise exception 'owner reply audit missing or duplicated'; end if;
+ perform set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 end$$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000005',false);
 select public.submit_business_rating('20000000-0000-4000-8000-000000000010',4,'الخدمة تحتاج إلى تحسين سرعة التنفيذ');
