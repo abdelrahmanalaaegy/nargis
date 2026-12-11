@@ -8,7 +8,9 @@ const safeMedia=row=>row&&mimeTypes.includes(row.media_type)&&/^[A-Za-z0-9+/]+={
 import {origins} from './navigation-core.jsx';
 // Bound retained route state for long browsing sessions.
 
-=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change)},[]);return reduced;}
+
+export function BackLink({fallback='#home'}){return <a className="form-back" href={origins.get(location.hash)||fallback}>‹ رجوع</a>}
+function useReducedMotion(){const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change)},[]);return reduced;}
 function AdMedia({row,admin=false,playing=false}){const video=useRef(null);const [src,setSrc]=useState(null),[failed,setFailed]=useState(false);useEffect(()=>{let live=true;setSrc(null);setFailed(false);Promise.resolve().then(()=>window.nargisAdMedia(row.slot,admin)).then(m=>{if(live){const media=safeMedia(m);setSrc(media);setFailed(!media)}}).catch(()=>{if(live)setFailed(true)});return()=>{live=false}},[row.slot,row.media_type,admin]);useEffect(()=>{const element=video.current;if(!element)return;if(playing&&!admin)element.play().catch(()=>{});else element.pause()},[src,playing,admin]);if(!src)return <div className="ad-media-placeholder" role="status">{failed?'وسائط الإعلان غير متاحة':'جاري تحميل الإعلان…'}</div>;return row.media_type==='video/mp4'?<video ref={video} src={src} muted loop controls={admin} playsInline preload="metadata" aria-label={row.title}/>:<img src={src} alt={row.title} decoding="async"/>}
 export function AdCreative({row,sourceRow=row,src=null,mediaType,preview=false,playing=false}) {
  const type=mediaType||sourceRow.media_type;
