@@ -28,7 +28,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>'+
    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn '+(r.suspended?'secondary':'')+'">'+(r.suspended?'فك الإيقاف':'إيقاف الحساب')+'</button><p role="status"></p></form>');
-  const deleteForm=r.is_super_admin||r.deleted_at&&r.protected?'':(
+  const deleteForm=controlLocked?'':(
    '<form class="account-action18 panel" data-action="archive" data-user="'+r.user_id+'" data-deleted="'+(!r.deleted_at)+'" data-revision="'+r.revision+'">'+
    '<label class="field">سبب '+(r.deleted_at?'الاستعادة':'الأرشفة')+'<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary">'+(r.deleted_at?'استعادة الحساب':'أرشفة الحساب')+'</button><p role="status"></p></form>');
@@ -95,7 +95,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
    (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<div class="actions"><button class="btn '+(deleted||paused?'secondary':'')+'">'+(deleted?'استعادة النشاط':paused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
-   (!deleted?'<button class="btn secondary" type="button" data-archive-business18="'+r.business_id+'">أرشفة النشاط</button>':'')+
+   (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
    '</div><p role="status"></p></form></article>';
  }).join('')||empty('لا توجد أنشطة مطابقة','')+
  controlPager18('admin-businesses-control',page,rows.length>25);
@@ -105,7 +105,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   e.preventDefault();
   const btn=form.querySelector('button'),status=form.querySelector('[role=status]'),reason=form.elements.reason.value.trim();
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
-  const action=form.dataset.action==='restore'?'restore':(btn.dataset.forceAction||'pause');
+  const action=e.submitter?.dataset.action||form.dataset.action;
   const duration=form.elements.duration?.value||'forever';
   btn.disabled=true;
   try{
@@ -121,11 +121,6 @@ async function adminBusinessesControl18(v,raw='0',query=''){
    status.textContent='تعذر حفظ القرار. حدّث القائمة وتحقق من حالة النشاط.';
    btn.disabled=false;
   }
- });
- main.querySelectorAll('[data-archive-business18]').forEach(button=>button.onclick=()=>{
-  const form=button.closest('form');form.dataset.action='delete';
-  form.querySelector('button[type=submit]').textContent='تأكيد أرشفة النشاط';
-  form.requestSubmit();
  });
 }
 async function adminControlAudit18(v,raw='0',type='',id=''){
