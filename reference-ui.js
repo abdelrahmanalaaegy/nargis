@@ -311,7 +311,11 @@ window.nargisBusinessFormData=async function(id=''){
   const draft=storage.get('nargis-preview-draft',{});
   if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,80):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};
  }
- if(business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
+ if(!id&&!businessTypes.some(row=>row[0]===business.category_id)){
+  business.category_id=businessTypes[0]?.[0]||'';
+  business.directory_section_ids=business.category_id?[business.category_id]:[];
+ }
+ if(id&&business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
  if(activeIds.has(business.category_id)&&!business.directory_section_ids.includes(business.category_id))business.directory_section_ids.push(business.category_id);
  const specialties=await api.rest('business_subcategories',{select:'id,name,category_id,enabled',order:'name.asc,id.asc',limit:'1000'});
  return {state:'ready',categories:businessTypes,directorySections,modes,specialties:specialties.filter(row=>row.enabled||row.id===business.subcategory_id),business};
