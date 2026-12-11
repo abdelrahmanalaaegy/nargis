@@ -81,6 +81,67 @@ begin
  return true;
 end $function$;
 
+
+-- Expand the authenticated private feedback view with opaque reviewer IDs and
+-- moderation/reply state. These fields are never exposed by the public comment RPC.
+drop function if exists public.business_rating_feedback(uuid,integer);
+drop function if exists nargis_private.business_rating_feedback(uuid,integer);
+create function nargis_private.business_rating_feedback(p_business_id uuid,p_offset integer)
+returns table(business_id uuid,business_name text,reviewer_id uuid,stars smallint,reason text,public_status text,owner_reply text,owner_reply_at timestamptz,updated_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $function$
+declare uid uuid:=auth.uid(); is_admin boolean;
+begin
+ if uid is null then raise exception 'authentication required' using errcode='42501'; end if;
+ select exists(select 1 from public.admin_members a where a.user_id=uid) into is_admin;
+ if not is_admin and (p_business_id is null or not exists(select 1 from public.businesses b where b.id=p_business_id and b.owner_id=uid)) then
+  raise exception 'feedback not allowed' using errcode='42501';
+ end if;
+ return query
+ select r.business_id,b.name,r.reviewer_id,r.stars,r.reason,r.public_status,r.owner_reply,r.owner_reply_at,r.updated_at
+ from nargis_private.business_ratings r join public.businesses b on b.id=r.business_id
+ where (p_business_id is null or r.business_id=p_business_id) and (is_admin or b.owner_id=uid)
+ order by r.updated_at desc,r.business_id,r.reviewer_id
+ limit 25 offset greatest(0,least(coalesce(p_offset,0),10000));
+end $function$;
+revoke all on function nargis_private.business_rating_feedback(uuid,integer) from public,anon,authenticated;
+grant execute on function nargis_private.business_rating_feedback(uuid,integer) to authenticated;
+create function public.business_rating_feedback(p_business_id uuid default null,p_offset integer default 0)
+returns table(business_id uuid,business_name text,reviewer_id uuid,stars smallint,reason text,public_status text,owner_reply text,owner_reply_at timestamptz,updated_at timestamptz)
+language sql stable security invoker set search_path=''
+as $function$ select * from nargis_private.business_rating_feedback(p_business_id,p_offset) $function$;
+revoke all on function public.business_rating_feedback(uuid,integer) from public,anon,authenticated;
+grant execute on function public.business_rating_feedback(uuid,integer) to authenticated;
+
+create or replace function nargis_private.business_rating_quality_metrics(p_business_id uuid default null)
+returns table(business_id uuid,business_name text,total_reviews bigint,average_stars numeric,low_reviews bigint,pending_comments bigint,approved_comments bigint)
+language plpgsql stable security definer set search_path=''
+as $function$
+declare uid uuid:=auth.uid(); is_admin boolean;
+begin
+ if uid is null then raise exception 'authentication required' using errcode='42501'; end if;
+ select exists(select 1 from public.admin_members a where a.user_id=uid) into is_admin;
+ if not is_admin and (p_business_id is null or not exists(select 1 from public.businesses b where b.id=p_business_id and b.owner_id=uid)) then
+  raise exception 'metrics not allowed' using errcode='42501';
+ end if;
+ return query
+ select b.id,b.name,count(r.reviewer_id),round(avg(r.stars),1),
+  count(r.reviewer_id) filter(where r.stars<=2),
+  count(r.reviewer_id) filter(where nullif(btrim(r.reason),'') is not null and r.public_status in ('private','pending')),
+  count(r.reviewer_id) filter(where r.public_status='approved' and nullif(btrim(r.reason),'') is not null)
+ from public.businesses b left join nargis_private.business_ratings r on r.business_id=b.id
+ where (p_business_id is null or b.id=p_business_id) and (is_admin or b.owner_id=uid)
+ group by b.id,b.name order by count(r.reviewer_id) filter(where r.stars<=2) desc,b.name;
+end $function$;
+revoke all on function nargis_private.business_rating_quality_metrics(uuid) from public,anon,authenticated;
+grant execute on function nargis_private.business_rating_quality_metrics(uuid) to authenticated;
+create function public.business_rating_quality_metrics(p_business_id uuid default null)
+returns table(business_id uuid,business_name text,total_reviews bigint,average_stars numeric,low_reviews bigint,pending_comments bigint,approved_comments bigint)
+language sql stable security invoker set search_path=''
+as $function$ select * from nargis_private.business_rating_quality_metrics(p_business_id) $function$;
+revoke all on function public.business_rating_quality_metrics(uuid) from public,anon,authenticated;
+grant execute on function public.business_rating_quality_metrics(uuid) to authenticated;
+
 create or replace function nargis_rating_internal.business_rating_public_comments(p_business_id uuid,p_limit integer default 20)
 returns table(business_id uuid,business_name text,stars smallint,comment text,owner_reply text,updated_at timestamptz)
 language sql stable security definer set search_path=''
