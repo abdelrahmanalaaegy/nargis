@@ -235,9 +235,11 @@ function ResidentDirectory({active,ready}) {
   },[]);
   useEffect(()=>{
     if(!active||!ready)return;
+    let cancelled=false;
     const selection=window.nargisDirectorySelection?.();
     if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
     Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)setFilters(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setFilters([]);});
+    return()=>{cancelled=true;};
   },[active,ready]);
   useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
   useEffect(()=>{
