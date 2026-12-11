@@ -141,6 +141,7 @@ function ResidentHome({active,ready,installSlotRef}) {
     return()=>{cancelled=true;};
   },[active,ready,reload,areaVersion]);
   useEffect(()=>{if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;let cancelled=false;window.nargisVisibleSectionIds().then(ids=>{if(!cancelled)setVisibleSections(new Set(ids));}).catch(()=>{if(!cancelled)setVisibleSections(new Set());});return()=>{cancelled=true;};},[active,ready,reload]);
+  useEffect(()=>{const refresh=()=>setReload(value=>value+1);const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
   const ratings=useRatingSummaries(feed.rows,active&&ready&&feed.state==='ready'&&!feed.demo);
   const homeAds=useSmartPlacements(active&&ready,['A01','A02','A03'],{page:'home'});
   if(!active)return null;
@@ -244,7 +245,7 @@ function ResidentDirectory({active,ready}) {
     if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
     Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)setFilters(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setFilters([]);});
     return()=>{cancelled=true;};
-  },[active,ready]);
+  },[active,ready,refresh]);
   useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
@@ -284,7 +285,7 @@ function ResidentOffers({active,ready}) {
   const [areaVersion,setAreaVersion]=useState(0);
   useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
   useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>{setPage(0);setAreaVersion(x=>x+1);};region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
-  useEffect(()=>{if(!active||!ready)return;let cancelled=false;Promise.resolve().then(()=>window.nargisOfferCategories?.()||[]).then(rows=>{if(!cancelled)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setOfferCategories([]);});return()=>{cancelled=true;};},[active,ready]);
+  useEffect(()=>{if(!active||!ready)return;let cancelled=false;Promise.resolve().then(()=>window.nargisOfferCategories?.()||[]).then(rows=>{if(!cancelled)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setOfferCategories([]);});return()=>{cancelled=true;};},[active,ready,refresh]);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
     let cancelled=false;setFeed(old=>({...old,state:'loading'}));
