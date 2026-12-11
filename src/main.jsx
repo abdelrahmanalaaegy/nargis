@@ -232,7 +232,7 @@ function ResidentDirectory({active,ready}) {
   const [result,setResult]=useState({state:'idle',items:[],hasMore:false,demo:false});
   const [refresh,setRefresh]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
-  useEffect(()=>{const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
+  useEffect(()=>{const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};const visible=()=>{if(document.visibilityState==='visible')setRefresh(x=>x+1);};window.addEventListener('nargis-demo-change',changed);window.addEventListener('focus',changed);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('focus',changed);document.removeEventListener('visibilitychange',visible);};},[]);
   useEffect(()=>{
     const region=document.getElementById('region');if(!region)return;
     const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setAreaVersion(x=>x+1);};region.addEventListener('change',changed);
@@ -283,7 +283,7 @@ function ResidentOffers({active,ready}) {
   const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[page,setPage]=useState(0);
   const [offerCategories,setOfferCategories]=useState([]);
   const [areaVersion,setAreaVersion]=useState(0);
-  useEffect(()=>{const changed=()=>setRefresh(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
+  useEffect(()=>{const changed=()=>setRefresh(x=>x+1);const visible=()=>{if(document.visibilityState==='visible')changed();};window.addEventListener('nargis-demo-change',changed);window.addEventListener('focus',changed);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('focus',changed);document.removeEventListener('visibilitychange',visible);};},[]);
   useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>{setPage(0);setAreaVersion(x=>x+1);};region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
   useEffect(()=>{if(!active||!ready)return;let cancelled=false;Promise.resolve().then(()=>window.nargisOfferCategories?.()||[]).then(rows=>{if(!cancelled)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(()=>{if(!cancelled)setOfferCategories([]);});return()=>{cancelled=true;};},[active,ready,refresh]);
   useEffect(()=>{
