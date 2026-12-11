@@ -81,8 +81,9 @@ function selectedNav(role,hash) {
   return '#admin-center';
 }
 const homeCategories=[
-  ['restaurants','مطاعم','coffee'],['market','سوبر ماركت','basket'],['pharmacy','صيدليات','store'],['fitness','جيم','tools'],['services','خدمات منزلية','tools'],['men-salon','كوافير رجالي','store'],['women-salon','كوافير حريمي','store'],['nursery','حضانة','request']
+  ['restaurants','مطاعم','coffee'],['market','سوبر ماركت','basket'],['pharmacy','صيدليات','store'],['fitness','جيم','tools'],['services','خدمات منزلية','tools'],['men-salon','كوافير رجالي','store'],['women-salon','كوافير حريمي','store'],['nursery','حضانة','request'],['games','الألعاب','store'],['car_services','خدمات السيارات','tools']
 ];
+const homeCategorySections={restaurants:'shops',market:'shops',pharmacy:'shops',fitness:'services',services:'services','men-salon':'services','women-salon':'services',nursery:'education',games:'games',car_services:'car_services'};
 const referenceArt='assets/visual-lock/';
 function BrandLock({role,large=false}) {
  const app=applications[role];
@@ -120,6 +121,7 @@ function ApprovedBusinessCard({row,index,rating}) {
 }
 function ResidentHome({active,ready,installSlotRef}) {
   const [feed,setFeed]=useState({state:'loading',rows:[],demo:false});
+  const [visibleSections,setVisibleSections]=useState(null);
   const [reload,setReload]=useState(0);
   const [areaVersion,setAreaVersion]=useState(0);
   useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
@@ -138,6 +140,7 @@ function ResidentHome({active,ready,installSlotRef}) {
       .catch(()=>{if(!cancelled)setFeed({state:'error',rows:[],demo:false});});
     return()=>{cancelled=true;};
   },[active,ready,reload,areaVersion]);
+  useEffect(()=>{if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;let cancelled=false;window.nargisVisibleSectionIds().then(ids=>{if(!cancelled)setVisibleSections(new Set(ids));}).catch(()=>{if(!cancelled)setVisibleSections(new Set());});return()=>{cancelled=true;};},[active,ready,reload]);
   const ratings=useRatingSummaries(feed.rows,active&&ready&&feed.state==='ready'&&!feed.demo);
   const homeAds=useSmartPlacements(active&&ready,['A01','A02','A03'],{page:'home'});
   if(!active)return null;
@@ -146,6 +149,7 @@ function ResidentHome({active,ready,installSlotRef}) {
     if(id==='offers'){location.hash='#offers-ui';return;}
     window.nargisOpenDirectory?.('',id);
   };
+  const visibleHomeCategories=visibleSections?homeCategories.filter(([id])=>visibleSections.has(homeCategorySections[id])):[];
   return <div className="resident-home" aria-label="اكتشف النرجس">
     <form className="resident-search" role="search" onSubmit={search}>
       <Icon name="search" size={21}/><input name="q" type="search" maxLength="80" aria-label="ابحث عن محل أو منتج أو خدمة" placeholder="بتدور على محل أو خدمة؟"/>
@@ -153,14 +157,14 @@ function ResidentHome({active,ready,installSlotRef}) {
     </form>
     <div className="resident-install-slot" ref={installSlotRef}/>
     {homeAds.ads.A01?<SmartPlacement placement="A01" match={homeAds.ads.A01}/>:homeAds.state!=='loading'?<HomeAds ready={ready}/>:null}
-    <a className="resident-offer-link" href="#offers-ui">
+    {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
       <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
       <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
       <span className="resident-offer-action">استكشف منطقتك ←</span>
-    </a>
+    </a>:null}
     <section className="resident-section">
       <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
-      <div className="resident-category-grid">{homeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CommerceCategoryArt id={id}/></span><b>{label}</b></button>)}</div>
+      <div className="resident-category-grid">{visibleHomeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art">{id==='games'?'🎮':id==='car_services'?'🚗':<CommerceCategoryArt id={id}/>}</span><b>{label}</b></button>)}</div>
     </section>
     <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
     {feed.state==='ready'&&!feed.demo&&feed.rows.length>0&&<section className="resident-section resident-featured">
@@ -170,8 +174,8 @@ function ResidentHome({active,ready,installSlotRef}) {
     <SmartPlacement placement="A03" match={homeAds.ads.A03}/>
     <section className="community-hub" aria-label="مجتمع النرجس">
       <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
-      <a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>
-      <div className="community-hub-grid">{[['used','بيع وشراء المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
+      {visibleSections?.has('requests')?<a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>:null}
+      <div className="community-hub-grid">{[['used','بيع وشراء المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].filter(([route])=>visibleSections?.has(route==='urgent'?'requests':route)).map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
     </section>
     <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
   </div>;
