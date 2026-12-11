@@ -24,6 +24,7 @@ class RouteChunkBoundary extends React.Component {
 }
 function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري التحميل…</section></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
+const legacyScripts = ['legacy-runtime.js'];
 
 window.nargisReactShell = true;
 
