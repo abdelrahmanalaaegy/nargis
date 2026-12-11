@@ -94,23 +94,9 @@ function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
 }
 
-const controlLinks=[['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],['#moderate/catalog_items/all/0','المنتجات والمنيو','tag',['catalog_items']],['#moderate/offers/all/0','العروض','tag',['offers']],['#moderate/community_posts/all/0','المنشورات','list',['community_posts']],['#moderate/request_replies/all/0','ردود مين عنده؟','list',['request_replies']],['#moderate/business_verifications/pending/0','طلبات التوثيق','check',['business_verifications']],['#moderate/reports/pending/0','البلاغات','bell',['reports']],['#request-admin/moderation_appeals/pending/0','الاعتراضات','check',['moderation_appeals']],['#request-admin/account_requests/pending/0','طلبات الحسابات','user',['account_requests']],['#photo-review/0/pending','صور الأنشطة والمنشورات','list',['entity_photos']],['#listing-photo-review/0/approved','صور المنتجات والعروض','shop',[]],['#audit-log','سجل القرارات','list',[]],['#admin-accounts/0','حسابات الإدارة','user',[]]];
-const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
-function useRoleHomeFeed(role,active,ready) {
-  const [feed,setFeed]=useState({state:'loading'});
-  const [reload,setReload]=useState(0);
-  useEffect(()=>{
-    if(!active||!ready||typeof window.nargisRoleHomeFeed!=='function')return;
-    let cancelled=false;setFeed({state:'loading'});
-    window.nargisRoleHomeFeed(role).then(result=>{if(!cancelled)setFeed(result);})
-      .catch(()=>{if(!cancelled)setFeed({state:'error'});});
-    return()=>{cancelled=true;};
-  },[role,active,ready,reload]);
-  return {feed,retry:()=>setReload(x=>x+1)};
-}
 const ResidentRoutes=React.lazy(()=>import('./resident-routes.jsx').then(m=>({default:m.createResidentRoutes({Icon,ApprovedBusinessPhoto,ContentSkeleton,ReferenceCategoryArt,catName,areaName,LazyRoute})})));
-const BusinessRoutes=React.lazy(()=>import('./business-routes.jsx').then(m=>({default:m.createBusinessRoutes({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState,LazyRoute,ReferenceCategoryArt})})));
-const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks,LazyRoute})})));
+const BusinessRoutes=React.lazy(()=>import('./business-routes.jsx').then(m=>({default:m.createBusinessRoutes({applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,LazyRoute,ReferenceCategoryArt})})));
+const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({applications,referenceArt,Icon,ContentSkeleton,LazyRoute})})));
 
 function InstallOffer({role,ready,routeHash,installSlot}){
  const app=applications[role],key='nargis-install-offer-v2:'+role;

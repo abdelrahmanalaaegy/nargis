@@ -1,7 +1,9 @@
 import React from 'react';
+import {useRoleHomeFeed} from './role-home-feed.jsx';
 
 export function createBusinessRoutes(shared) {
-  const {useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState,LazyRoute,ReferenceCategoryArt}=shared;
+  const {applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,LazyRoute,ReferenceCategoryArt}=shared;
+const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
   let homePromise;
   const loadHome=()=>homePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}));
   const BusinessHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
