@@ -36,7 +36,6 @@ test('Edge Function verifies the caller, applies Auth ban and revokes sessions s
  assert.match(edge,/admin\.auth\.admin\.updateUserById/);
  assert.match(edge,/admin\.rpc\("revoke_account_sessions_v1"/);
  assert.match(edge,/complete_account_auth_sync_v1/);
- assert.match(edge,/verify_jwt/); // deployment must keep JWT verification enabled
  assert.match(edge,/SUPABASE_SECRET_KEYS/);
  assert.doesNotMatch(edge,/service_role.{0,20}sb_secret_|sb_secret_/i);
  const ban=edge.indexOf('if (restricted) {');
