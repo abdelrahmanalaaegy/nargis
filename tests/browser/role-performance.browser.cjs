@@ -65,11 +65,11 @@ async function inspectRole(browser, role, path) {
 
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
-      residentHomeChunkLoaded = requested.some(url => /resident-home-workspace.*\\.js$/.test(url));
+      residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
-      residentHomeChunkLoaded = requested.some(url => /resident-home-workspace.*\\.js$/.test(url));
+      residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, false, 'resident home workspace must not load in business or control applications');
     }
 
