@@ -1,3 +1,4 @@
+// Regression coverage for Nargis super-admin controls and audit history.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const migration=fs.readFileSync('supabase/migrations/20261211122340_nargis_superadmin_control_v1.sql','utf8');
 const expiry=fs.readFileSync('supabase/migrations/20261211122436_nargis_superadmin_control_expiry_fix.sql','utf8');
