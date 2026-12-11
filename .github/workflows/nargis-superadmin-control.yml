@@ -1,0 +1,45 @@
+name: Nargis super-admin controls isolated acceptance
+on:
+  push:
+    branches: [work/nargis-superadmin-control-v1]
+    paths:
+      - 'n18.js'
+      - 'vite.config.js'
+      - 'scripts/n29-roles.js'
+      - 'src/main.jsx'
+      - 'supabase/migrations/*superadmin_control*.sql'
+      - 'supabase/migrations/*business_control_null_action_guard.sql'
+      - 'tests/superadmin-control.test.cjs'
+      - '.github/workflows/nargis-superadmin-control.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NARGIS_PHONE_STAGING: '1'
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Run project and super-admin regression tests
+        run: npm test
+      - name: Build the three staging application shells
+        run: |
+          set -euo pipefail
+          npm run build
+          for entry in index business control; do test -s "dist/$entry.html"; done
+          node --check dist/legacy-runtime.js
+          node --check dist/legacy-business.js
+          node --check dist/legacy-control.js
+          node --check dist/sw.js
+          test -s dist/legacy-control.js
