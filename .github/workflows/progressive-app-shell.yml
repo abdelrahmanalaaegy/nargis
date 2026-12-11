@@ -54,3 +54,5 @@ jobs:
         run: npx playwright install chromium
       - name: Measure shell and legacy readiness in Chromium for all roles
         run: node tests/browser/progressive-app-shell.browser.cjs
+      - name: Verify resident data recovery and business startup in Chromium
+        run: node tests/browser/data-loading.browser.cjs
