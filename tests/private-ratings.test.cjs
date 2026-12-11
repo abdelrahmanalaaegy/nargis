@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const backend=fs.readFileSync('backend.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8'),ratings=fs.readFileSync('src/ratings.jsx','utf8'),sql=fs.readFileSync('supabase/v5/008_quality_feedback.sql','utf8');
+const backend=fs.readFileSync('backend.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8'),ratings=fs.readFileSync('src/ratings.jsx','utf8'),sql=fs.readFileSync('supabase/v5/008_quality_feedback.sql','utf8'),baseSql=fs.readFileSync('supabase/migrations/20261209002808_private_store_rating_feedback.sql','utf8');
 test('rating summary exposes only aggregate stars, private feedback never enters public response',()=>{
- const summary=sql.slice(sql.indexOf('create function public.business_rating_summary'),sql.indexOf('create function nargis_private.submit_business_rating'));
+ const summary=baseSql.slice(baseSql.indexOf('create function public.business_rating_summary'),baseSql.indexOf('create function nargis_private.submit_business_rating'));
  assert.match(summary,/returns table\(average_stars numeric,rating_count bigint\)/);
  assert.doesNotMatch(summary,/reviewer_id|\.reason/);
  assert.match(sql,/revoke all on nargis_private.business_ratings from public,anon,authenticated/);
@@ -10,7 +10,7 @@ test('rating summary exposes only aggregate stars, private feedback never enters
  assert.match(sql,/on conflict\(business_id,reviewer_id\) do nothing/);\n assert.match(sql,/public_status in \('private','pending','approved','rejected'\)/);\n assert.match(sql,/owner_reply is null/);\n assert.match(sql,/business_rating_quality_metrics/);
  assert.match(sql,/b.owner_id<>uid/);
  assert.match(app,/role==='business'&&routeHash.startsWith\('#rating-feedback\/'\)/);
- assert.match(app,/role==='control'&&routeHash==='#ratings-admin'/);
+ assert.match(app,/role==='control'&&routeHash\.startsWith\('#ratings-admin'\)/);
 });
 test('email confirmation fragments are scrubbed without adopting their token',()=>{
  const storage=new Map(),window={},loc={hash:'#access_token=untrusted&refresh_token=untrusted&type=signup',pathname:'/'};
