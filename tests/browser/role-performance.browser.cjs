@@ -64,6 +64,11 @@ async function inspectRole(browser, role, path) {
     assert.equal(roleEntryLoaded, true, role+' HTML must load its dedicated React entry chunk');
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
+    const activeRoleRoutesLoaded = requested.some(url => url.includes('/build/'+role+'-routes-') && url.endsWith('.js'));
+    assert.equal(activeRoleRoutesLoaded, true, role+' route module must load for its own application');
+    for (const otherRole of ['resident','business','control'].filter(value => value !== role)) {
+      assert.equal(requested.some(url => url.includes('/build/'+otherRole+'-routes-') && url.endsWith('.js')), false, otherRole+' route module must not load in '+role);
+    }
 
     let residentHomeChunkLoaded = null;
     let smartNavigationUiLoaded = null;
