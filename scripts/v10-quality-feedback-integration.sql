@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP on
+\ir ../supabase/v5/007_v10_remaining_integration.sql
+\ir ../supabase/v5/008_quality_feedback.sql
+begin;
+insert into auth.users(id,email,email_confirmed_at) values
+ ('20000000-0000-4000-8000-000000000001','quality-admin@example.invalid',now()),
+ ('20000000-0000-4000-8000-000000000002','quality-owner@example.invalid',now()),
+ ('20000000-0000-4000-8000-000000000003','quality-resident@example.invalid',now()),
+ ('20000000-0000-4000-8000-000000000004','quality-outsider@example.invalid',now());
+insert into public.admin_members(user_id) values('20000000-0000-4000-8000-000000000001');
+insert into public.businesses(id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status)
+values('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000002','نشاط جودة اختباري','وصف نشاط اختباري','shops','n1','01012345678',true,'approved');
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',false);
+select public.submit_business_rating('20000000-0000-4000-8000-000000000010',5,'');
+do $$begin
+ begin perform public.submit_business_rating('20000000-0000-4000-8000-000000000010',4,'تقييم مكرر'); raise exception 'duplicate rating was accepted';
+ exception when unique_violation then null; end;
+end$$;
+do $$begin
+ if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'private review leaked publicly'; end if;
+end$$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','شكرًا لملاحظتك، نعمل على التحسين.');
+do $$begin
+ begin perform public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','محاولة تعديل الرد'); raise exception 'second owner reply accepted';
+ exception when insufficient_privilege then null; end;
+end$$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+select public.moderate_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','approved');
+do $$begin
+ if (select count(*) from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20))<>1 then raise exception 'approved comment not public'; end if;
+end$$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000004',false);
+do $$begin
+ if exists(select 1 from public.business_rating_feedback('20000000-0000-4000-8000-000000000010',0)) then raise exception 'outsider read private feedback'; end if;
+end$$;
+reset role;
+rollback;
+\echo 'PASS quality feedback: optional rating, duplicate denial, private-by-default comment, owner immutable reply, admin-only publication, outsider isolation'
