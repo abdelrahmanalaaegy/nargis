@@ -63,6 +63,7 @@ async function inspectRole(browser, role, path) {
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
+    let residentHomeChunkLoaded = null;
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
@@ -78,7 +79,6 @@ async function inspectRole(browser, role, path) {
     let residentMaintenanceLoadedOnRoute = null;
     let residentOffersLoadedBeforeRoute = null;
     let residentOffersLoadedOnRoute = null;
-    let residentHomeChunkLoaded = null;
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
     if (role === 'resident') {
