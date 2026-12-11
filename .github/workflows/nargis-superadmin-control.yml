@@ -35,10 +35,13 @@ jobs:
         run: node --test tests/superadmin-control.test.cjs
       - name: Run existing private rating regression tests
         run: node --test tests/private-ratings.test.cjs
+      - name: Validate the new control runtime source
+        run: node --check n18.js
       - name: Build the three staging application shells
+        run: npm run build
+      - name: Verify all generated runtime artifacts
         run: |
           set -euo pipefail
-          npm run build
           for entry in index business control; do test -s "dist/$entry.html"; done
           node --check dist/legacy-runtime.js
           node --check dist/legacy-business.js
