@@ -13,6 +13,7 @@ const communityMigration=read('supabase/migrations/20261211141120_nargis_section
 const inlineMigration=read('supabase/migrations/20261211141136_nargis_section_visibility_policy_inline_v1.sql');
 const authReadMigration=read('supabase/migrations/20261211141213_nargis_section_visibility_authenticated_read_v1.sql');
 const publicPolicyMigration=read('supabase/migrations/20261211141301_nargis_section_public_policy_split_v1.sql');
+const sessionGuardMigration=read('supabase/migrations/20261211141831_nargis_central_sections_session_guard_v1.sql');
 
 test('central section settings preserve content and record every visibility change',()=>{
   assert.match(migration,/create table if not exists public\.app_sections/);
@@ -79,6 +80,8 @@ test('central visibility covers community feeds, offers, and authenticated polic
   assert.match(publicPolicyMigration,/for select to anon using \(is_enabled\)/);
   assert.match(publicPolicyMigration,/categories_read_enabled_or_admin_auth/);
   assert.match(publicPolicyMigration,/subcategories_read_enabled_or_admin_auth/);
+  assert.match(sessionGuardMigration,/as restrictive for all to authenticated/);
+  assert.match(sessionGuardMigration,/is_account_access_allowed/);
 });
 
 test('directory visibility does not point the staging branch at production backend',()=>{
