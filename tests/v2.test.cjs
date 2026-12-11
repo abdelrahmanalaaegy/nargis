@@ -40,7 +40,7 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/role==='business'&&<RoleHome/);
   assert.match(app,/role==='control'&&<RoleHome/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
-  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\)\)/);
+  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\)\)/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
   assert.match(roles,/\+\+viewVersion;main\.hidden=true;if\(main\.childNodes\.length\)main\.replaceChildren\(\);return/);
@@ -131,8 +131,8 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
   assert.match(read('assets/brand/control-full.svg'),/درع تحكم/);
 });
 
-test('resident discovery preserves eight approved primary categories and current offer cards',()=>{
-  const app=read('src/main.jsx');const block=app.slice(app.indexOf('const homeCategories=['),app.indexOf('const referenceArt='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery']);assert.match(app,/homeCategories\.map/);
+test('resident discovery includes the original and new approved directory categories and current offer cards',()=>{
+  const app=read('src/main.jsx');const block=app.slice(app.indexOf('const homeCategories=['),app.indexOf('const referenceArt='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery','games','car_services']);assert.match(app,/visibleHomeCategories\.map/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(app,/className="offer-card"/);
   assert.match(read('src/main.jsx'),/function ResidentDirectory/);
