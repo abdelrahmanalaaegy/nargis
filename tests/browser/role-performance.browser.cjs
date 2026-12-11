@@ -62,7 +62,8 @@ async function inspectRole(browser, role, path) {
 
   await page.coverage.startCSSCoverage({ resetOnNavigation: false });
   try {
-    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    const navigation = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    if (role === 'resident') { const html = await navigation.text(); console.log('RESIDENT HTML PRELOADS', html.split(/\\n/).filter(line => /resident-maintenance|modulepreload/.test(line)).map(line => line.slice(0,1800))); }
     await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
     await page.waitForFunction(() => document.body.dataset.appRole && !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
 
