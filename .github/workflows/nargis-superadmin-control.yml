@@ -12,6 +12,8 @@ on:
       - 'supabase/migrations/*superadmin_audit*.sql'
       - 'supabase/migrations/*business_admin_fields_guard.sql'
       - 'tests/superadmin-control.test.cjs'
+      - 'tests/n06.test.cjs'
+      - 'tests/v2.test.cjs'
       - '.github/workflows/nargis-superadmin-control.yml'
 permissions:
   contents: read
@@ -33,10 +35,8 @@ jobs:
           cache: npm
       - name: Install pinned dependencies
         run: npm ci
-      - name: Run super-admin control regression tests
-        run: node --test tests/superadmin-control.test.cjs
-      - name: Run existing private rating regression tests
-        run: node --test tests/private-ratings.test.cjs
+      - name: Run the complete project regression suite
+        run: npm test
       - name: Validate the new control runtime source
         run: node --check n18.js
       - name: Build the three staging application shells
