@@ -1,0 +1,35 @@
+name: Nargis quality feedback isolated acceptance
+on:
+  push:
+    branches: [work/nargis-quality-feedback]
+    paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','scripts/v10-quality-feedback-integration.sql','src/ratings.jsx','src/rating-feedback.jsx']
+permissions:
+  contents: read
+jobs:
+  quality-feedback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_v5
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_v5"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Replay and test quality feedback in disposable PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker cp . "$PG_CONTAINER:/tmp/nargis"
+          docker exec "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d nargis_v5 -f /tmp/nargis/scripts/v10-quality-feedback-integration.sql
