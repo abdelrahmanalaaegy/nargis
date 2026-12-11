@@ -40,6 +40,7 @@ test('admin UI routes are included in the staging build and protected shell',()=
  assert.match(main,/#admin-businesses-control\/0/);
  assert.match(main,/#admin-control-audit\/0/);
  assert.match(ui,/admin_accounts_control_v2/);
+ assert.match(ui,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
  assert.doesNotMatch(ui,/api\.rpc\('set_account_control_v2'/);
  assert.doesNotMatch(ui,/api\.rpc\('set_account_deleted_v1'/);
  assert.match(ui,/set_admin_role_v1/);
