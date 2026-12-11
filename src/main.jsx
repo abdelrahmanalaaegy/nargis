@@ -158,35 +158,48 @@ function InstallOffer({role,ready,routeHash,installSlot}){
 }
 // Contextual opt-in; never trigger native permission without an explicit click.
 function PushOffer({role,ready,routeHash}){
- const dialog=useRef(null),dismissed=useRef(new Map()),generation=useRef(0),inFlight=useRef(false);
- const [candidate,setCandidate]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[authRevision,setAuthRevision]=useState(0);
- const app=applications[role],home=routeHash==='#'+app.start;
- const key=id=>'nargis-push-offer-v1:'+role+':'+id;
- const deferred=id=>{let saved=dismissed.current.get(id)||'';try{saved=localStorage.getItem(key(id))||saved}catch{}return saved==='enabled'||Number(saved)>Date.now()};
- const remember=(id,value)=>{dismissed.current.set(id,value);try{localStorage.setItem(key(id),value)}catch{}};
- const close=(defer=false)=>{if(defer&&candidate)remember(candidate,String(Date.now()+7*86400000));setCandidate(null);setError('')};
- useEffect(()=>{const changed=()=>{generation.current++;setCandidate(null);setError('');setAuthRevision(x=>x+1)};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed)},[]);
+ const dialog=useRef(null),generation=useRef(0),inFlight=useRef(false);
+ const [candidate,setCandidate]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[authRevision,setAuthRevision]=useState(0);
+ const key='nargis-push-onboarding-v2:'+role;
+ const deferred=()=>{let saved='';try{saved=localStorage.getItem(key)||''}catch{}return saved==='enabled'||Number(saved)>Date.now()};
+ const remember=value=>{try{localStorage.setItem(key,value)}catch{}};
+ const close=(defer=false)=>{if(defer)remember(String(Date.now()+7*86400000));setCandidate(false);setError('')};
+ useEffect(()=>{const changed=()=>{generation.current++;setCandidate(false);setError('');setAuthRevision(x=>x+1)};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed)},[]);
  useEffect(()=>{
-  if(!ready||!home||!['resident','business'].includes(role)){setCandidate(null);return}
-  let alive=true,timer;const run=async()=>{
+  if(!ready||!['resident','business'].includes(role)){setCandidate(false);return}
+  let alive=true,timer;
+  const run=async()=>{
    if(!alive)return;
-   if(document.body.hasAttribute('data-booting')||document.querySelector('dialog[open]')||inFlight.current||document.visibilityState==='hidden'){timer=setTimeout(run,750);return}
-   try{const state=await window.nargisPushOfferState?.();if(!alive||!state?.userId||deferred(state.userId))return;
-    if(location.hash!=='#'+app.start||document.visibilityState==='hidden')return;
-    if(document.querySelector('dialog[open]')){timer=setTimeout(run,750);return}
-    setError('');setCandidate(state.userId);
-   }catch{/* no prompt when offline or unable to confirm eligibility */}
+   if(document.body.hasAttribute('data-booting')||document.querySelector('dialog[open]')||inFlight.current||document.visibilityState==='hidden'){timer=setTimeout(run,500);return}
+   try{
+    const state=await window.nargisPushOfferState?.();
+    if(!alive)return;
+    if(state?.offer&&!deferred()){
+     if(document.querySelector('dialog[open]')){timer=setTimeout(run,500);return}
+     setError('');setCandidate(true);
+    }
+   }catch{/* Keep the app usable if push setup is unavailable. */}
   };
-  timer=setTimeout(run,1000);return()=>{alive=false;clearTimeout(timer)};
- },[role,ready,home,routeHash,authRevision]);
- useEffect(()=>{const d=dialog.current;if(!d)return;if(candidate&&home&&!d.open){if(!document.querySelector('dialog[open]'))d.showModal();else setCandidate(null)}else if((!candidate||!home)&&d.open)d.close()},[candidate,home]);
+  const resume=()=>{if(document.visibilityState==='visible')run()};
+  document.addEventListener('visibilitychange',resume);
+  timer=setTimeout(run,250);
+  return()=>{alive=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)};
+ },[role,ready,authRevision]);
+ useEffect(()=>{const d=dialog.current;if(!d)return;if(candidate&&!d.open){if(!document.querySelector('dialog[open]'))d.showModal();else setCandidate(false)}else if(!candidate&&d.open)d.close()},[candidate]);
  const enable=async()=>{
   if(!candidate||busy||inFlight.current)return;
-  const id=candidate,epoch=generation.current;inFlight.current=true;setBusy(true);setError('');
-  try{if(await window.nargisEnablePush()!==true)throw Error('تعذر ربط الجهاز. حاول مرة أخرى.');if(epoch!==generation.current)return;
-   remember(id,'enabled');close();window.nargisSuccessV51?.('تم تفعيل إشعارات الموبايل');window.dispatchEvent(new Event('nargis-notices-changed'));
-  }catch(e){if(epoch!==generation.current)return;if(typeof Notification!=='undefined'&&Notification.permission==='denied'){remember(id,String(Date.now()+7*86400000));setError('الإشعارات محظورة. يمكنك السماح بها لاحقًا من إعدادات المتصفح أو الهاتف.')}else setError(e?.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.')}
-  finally{inFlight.current=false;setBusy(false)}
+  const epoch=generation.current;inFlight.current=true;setBusy(true);setError('');
+  try{
+   if(await window.nargisEnablePush()!==true)throw Error('تعذر تفعيل الإشعارات. حاول مرة أخرى.');
+   if(epoch!==generation.current)return;
+   remember('enabled');close();
+   window.nargisSuccessV51?.('تم تفعيل الإشعارات على الجهاز، وسيتم ربطها بحسابك بعد تسجيل الدخول أو اعتماد النشاط.');
+   window.dispatchEvent(new Event('nargis-notices-changed'));
+  }catch(e){
+   if(epoch!==generation.current)return;
+   if(typeof Notification!=='undefined'&&Notification.permission==='denied'){remember(String(Date.now()+7*86400000));setError('الإشعارات محظورة. يمكنك السماح بها لاحقًا من إعدادات المتصفح أو الهاتف.')}
+   else setError(e?.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
+  }finally{inFlight.current=false;setBusy(false)}
  };
  if(!['resident','business'].includes(role)||!ready)return null;
  return <dialog ref={dialog} className={'install-offer install-offer-'+role+' push-offer'} aria-labelledby="push-offer-title" aria-describedby="push-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)close(true)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)close(true)}}>
