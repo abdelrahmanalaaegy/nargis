@@ -22,5 +22,5 @@ test('React handoff invalidates stale legacy views and releases hidden children'
 test('retired renderer definitions and dispatch removed from the source',()=>{
  const legacy=fs.readFileSync('reference-ui.js','utf8');
  for(const name of ["videoHome","videoDirectory","videoOfferData","videoOfferPhoto","videoOfferPrices","videoOffers","videoReturnScroll","videoMoveNotice","videoEditorial","videoCardDecor","videoEmpty","videoFilterOpen","videoChipList","videoMaintenance","videoIntro"])assert.doesNotMatch(legacy,new RegExp('\\b'+name+'\\b'));
- const main=fs.readFileSync('src/main.jsx','utf8');assert.match(main,/routeHash==='#maintenance-ui'&&<ResidentMaintenance\/>/);assert.match(main,/hash==='#maintenance-ui'/);
+ const main=fs.readFileSync('src/main.jsx','utf8');assert.match(main,/routeHash==='#maintenance-ui'&&<ResidentMaintenance ready=\{legacyReady\}\/>/);assert.match(main,/hash==='#maintenance-ui'/);
 });
