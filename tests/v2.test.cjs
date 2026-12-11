@@ -108,7 +108,7 @@ test('public contact links reject missing or malformed Egyptian phone numbers',(
 });
 
 test('control dashboard counts only the authenticated reviewer queue',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-home-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);
   assert.match(legacy,/api\.rpc\('admin_queue_counts',\{\}\)/);
   assert.match(app,/control-live-total/);
