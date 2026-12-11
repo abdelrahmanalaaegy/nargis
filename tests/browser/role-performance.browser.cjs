@@ -70,6 +70,19 @@ async function inspectRole(browser, role, path) {
     }
 
     let adminData = null;
+    let businessWorkspaceLoadedBeforeRoute = null;
+    let businessWorkspaceLoadedOnRoute = null;
+    if (role === 'business') {
+      businessWorkspaceLoadedBeforeRoute = requested.some(url => /business-workspace/.test(url));
+      assert.equal(businessWorkspaceLoadedBeforeRoute, false, 'business workspace chunk must not load on the business home route');
+      await page.evaluate(() => { location.hash = '#business/new'; });
+      await page.waitForSelector('.business-form-page', { timeout: 10000 });
+      businessWorkspaceLoadedOnRoute = requested.some(url => /business-workspace/.test(url));
+      assert.equal(businessWorkspaceLoadedOnRoute, true, 'business workspace chunk must load when a business form route opens');
+      await page.evaluate(() => { location.hash = '#manage/profile-check'; });
+      await page.waitForSelector('.business-manage-page', { timeout: 10000 });
+    }
+
     if (role === 'control') {
       await page.waitForSelector('.control-live-total', { timeout: 10000 });
       adminData = await page.evaluate(() => ({
@@ -116,6 +129,8 @@ async function inspectRole(browser, role, path) {
       cssByFile: css.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
       jsResources,
       residentDiscoveryCssLoadedOnRoute,
+      businessWorkspaceLoadedBeforeRoute,
+      businessWorkspaceLoadedOnRoute,
       adminData
     };
     process.stdout.write('PERF ROLE ' + JSON.stringify(result) + '\n');
