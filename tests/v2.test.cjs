@@ -139,7 +139,7 @@ test('resident discovery includes the original and new approved directory catego
   assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
   assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
-  assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/function ResidentOffers/);
+  assert.match(read('src/resident-offers.jsx'),/function ResidentOffers/);assert.match(read('src/main.jsx'),/createResidentOffers/);
   assert.match(read('reference-ui.js'),/window\.nargisOffersFeed=async function/);
   assert.match(read('reference-ui.js'),/oldPrice:null/);
 });

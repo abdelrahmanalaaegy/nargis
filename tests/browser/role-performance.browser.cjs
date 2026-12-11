@@ -72,6 +72,8 @@ async function inspectRole(browser, role, path) {
     let adminData = null;
     let residentMaintenanceLoadedBeforeRoute = null;
     let residentMaintenanceLoadedOnRoute = null;
+    let residentOffersLoadedBeforeRoute = null;
+    let residentOffersLoadedOnRoute = null;
     let businessWorkspaceLoadedBeforeRoute = null;
     let businessWorkspaceLoadedOnRoute = null;
     if (role === 'resident') {
@@ -84,6 +86,12 @@ async function inspectRole(browser, role, path) {
       await page.waitForSelector('[data-react-maintenance="true"]', { timeout: 10000 });
       residentMaintenanceLoadedOnRoute = requested.some(url => /resident-maintenance.*\.js$/.test(url));
       assert.equal(residentMaintenanceLoadedOnRoute, true, 'resident maintenance chunk must load only when the maintenance route opens');
+      residentOffersLoadedBeforeRoute = requested.some(url => /resident-offers.*\.js$/.test(url));
+      assert.equal(residentOffersLoadedBeforeRoute, false, 'resident offers chunk must not load before the offers route opens');
+      await page.evaluate(() => { location.hash = '#offers-ui'; });
+      await page.waitForSelector('.resident-offers', { timeout: 10000 });
+      residentOffersLoadedOnRoute = requested.some(url => /resident-offers.*\.js$/.test(url));
+      assert.equal(residentOffersLoadedOnRoute, true, 'resident offers chunk must load when the offers route opens');
     }
 
     if (role === 'business') {
@@ -145,6 +153,8 @@ async function inspectRole(browser, role, path) {
       residentDiscoveryCssLoadedOnRoute,
       residentMaintenanceLoadedBeforeRoute,
       residentMaintenanceLoadedOnRoute,
+      residentOffersLoadedBeforeRoute,
+      residentOffersLoadedOnRoute,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
       adminData
