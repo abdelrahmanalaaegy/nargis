@@ -17,7 +17,7 @@ test('V2 is a React and Vite multi-entry app with independent role names',()=>{
 });
 
 test('each role offers the browser native install prompt without sharing its manifest',()=>{
-  const shell=read('src/main.jsx');
+  const shell=read('src/main.jsx')+read('src/business-workspace.jsx');
   assert.match(shell,/beforeinstallprompt/);
   assert.match(shell,/appinstalled/);
   assert.match(shell,/id="install-app"/);
@@ -25,7 +25,7 @@ test('each role offers the browser native install prompt without sharing its man
 });
 
 test('React owns the role navigation and legacy UI binds without replacing the shell',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
   assert.match(app,/navRef/);
   assert.match(app,/selectedNav\(role,location\.hash/);
   assert.match(app,/id="video-menu"/);
@@ -36,7 +36,7 @@ test('React owns the role navigation and legacy UI binds without replacing the s
 });
 
 test('role landing pages are React owned and use scoped or verified account data',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
   assert.match(app,/role==='business'&&<RoleHome/);
   assert.match(app,/role==='control'&&<RoleHome/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
@@ -48,9 +48,9 @@ test('role landing pages are React owned and use scoped or verified account data
 });
 
 test('business submission is React owned, consent gated and owner scoped',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
-  assert.match(app,/role==='business'&&<BusinessForm/);
+  assert.match(app,/const BusinessForm=React\.lazy/);
   assert.match(app,/window\.nargisSaveBusiness\(editId,form\)/);
   assert.match(legacy,/window\.nargisBusinessFormData=async function/);
   assert.match(legacy,/if\(!form\.contact_consent\)/);
@@ -59,9 +59,9 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
 });
 
 test('business item and offer management is approval gated and owner scoped',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessManage/);
-  assert.match(app,/role==='business'&&<BusinessManage/);
+  assert.match(app,/const BusinessManage=React\.lazy/);
   assert.match(legacy,/window\.nargisBusinessManageFeed=async function/);
   assert.match(legacy,/window\.nargisBusinessItemFormData=async function/);
   assert.match(legacy,/businesses\[0\]\.status!=='approved'/);
@@ -71,7 +71,7 @@ test('business item and offer management is approval gated and owner scoped',()=
 });
 
 test('business dashboard shows only owner-scoped 30-day interaction metrics',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js'),migration=read('supabase/migrations/20261203130153_nargis_n06_audit_privacy_limits.sql');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js'),migration=read('supabase/migrations/20261203130153_nargis_n06_audit_privacy_limits.sql');
   assert.match(legacy,/api\.rpc\('merchant_metrics',\{p_business:id\}\)/);
   assert.match(migration,/b\.id=p_business and b\.owner_id=auth\.uid\(\)/);
   assert.match(migration,/e\.day>=current_date-29/);
@@ -81,7 +81,7 @@ test('business dashboard shows only owner-scoped 30-day interaction metrics',()=
 });
 
 test('resident activity detail uses approved local data and consented contact actions',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function ResidentStore/);
   assert.match(app,/hash\.startsWith\('#store\/'\)/);
   assert.match(app,/role==='resident'&&<ResidentStore/);
@@ -108,7 +108,7 @@ test('public contact links reject missing or malformed Egyptian phone numbers',(
 });
 
 test('control dashboard counts only the authenticated reviewer queue',()=>{
-  const app=read('src/main.jsx'),legacy=read('reference-ui.js');
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');
   assert.match(legacy,/admin_members/);
   assert.match(legacy,/api\.rpc\('admin_queue_counts',\{\}\)/);
   assert.match(app,/control-live-total/);
@@ -132,14 +132,14 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
 });
 
 test('resident discovery includes the original and new approved directory categories and current offer cards',()=>{
-  const app=read('src/main.jsx');const block=app.slice(app.indexOf('const homeCategories=['),app.indexOf('const referenceArt='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery','games','car_services']);assert.match(app,/visibleHomeCategories\.map/);
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx');const block=app.slice(app.indexOf('const homeCategories=['),app.indexOf('const referenceArt='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery','games','car_services']);assert.match(app,/visibleHomeCategories\.map/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(app,/className="offer-card"/);
-  assert.match(read('src/main.jsx'),/function ResidentDirectory/);
-  assert.match(read('src/main.jsx'),/aria-label="ترتيب النتائج"/);
+  assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/function ResidentDirectory/);
+  assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/aria-label="ترتيب النتائج"/);
   assert.match(read('reference-ui.js'),/window\.nargisDirectoryPage=async function/);
   assert.match(read('reference-ui.js'),/area:state\.area\|\|region\.value/);
-  assert.match(read('src/main.jsx'),/function ResidentOffers/);
+  assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/function ResidentOffers/);
   assert.match(read('reference-ui.js'),/window\.nargisOffersFeed=async function/);
   assert.match(read('reference-ui.js'),/oldPrice:null/);
 });
@@ -153,37 +153,37 @@ test('new labels replace previous business and admin labels in shipped source',(
 });
 
 
-test('V4 preserves reference art assets and role brand motifs',()=>{const app=read('src/main.jsx');for(const name of ['category-basket','category-offer','category-store','category-tools','category-bowl','category-coffee','resident-logo','business-symbol','control-symbol','hero-food']){const bytes=fs.readFileSync('assets/visual-lock/'+name+'.webp');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.match(app,/ReferenceCategoryArt name=\{art\}/);assert.match(app,/\['market','سوبر ماركت','basket'\]/);assert.match(app,/BrandLock role=\{role\}/);assert.match(read('vite.config.js'),/assets\/visual-lock/);});
-test('visual lock live cards guard contact and favorite actions from demo data',()=>{const app=read('src/main.jsx'),legacy=read('reference-ui.js');assert.match(app,/!row.demo\?window.nargisPublicContactLinks/);assert.match(legacy,/publicPhone:demo\?'':String\(row.public_phone/);assert.match(legacy,/if\(!validId\(id\)\|\|demoOn\(\)\)return 'invalid'/);assert.match(app,/lock-card-actions/);assert.match(app,/window.nargisSaveFavorite/);});
+test('V4 preserves reference art assets and role brand motifs',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');for(const name of ['category-basket','category-offer','category-store','category-tools','category-bowl','category-coffee','resident-logo','business-symbol','control-symbol','hero-food']){const bytes=fs.readFileSync('assets/visual-lock/'+name+'.webp');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.match(app,/ReferenceCategoryArt name=\{art\}/);assert.match(app,/\['market','سوبر ماركت','basket'\]/);assert.match(app,/BrandLock role=\{role\}/);assert.match(read('vite.config.js'),/assets\/visual-lock/);});
+test('visual lock live cards guard contact and favorite actions from demo data',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');assert.match(app,/!row.demo\?window.nargisPublicContactLinks/);assert.match(legacy,/publicPhone:demo\?'':String\(row.public_phone/);assert.match(legacy,/if\(!validId\(id\)\|\|demoOn\(\)\)return 'invalid'/);assert.match(app,/lock-card-actions/);assert.match(app,/window.nargisSaveFavorite/);});
 
 
-test('live records are the default and visual assets are cached only as static files',()=>{assert.match(read('demo.js'),/storage.get\('nargis-demo',false\)===true/);assert.match(read('src/main.jsx'),/nargis-demo-change/);for(const n of ['category-basket','resident-logo','business-symbol','control-symbol','hero-food'])assert.ok(read('sw.js').includes('assets/visual-lock/'+n+'.webp'));assert.match(read('reference-ui.js'),/lock-auth-brand/);});
+test('live records are the default and visual assets are cached only as static files',()=>{assert.match(read('demo.js'),/storage.get\('nargis-demo',false\)===true/);assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/nargis-demo-change/);for(const n of ['category-basket','resident-logo','business-symbol','control-symbol','hero-food'])assert.ok(read('sw.js').includes('assets/visual-lock/'+n+'.webp'));assert.match(read('reference-ui.js'),/lock-auth-brand/);});
 
 
-test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
-test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['restaurants','مطاعم','coffee'\]/);assert.match(app,/\.\.\.specialties/);assert.match(legacy,/categories\.filter\(c=>businessCategories\.has\(c\[0\]\)/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});
+test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
+test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['restaurants','مطاعم','coffee'\]/);assert.match(app,/\.\.\.specialties/);assert.match(legacy,/categories\.filter\(c=>businessCategories\.has\(c\[0\]\)/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});
 
 
 test('visual lock keeps legacy content below header and caches extensionless role navigation',()=>{const css=read('src/visual-lock.css'),sw=read('sw.js');assert.ok(css.includes('body:has(#main:not([hidden])) #root{min-height:0}'));assert.ok(css.includes('body:has(#main:not([hidden])) #root .shell{padding-bottom:0}'));assert.ok(sw.includes("p.pathname.replace(/\\.html$/,'')===u.pathname"));});
 
 
-test('visual lock 03 scopes internal surfaces by role and keeps approved images bound to their business',()=>{const css=read('src/visual-lock-inner.css'),app=read('src/main.jsx');assert.match(css,/body\[data-app-role=business\]\{--lock-accent:#b74400/);assert.match(css,/body\[data-app-role=control\]\{--lock-accent:#0051bf/);assert.ok(app.includes("setPhoto({id:businessId,src})"));assert.ok(app.includes("photo?.id===businessId&&photo.src"));assert.ok(app.includes('lock-form-section'));assert.ok(app.includes('ListingPhoto kind="offer"'));const media=read('src/listing-photo-v5.jsx');assert.ok(media.includes('photo?.key===key'));assert.ok(media.includes('const key=kind+\':\'+id'));assert.ok(read('reference-ui.js').includes("kind==='offer'?'offer_id'"));});
+test('visual lock 03 scopes internal surfaces by role and keeps approved images bound to their business',()=>{const css=read('src/visual-lock-inner.css'),app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.match(css,/body\[data-app-role=business\]\{--lock-accent:#b74400/);assert.match(css,/body\[data-app-role=control\]\{--lock-accent:#0051bf/);assert.ok(app.includes("setPhoto({id:businessId,src})"));assert.ok(app.includes("photo?.id===businessId&&photo.src"));assert.ok(app.includes('lock-form-section'));assert.ok(app.includes('ListingPhoto kind="offer"'));const media=read('src/listing-photo-v5.jsx');assert.ok(media.includes('photo?.key===key'));assert.ok(media.includes('const key=kind+\':\'+id'));assert.ok(read('reference-ui.js').includes("kind==='offer'?'offer_id'"));});
 
- test('control verification and report cards target supported moderation routes',()=>{const app=read('src/main.jsx');assert.ok(app.includes('#moderate/business_verifications/pending/0'));assert.ok(app.includes('#moderate/reports/pending/0'));assert.doesNotMatch(app,/#review05\//);});
+ test('control verification and report cards target supported moderation routes',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.ok(app.includes('#moderate/business_verifications/pending/0'));assert.ok(app.includes('#moderate/reports/pending/0'));assert.doesNotMatch(app,/#review05\//);});
 
  test('loading a user does not attempt automatic admin invitation claims',()=>{assert.doesNotMatch(read('demo.js'),/claim_first_admin|originalUser08|lastClaim08/);assert.match(read('scripts/n29-roles.js'),/b\.onclick=async[\s\S]*api\.rpc\('claim_first_admin'/);});
 
- test('React merchant manage restores role tools without new backend permissions',()=>{const app=read('src/main.jsx');for(const route of ['business-life','photo/business','merchant-inbox','catalog-tools','merchant05'])assert.ok(app.includes('#'+route+'/'));assert.ok(read('n14.js').includes('storeTools12(b,true)'));assert.ok(read('n14.js').includes('loadAvailability12(v,id,true)'));assert.ok(app.includes("BusinessManage key={'business-manage:'+routeHash}"));assert.ok(app.includes("BusinessForm key={'business-form:'+routeHash}"));assert.ok(read('reference-ui.js').includes('availabilityText:availability?.[0]'));});
+ test('React merchant manage restores role tools without new backend permissions',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');for(const route of ['business-life','photo/business','merchant-inbox','catalog-tools','merchant05'])assert.ok(app.includes('#'+route+'/'));assert.ok(read('n14.js').includes('storeTools12(b,true)'));assert.ok(read('n14.js').includes('loadAvailability12(v,id,true)'));assert.ok(app.includes("BusinessManage key={'business-manage:'+routeHash}"));assert.ok(app.includes("BusinessForm key={'business-form:'+routeHash}"));assert.ok(read('reference-ui.js').includes('availabilityText:availability?.[0]'));});
 
- test('native splash precedes React and one ordered legacy runtime is generated',()=>{for(const p of ['index.html','business.html','control.html']){const h=read(p);assert.ok(h.indexOf('id="boot-splash"')<h.indexOf('id="root"'));assert.match(h,/data-booting/);assert.match(h,/nargis-bloom/);}assert.ok(read('src/main.jsx').includes("const legacyScripts = ['legacy-runtime.js']"));assert.ok(read('vite.config.js').includes("writeFileSync(path.join(out,'legacy-runtime.js'),compact)"));assert.match(read('vite.config.js'),/minifyIdentifiers:false,minifySyntax:false/);assert.match(read('vite.config.js'),/minifyWhitespace:true/);assert.ok(read('startup.js').includes('nargis-boot-failed'));});
- test('HD category art and community hub use new local assets and existing routes',()=>{const app=read('src/main.jsx');for(const n of ['basket','offer','store','tools','bowl','coffee','request','news','used']){const bytes=fs.readFileSync('assets/hd/'+n+'.webp');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.ok(app.includes('community-hub-grid'));assert.ok(app.includes('#community/requests'));assert.ok(read('n04.js').includes('community-page-hero'));});
+ test('native splash precedes React and one ordered legacy runtime is generated',()=>{for(const p of ['index.html','business.html','control.html']){const h=read(p);assert.ok(h.indexOf('id="boot-splash"')<h.indexOf('id="root"'));assert.match(h,/data-booting/);assert.match(h,/nargis-bloom/);}assert.ok(read('src/main.jsx')+read('src/business-workspace.jsx').includes("const legacyScripts = ['legacy-runtime.js']"));assert.ok(read('vite.config.js').includes("writeFileSync(path.join(out,'legacy-runtime.js'),compact)"));assert.match(read('vite.config.js'),/minifyIdentifiers:false,minifySyntax:false/);assert.match(read('vite.config.js'),/minifyWhitespace:true/);assert.ok(read('startup.js').includes('nargis-boot-failed'));});
+ test('HD category art and community hub use new local assets and existing routes',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');for(const n of ['basket','offer','store','tools','bowl','coffee','request','news','used']){const bytes=fs.readFileSync('assets/hd/'+n+'.webp');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.ok(app.includes('community-hub-grid'));assert.ok(app.includes('#community/requests'));assert.ok(read('n04.js').includes('community-page-hero'));});
 
  test('first launch uses role session marker and reload uses compact resume motion',()=>{const vm=require('node:vm'),mode=read('boot-mode.js'),map=new Map();const run=(role,type,storage=true)=>{const html={dataset:{bootRole:role}};vm.runInNewContext(mode,{document:{documentElement:html},performance:{getEntriesByType:()=>[{type}]},sessionStorage:{getItem:k=>{if(!storage)throw Error('blocked');return map.get(k)},setItem:(k,v)=>map.set(k,v)}});return html.dataset.launch};assert.equal(run('resident','navigate'),'intro');assert.equal(run('resident','reload'),'resume');assert.equal(run('resident','navigate'),'resume');assert.equal(run('business','navigate'),'intro');assert.equal(run('control','reload',false),'resume');assert.equal(run('control','back_forward',false),'resume');for(const p of ['index.html','business.html','control.html']){const h=read(p);assert.ok(h.indexOf('boot-mode.js')<h.indexOf('id="boot-splash"'));assert.ok(h.includes('id="boot-resume"'));assert.ok(h.includes('nargis-petal'));assert.ok(h.includes('resume-shell'));assert.ok(h.includes('nargis-resume-shimmer'));}assert.ok(read('startup.js').includes("nargis-react-shell-ready"));assert.doesNotMatch(read('startup.js'),/intro\\?1300|performance\\.now\\(\\)-started/);assert.doesNotMatch(read('startup.js'),/petal\.animate|iterations:Infinity|intro\?2300|resume-brand/);});
 
- test('advertising capacity is server bounded and links use explicit destinations',()=>{const sql=read('scripts/smart-ads-schema.sql'),app=read('src/smart-navigation.jsx');assert.match(sql,/slot smallint primary key check\(slot between 1 and 3\)/);assert.match(sql,/enable row level security/);assert.match(sql,/home_ads_admin/);assert.match(app,/#listing\/offer\//);assert.match(app,/prefers-reduced-motion/);assert.match(read('src/main.jsx'),/HomeAds ready/);});
+ test('advertising capacity is server bounded and links use explicit destinations',()=>{const sql=read('scripts/smart-ads-schema.sql'),app=read('src/smart-navigation.jsx');assert.match(sql,/slot smallint primary key check\(slot between 1 and 3\)/);assert.match(sql,/enable row level security/);assert.match(sql,/home_ads_admin/);assert.match(app,/#listing\/offer\//);assert.match(app,/prefers-reduced-motion/);assert.match(read('src/main.jsx')+read('src/business-workspace.jsx'),/HomeAds ready/);});
 
- test('discover home section occupies no DOM space for empty, loading, error or demo feeds',()=>{const m=read('src/main.jsx');const home=m.slice(m.indexOf('function ResidentHome('),m.indexOf('function ResidentDirectory('));assert.match(home,/feed\.state==='ready'&&!feed\.demo&&feed\.rows\.length>0&&<section className="resident-section resident-featured">/);assert.ok(home.includes('محلات قريبة منك'));assert.ok(!home.includes('مفيش أنشطة منشورة في المنطقة دي لسه'));assert.ok(!home.includes('resident-business-skeleton'));});
+ test('discover home section occupies no DOM space for empty, loading, error or demo feeds',()=>{const m=read('src/main.jsx')+read('src/business-workspace.jsx');const home=m.slice(m.indexOf('function ResidentHome('),m.indexOf('function ResidentDirectory('));assert.match(home,/feed\.state==='ready'&&!feed\.demo&&feed\.rows\.length>0&&<section className="resident-section resident-featured">/);assert.ok(home.includes('محلات قريبة منك'));assert.ok(!home.includes('مفيش أنشطة منشورة في المنطقة دي لسه'));assert.ok(!home.includes('resident-business-skeleton'));});
 
- test('React route keys are distinct by screen type',()=>{const app=read('src/main.jsx');for(const [component,prefix] of [['ListingDetail','listing'],['ResidentStore','store'],['BusinessForm','business-form'],['BusinessManage','business-manage']])assert.ok(app.includes(component+" key={'"+prefix+":'+routeHash}"),component);});
+ test('React route keys are distinct by screen type',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');for(const [component,prefix] of [['ListingDetail','listing'],['ResidentStore','store'],['BusinessForm','business-form'],['BusinessManage','business-manage']])assert.ok(app.includes(component+" key={'"+prefix+":'+routeHash}"),component);});
 
 test('V4 category sprite is the exact extracted user-reference asset',()=>{const svg=fs.readFileSync('assets/hd/commerce-v4-icons.svg','utf8');const data=svg.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/)[1];const buf=Buffer.from(data,'base64');assert.equal(buf.length,5802);assert.equal(require('node:crypto').createHash('sha256').update(buf).digest('hex'),'fb14920589beb10859b97e94b1ecbeed8f337adc56a313a426ffe6dc5c5d1f0d');});
