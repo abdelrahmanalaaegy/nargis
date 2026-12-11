@@ -65,6 +65,7 @@ async function waitForServer() {
       assert.equal(typeof shell.shellMs, 'number', role + ' shell timing must be recorded');
 
       await page.waitForFunction(role => performance.getEntriesByName('nargis-' + role + '-start-to-legacy-ready').length > 0, role, { timeout: 15000 });
+      await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 5000 });
       const legacy = await page.evaluate(role => {
         const measure = performance.getEntriesByName('nargis-' + role + '-start-to-legacy-ready').at(-1);
         return {
