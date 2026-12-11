@@ -55,7 +55,14 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     if (origin && !allowedOrigins.has(origin)) return json(403, { error: "origin_not_allowed" }, null);
-    return json(204, {}, origin);
+    const headers = new Headers({
+      "Cache-Control": "no-store",
+      "Vary": "Origin",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+    });
+    if (origin) headers.set("Access-Control-Allow-Origin", origin);
+    return new Response(null, { status: 204, headers });
   }
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" }, origin);
   if (origin && !allowedOrigins.has(origin)) return json(403, { error: "origin_not_allowed" }, null);
@@ -76,7 +83,7 @@ Deno.serve(async (req: Request) => {
   const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   const revision = body.revision;
   const until = action === "suspend" ? asIso(body.suspended_until) : null;
-  if (!["suspend", "unsuspend", "archive", "restore"].includes(String(action)) ||
+  if (!["suspend", "unsuspend", "archive", "restore", "sync"].includes(String(action)) ||
       typeof userId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ||
       typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0 ||
       reason.length < 5 || reason.length > 500 ||
