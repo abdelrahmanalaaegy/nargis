@@ -91,15 +91,15 @@ $function$;
 
 create or replace function public.business_rating_public_comments(p_business_id uuid,p_limit integer default 20)
 returns table(business_id uuid,business_name text,stars smallint,comment text,owner_reply text,updated_at timestamptz)
-language sql stable set search_path=''
+language sql stable security definer set search_path=''
 as $function$ select * from nargis_rating_internal.business_rating_public_comments(p_business_id,p_limit) $function$;
 
 create or replace function public.reply_business_rating(p_business_id uuid,p_reviewer_id uuid,p_reply text)
-returns boolean language sql set search_path=''
+returns boolean language sql security definer set search_path=''
 as $function$ select nargis_private.reply_business_rating(p_business_id,p_reviewer_id,p_reply) $function$;
 
 create or replace function public.moderate_business_rating(p_business_id uuid,p_reviewer_id uuid,p_status text)
-returns boolean language sql set search_path=''
+returns boolean language sql security definer set search_path=''
 as $function$ select nargis_private.moderate_business_rating(p_business_id,p_reviewer_id,p_status) $function$;
 
 revoke all on function nargis_private.reply_business_rating(uuid,uuid,text) from public,anon,authenticated;
