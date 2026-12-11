@@ -9,6 +9,10 @@ const app=read('src/main.jsx');
 const admin=read('src/admin-sections.jsx');
 const business=read('n02.js');
 const roles=read('scripts/n29-roles.js');
+const communityMigration=read('supabase/migrations/20261211180000_nargis_section_visibility_community_v1.sql');
+const inlineMigration=read('supabase/migrations/20261211182000_nargis_section_visibility_policy_inline_v1.sql');
+const authReadMigration=read('supabase/migrations/20261211184000_nargis_section_visibility_authenticated_read_v1.sql');
+const publicPolicyMigration=read('supabase/migrations/20261211190000_nargis_section_public_policy_split_v1.sql');
 
 test('central section settings preserve content and record every visibility change',()=>{
   assert.match(migration,/create table if not exists public\.app_sections/);
@@ -62,6 +66,19 @@ test('admin app exposes the section management screen and audit trail',()=>{
   assert.match(admin,/إخفاء القسم/);
   assert.match(admin,/إظهار القسم/);
   assert.match(admin,/سجل ظهور الأقسام/);
+});
+
+
+test('central visibility covers community feeds, offers, and authenticated policy paths',()=>{
+  assert.match(communityMigration,/community_posts/);
+  assert.match(communityMigration,/s\.id='offers' and s\.is_enabled/);
+  assert.match(inlineMigration,/when 'urgent_service' then 'requests'/);
+  assert.match(inlineMigration,/drop function if exists nargis_private\.community_section_is_enabled/);
+  assert.match(authReadMigration,/drop policy if exists nargis_deep_select_auth on public\.catalog_items/);
+  assert.match(authReadMigration,/drop policy if exists nargis_deep_select_auth on public\.offers/);
+  assert.match(publicPolicyMigration,/for select to anon using \(is_enabled\)/);
+  assert.match(publicPolicyMigration,/categories_read_enabled_or_admin_auth/);
+  assert.match(publicPolicyMigration,/subcategories_read_enabled_or_admin_auth/);
 });
 
 test('directory visibility does not point the staging branch at production backend',()=>{
