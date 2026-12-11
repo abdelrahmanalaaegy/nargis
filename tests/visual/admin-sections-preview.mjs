@@ -30,6 +30,9 @@ try{
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('heading',{name:'إدارة أقسام التطبيق'}).waitFor();
   assert.equal(await page.locator('.admin-section-card').count(),17,'mobile layout renders all sections');
+  const heading=await page.locator('.admin-sections-page>.business-form-heading').evaluate(el=>({display:getComputedStyle(el).display,titleHeight:el.querySelector('h1').getBoundingClientRect().height,titleWidth:el.querySelector('h1').getBoundingClientRect().width}));
+  assert.equal(heading.display,'block','page heading must remain vertically stacked');
+  assert.ok(heading.titleWidth>240&&heading.titleHeight<60,'mobile title must not collapse into narrow vertical text: '+JSON.stringify(heading));
   const overflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:innerWidth}));
   assert.ok(overflow.scroll<=overflow.viewport+1,'no horizontal overflow on mobile: '+JSON.stringify(overflow));
   await page.screenshot({path:'/tmp/nargis-admin-preview/mobile.png',fullPage:true});
