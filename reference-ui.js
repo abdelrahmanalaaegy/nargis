@@ -305,7 +305,7 @@ window.nargisBusinessFormData=async function(id=''){
   const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,status',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'});
   if(!rows.length||rows[0].status==='suspended')return {state:'error'};
   business={...business,...rows[0],contact_consent:false};
-  const memberships=await api.rest('business_directory_sections',{select:'section_id',business_id:'eq.'+id,limit:'20'});
+  const memberships=await api.rpc('get_business_directory_sections',{p_business_id:id});
   business.directory_section_ids=memberships.map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));
  }else{
   const draft=storage.get('nargis-preview-draft',{});
