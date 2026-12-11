@@ -103,7 +103,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  main.querySelector('#business-search18').onsubmit=e=>{e.preventDefault();location.hash='admin-businesses-control/0/'+encodeURIComponent(e.target.elements.q.value.trim());};
  main.querySelectorAll('.business-action18').forEach(form=>form.onsubmit=async e=>{
   e.preventDefault();
-  const btn=form.querySelector('button'),status=form.querySelector('[role=status]'),reason=form.elements.reason.value.trim();
+  const btn=e.submitter||form.querySelector('button'),status=form.querySelector('[role=status]'),reason=form.elements.reason.value.trim();
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
   const action=e.submitter?.dataset.action||form.dataset.action;
   const duration=form.elements.duration?.value||'forever';
