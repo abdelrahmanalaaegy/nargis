@@ -74,3 +74,12 @@ test('shared React shell excludes resident-only ads, ratings and media modules',
   assert.match(read('src/resident-routes.jsx'),/React\.lazy\(\(\)=>import\('\.\/smart-navigation\.jsx'\)/);
   for(const role of ['resident','business','control']) assert.ok(source.includes(`import('./${role}-routes.jsx')`),role+' route module must be a separate dynamic chunk');
 });
+
+
+test('business specialty picker is excluded from the common React entry',()=>{
+  const main=read('src/main.jsx'),workspace=read('src/business-workspace.jsx'),picker=read('src/business-specialty-picker.jsx');
+  assert.equal(main.includes('function SpecialtyPicker'),false);
+  assert.equal(main.includes('SpecialtyPicker'),false);
+  assert.match(workspace,/import SpecialtyPicker from '\.\/business-specialty-picker\.jsx'/);
+  assert.match(picker,/export default function SpecialtyPicker\(\{Icon,/);
+});
