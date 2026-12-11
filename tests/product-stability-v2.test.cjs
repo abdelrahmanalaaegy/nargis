@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const main=fs.readFileSync('src/main.jsx','utf8');
 const business=fs.readFileSync('src/business-workspace.jsx','utf8');
-const nav=fs.readFileSync('src/smart-navigation.jsx','utf8');
+const nav=fs.readFileSync('src/navigation-core.jsx','utf8');
 test('invalid edit URLs cannot turn into create requests',()=>{
  const expression=business.match(/const editId=(.*);/)[1];
  const decode=routeHash=>vm.runInNewContext(expression,{routeHash,decodeURIComponent});
