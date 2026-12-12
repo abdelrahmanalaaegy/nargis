@@ -39,6 +39,8 @@ function nargisValidatePublicWrite(table,body){
 function nargisRequestCacheKey(identity,path){return String(identity||'anon')+'|'+String(path);}
 function nargisRequestInflightKey(identity,method,path){return String(identity||'anon')+'|'+String(method||'GET')+'|'+String(path);}
 function nargisRpcInflightKey(identity,name,body){return nargisRequestInflightKey(identity,'POST','/rest/v1/rpc/'+String(name)+'|'+JSON.stringify(body??{}));}
+function nargisIsReadOnlyRpc(name){return ['business_rating_summaries','admin_queue_counts','v5_admin_access_status','my_account_control','ad_delivery_load_v2'].includes(name);}
+function nargisRpcMemoTtl(name){return ['my_account_control','v5_admin_access_status','admin_queue_counts'].includes(name)?30000:0;}
 function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt=0,status=0,network=false}={}){
  const safe=method==='GET'||(method==='POST'&&idempotent===true&&String(path).startsWith('/rest/v1/rpc/'));
  return safe&&attempt===0&&(network||[500,502,503,504].includes(status));
@@ -215,19 +217,18 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function scopedResponse(path,options){const epoch=identityEpoch;try{const result=await request(path,options);if(epoch!==identityEpoch)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');return result}catch(error){if(epoch!==identityEpoch)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');throw error}}
  const publicReadTables=new Set(['app_sections','businesses','areas','categories','business_subcategories','catalog_items','offers','entity_photos']);
  async function rest(table,params={},options={}){if(!/^(?:rpc\/)?[a-z_][a-z0-9_]*$/.test(table))throw Error('مسار بيانات غير صالح.');const method=options.method||'GET';if(['POST','PATCH','PUT'].includes(method))nargisValidatePublicWrite(table,options.body);const q=new URLSearchParams(params),path='/rest/v1/'+table+'?'+q;if(options.public===true){if(method!=='GET'||!publicReadTables.has(table))throw Error('القراءة العامة غير مسموحة لهذا المسار.');const {public:publicMode,forceRefresh,...requestOptions}=options;return request(path,{...requestOptions,method,skipCache:forceRefresh===true});}const {forceRefresh,...requestOptions}=options;const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,method!=='GET');return scopedResponse(path,{...requestOptions,method,token,skipCache:forceRefresh===true});}
- const readOnlyRpcs=new Set(['business_rating_summaries','admin_queue_counts','v5_admin_access_status','my_account_control','ad_delivery_load_v2']);
  async function rpc(name,body){
   if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');
   const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);
-  const identity=requestIdentity(),memoTtl=['my_account_control','v5_admin_access_status','admin_queue_counts'].includes(name)?30000:0,memoKey=identity+'|'+name+'|'+JSON.stringify(body??{});
+  const identity=requestIdentity(),memoTtl=nargisRpcMemoTtl(name),memoKey=identity+'|'+name+'|'+JSON.stringify(body??{});
   if(memoTtl){const cached=rpcMemo.get(memoKey);if(cached&&Date.now()-cached.at<memoTtl)return cached.value;}
   const path='/rest/v1/rpc/'+name,key=nargisRpcInflightKey(identity,name,body);
   const execute=async()=>{
-   const result=await scopedResponse(path,{method:'POST',body,token,idempotent:readOnlyRpcs.has(name)});
+   const result=await scopedResponse(path,{method:'POST',body,token,idempotent:nargisIsReadOnlyRpc(name)});
    if(memoTtl&&hadSession&&requestIdentity()===identity)rpcMemo.set(memoKey,{at:Date.now(),value:result});
    return result;
   };
-  if(!readOnlyRpcs.has(name))return execute();
+  if(!nargisIsReadOnlyRpc(name))return execute();
   const task=nargisInFlightRequest(rpcInflight,key,execute);
   try{return await task;}finally{if(rpcInflight.get(key)===task)rpcInflight.delete(key);}
  }
