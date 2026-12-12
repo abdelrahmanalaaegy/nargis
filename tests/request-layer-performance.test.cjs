@@ -188,4 +188,11 @@ test('successful writes invalidate GET and RPC memo maps and block stale reads f
  assert.match(source,/if\(method!=='GET'&&!idempotent\)\{nargisClearRequestMaps\(requestCache,requestInflight,rpcInflight,rpcMemo\);requestCacheEpoch\+\+;rpcMemoEpoch\+\+;\}/);
 });
 
-test('telemetry and notification read-state writes do not evict unrelated home caches',()=>{\n const shouldInvalidate=helpers.nargisShouldInvalidateRequestCaches;\n assert.equal(shouldInvalidate('/rest/v1/rpc/record_smart_ad_v1'),false);\n assert.equal(shouldInvalidate('/rest/v1/rpc/record_search_interest_v2'),false);\n assert.equal(shouldInvalidate('/rest/v1/smart_notice_inbox_v1?id=eq.notice-1'),false);\n assert.equal(shouldInvalidate('/rest/v1/businesses?id=eq.business-1'),true);\n assert.equal(shouldInvalidate('/rest/v1/rpc/submit_business_rating'),true);\n});\n
+test('telemetry and notification read-state writes do not evict unrelated home caches',()=>{
+ const shouldInvalidate=helpers.nargisShouldInvalidateRequestCaches;
+ assert.equal(shouldInvalidate('/rest/v1/rpc/record_smart_ad_v1'),false);
+ assert.equal(shouldInvalidate('/rest/v1/rpc/record_search_interest_v2'),false);
+ assert.equal(shouldInvalidate('/rest/v1/smart_notice_inbox_v1?id=eq.notice-1'),false);
+ assert.equal(shouldInvalidate('/rest/v1/businesses?id=eq.business-1'),true);
+ assert.equal(shouldInvalidate('/rest/v1/rpc/submit_business_rating'),true);
+});
