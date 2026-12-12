@@ -117,6 +117,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
     }
     if(cacheTtl&&identity===requestIdentity()&&!skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
     else if(cacheTtl&&identity===requestIdentity()&&skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
+    if(method!=='GET'&&!idempotent)rpcMemo.clear();
     return data;
    }
   };
