@@ -71,8 +71,8 @@ const api=(()=>{
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function save(s){sessionUserVerified=false;const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;userCache=null;userLookup=null;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(changed&&typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-auth-changed'));}
- const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map();
- function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight);rpcMemo.clear();}
+ const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map();let rpcMemoEpoch=0;
+ function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight);rpcMemo.clear();rpcMemoEpoch++;}
  function requestIdentity(){return session?.user?.id||'anon';}
  function requestCacheTtl(path,method){
   if(method!=='GET'||!path.startsWith('/rest/v1/'))return 0;
@@ -117,7 +117,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
     }
     if(cacheTtl&&identity===requestIdentity()&&!skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
     else if(cacheTtl&&identity===requestIdentity()&&skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
-    if(method!=='GET'&&!idempotent)rpcMemo.clear();
+    if(method!=='GET'&&!idempotent){rpcMemo.clear();rpcInflight.clear();rpcMemoEpoch++;}
     return data;
    }
   };
@@ -221,12 +221,12 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function rpc(name,body){
   if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');
   const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);
-  const identity=requestIdentity(),memoTtl=nargisRpcMemoTtl(name),memoKey=identity+'|'+name+'|'+JSON.stringify(body??{});
+  const identity=requestIdentity(),memoTtl=nargisRpcMemoTtl(name),memoKey=identity+'|'+name+'|'+JSON.stringify(body??{}),memoEpoch=rpcMemoEpoch;
   if(memoTtl){const cached=rpcMemo.get(memoKey);if(cached&&Date.now()-cached.at<memoTtl)return cached.value;}
   const path='/rest/v1/rpc/'+name,key=nargisRpcInflightKey(identity,name,body);
   const execute=async()=>{
    const result=await scopedResponse(path,{method:'POST',body,token,idempotent:nargisIsReadOnlyRpc(name)});
-   if(memoTtl&&hadSession&&requestIdentity()===identity)rpcMemo.set(memoKey,{at:Date.now(),value:result});
+   if(memoTtl&&hadSession&&requestIdentity()===identity&&memoEpoch===rpcMemoEpoch)rpcMemo.set(memoKey,{at:Date.now(),value:result});
    return result;
   };
   if(!nargisIsReadOnlyRpc(name))return execute();
