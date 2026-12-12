@@ -5,9 +5,10 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 const backend=fs.readFileSync('backend.js','utf8');
-const apiReturn='return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,\'public\'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};';
-assert.ok(backend.includes(apiReturn),'backend API return is available for behavioral harness');
-const instrumentedBackend=backend.replace(apiReturn,'globalThis.__testApi={rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,\'public\'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};globalThis.__requestCache=requestCache;globalThis.__requestInflight=requestInflight;return globalThis.__testApi;');
+const apiReturnStart=backend.indexOf('return {rest,rpc,adEvent,searchInterest'),apiReturnEnd=backend.indexOf('};',apiReturnStart)+2;
+assert.ok(apiReturnStart>=0&&apiReturnEnd>apiReturnStart,'backend API return is available for behavioral harness');
+const apiReturn=backend.slice(apiReturnStart,apiReturnEnd);
+const instrumentedBackend=backend.replace(apiReturn,apiReturn.replace('return {','globalThis.__testApi={')+'globalThis.__requestCache=requestCache;globalThis.__requestInflight=requestInflight;return globalThis.__testApi;');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function response(status,data){return {ok:status>=200&&status<300,status,text:async()=>data==null?'':JSON.stringify(data)};}
 function backendHarness(fetch,initialUser='user-a'){
