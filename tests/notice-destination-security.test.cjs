@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('reference-ui.js','utf8');
 const start=source.indexOf('window.nargisNoticeDestinationV3=function');
-const end=source.indexOf('\n let pendingNoticeV2',start);
+const end=source.indexOf('let pendingNoticeV2',start);
 assert.ok(start>=0&&end>start,'real notice destination function exists');
 const window={};
 vm.runInNewContext('const document={body:{dataset:{appRole:"resident"}}};'+source.slice(start,end),{window});
