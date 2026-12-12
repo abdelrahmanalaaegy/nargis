@@ -7,7 +7,7 @@ const source=fs.readFileSync('backend.js','utf8');
 const start=source.indexOf('function nargisRequestCacheKey');
 const end=source.indexOf('const api=(()=>{',start);
 assert.ok(start>=0&&end>start,'request helper block exists');
-const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisCanStoreRequestCache,nargisInFlightRequest})');
+const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisCanStoreRequestCache,nargisInFlightRequest,nargisShouldInvalidateRequestCaches})');
 
 test('request cache keys include identity and the complete URL path/query',()=>{
  const path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
@@ -164,7 +164,7 @@ test('only verified read-only RPCs are retryable and UI-gating memo TTL stays at
 
 
 test('successful writes invalidate UI-gating RPC memo without retrying or caching writes',()=>{
- assert.match(source,/if\(method!=='GET'&&!idempotent\)\{nargisClearRequestMaps\(requestCache,requestInflight,rpcInflight,rpcMemo\);requestCacheEpoch\+\+;rpcMemoEpoch\+\+;\}/);
+ assert.match(source,/if\(method!=='GET'&&!idempotent&&nargisShouldInvalidateRequestCaches\(path\)\)\{nargisClearRequestMaps\(requestCache,requestInflight,rpcInflight,rpcMemo\);requestCacheEpoch\+\+;rpcMemoEpoch\+\+;\}/);
  assert.match(source,/memoEpoch===rpcMemoEpoch/);
  assert.match(source,/memoTtl=nargisRpcMemoTtl\(name\)/);
  assert.match(source,/if\(!nargisIsReadOnlyRpc\(name\)\)return execute\(\)/);
@@ -187,3 +187,5 @@ test('successful writes invalidate GET and RPC memo maps and block stale reads f
  assert.equal(helpers.nargisCanStoreRequestCache('user-a','user-b',5,5),false,'another identity must not populate cache');
  assert.match(source,/if\(method!=='GET'&&!idempotent\)\{nargisClearRequestMaps\(requestCache,requestInflight,rpcInflight,rpcMemo\);requestCacheEpoch\+\+;rpcMemoEpoch\+\+;\}/);
 });
+
+test('telemetry and notification read-state writes do not evict unrelated home caches',()=>{\n const shouldInvalidate=helpers.nargisShouldInvalidateRequestCaches;\n assert.equal(shouldInvalidate('/rest/v1/rpc/record_smart_ad_v1'),false);\n assert.equal(shouldInvalidate('/rest/v1/rpc/record_search_interest_v2'),false);\n assert.equal(shouldInvalidate('/rest/v1/smart_notice_inbox_v1?id=eq.notice-1'),false);\n assert.equal(shouldInvalidate('/rest/v1/businesses?id=eq.business-1'),true);\n assert.equal(shouldInvalidate('/rest/v1/rpc/submit_business_rating'),true);\n});\n
