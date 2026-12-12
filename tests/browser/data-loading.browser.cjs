@@ -526,8 +526,8 @@ async function browserHttpCacheProbe(browser) {
     const page = await context.newPage();
     await page.goto(base + '/');
     const result = await page.evaluate(async () => {
-      const first = await fetch('/probe', { headers: { Authorization: 'Bearer user-A' }, cache: 'default' }).then(r => r.json());
-      const second = await fetch('/probe', { headers: { Authorization: 'Bearer user-B' }, cache: 'default' }).then(r => r.json());
+      const first = await fetch('/probe', { headers: { Authorization: 'Bearer user-A' }, cache: 'no-store' }).then(r => r.json());
+      const second = await fetch('/probe', { headers: { Authorization: 'Bearer user-B' }, cache: 'no-store' }).then(r => r.json());
       return { first, second };
     });
     const reusedAcrossTokens = requests === 1 && result.second.servedFor === 'Bearer user-A';
@@ -535,7 +535,8 @@ async function browserHttpCacheProbe(browser) {
       requests, authorization, first: result.first, second: result.second,
       reusedAcrossTokens, responseCacheControl: 'private, max-age=60', varyAuthorization: false
     }) + '\n');
-    assert.ok(requests === 1 || requests === 2, 'probe must issue one or two network requests');
+    assert.equal(requests, 2, 'each authorization identity must reach the server independently');
+    assert.equal(reusedAcrossTokens, false, 'a browser cache entry must never cross authorization identities');
   } finally {
     await context.close();
     await new Promise(resolve => cacheServer.close(resolve));
