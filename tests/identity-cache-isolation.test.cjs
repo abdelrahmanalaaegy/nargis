@@ -66,18 +66,18 @@ test('a pending account-A read cannot populate or satisfy account-B cache after 
  assert.equal(cache.values().next().value.value[0].id,'B-current');
 });
 
-test('public and authenticated GETs currently share a cache key when identity and URL match',async()=>{
- let calls=0,authorization;
+test('public and authenticated GETs use separate cache entries when identity and URL match',async()=>{
+ let calls=0;const authorization=[];
  const {api}=backendHarness(async(url,options)=>{
-  if(url.includes('/rest/v1/businesses')){calls++;authorization=options.headers.Authorization||null;return response(200,[{id:'from-authenticated-read'}]);}
+  if(url.includes('/rest/v1/businesses')){calls++;authorization.push(options.headers.Authorization||null);return response(200,[{id:options.headers.Authorization?'authenticated-only':'public-only'}]);}
   return response(200,[]);
  });
  const authenticated=await api.rest('businesses',businessParams);
  const publicRead=await api.rest('businesses',businessParams,{public:true});
- assert.equal(authenticated[0].id,'from-authenticated-read');
- assert.equal(publicRead[0].id,'from-authenticated-read');
- assert.equal(calls,1,'the public-mode call reused the authenticated cache entry');
- assert.equal(authorization,'Bearer token-user-a');
+ assert.equal(authenticated[0].id,'authenticated-only');
+ assert.equal(publicRead[0].id,'public-only');
+ assert.equal(calls,2,'the public-mode read must not reuse authenticated response');
+ assert.deepEqual(authorization,['Bearer token-user-a',null]);
 });
 
 test('approved business photo cache is cleared and an old pending batch cannot repopulate it',async()=>{
