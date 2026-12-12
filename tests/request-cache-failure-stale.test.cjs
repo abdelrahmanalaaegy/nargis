@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('backend.js','utf8');
-const apiReturn='return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(requestIdentity()+\'|\'+path)?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};';
-const instrumented=source.replace(apiReturn,'globalThis.__api={rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(requestIdentity()+\'|\'+path)?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};globalThis.__cache=requestCache;return globalThis.__api;');
+const apiReturn='return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,\'public\'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};';
+const instrumented=source.replace(apiReturn,'globalThis.__api={rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,\'public\'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};globalThis.__cache=requestCache;return globalThis.__api;');
 function makeClient(fetch,clock={value:1700000000000}){
  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[clock.value]));}static now(){return clock.value;}}
  const session={access_token:'token-user-a',refresh_token:'refresh-user-a',expires_at:2000000000,user:{id:'user-a'}};
