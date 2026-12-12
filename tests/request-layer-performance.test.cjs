@@ -1,0 +1,123 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('backend.js','utf8');
+const start=source.indexOf('function nargisRequestCacheKey');
+const end=source.indexOf('const api=(()=>{',start);
+assert.ok(start>=0&&end>start,'request helper block exists');
+const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisShouldRetryRequest,nargisClearRequestMaps,nargisInFlightRequest})');
+
+test('request cache keys include identity and the complete URL path/query',()=>{
+ const path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
+ assert.notEqual(helpers.nargisRequestCacheKey('user-a',path),helpers.nargisRequestCacheKey('user-b',path));
+ assert.notEqual(helpers.nargisRequestCacheKey('anon',path),helpers.nargisRequestCacheKey('user-a',path));
+ assert.notEqual(helpers.nargisRequestCacheKey('user-a',path),helpers.nargisRequestCacheKey('user-a',path+'&area=eq.n1'));
+ assert.equal(helpers.nargisRequestCacheKey(null,path),'anon|'+path);
+});
+
+test('auth changes clear both cached values and pending in-flight GETs',()=>{
+ const cache=new Map([['user-a|/rest/v1/app_sections',[{id:'shops'}]]]);
+ const inflight=new Map([['user-a|GET|/rest/v1/app_sections',Promise.resolve([])]]);
+ helpers.nargisClearRequestMaps(cache,inflight);
+ assert.equal(cache.size,0);
+ assert.equal(inflight.size,0);
+});
+
+test('GET retry policy retries once for network and transient server failures only',()=>{
+ const retry=helpers.nargisShouldRetryRequest;
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',network:true}),true);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:503}),true);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,attempt:1}),false);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:404}),false);
+ assert.equal(retry({method:'POST',path:'/rest/v1/favorites',network:true}),false);
+ assert.equal(retry({method:'PATCH',path:'/rest/v1/businesses',status:503}),false);
+ assert.equal(retry({method:'POST',path:'/rest/v1/rpc/business_rating_summaries',idempotent:true,status:502}),true);
+ assert.equal(retry({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:502}),false);
+});
+
+test('identical concurrent GETs share one in-flight promise, while identity differs',async()=>{
+ const pending=new Map();let calls=0;
+ const key=helpers.nargisRequestInflightKey('user-a','GET','/rest/v1/app_sections?select=id');
+ const factory=()=>{calls++;return new Promise(resolve=>setTimeout(()=>resolve(['ok']),5));};
+ const first=helpers.nargisInFlightRequest(pending,key,factory);
+ const second=helpers.nargisInFlightRequest(pending,key,factory);
+ assert.equal(first,second);
+ const other=helpers.nargisInFlightRequest(pending,helpers.nargisRequestInflightKey('user-b','GET','/rest/v1/app_sections?select=id'),factory);
+ assert.notEqual(first,other);
+ assert.deepEqual(await first,['ok']);
+ assert.deepEqual(await other,['ok']);
+ assert.equal(calls,2);
+});
+
+test('cache allowlist excludes private and administrative reads',()=>{
+ assert.match(source,/resource==='app_sections'\)return 60000/);
+ assert.match(source,/\['categories','areas','business_subcategories'\]/);
+ assert.match(source,/resource==='businesses'&&params\.get\('limit'\)==='6'/);
+ assert.match(source,/resource\.startsWith\('admin_'\)/);
+ assert.match(source,/resource==='account_notices'/);
+ assert.match(source,/resource==='smart_notice_inbox_v1'/);
+ assert.match(source,/resource==='favorites'/);
+ assert.match(source,/resource==='profiles'/);
+});
+
+test('auth event and sign-out invalidate request caches',()=>{
+ assert.match(source,/addEventListener\('nargis-auth-changed',clearRequestCaches\)/);
+ assert.match(source,/window\.nargisIdentityKey=\(\)=>api\.identityKey\(\)/);
+ const signOut=source.slice(source.indexOf('async function signOut()'),source.indexOf('async function scopedResponse'));
+ assert.match(signOut,/clearRequestCaches\(\)/);
+});
+
+test('session user is reused only after verification or a trusted auth response',()=>{
+ assert.match(source,/sessionUserVerified=false/);
+ assert.match(source,/if\(!verify&&sessionUserVerified&&session\?\.user\?\.id\)return session\.user/);
+ assert.match(source,/sessionUserVerified=true;session\.user=u/);
+ assert.match(source,/v5_admin_access_status/);
+ assert.match(source,/includes\(name\)\?30000:0/);
+});
+
+test('resident photo loader batches approved IDs and keeps an identity-cleared 30 item LRU',()=>{
+ const ui=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(ui,/business_id:'in\.\('\+ids\.join\(','\)\+'/);
+ assert.match(ui,/status:'eq\.approved'/);
+ assert.match(ui,/setTimeout\(flushApprovedBusinessPhotos,30\)/);
+ assert.match(ui,/approvedBusinessPhotoCache\.size>30/);
+ assert.match(ui,/addEventListener\('nargis-auth-changed'/);
+ const photo=ui.slice(ui.indexOf('window.nargisApprovedBusinessPhoto=async'),ui.indexOf('// V5 listing photographs'));
+ assert.doesNotMatch(photo,/business_id:'eq\.'\+id,status:'eq\.approved',limit:'1'/);
+});
+
+test('resident home starts from cached section IDs, preserves skeletons and throttles resume refresh',()=>{
+ const home=fs.readFileSync('src/resident-home-workspace.jsx','utf8');
+ assert.match(home,/nargisCachedVisibleSectionIds/);
+ assert.match(home,/resident-category-skeleton/);
+ assert.match(home,/now-lastSuccessfulLoad\.current>=60000/);
+ assert.equal((home.match(/onClick=\{retryHome\}/g)||[]).length,2);
+ assert.match(home,/الاتصال بطيء، ما زلنا نحمّل/);
+ assert.match(home,/<HomeAds ready=\{false\}/);assert.doesNotMatch(home,/<HomeAds ready=\{ready\}/);
+ const ref=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(ref,/nargisCachedVisibleSectionIds=\(\)=>/);
+ assert.match(ref,/nargisVisibleSectionIds=async function/);
+ assert.match(ref,/nargisDirectoryFilters=async\(\)=>/);
+});
+
+test('home ads fetch one bounded full candidate set and keep ranking client-side',()=>{
+ const ref=fs.readFileSync('reference-ui.js','utf8');
+ const fn=ref.slice(ref.indexOf('window.nargisSmartAdList=async function'),ref.indexOf('window.nargisSmartAdCreative=async function'));
+ assert.match(fn,/limit:'1000',offset:'0'/);
+ assert.equal((fn.match(/api\.rest\('ad_campaigns_v1'/g)||[]).length,1);
+ assert.match(fn,/api\.rpc\('ad_delivery_load_v2'/);
+ const smart=fs.readFileSync('src/smart-ads-ui.jsx','utf8');
+ assert.match(smart,/Date\.now\(\)-cached\.time<60000/);
+ assert.match(smart,/identity\+'\|'\+ids\.join\(','\)/);
+ assert.doesNotMatch(smart,/const visibility=.*refresh\(\)/);
+});
+
+test('service worker cache version and runtime URL remain build-derived',()=>{
+ const vite=fs.readFileSync('vite.config.js','utf8');
+ assert.match(vite,/const runtimeVersion=createHash\('sha256'\)/);
+ assert.match(vite,/const version = digest\.digest\('hex'\)\.slice\(0, 10\)/);
+ assert.match(vite,/nargis-shell-react-v2-\$\{version\}/);
+ assert.match(vite,/runtimeURL\s*=\s*['"]\.\/legacy-runtime\.js\?v=/);
+});
