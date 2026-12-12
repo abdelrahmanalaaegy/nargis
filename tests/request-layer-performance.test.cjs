@@ -159,3 +159,11 @@ test('only verified read-only RPCs are retryable and UI-gating memo TTL stays at
  assert.equal(helpers.nargisRpcMemoTtl('business_rating_summaries'),0);
  assert.equal(helpers.nargisRpcMemoTtl('submit_business_rating'),0);
 });
+
+
+test('successful writes invalidate UI-gating RPC memo without retrying or caching writes',()=>{
+ assert.match(source,/if\(method!=='GET'&&!idempotent\)rpcMemo\.clear\(\)/);
+ assert.match(source,/const memoTtl=nargisRpcMemoTtl\(name\)/);
+ assert.match(source,/if\(!nargisIsReadOnlyRpc\(name\)\)return execute\(\)/);
+ assert.equal(helpers.nargisShouldRetryRequest({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:503}),false);
+});
