@@ -92,7 +92,8 @@ test('approved business photo cache is cleared and an old pending batch cannot r
   demoOn:()=>false,validId:x=>x===id,setTimeout:fn=>{const n=++timerId;timers.set(n,fn);return n;},clearTimeout:n=>timers.delete(n)};
  vm.runInNewContext(ui.slice(start,end)+';globalThis.__photoCache=approvedBusinessPhotoCache;globalThis.__flush=flushApprovedBusinessPhotos;',context);
  const oldPhoto=window.nargisApprovedBusinessPhoto(id);
- await context.__flush();
+ const oldFlush=context.__flush();
+ await tick();
  listeners.get('nargis-auth-changed')();
  assert.equal(await oldPhoto,'');
  const newPhoto=window.nargisApprovedBusinessPhoto(id);
@@ -100,6 +101,7 @@ test('approved business photo cache is cleared and an old pending batch cannot r
  const value=await newPhoto;
  assert.equal(value,'data:image/jpeg;base64,'+base64);
  pendingOld[0]([{business_id:id,image_b64:base64}]);
+ await oldFlush;
  await tick();
  assert.equal(photoFetches,2);
  assert.equal(context.__photoCache.get(id),value);
@@ -113,11 +115,11 @@ test('smart-ad catalogue cache is cleared on auth change and cannot satisfy anot
  const window={addEventListener:(name,fn)=>listeners.set(name,fn),nargisSmartAdList:()=>{calls++;return new Promise(resolve=>{if(calls===1)resolveA=resolve;else resolveB=resolve;});}};
  const context={window,Date};
  vm.runInNewContext('const catalogue=new Map();'+source.slice(start,end)+';globalThis.__catalogue=catalogue;globalThis.__readCatalogue=readCatalogue;',context);
- const old=window.__readCatalogue(['A01'],'user-a');
+ const old=context.__readCatalogue(['A01'],'user-a');
  await tick();
  listeners.get('nargis-auth-changed')();
  assert.equal(context.__catalogue.size,0);
- const current=window.__readCatalogue(['A01'],'user-b');
+ const current=context.__readCatalogue(['A01'],'user-b');
  await tick();
  assert.equal(calls,2,'new identity must start an independent catalogue read');
  resolveB([{id:'B'}]);assert.deepEqual(await current,[{id:'B'}]);
