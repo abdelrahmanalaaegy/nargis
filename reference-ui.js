@@ -139,14 +139,16 @@ async function flushApprovedBusinessPhotos(){
  try{
   const rows=await api.rest('entity_photos',{select:'business_id,image_b64',business_id:'in.('+ids.join(',')+')',status:'eq.approved'});
   const byId=new Map((Array.isArray(rows)?rows:[]).map(row=>[row.business_id,approvedBusinessPhotoData(row.image_b64)]));
-  for(const [id,resolvers] of waiting){const value=epoch===approvedBusinessPhotoEpoch?(byId.get(id)||''):'';if(epoch===approvedBusinessPhotoEpoch)rememberApprovedBusinessPhoto(id,value);approvedBusinessPhotoInFlight.delete(id);resolvers.forEach(resolve=>resolve(value));}
- }catch{for(const [id,resolvers] of waiting){approvedBusinessPhotoInFlight.delete(id);if(epoch===approvedBusinessPhotoEpoch)rememberApprovedBusinessPhoto(id,'');resolvers.forEach(resolve=>resolve(''));}}
+  for(const [id,resolvers] of waiting){const value=epoch===approvedBusinessPhotoEpoch?(byId.get(id)||''):'';if(epoch===approvedBusinessPhotoEpoch)rememberApprovedBusinessPhoto(id,value);if(approvedBusinessPhotoInFlight.get(id)===resolvers)approvedBusinessPhotoInFlight.delete(id);resolvers.forEach(resolve=>resolve(value));}
+ }catch{for(const [id,resolvers] of waiting){if(approvedBusinessPhotoInFlight.get(id)===resolvers)approvedBusinessPhotoInFlight.delete(id);resolvers.forEach(resolve=>resolve(''));}}
  if(approvedBusinessPhotoQueue.size&&!approvedBusinessPhotoTimer)approvedBusinessPhotoTimer=setTimeout(flushApprovedBusinessPhotos,30);
 }
 if(typeof window!=='undefined')window.addEventListener('nargis-auth-changed',()=>{
  approvedBusinessPhotoEpoch++;approvedBusinessPhotoCache.clear();
+ if(approvedBusinessPhotoTimer)clearTimeout(approvedBusinessPhotoTimer);approvedBusinessPhotoTimer=null;
  for(const resolvers of approvedBusinessPhotoQueue.values())resolvers.forEach(resolve=>resolve(''));
- approvedBusinessPhotoQueue.clear();
+ for(const resolvers of approvedBusinessPhotoInFlight.values())resolvers.forEach(resolve=>resolve(''));
+ approvedBusinessPhotoQueue.clear();approvedBusinessPhotoInFlight.clear();
 });
 window.nargisApprovedBusinessPhoto=async function(id){
  if(demoOn()||!validId(id))return '';
