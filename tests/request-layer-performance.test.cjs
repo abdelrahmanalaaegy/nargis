@@ -14,7 +14,9 @@ test('request cache keys include identity and the complete URL path/query',()=>{
  assert.notEqual(helpers.nargisRequestCacheKey('user-a',path),helpers.nargisRequestCacheKey('user-b',path));
  assert.notEqual(helpers.nargisRequestCacheKey('anon',path),helpers.nargisRequestCacheKey('user-a',path));
  assert.notEqual(helpers.nargisRequestCacheKey('user-a',path),helpers.nargisRequestCacheKey('user-a',path+'&area=eq.n1'));
- assert.equal(helpers.nargisRequestCacheKey(null,path),'anon|'+path);
+ assert.equal(helpers.nargisRequestCacheKey(null,path),'anon|auth|'+path);
+ assert.notEqual(helpers.nargisRequestCacheKey('user-a',path,'auth'),helpers.nargisRequestCacheKey('user-a',path,'public'));
+ assert.notEqual(helpers.nargisRequestInflightKey('user-a','GET',path,'auth'),helpers.nargisRequestInflightKey('user-a','GET',path,'public'));
 });
 
 test('auth changes clear both cached values and pending in-flight GETs',()=>{
