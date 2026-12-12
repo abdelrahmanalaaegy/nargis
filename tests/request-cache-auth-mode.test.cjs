@@ -43,3 +43,5 @@ test('public and authenticated concurrent GETs do not share one in-flight fetch'
  assert.equal(publicRows[0].id,'public-only');
  assert.equal(authenticatedRows[0].id,'authenticated-only');
 });
+
+test('fetch requests always bypass the browser HTTP cache across authorization changes',()=>{\n assert.match(source,/cache:'no-store'/);\n assert.doesNotMatch(source,/cache:cacheTtl\\?'default':'no-store'/);\n});\n
