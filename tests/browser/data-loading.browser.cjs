@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
+const http = require('node:http');
 
 const origin = 'http://127.0.0.1:4174';
 const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
@@ -389,6 +390,158 @@ async function businessStartup(browser) {
   }
 }
 
+
+async function cacheInvalidationImpact(browser) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await context.addInitScript(() => {
+    localStorage.setItem('nargis-session-v2', JSON.stringify({
+      access_token: 'cache-test-access-token',
+      refresh_token: 'cache-test-refresh-token',
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: 'resident-cache-test-user' }
+    }));
+  });
+  const page = await context.newPage();
+  const observed = { homeReads: [], adPlacements: [], noticeWrites: 0, impressions: 0, forbiddenHosts: [] };
+  await page.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
+    if (!url.hostname.endsWith('.supabase.co')) return route.continue();
+    if (url.hostname !== stagingHost) { observed.forbiddenHosts.push(url.hostname); return route.abort(); }
+    if (request.method() === 'OPTIONS') return reply(route, 204, null);
+    const path = url.pathname;
+    const homeRead = (path === '/rest/v1/app_sections' && url.searchParams.get('select') === 'id' && url.searchParams.get('is_enabled') === 'eq.true') ||
+      (path === '/rest/v1/businesses' && url.searchParams.get('limit') === '6') ||
+      path === '/rest/v1/ad_campaigns_v1' ||
+      path === '/rest/v1/rpc/business_rating_summaries' ||
+      (path === '/rest/v1/entity_photos' && url.searchParams.get('business_id')?.startsWith('in.')) ||
+      path === '/rest/v1/rpc/ad_delivery_load_v2';
+    if (homeRead) observed.homeReads.push({ path, method: request.method() });
+    if (path === '/rest/v1/ad_campaigns_v1') observed.adPlacements.push(url.searchParams.get('placements'));
+    if (path === '/rest/v1/rpc/record_smart_ad_v1' && request.method() === 'POST') { observed.impressions++; return reply(route, 200, true); }
+    if (path === '/rest/v1/smart_notice_inbox_v1' && request.method() === 'PATCH') {
+      observed.noticeWrites++;
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '') || 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+      return reply(route, 200, [{ id, is_read: true }]);
+    }
+    if (path === '/auth/v1/user') return reply(route, 200, { id: 'resident-cache-test-user' });
+    if (path === '/rest/v1/app_sections') return reply(route, 200, [{ id: 'shops' }, { id: 'services' }, { id: 'education' }, { id: 'games' }, { id: 'requests' }, { id: 'offers' }]);
+    if (path === '/rest/v1/businesses' && url.searchParams.get('limit') === '6') return reply(route, 200, [{
+      id: '00000000-0000-4000-8000-000000000011', name: 'متجر اختبار الكاش', status: 'approved',
+      category_id: 'shops', area_id: 'n1', public_phone: '01012345678'
+    }]);
+    if (path === '/rest/v1/rpc/business_rating_summaries') return reply(route, 200, []);
+    if (path === '/rest/v1/ad_campaigns_v1') return reply(route, 200, []);
+    if (path.startsWith('/rest/v1/')) return reply(route, 200, []);
+    if (path.startsWith('/auth/v1/')) return reply(route, 200, { id: 'resident-cache-test-user' });
+    return reply(route, 200, []);
+  });
+
+  async function returnHome() {
+    await page.evaluate(() => { location.hash = '#directory-ui'; });
+    await page.waitForSelector('.resident-directory', { timeout: 10000 });
+    await page.evaluate(() => { location.hash = '#home'; });
+    await page.waitForSelector('.resident-home', { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('.resident-category-grid button').length > 0, null, { timeout: 10000 });
+    await sleep(350);
+  }
+  function delta(before) {
+    const added = observed.homeReads.slice(before);
+    return { total: added.length, gets: added.filter(x => x.method === 'GET').length, endpoints: added.map(x => x.path) };
+  }
+
+  try {
+    await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.resident-business-card', { timeout: 15000 });
+    await page.waitForFunction(() => typeof window.nargisSmartNoticeRead === 'function' && typeof window.nargisRecordSmartAd === 'function', null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('.resident-category-grid button').length > 0, null, { timeout: 10000 });
+    await sleep(700);
+    assert.ok(observed.adPlacements.some(x => x && x.includes('A01') && x.includes('A02') && x.includes('A03')),
+      'homepage must request the A01-A03 smart-ad catalogue');
+    const coldHomeReads = observed.homeReads.length;
+
+    const noWriteBefore = observed.homeReads.length;
+    await returnHome();
+    const noWriteDelta = delta(noWriteBefore);
+
+    const impressionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const impressionBefore = observed.homeReads.length;
+    await page.evaluate(({ impressionId, sessionId }) => window.nargisRecordSmartAd(impressionId, 'A01', 'impression', sessionId), { impressionId, sessionId });
+    assert.equal(observed.impressions, 1, 'the real smart-ad impression RPC entrypoint must record one impression');
+    await returnHome();
+    const impressionDelta = delta(impressionBefore);
+
+    const noticeId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const noticeDeltas = [];
+    for (let i = 0; i < 3; i++) {
+      const before = observed.homeReads.length;
+      await page.evaluate(id => window.nargisSmartNoticeRead(id), noticeId);
+      await returnHome();
+      noticeDeltas.push(delta(before));
+    }
+    assert.equal(observed.noticeWrites, 3, 'three successful read-state PATCH writes must be issued');
+    assert.deepEqual(observed.forbiddenHosts, [], 'no production or external Supabase host may be contacted');
+    const output = {
+      scenario: 'cache-invalidation-after-successful-writes',
+      coldHomeReadCalls: coldHomeReads,
+      noWriteNavigation: noWriteDelta,
+      impressionRpcWrites: observed.impressions,
+      afterImpression: impressionDelta,
+      noticePatchWrites: observed.noticeWrites,
+      afterEachNoticeWrite: noticeDeltas,
+      additionalGetCount: impressionDelta.gets + noticeDeltas.reduce((sum, x) => sum + x.gets, 0),
+      additionalReadCallCount: impressionDelta.total + noticeDeltas.reduce((sum, x) => sum + x.total, 0),
+      adPlacementsRequested: observed.adPlacements
+    };
+    process.stdout.write('CACHE INVALIDATION IMPACT ' + JSON.stringify(output) + '\n');
+  } finally {
+    await context.close();
+  }
+}
+
+async function browserHttpCacheProbe(browser) {
+  let requests = 0;
+  const authorization = [];
+  const cacheServer = http.createServer((req, res) => {
+    if (req.url === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end('<!doctype html><html><body>HTTP cache probe</body></html>');
+      return;
+    }
+    if (req.url === '/probe') {
+      requests++;
+      authorization.push(req.headers.authorization || null);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'private, max-age=60' });
+      res.end(JSON.stringify({ servedFor: req.headers.authorization || 'anonymous', sequence: requests }));
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+  await new Promise(resolve => cacheServer.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + cacheServer.address().port;
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base + '/');
+    const result = await page.evaluate(async () => {
+      const first = await fetch('/probe', { headers: { Authorization: 'Bearer user-A' }, cache: 'default' }).then(r => r.json());
+      const second = await fetch('/probe', { headers: { Authorization: 'Bearer user-B' }, cache: 'default' }).then(r => r.json());
+      return { first, second };
+    });
+    const reusedAcrossTokens = requests === 1 && result.second.servedFor === 'Bearer user-A';
+    process.stdout.write('HTTP CACHE IDENTITY PROBE ' + JSON.stringify({
+      requests, authorization, first: result.first, second: result.second,
+      reusedAcrossTokens, responseCacheControl: 'private, max-age=60', varyAuthorization: false
+    }) + '\n');
+    assert.ok(requests === 1 || requests === 2, 'probe must issue one or two network requests');
+  } finally {
+    await context.close();
+    await new Promise(resolve => cacheServer.close(resolve));
+  }
+}
+
 (async () => {
   let browser;
   try {
@@ -397,6 +550,8 @@ async function businessStartup(browser) {
     await residentRecovery(browser);
     await residentColdHomeBudget(browser);
     await businessStartup(browser);
+    await cacheInvalidationImpact(browser);
+    await browserHttpCacheProbe(browser);
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');
