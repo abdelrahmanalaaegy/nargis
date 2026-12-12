@@ -7,7 +7,7 @@ const source=fs.readFileSync('backend.js','utf8');
 const start=source.indexOf('function nargisRequestCacheKey');
 const end=source.indexOf('const api=(()=>{',start);
 assert.ok(start>=0&&end>start,'request helper block exists');
-const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisShouldRetryRequest,nargisClearRequestMaps,nargisInFlightRequest})');
+const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisInFlightRequest})');
 
 test('request cache keys include identity and the complete URL path/query',()=>{
  const path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
@@ -76,7 +76,7 @@ test('session user is reused only after verification or a trusted auth response'
  assert.match(source,/if\(!verify&&sessionUserVerified&&session\?\.user\?\.id\)return session\.user/);
  assert.match(source,/sessionUserVerified=true;session\.user=u/);
  assert.match(source,/v5_admin_access_status/);
- assert.match(source,/includes\(name\)\?30000:0/);
+ assert.match(source,/function nargisRpcMemoTtl\(name\)/);
 });
 
 test('resident photo loader batches approved IDs and keeps an identity-cleared 30 item LRU',()=>{
