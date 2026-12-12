@@ -7,7 +7,7 @@ const source=fs.readFileSync('backend.js','utf8');
 const start=source.indexOf('function nargisRequestCacheKey');
 const end=source.indexOf('const api=(()=>{',start);
 assert.ok(start>=0&&end>start,'request helper block exists');
-const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisInFlightRequest})');
+const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisCanStoreRequestCache,nargisInFlightRequest})');
 
 test('request cache keys include identity and the complete URL path/query',()=>{
  const path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
@@ -167,4 +167,21 @@ test('successful writes invalidate UI-gating RPC memo without retrying or cachin
  assert.match(source,/memoTtl=nargisRpcMemoTtl\(name\)/);
  assert.match(source,/if\(!nargisIsReadOnlyRpc\(name\)\)return execute\(\)/);
  assert.equal(helpers.nargisShouldRetryRequest({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:503}),false);
+});
+
+
+test('successful writes invalidate GET and RPC memo maps and block stale reads from repopulating cache',()=>{
+ const cache=new Map([['user-a|/rest/v1/businesses?limit=6',[{id:'old'}]]]);
+ const inflight=new Map([['user-a|GET|/rest/v1/businesses?limit=6',Promise.resolve([{id:'old'}])]]);
+ const rpcInflight=new Map([['user-a|POST|/rest/v1/rpc/admin_queue_counts|{}',Promise.resolve([1])]]);
+ const rpcMemo=new Map([['user-a|admin_queue_counts|{}',{at:1,value:[1]}]]);
+ helpers.nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo);
+ assert.equal(cache.size,0);
+ assert.equal(inflight.size,0);
+ assert.equal(rpcInflight.size,0);
+ assert.equal(rpcMemo.size,0);
+ assert.equal(helpers.nargisCanStoreRequestCache('user-a','user-a',4,5),false,'pre-write read must not refill cache');
+ assert.equal(helpers.nargisCanStoreRequestCache('user-a','user-a',5,5),true,'current read may populate cache');
+ assert.equal(helpers.nargisCanStoreRequestCache('user-a','user-b',5,5),false,'another identity must not populate cache');
+ assert.match(source,/if\(method!=='GET'&&!idempotent\)\{nargisClearRequestMaps\(requestCache,requestInflight,rpcInflight,rpcMemo\);requestCacheEpoch\+\+;rpcMemoEpoch\+\+;\}/);
 });
