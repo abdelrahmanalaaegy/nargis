@@ -45,7 +45,8 @@ function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt
  const safe=method==='GET'||(method==='POST'&&idempotent===true&&String(path).startsWith('/rest/v1/rpc/'));
  return safe&&attempt===0&&(network||[500,502,503,504].includes(status));
 }
-function nargisClearRequestMaps(cache,inflight,rpcInflight){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();}
+function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
+function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
 function nargisInFlightRequest(map,key,factory){if(map.has(key))return map.get(key);const promise=Promise.resolve().then(factory);map.set(key,promise);return promise;}
 function nargisRetryDelay(){const delay=300+Math.floor(Math.random()*301);return new Promise(resolve=>{if(typeof setTimeout==='function')setTimeout(resolve,delay);else resolve();});}
 const api=(()=>{
@@ -71,8 +72,8 @@ const api=(()=>{
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function save(s){sessionUserVerified=false;const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;userCache=null;userLookup=null;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(changed&&typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-auth-changed'));}
- const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map();let rpcMemoEpoch=0;
- function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight);rpcMemo.clear();rpcMemoEpoch++;}
+ const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map();let requestCacheEpoch=0,rpcMemoEpoch=0;
+ function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;}
  function requestIdentity(){return session?.user?.id||'anon';}
  function requestCacheTtl(path,method){
   if(method!=='GET'||!path.startsWith('/rest/v1/'))return 0;
@@ -87,7 +88,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  }
  if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('nargis-auth-changed',clearRequestCaches);
  async function request(path,{method='GET',body,token,prefer,idempotent=false,skipCache=false}={}){
-  const cacheTtl=requestCacheTtl(path,method),identity=requestIdentity(),cacheKey=nargisRequestCacheKey(identity,path),inflightKey=nargisRequestInflightKey(identity,method,path);
+  const cacheTtl=requestCacheTtl(path,method),identity=requestIdentity(),requestEpoch=requestCacheEpoch,cacheKey=nargisRequestCacheKey(identity,path),inflightKey=nargisRequestInflightKey(identity,method,path);
   if(cacheTtl&&!skipCache){
    const cached=requestCache.get(cacheKey);
    if(cached){
@@ -115,9 +116,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      if(nargisShouldRetryRequest({method,path,idempotent,attempt,status:r.status})){attempt++;await new Promise(resolve=>setTimeout(resolve,300+Math.floor(Math.random()*301)));continue;}
      const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
     }
-    if(cacheTtl&&identity===requestIdentity()&&!skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
-    else if(cacheTtl&&identity===requestIdentity()&&skipCache)requestCache.set(cacheKey,{at:Date.now(),value:data});
-    if(method!=='GET'&&!idempotent){rpcMemo.clear();rpcInflight.clear();rpcMemoEpoch++;}
+    if(cacheTtl&&nargisCanStoreRequestCache(identity,requestIdentity(),requestEpoch,requestCacheEpoch))requestCache.set(cacheKey,{at:Date.now(),value:data});
+    if(method!=='GET'&&!idempotent){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;}
     return data;
    }
   };
