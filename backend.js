@@ -38,11 +38,12 @@ function nargisValidatePublicWrite(table,body){
 }
 function nargisRequestCacheKey(identity,path){return String(identity||'anon')+'|'+String(path);}
 function nargisRequestInflightKey(identity,method,path){return String(identity||'anon')+'|'+String(method||'GET')+'|'+String(path);}
+function nargisRpcInflightKey(identity,name,body){return nargisRequestInflightKey(identity,'POST','/rest/v1/rpc/'+String(name)+'|'+JSON.stringify(body??{}));}
 function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt=0,status=0,network=false}={}){
  const safe=method==='GET'||(method==='POST'&&idempotent===true&&String(path).startsWith('/rest/v1/rpc/'));
  return safe&&attempt===0&&(network||[500,502,503,504].includes(status));
 }
-function nargisClearRequestMaps(cache,inflight){cache.clear();inflight.clear();}
+function nargisClearRequestMaps(cache,inflight,rpcInflight){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();}
 function nargisInFlightRequest(map,key,factory){if(map.has(key))return map.get(key);const promise=Promise.resolve().then(factory);map.set(key,promise);return promise;}
 function nargisRetryDelay(){const delay=300+Math.floor(Math.random()*301);return new Promise(resolve=>{if(typeof setTimeout==='function')setTimeout(resolve,delay);else resolve();});}
 const api=(()=>{
@@ -68,8 +69,8 @@ const api=(()=>{
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  function save(s){sessionUserVerified=false;const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;userCache=null;userLookup=null;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(changed&&typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-auth-changed'));}
- const requestCache=new Map(),requestInflight=new Map(),rpcMemo=new Map();
- function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight);rpcMemo.clear();}
+ const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map();
+ function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight);rpcMemo.clear();}
  function requestIdentity(){return session?.user?.id||'anon';}
  function requestCacheTtl(path,method){
   if(method!=='GET'||!path.startsWith('/rest/v1/'))return 0;
@@ -218,11 +219,17 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function rpc(name,body){
   if(!/^[a-z_][a-z0-9_]*$/.test(name))throw Error('invalid rpc');
   const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);
-  const identity=requestIdentity(),memoTtl=['my_account_control','v5_admin_access_status'].includes(name)?30000:0,memoKey=identity+'|'+name+'|'+JSON.stringify(body??{});
+  const identity=requestIdentity(),memoTtl=['my_account_control','v5_admin_access_status','admin_queue_counts'].includes(name)?30000:0,memoKey=identity+'|'+name+'|'+JSON.stringify(body??{});
   if(memoTtl){const cached=rpcMemo.get(memoKey);if(cached&&Date.now()-cached.at<memoTtl)return cached.value;}
-  const result=await scopedResponse('/rest/v1/rpc/'+name,{method:'POST',body,token,idempotent:readOnlyRpcs.has(name)});
-  if(memoTtl&&hadSession&&requestIdentity()===identity)rpcMemo.set(memoKey,{at:Date.now(),value:result});
-  return result;
+  const path='/rest/v1/rpc/'+name,key=nargisRpcInflightKey(identity,name,body);
+  const execute=async()=>{
+   const result=await scopedResponse(path,{method:'POST',body,token,idempotent:readOnlyRpcs.has(name)});
+   if(memoTtl&&hadSession&&requestIdentity()===identity)rpcMemo.set(memoKey,{at:Date.now(),value:result});
+   return result;
+  };
+  if(!readOnlyRpcs.has(name))return execute();
+  const task=nargisInFlightRequest(rpcInflight,key,execute);
+  try{return await task;}finally{if(rpcInflight.get(key)===task)rpcInflight.delete(key);}
  }
  async function adEvent(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_smart_ad_v1',{method:'POST',body,token});}
  async function searchInterest(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_search_interest_v2',{method:'POST',body,token});}
