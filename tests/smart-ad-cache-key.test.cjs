@@ -6,9 +6,10 @@ const vm=require('node:vm');
 
 const backend=fs.readFileSync('backend.js','utf8');
 const ui=fs.readFileSync('reference-ui.js','utf8');
-const apiReturn='return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,\'public\'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};';
-assert.ok(backend.includes(apiReturn),'backend API return is unchanged and instrumentable');
-const instrumentedBackend=backend.replace(apiReturn,'globalThis.__api=undefined;globalThis.__requestCache=requestCache;'+apiReturn.replace('return {','globalThis.__api={')+';return globalThis.__api;');
+const apiReturnStart=backend.indexOf('return {rest,rpc,adEvent,searchInterest'),apiReturnEnd=backend.indexOf('};',apiReturnStart)+2;
+assert.ok(apiReturnStart>=0&&apiReturnEnd>apiReturnStart,'backend API return is instrumentable');
+const apiReturn=backend.slice(apiReturnStart,apiReturnEnd);
+const instrumentedBackend=backend.replace(apiReturn,apiReturn.replace('return {','globalThis.__api={')+'globalThis.__requestCache=requestCache;return globalThis.__api;');
 const adStart=ui.indexOf('window.nargisSmartAdList=async function');
 const adEnd=ui.indexOf('window.nargisSmartAdCreative=',adStart);
 assert.ok(adStart>=0&&adEnd>adStart,'smart ad list function exists');
