@@ -461,6 +461,9 @@ async function cacheInvalidationImpact(browser) {
       'homepage must request the A01-A03 smart-ad catalogue');
     const coldHomeReads = observed.homeReads.length;
 
+    // Warm lazy home reads before measuring the effect of writes.
+    await returnHome();
+    await sleep(700);
     const noWriteBefore = observed.homeReads.length;
     await returnHome();
     const noWriteDelta = delta(noWriteBefore);
@@ -472,6 +475,7 @@ async function cacheInvalidationImpact(browser) {
     assert.equal(observed.impressions, 1, 'the real smart-ad impression RPC entrypoint must record one impression');
     await returnHome();
     const impressionDelta = delta(impressionBefore);
+    assert.equal(impressionDelta.total, 0, 'recording an ad impression must not evict unrelated home reads');
 
     const noticeId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
     const noticeDeltas = [];
@@ -479,7 +483,9 @@ async function cacheInvalidationImpact(browser) {
       const before = observed.homeReads.length;
       await page.evaluate(id => window.nargisSmartNoticeRead(id), noticeId);
       await returnHome();
-      noticeDeltas.push(delta(before));
+      const writeDelta = delta(before);
+      noticeDeltas.push(writeDelta);
+      assert.equal(writeDelta.total, 0, 'marking a notice as read must not reload unrelated home data');
     }
     assert.equal(observed.noticeWrites, 3, 'three successful read-state PATCH writes must be issued');
     assert.deepEqual(observed.forbiddenHosts, [], 'no production or external Supabase host may be contacted');
