@@ -20,9 +20,11 @@ test('request cache keys include identity and the complete URL path/query',()=>{
 test('auth changes clear both cached values and pending in-flight GETs',()=>{
  const cache=new Map([['user-a|/rest/v1/app_sections',[{id:'shops'}]]]);
  const inflight=new Map([['user-a|GET|/rest/v1/app_sections',Promise.resolve([])]]);
- helpers.nargisClearRequestMaps(cache,inflight);
+ const rpcInflight=new Map([['user-a|POST|/rest/v1/rpc/admin_queue_counts|{}',Promise.resolve([])]]);
+ helpers.nargisClearRequestMaps(cache,inflight,rpcInflight);
  assert.equal(cache.size,0);
  assert.equal(inflight.size,0);
+ assert.equal(rpcInflight.size,0);
 });
 
 test('GET retry policy retries once for network and transient server failures only',()=>{
@@ -120,4 +122,27 @@ test('service worker cache version and runtime URL remain build-derived',()=>{
  assert.match(vite,/const version = digest\.digest\('hex'\)\.slice\(0, 10\)/);
  assert.match(vite,/nargis-shell-react-v2-\$\{version\}/);
  assert.match(vite,/runtimeURL\s*=\s*['"]\.\/legacy-runtime\.js\?v=/);
+});
+
+
+test('cache values cannot cross identities even for the same URL',()=>{
+ const cache=new Map(),path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
+ cache.set(helpers.nargisRequestCacheKey('user-a',path),[{id:'shops'}]);
+ assert.deepEqual(cache.get(helpers.nargisRequestCacheKey('user-a',path)),[{id:'shops'}]);
+ assert.equal(cache.get(helpers.nargisRequestCacheKey('user-b',path)),undefined);
+ assert.equal(cache.get(helpers.nargisRequestCacheKey('anon',path)),undefined);
+});
+
+test('read-only RPC in-flight keys include identity, RPC name and arguments',async()=>{
+ const key=helpers.nargisRpcInflightKey;
+ const body={p_ids:'{a,b}'};
+ assert.notEqual(key('user-a','admin_queue_counts',{}),key('user-b','admin_queue_counts',{}));
+ assert.notEqual(key('user-a','admin_queue_counts',{}),key('user-a','v5_admin_access_status',{}));
+ assert.notEqual(key('user-a','ad_delivery_load_v2',body),key('user-a','ad_delivery_load_v2',{p_ids:'{a,c}'}));
+ const pending=new Map();let calls=0;
+ const first=helpers.nargisInFlightRequest(pending,key('user-a','admin_queue_counts',{}),async()=>{calls++;return ['count'];});
+ const second=helpers.nargisInFlightRequest(pending,key('user-a','admin_queue_counts',{}),async()=>{calls++;return ['duplicate'];});
+ assert.equal(first,second);
+ assert.deepEqual(await first,['count']);
+ assert.equal(calls,1);
 });
