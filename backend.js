@@ -47,6 +47,7 @@ function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
+function nargisStoreRequestCache(cache,key,value,maxSize=100){cache.set(key,value);while(cache.size>maxSize)cache.delete(cache.keys().next().value);}
 function nargisInFlightRequest(map,key,factory){if(map.has(key))return map.get(key);const promise=Promise.resolve().then(factory);map.set(key,promise);return promise;}
 function nargisRetryDelay(){const delay=300+Math.floor(Math.random()*301);return new Promise(resolve=>{if(typeof setTimeout==='function')setTimeout(resolve,delay);else resolve();});}
 const api=(()=>{
@@ -116,7 +117,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      if(nargisShouldRetryRequest({method,path,idempotent,attempt,status:r.status})){attempt++;await new Promise(resolve=>setTimeout(resolve,300+Math.floor(Math.random()*301)));continue;}
      const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
     }
-    if(cacheTtl&&nargisCanStoreRequestCache(identity,requestIdentity(),requestEpoch,requestCacheEpoch))requestCache.set(cacheKey,{at:Date.now(),value:data});
+    if(cacheTtl&&nargisCanStoreRequestCache(identity,requestIdentity(),requestEpoch,requestCacheEpoch))nargisStoreRequestCache(requestCache,cacheKey,{at:Date.now(),value:data});
     if(method!=='GET'&&!idempotent){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;}
     return data;
    }
