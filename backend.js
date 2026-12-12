@@ -36,8 +36,8 @@ function nargisValidatePublicWrite(table,body){
   for(const field of ['price','old_price'])if(Object.hasOwn(row,field)&&row[field]!=null){const n=row[field];if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>9999999999){const e=new Error('اكتب سعرًا رقميًا صالحًا.');e.code='NARGIS_INVALID_PRICE';throw e;}}
  }
 }
-function nargisRequestCacheKey(identity,path){return String(identity||'anon')+'|'+String(path);}
-function nargisRequestInflightKey(identity,method,path){return String(identity||'anon')+'|'+String(method||'GET')+'|'+String(path);}
+function nargisRequestCacheKey(identity,path,mode='auth'){return String(identity||'anon')+'|'+String(mode||'auth')+'|'+String(path);}
+function nargisRequestInflightKey(identity,method,path,mode='auth'){return String(identity||'anon')+'|'+String(method||'GET')+'|'+String(mode||'auth')+'|'+String(path);}
 function nargisRpcInflightKey(identity,name,body){return nargisRequestInflightKey(identity,'POST','/rest/v1/rpc/'+String(name)+'|'+JSON.stringify(body??{}));}
 function nargisIsReadOnlyRpc(name){return ['business_rating_summaries','admin_queue_counts','v5_admin_access_status','my_account_control','ad_delivery_load_v2'].includes(name);}
 function nargisRpcMemoTtl(name){return ['my_account_control','v5_admin_access_status','admin_queue_counts'].includes(name)?30000:0;}
@@ -89,7 +89,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  }
  if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('nargis-auth-changed',clearRequestCaches);
  async function request(path,{method='GET',body,token,prefer,idempotent=false,skipCache=false}={}){
-  const cacheTtl=requestCacheTtl(path,method),identity=requestIdentity(),requestEpoch=requestCacheEpoch,cacheKey=nargisRequestCacheKey(identity,path),inflightKey=nargisRequestInflightKey(identity,method,path);
+  const cacheTtl=requestCacheTtl(path,method),identity=requestIdentity(),requestEpoch=requestCacheEpoch,authMode=token?'auth':'public',cacheKey=nargisRequestCacheKey(identity,path,authMode),inflightKey=nargisRequestInflightKey(identity,method,path,authMode);
   if(cacheTtl&&!skipCache){
    const cached=requestCache.get(cacheKey);
    if(cached){
@@ -238,7 +238,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function searchInterest(body){const hadSession=!!session,token=await access();assertCurrentToken(hadSession,token);return scopedResponse('/rest/v1/rpc/record_search_interest_v2',{method:'POST',body,token});}
  function noticeImageUrl(path){return typeof path==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(path)?url+'/storage/v1/object/public/nargis-notice-images-v2/'+path:'';}
  async function uploadNoticeImage(path,file){if(!noticeImageUrl(path)||!file||file.size>204800||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('invalid image');const epoch=identityEpoch,hadSession=!!session,token=await access();assertCurrentToken(hadSession,token,true);const r=await fetch(url+'/storage/v1/object/nargis-notice-images-v2/'+path,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':file.type,'Cache-Control':'max-age=86400','x-upsert':'false'},body:file,signal:AbortSignal.timeout(20000)});if(!r.ok||epoch!==identityEpoch)throw Error('تعذر رفع الصورة');return true;}
- return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(requestIdentity()+'|'+path)?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
+ return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session};
 })();
 
 
