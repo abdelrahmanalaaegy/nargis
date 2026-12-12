@@ -85,6 +85,8 @@ test('resident photo loader batches approved IDs and keeps an identity-cleared 3
  assert.match(ui,/status:'eq\.approved'/);
  assert.match(ui,/setTimeout\(flushApprovedBusinessPhotos,30\)/);
  assert.match(ui,/approvedBusinessPhotoCache\.size>30/);
+ assert.match(ui,/approvedBusinessPhotoInFlight\.clear\(\)/);
+ assert.match(ui,/approvedBusinessPhotoInFlight\.get\(id\)===resolvers/);
  assert.match(ui,/addEventListener\('nargis-auth-changed'/);
  const photo=ui.slice(ui.indexOf('window.nargisApprovedBusinessPhoto=async'),ui.indexOf('// V5 listing photographs'));
  assert.doesNotMatch(photo,/business_id:'eq\.'\+id,status:'eq\.approved',limit:'1'/);
