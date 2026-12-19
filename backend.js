@@ -54,6 +54,20 @@ function nargisInFlightRequest(map,key,factory){if(map.has(key))return map.get(k
 function nargisRetryDelay(attempt=0){const base=Math.min(1800,300*(2**attempt));const delay=Math.floor(base*(0.75+Math.random()*0.5));return new Promise(resolve=>{if(typeof setTimeout==='function')setTimeout(resolve,delay);else resolve();});}
 function nargisShowRetryStatusV1(){if(typeof document==='undefined'||!document.body)return;let node=document.getElementById('nargis-retry-status');if(!node){node=document.createElement('div');node.id='nargis-retry-status';node.setAttribute('role','status');node.setAttribute('aria-live','polite');node.style.cssText='position:fixed;z-index:2147483000;inset:auto 16px 16px 16px;margin:auto;max-width:420px;padding:12px 16px;border-radius:12px;background:#24205f;color:#fff;text-align:center;font:600 14px system-ui;box-shadow:0 4px 20px #0003';document.body.appendChild(node);}node.textContent='جاري إعادة المحاولة…';node.hidden=false;}
 function nargisHideRetryStatusV1(){if(typeof document==='undefined')return;const node=document.getElementById('nargis-retry-status');if(node)node.hidden=true;}
+function nargisShowRequestErrorV1(message='تعذر تحميل البيانات. حاول مرة أخرى.'){
+ if(typeof document==='undefined'||!document.body)return;
+ let node=document.getElementById('nargis-request-error');
+ if(!node){
+  node=document.createElement('div');node.id='nargis-request-error';node.setAttribute('role','alert');node.setAttribute('aria-live','assertive');
+  node.style.cssText='position:fixed;z-index:2147483001;inset:auto 16px 76px 16px;margin:auto;max-width:460px;padding:14px 16px;border-radius:14px;background:#fff;color:#24205f;border:1px solid #d7d4ee;box-shadow:0 8px 28px #0002;font:500 14px/1.5 system-ui;display:flex;align-items:center;justify-content:space-between;gap:12px';
+  const text=document.createElement('span');text.dataset.message='1';
+  const button=document.createElement('button');button.type='button';button.textContent='إعادة المحاولة';button.style.cssText='border:0;border-radius:9px;padding:9px 12px;background:#292568;color:#fff;font:600 13px system-ui;white-space:nowrap;cursor:pointer';
+  button.addEventListener('click',()=>{if(typeof location!=='undefined')location.reload();});
+  node.append(text,button);document.body.appendChild(node);
+ }
+ const label=node.querySelector('[data-message]');if(label)label.textContent=message;
+ node.hidden=false;
+}
 function nargisRecordRequestDiagnosticV1(entry){
  const row={at:new Date().toISOString(),...entry};
  if(typeof window!=='undefined'){
@@ -169,6 +183,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      const retry=nargisShouldRetryRequest({method,path,idempotent,attempt,network:true});
      if(!noRetry&&retry){attempt++;nargisShowRetryStatusV1();await nargisRetryDelay(attempt-1);continue;}
      nargisHideRetryStatusV1();
+     if(method==='GET')nargisShowRequestErrorV1('تعذر تحميل البيانات بسبب مشكلة في الاتصال. أعد المحاولة.');
      const e=new Error(method==='GET'?'تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.':'تعذر تأكيد نتيجة العملية. تحقق من حالتها قبل إعادة المحاولة.');
      e.code=error?.name==='TimeoutError'||error?.name==='AbortError'?'NARGIS_TIMEOUT':'NARGIS_NETWORK';throw e;
     }finally{if(timeoutId)clearTimeout(timeoutId);if(externalAbortHandler)signal.removeEventListener('abort',externalAbortHandler);}
@@ -176,6 +191,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
     if(!r.ok){
      if(!noRetry&&nargisShouldRetryRequest({method,path,idempotent,attempt,status:r.status,code:data?.code||data?.error_code||''})){attempt++;nargisShowRetryStatusV1();await nargisRetryDelay(attempt-1);continue;}
      nargisHideRetryStatusV1();
+     if(method==='GET'&&([500,502,503,504].includes(r.status)||String(data?.code||data?.error_code||'')==='57014'))nargisShowRequestErrorV1('الخدمة لم تستجب الآن. أعد المحاولة بعد لحظات.');
      const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
     }
     nargisHideRetryStatusV1();
