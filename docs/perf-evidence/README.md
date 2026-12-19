@@ -17,7 +17,8 @@ All five service-log sources currently available are from 2026-12-19 only. Their
 
 ## Files
 
-- `edge-20261219-1303-1308.csv`: selected endpoint/status/minute latency aggregates in the incident window.
+- `edge-20261219-1303-1308.csv`: selected endpoint/status/minute latency aggregates.
+- `edge-second-by-second-20261219-1303-1308.csv`: all 68 seconds with at least one Edge request; any unlisted second in 13:03:00–13:08:29 had zero requests.
 - `postgres-20261219-1303-1308.csv`: timestamp-minute/backend/severity/SQLSTATE aggregates only.
 - `postgrest-20261219-1303-1308.csv`: per-minute record counts.
 - `pgbouncer-20261219-1303-1308.csv`: empty excerpt; no Pgbouncer records in the window.
@@ -35,7 +36,8 @@ No raw log lines, request bodies, IP addresses, user IDs, emails, JWTs, bearer t
 - Edge origin-time p95: 4,996.75 ms; max: 7,798 ms.
 - First request with origin_time >= 1,000 ms: 13:04:08.803 UTC.
 - Last such request: 13:07:45.787 UTC.
-- Highest requests recorded in one second: 9 (13:03:19 UTC). This is same-second arrival count, not measured in-flight concurrency.
+- 68 of 330 seconds had requests; the other 262 seconds had zero.
+- Highest same-second arrival count: 9 (13:03:19 UTC). This is not measured in-flight concurrency.
 - Postgres first 57014 in the window: 13:05:15.862 UTC. The 13:03 and 13:04 records before it are shown in the Postgres CSV.
 - PostgREST records: 13:05=6, 13:06=30, 13:07=4, 13:08=14.
 - PgBouncer: no records in 13:03–13:09.
