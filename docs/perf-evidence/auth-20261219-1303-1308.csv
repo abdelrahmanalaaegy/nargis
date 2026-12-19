@@ -1,0 +1,4 @@
+minute_utc,component,status,records,duration_p50_ms,duration_max_ms
+2026-12-19T13:03:00,api,200,4,9.933,90.513
+2026-12-19T13:03:00,api,405,7,5.433,43.166
+2026-12-19T13:05:00,api,200,1,3504.046,3504.046

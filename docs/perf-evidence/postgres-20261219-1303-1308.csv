@@ -1,0 +1,10 @@
+minute_utc,backend,severity,sqlstate,records
+2026-12-19T13:03:00,pg_cron launcher,LOG,00000,2
+2026-12-19T13:04:00,pg_cron launcher,LOG,00000,2
+2026-12-19T13:04:00,checkpointer,LOG,00000,2
+2026-12-19T13:05:00,pg_cron launcher,LOG,00000,2
+2026-12-19T13:05:00,client backend,ERROR,57014,3
+2026-12-19T13:06:00,client backend,ERROR,57014,14
+2026-12-19T13:07:00,pg_cron launcher,LOG,00000,2
+2026-12-19T13:07:00,client backend,ERROR,57014,3
+2026-12-19T13:08:00,client backend,ERROR,57014,6
