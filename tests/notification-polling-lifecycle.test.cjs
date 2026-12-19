@@ -11,6 +11,7 @@ test('unread polling is paused while the notification center is open or the page
   assert.match(bell, /if\(!live\|\|open\|\|document\.visibilityState==='hidden'/);
   assert.match(bell, /if\(!open\)\{/);
   assert.match(bell, /document\.addEventListener\('visibilitychange',resume\)/);
+  assert.ok(bell.indexOf("document.addEventListener('visibilitychange',resume)") < bell.indexOf("if(!open){"));
   assert.match(bell, /document\.removeEventListener\('visibilitychange',resume\)/);
   assert.doesNotMatch(bell, /setInterval\(/);
 });

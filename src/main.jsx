@@ -306,10 +306,10 @@ function NotificationBell({ready,routeHash,onRouteChange}){
    setStopped(false);void refresh({manual:true});
   };
   const noticesChanged=()=>{if(!pollState.current.stopped){clearTimer();void refresh();}};
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('focus',resume);
   if(!open){
    void refresh();
-   document.addEventListener('visibilitychange',resume);
-   window.addEventListener('focus',resume);
    window.addEventListener('nargis-notices-changed',noticesChanged);
    window.addEventListener('nargis-notices-retry',manualRetry);
   }
