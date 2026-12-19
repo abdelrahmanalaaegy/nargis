@@ -30,7 +30,7 @@ if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && 
 
 const endpoint = `https://api.supabase.com/v1/projects/${projectRef}/analytics/endpoints/metrics`;
 const header = 'captured_at_utc,metric_name,series_index,value\n';
-const metricAllow = /(cpu|memory|mem_|disk|io_|iops|connection|pool|numbackends|budget|read_bytes|write_bytes)/i;
+const metricAllow = /(cpu|memory|mem_|disk|io_|iops|connection|pool|numbackends|budget|read_bytes|write_bytes|blks_read|blks_hit)/i;
 let busy = false;
 let stopped = false;
 
@@ -71,7 +71,6 @@ async function sample() {
     }
     process.stdout.write(`[${at}] captured ${rows.length} metric series\n`);
   } catch (error) {
-    // Only a generic error/status is logged; never print response bodies or headers.
     process.stderr.write(`Metrics sample failed: ${String(error?.message || 'unknown error').slice(0, 100)}\n`);
   } finally {
     busy = false;

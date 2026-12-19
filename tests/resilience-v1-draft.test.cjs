@@ -11,9 +11,9 @@ const {
 test('SWR returns a fresh public cache hit without another request', async () => {
   clearPublicStaleCache();
   let calls = 0;
-  await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, fetcher: async () => { calls++; return 'v1'; } });
+  await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, now: () => 1000, fetcher: async () => { calls++; return 'v1'; } });
   const result = await loadPublicStaleWhileRevalidate({
-    key: 'public:home', publicDataOnly: true, fetcher: async () => { calls++; return 'v2'; },
+    key: 'public:home', publicDataOnly: true, now: () => 2000, fetcher: async () => { calls++; return 'v2'; },
   });
   assert.equal(result.value, 'v1');
   assert.equal(result.stale, false);
@@ -23,9 +23,9 @@ test('SWR returns a fresh public cache hit without another request', async () =>
 test('SWR returns the last public value immediately and publishes fresh value after revalidation', async () => {
   clearPublicStaleCache();
   const states = [];
-  await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, fetcher: async () => 'v1' });
+  await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, now: () => 1000, fetcher: async () => 'v1' });
   const result = await loadPublicStaleWhileRevalidate({
-    key: 'public:home', publicDataOnly: true, now: () => Date.now() + 60000,
+    key: 'public:home', publicDataOnly: true, now: () => 61000,
     fetcher: async () => 'v2', onState: state => states.push(state),
   });
   assert.equal(result.value, 'v1');
@@ -50,10 +50,10 @@ test('SWR does not turn a first-load failure into an empty success', async () =>
 
 test('SWR preserves stale data but reports a refresh failure explicitly', async () => {
   clearPublicStaleCache();
-  await loadPublicStaleWhileRevalidate({ key: 'public:directory', publicDataOnly: true, fetcher: async () => ['old'] });
+  await loadPublicStaleWhileRevalidate({ key: 'public:directory', publicDataOnly: true, now: () => 1000, fetcher: async () => ['old'] });
   const states = [];
   const result = await loadPublicStaleWhileRevalidate({
-    key: 'public:directory', publicDataOnly: true, now: () => Date.now() + 60000,
+    key: 'public:directory', publicDataOnly: true, now: () => 61000,
     fetcher: async () => { throw new Error('refresh failed'); }, onState: state => states.push(state),
   });
   await new Promise(resolve => setImmediate(resolve));
@@ -63,9 +63,9 @@ test('SWR preserves stale data but reports a refresh failure explicitly', async 
 
 test('SWR does not fall back to data older than maxStaleMs', async () => {
   clearPublicStaleCache();
-  await loadPublicStaleWhileRevalidate({ key: 'public:old', publicDataOnly: true, fetcher: async () => ['old'] });
+  await loadPublicStaleWhileRevalidate({ key: 'public:old', publicDataOnly: true, now: () => 1000, fetcher: async () => ['old'] });
   await assert.rejects(loadPublicStaleWhileRevalidate({
-    key: 'public:old', publicDataOnly: true, now: () => Date.now() + 600000,
+    key: 'public:old', publicDataOnly: true, now: () => 601000,
     fetcher: async () => { throw new Error('must surface'); },
   }), /must surface/);
 });
@@ -75,7 +75,7 @@ test('polling doubles after a request takes more than three seconds', () => {
 });
 
 test('polling interval is capped at five minutes', () => {
-  assert.equal(nextAdaptivePollMs({ lastDurationMs: 9000, consecutiveFailures: 4 }), 300000);
+  assert.equal(nextAdaptivePollMs({ baseMs: 100000, lastDurationMs: 9000, consecutiveFailures: 2 }), 300000);
 });
 
 test('polling stops after three consecutive failures', () => {
