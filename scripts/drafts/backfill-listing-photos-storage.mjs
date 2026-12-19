@@ -12,14 +12,14 @@ import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 
 const APPLY = process.argv.includes('--apply');
-const URL = process.env.SUPABASE_URL;
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BUCKET = process.env.NARGIS_PHOTO_BUCKET || 'nargis-listing-photos-v1';
 const BATCH_SIZE = Math.min(10, Math.max(1, Number(process.env.BATCH_SIZE || 10)));
-if (!URL || !KEY) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the temporary project environment.');
-if (!/supabase\.co$/.test(new URL(URL).hostname)) throw new Error('Unexpected Supabase URL.');
+if (!SUPABASE_URL || !KEY) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the temporary project environment.');
+if (!/supabase\.co$/.test(new globalThis.URL(SUPABASE_URL).hostname)) throw new Error('Unexpected Supabase URL.');
 if (process.env.NARGIS_ALLOW_TEMP_PROJECT !== '1') throw new Error('Set NARGIS_ALLOW_TEMP_PROJECT=1 only for the isolated restored project.');
-const supabase = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const supabase = createClient(SUPABASE_URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 let cursor = '00000000-0000-0000-0000-000000000000';
 let seen = 0;
