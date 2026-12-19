@@ -33,6 +33,8 @@ export function createBusinessHome(shared) {
         <a href="#business/new">إضافة نشاط</a>
       </header>
       {feed.state==='loading'?<div className="ux-owned-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="owned"/>)}</div>:null}
+      {feed.cacheStatus==='stale'?<section className="role-home-message" role="status"><b>البيانات المحفوظة أقدم من 5 دقائق</b><p>نعرضها مؤقتًا أثناء تحديثها.</p></section>:null}
+      {feed.cacheStatus==='stale-error'?<section className="role-home-message" role="status"><b>تعذر التحديث</b><p>نعرض آخر بيانات محفوظة. {feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
       {feed.state==='profile-required'?<section className="role-home-message"><b>كمّل بياناتك للبدء</b><p>سجّل اسمك ورقم تليفونك أولًا، ثم أضف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
