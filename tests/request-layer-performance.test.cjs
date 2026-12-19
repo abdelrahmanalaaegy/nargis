@@ -89,19 +89,14 @@ test('session user is reused only after verification or a trusted auth response'
  assert.match(source,/function nargisRpcMemoTtl\(name\)/);
 });
 
-test('resident photo loader batches approved IDs and keeps an identity-cleared 30 item LRU',()=>{
+test('resident list cards never fetch image_b64 before Storage migration',()=>{
  const ui=fs.readFileSync('reference-ui.js','utf8');
- assert.match(ui,/business_id:'in\.\('\+activeIds\.join\(','\)\+'/);
- assert.match(ui,/status:'eq\.approved'/);
- assert.match(ui,/setTimeout\(flushApprovedBusinessPhotos,30\)/);
- assert.match(ui,/approvedBusinessPhotoCache\.size>30/);
- assert.match(ui,/approvedBusinessPhotoInFlight\.clear\(\)/);
- assert.match(ui,/approvedBusinessPhotoInFlight\.get\(id\)===entry/);
- assert.match(ui,/entry\.consumers\.size/);
- assert.match(ui,/batch\.controller\.abort\(\)/);
- assert.match(ui,/addEventListener\('nargis-auth-changed'/);
  const photo=ui.slice(ui.indexOf('window.nargisApprovedBusinessPhoto=async'),ui.indexOf('// V5 listing photographs'));
- assert.doesNotMatch(photo,/business_id:'eq\.'\+id,status:'eq\.approved',limit:'1'/);
+ assert.match(photo,/return ''/);
+ assert.doesNotMatch(photo,/api\\.rest|image_b64|entity_photos/);
+ assert.match(ui,/window\\.nargisListingPhotoV5=async function/);
+ const detail=ui.slice(ui.indexOf('window.nargisListingPhotoV5=async function'),ui.indexOf('window.nargisPrepareListingPhotoV5'));
+ assert.match(detail,/select:'id,image_b64,status,review_revision'/,'image_b64 remains available for the detail view only');
 });
 
 test('resident home starts from cached section IDs, preserves skeletons and throttles resume refresh',()=>{
