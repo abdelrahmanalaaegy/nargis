@@ -160,7 +160,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(requestSignal?{signal:requestSignal}:{})});
      raw=await r.text();
      try{data=raw?JSON.parse(raw):null}catch{}
-     nargisRecordRequestDiagnosticV1({endpoint:path.split('?')[0].slice(0,120),method,durationMs:Date.now()-requestStarted,status:r.status,attempt:attempt+1,scope:diagnosticScope||null,requestId:r.headers.get('x-sb-request-id')||r.headers.get('sb-request-id')||null,...(!r.ok?{errorCode:data?.error_code||data?.code||null,errorMessage:data?.message||data?.error_description||data?.error||(raw?raw.slice(0,240):'HTTP '+r.status)}:{})});
+     nargisRecordRequestDiagnosticV1({endpoint:path.split('?')[0].slice(0,120),method,durationMs:Date.now()-requestStarted,status:r.status,attempt:attempt+1,scope:diagnosticScope||null,requestId:r.headers.get('x-sb-request-id')||r.headers.get('sb-request-id')||null,...(!r.ok?{errorCode:data?.error_code||data?.code||null,errorMessage:'HTTP '+r.status}:{})});
     }catch(error){
      if(timeoutId)clearTimeout(timeoutId);
      if(externalAbortHandler)signal.removeEventListener('abort',externalAbortHandler);
@@ -178,6 +178,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      nargisHideRetryStatusV1();
      const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
     }
+    nargisHideRetryStatusV1();
     if(cacheTtl&&nargisCanStoreRequestCache(identity,requestIdentity(),requestEpoch,requestCacheEpoch))nargisStoreRequestCache(requestCache,cacheKey,{at:Date.now(),value:data});
     if(method!=='GET'&&!idempotent&&nargisShouldInvalidateRequestCaches(path)){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;nargisDispatchDataCacheInvalidatedV1(path);}
     return data;
