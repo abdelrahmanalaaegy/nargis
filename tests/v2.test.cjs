@@ -75,7 +75,8 @@ test('business dashboard shows only owner-scoped 30-day interaction metrics',()=
   assert.match(legacy,/api\.rpc\('merchant_metrics',\{p_business:id\}\)/);
   assert.match(migration,/b\.id=p_business and b\.owner_id=auth\.uid\(\)/);
   assert.match(migration,/e\.day>=current_date-29/);
-  assert.match(app,/data\.metrics===null\?/);
+  assert.match(app,/data\.metricsState==='error'\?/);
+  assert.match(app,/merchantMetricTotal\(data\.metricsState,data\.metrics,event\)/);
   assert.match(app,/تفاعلات النشاط المسجلة خلال آخر 30 يومًا/);
   assert.match(app,/\['view','مشاهدات'\]/);
 });

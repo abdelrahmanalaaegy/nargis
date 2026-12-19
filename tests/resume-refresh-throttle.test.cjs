@@ -29,7 +29,7 @@ test('resuming the directory refreshes the current page instead of resetting the
   const handler = resumeHandler(directory);
   assert.match(handler, /setRefresh\(x=>x\+1\)/);
   assert.doesNotMatch(handler, /setPage\(0\)|nargisDirectoryUpdate/);
-  assert.match(directory, /const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setRefresh\(x=>x\+1\);\}/);
+  assert.match(directory, /const changed=\(\)=>\{clearPublicListSWRCache\(\);setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setRefresh\(x=>x\+1\);\}/);
 });
 
 test('offers resume refreshes the active offers view without changing pagination', () => {
