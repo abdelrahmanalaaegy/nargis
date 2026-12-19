@@ -69,8 +69,17 @@ function nargisShowRequestErrorV1(message='تعذر تحميل البيانات.
  const label=node.querySelector('[data-message]');if(label)label.textContent=message;
  node.hidden=false;
 }
+function nargisSanitizeRequestDiagnosticV1(entry){
+ const safe={};
+ for(const [key,value] of Object.entries(entry||{})){
+  if(/token|authorization|apikey|secret|password|credential/i.test(key)){safe[key]='[REDACTED]';continue;}
+  if(typeof value==='string')safe[key]=value.replace(/Bearer\\s+[^\\s,;]+/gi,'Bearer [REDACTED]').replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g,'[REDACTED_JWT]');
+  else safe[key]=value;
+ }
+ return safe;
+}
 function nargisRecordRequestDiagnosticV1(entry){
- const row={at:new Date().toISOString(),...entry};
+ const row={at:new Date().toISOString(),...nargisSanitizeRequestDiagnosticV1(entry)};
  if(typeof window!=='undefined'){
   const list=window.__NARGIS_REQUEST_DIAGNOSTICS__||(window.__NARGIS_REQUEST_DIAGNOSTICS__=[]);
   list.push(row);if(list.length>200)list.splice(0,list.length-200);
