@@ -83,7 +83,7 @@ test('auth event and sign-out invalidate request caches',()=>{
 
 test('session user is reused only after verification or a trusted auth response',()=>{
  assert.match(source,/sessionUserVerified=false/);
- assert.match(source,/if\(!verify&&sessionUserVerified&&session\?\.user\?\.id\)return session\.user/);
+ assert.ok(source.includes('if(!verify&&sessionUserVerified&&session?.user?.id){recordUserCall(200);return session.user;}'));
  assert.match(source,/sessionUserVerified=true;session\.user=u/);
  assert.match(source,/v5_admin_access_status/);
  assert.match(source,/function nargisRpcMemoTtl\(name\)/);
