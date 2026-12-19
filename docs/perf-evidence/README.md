@@ -5,21 +5,28 @@ Collected 2026-12-20 UTC from retained Supabase logs, read-only Staging SQL, Git
 ## What is established
 
 - Dec 10–19 Cron baseline: **14,431 runs, 94 failures, 164 runs >1s, 66 abnormal episodes, 124.787 estimated episode-span minutes**.
-- Dec 14 alone accounts for 60/94 failures, 90/164 slow runs, and 30/66 episodes. A dual baseline is documented in `baseline-weekly-comparison.md`.
-- The 26 SQLSTATE 57014 records from Dec 19 13:05–13:08 are all client-backend ERRORs (24 BIND, 2 SELECT). The retained log representation has empty `parsed.message` and `message` fields, so timeout-vs-user-request classification is unavailable.
-- In the six-minute incident window, Edge logged 226 requests: 220 HTTP 200, 6 HTTP 405, 0 HTTP 5xx. The 30 slowest Edge requests on Dec 19 all returned 200.
-- Five Dec 19 freeze/incident windows were initially discussed, but the current sources expose **four Cron episodes** and **six distinct SQLSTATE clusters**. The evidence table keeps these separate.
-- The histogram windows contain 597 Edge requests: 591 2xx, 6 4xx, 0 5xx. Four requests fall in 7.5–8.0s; all four are HTTP 200. Two share the exact minute with 57014 in the 13:05–13:08 cluster; two are adjacent-minute pairs (12:27 request/12:28 Postgres, 13:47 request/13:48 Postgres). No request IDs permit a join.
-- Change correlation is documented in `incident-change-correlation-20261210-20261219.md`. Main commits, production/preview deployments, Edge Function metadata updates, migrations, and per-hour activity counts are shown for the ten longest Cron episodes and all six Dec 19 SQLSTATE clusters. Temporal overlap is not causal proof.
+- Dec 14 alone accounts for 60/94 failures, 90/164 slow runs, and 30/66 episodes. Both the all-days and Dec-14-excluded weekly baselines and thresholds are in `baseline-weekly-comparison.md`.
+- The 26 SQLSTATE 57014 records from Dec 19 13:05–13:08 are client-backend ERRORs (24 BIND, 2 SELECT). The retained log representation has empty `parsed.message` and `message` fields, so the split between statement timeout, user-request cancellation, and other messages is unavailable.
+- In the six-minute incident window, Edge logged 226 requests: 220 HTTP 200, 6 HTTP 405, and 0 HTTP 5xx. The 30 slowest Edge requests on Dec 19 all returned 200.
+- The five selected Edge histogram windows contain 597 requests: 591 2xx, 6 4xx, and 0 5xx. Four requests fall in 7.5–8.0s; all four are HTTP 200. Two share the exact minute with 57014 in the 13:05–13:08 cluster; two are adjacent-minute pairs (12:27 request/12:28 Postgres, 13:47 request/13:48 Postgres). No request IDs permit a join.
+- The Cron episode CSV contains **four** Dec 19 Cron episodes; the separate Postgres evidence contains **six** Dec 19 SQLSTATE clusters. They are kept distinct in the correlation report.
+- The change-correlation report covers the ten longest Cron episodes and all six Dec 19 SQLSTATE clusters. It includes main commits, Production/Preview Pages deployments, current Edge Function metadata, Staging migration timestamps, and hourly counts for new `businesses`, `catalog_items`, and `auth.users`. Temporal overlap is not causal proof.
+
+## Application resilience changes on this branch
+
+- `merchant_metrics`: explicit ready/error state; zero only on a successful empty result; “تعذر تحميل الإحصاءات” and a metrics-only retry on failure/timeout.
+- `roleHomeCache`: identity-scoped five-minute freshness; stale data is retained on refresh failure with “تعذر التحديث” and manual retry.
+- Notification bell: 60 → 120 → 240 → 300 second adaptive backoff for slow/failing requests; stop after three consecutive failures; resume on focus, session change, or manual retry. Existing pause while hidden or on the notifications screen remains.
+- Public-list SWR is wired only to home/explore behind `window.__NARGIS_FEATURE_FLAGS__.publicListSWR`; the flag is **false unless explicitly set true**. SWR is not enabled.
 
 ## What is not established
 
-- The exact full 57014 message class, request-to-Postgres mapping, and cause of the missing Edge 5xx.
+- Exact 57014 message class, Postgres-to-Edge request mapping, or why no Edge 5xx appears.
 - Historical Edge Function deployment history beyond current `updated_at` metadata.
 - A complete historical CPU/memory/IO baseline. Dashboard Reports screenshots remain necessary.
-- A causal link between any deployment, commit, migration, user activity, and freeze episode.
+- Any causal link between a deployment, commit, migration, user activity, and freeze episode.
 
-## Key evidence files
+## Key evidence and runbooks
 
 - `incident-57014-message-limitations.md`
 - `incident-57014-edge-reconciliation.csv`
@@ -27,11 +34,11 @@ Collected 2026-12-20 UTC from retained Supabase logs, read-only Staging SQL, Git
 - `incident-edge-window-histogram-20261219.csv`
 - `incident-change-correlation-20261210-20261219.md`
 - `baseline-weekly-comparison.md`
-- `baseline-daily.csv` and `cron-episodes-all-20261210-20261219.csv`
+- `docs/runbooks/nargis-compute-trial.md`
 
-## Current gates
+## Merge and experiment gates
 
-- PR #113 remains Draft. Latest SHA `069fb909` had all four CI workflows successful; new commits require fresh completed CI.
-- Thumbnails remain a merge blocker; current local artwork fallback is deliberate until the approved Storage-path migration/backfill is verified.
-- No verified backup, no Compute change, no Staging writes/migrations, no timeout changes, no Cron deletion, no merge, and no deployment.
-- The Compute runbook now requires a verified backup, explicit `تم الـ backup`, exact cost approval, and at least seven full days of comparable measurement.
+- Keep PR #113 Draft until the exact current HEAD has completed PR CI, Security Baseline, Progressive App Shell, and Quality isolated acceptance successfully. A green result on an older SHA does not carry forward.
+- Thumbnails remain a merge blocker; the current local artwork fallback is temporary until the approved Storage-path migration/backfill is verified.
+- No verified backup is recorded. The Compute runbook requires an actual backup, a restore/verification record, explicit `تم الـ backup`, exact cost approval, a low-traffic window, and at least seven complete comparable days.
+- No Staging writes/migrations, Production changes, timeout changes, Cron deletion, Compute changes, merge, or deployment were performed.
