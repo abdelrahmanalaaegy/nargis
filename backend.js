@@ -248,30 +248,39 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  }
  async function user({verify=false,source='unspecified'}={}){
   const lookupStarted=Date.now(),refreshAtStart=Boolean(refreshing);
-  const finishUserLookup=(status)=>{nargisRecordRequestDiagnosticV1({endpoint:'/auth/v1/user',method:'GET',durationMs:Date.now()-lookupStarted,status,attempt:1,scope:String(source||'unspecified').slice(0,48),refreshOverlap:refreshAtStart||Boolean(refreshing)});};
+  const stack=String(new Error().stack||'').split('\\n').slice(1);
+  const callerFrame=stack.find(line=>!line.includes('user (')&&!line.includes('user\\n'))||'';
+  const callerLocation=callerFrame.match(/([^/\\\\]+:\\d+:\\d+)/)?.[1]||'unknown-caller';
+  const callerSource=String(source&&source!=='unspecified'?source:callerLocation).slice(0,64);
+  const recordUserCall=status=>nargisRecordRequestDiagnosticV1({
+   endpoint:'/auth/v1/user',method:'GET',durationMs:Date.now()-lookupStarted,
+   status,attempt:1,scope:callerSource,refreshOverlap:refreshAtStart||Boolean(refreshing)
+  });
+  const track=async promise=>{
+   try{const value=await promise;recordUserCall(value?200:0);return value;}
+   catch(error){recordUserCall(Number(error?.status)||0);throw error;}
+  };
   const token=await access();
-  if(!token||token!==session?.access_token)return null;
+  if(!token||token!==session?.access_token){recordUserCall(0);return null;}
   // The authenticated session already carries its verified user; avoid a network lookup for UI reads.
-  if(!verify&&sessionUserVerified&&session?.user?.id)return session.user;
+  if(!verify&&sessionUserVerified&&session?.user?.id){recordUserCall(200);return session.user;}
   const epoch=sessionEpoch,now=Date.now();
-  if(!verify&&userCache&&userCache.token===token&&userCache.epoch===epoch&&now-userCache.at<userCacheTtlMs)return userCache.value;
-  if(userLookup&&userLookup.token===token&&userLookup.epoch===epoch)return userLookup.promise;
+  if(!verify&&userCache&&userCache.token===token&&userCache.epoch===epoch&&now-userCache.at<userCacheTtlMs){recordUserCall(200);return userCache.value;}
+  if(userLookup&&userLookup.token===token&&userLookup.epoch===epoch)return track(userLookup.promise);
   const lookup={token,epoch,promise:null};
   lookup.promise=(async()=>{
    try{
-    const u=await request('/auth/v1/user',{token,diagnosticScope:String(source||'unspecified').slice(0,48)});
-    finishUserLookup(200);
+    const u=await request('/auth/v1/user',{token,diagnosticScope:callerSource});
     if(epoch!==sessionEpoch||token!==session?.access_token)return null;
     if(u&&typeof u.id==='string'){sessionUserVerified=true;session.user=u;try{localStorage.setItem(sessionKey,JSON.stringify(session))}catch{}userCache={token,epoch,at:Date.now(),value:u};}
     return u;
    }catch(e){
-    finishUserLookup(Number(e.status)||0);
     if(e.status===401||e.status===403){if(epoch===sessionEpoch)save(null);return null}
     throw e;
    }finally{if(userLookup===lookup)userLookup=null}
   })();
   userLookup=lookup;
-  return lookup.promise;
+  return track(lookup.promise);
  }
  async function signOut(){
  const attempt=++authAttempt,identity=identityEpoch;
