@@ -9,3 +9,7 @@ test-results/
 !.env.example
 .dev.vars
 .dev.vars.*
+
+# Local-only Supabase metrics collector output (outside repo by default).
+nargis-staging-metrics*.csv
+*.metrics.csv
