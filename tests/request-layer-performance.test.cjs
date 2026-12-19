@@ -94,7 +94,7 @@ test('resident list cards never fetch image_b64 before Storage migration',()=>{
  const photo=ui.slice(ui.indexOf('window.nargisApprovedBusinessPhoto=async'),ui.indexOf('// V5 listing photographs'));
  assert.match(photo,/return ''/);
  assert.doesNotMatch(photo,/api\\.rest|image_b64|entity_photos/);
- assert.match(ui,/window\\.nargisListingPhotoV5=async function/);
+ assert.ok(ui.includes('window.nargisListingPhotoV5=async function'));
  const detail=ui.slice(ui.indexOf('window.nargisListingPhotoV5=async function'),ui.indexOf('window.nargisPrepareListingPhotoV5'));
  assert.match(detail,/select:'id,image_b64,status,review_revision'/,'image_b64 remains available for the detail view only');
 });
