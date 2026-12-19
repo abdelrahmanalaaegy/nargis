@@ -330,3 +330,12 @@ test('production request() does not retry 57014 for non-idempotent POST or 4xx',
  const serialized=JSON.stringify([...postHarness.diagnostics,...clientHarness.diagnostics]);
  assert.doesNotMatch(serialized,/do-not-log|Bearer do-not-log/);
 });
+
+
+test('production request() redacts credentials from network failure diagnostics',async()=>{
+ let calls=0;
+ const harness=createRealRequestHarness(async()=>{calls++;throw new Error('network failure Bearer do-not-log-token');});
+ await assert.rejects(harness.request('/rest/v1/account_notices'));
+ assert.equal(calls,2);
+ assert.doesNotMatch(JSON.stringify(harness.diagnostics),/do-not-log-token|Bearer do-not-log-token/);
+});
