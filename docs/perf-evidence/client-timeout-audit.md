@@ -1,37 +1,24 @@
 # Client timeout audit and 57014 / Edge reconciliation
 
-Branch head inspected: `f69e4e483c1cf51a1ee2e93c45f4ed53d23afcf0`.
+Source revision: `1f7fad37f35003c390ea98d9fb600a756c981061`.
 
-## Client timeout values from source
-- `backend.js:149-150`: generic `request()` timeout defaults to 10,000ms for GET and 15,000ms for non-GET. Explicit `timeoutMs` overrides, with a 500ms minimum.
-- `backend.js:174-184`: the request uses AbortController and aborts the browser fetch at that deadline.
-- `backend.js:269-273`: `sessionUser()` defaults to 2,600ms for its local `access()`/session path. It does not itself issue `GET /auth/v1/user`.
-- `backend.js:275-309`: `user({verify:true})` can issue `GET /auth/v1/user`, which uses the generic GET deadline (10s) unless a caller override is passed. When the existing verified session/cache is usable, it avoids the network lookup.
-- `backend.js:329-340`: `api.rpc()` sends POST to `/rest/v1/rpc/<name>`, so the generic deadline is 15s unless explicitly overridden.
-- Explicit RPC overrides found in the current source: rating summaries 4.5s; rating feedback 6.5s; rating quality metrics 6.5s; public rating comments 4.5s.
-- `src/role-home-feed.jsx:5,39-41`: the UI-level feed wrapper is 22s for business/control and 10s for admin review. This is a wrapper deadline; underlying HTTP requests still use their own request deadlines.
+## Effective client deadlines
+- `backend.js:149-150`: generic `request()` defaults to 10,000ms for GET and 15,000ms for non-GET. Explicit `timeoutMs` overrides, with a 500ms minimum.
+- `backend.js:174-184`: AbortController cancels the browser fetch when that deadline expires.
+- Read lists such as `account_notices`, `businesses`, and `smart_notice_inbox_v1`: GET default 10s unless caller override. The request cache is independent of the timeout.
+- `auth/v1/user`: `api.user({verify:true})` can issue GET /auth/v1/user with the generic GET deadline of 10s. `sessionUser()` defaults to a 2,600ms local access/session check; that is not itself an HTTP request to /auth/v1/user.
+- RPC: `api.rpc()` sends POST, default 15s unless explicitly overridden. `merchant_metrics` has no caller override and therefore uses 15s. Explicit rating RPC overrides found: summaries 4.5s, feedback 6.5s, quality metrics 6.5s, public comments 4.5s.
+- `src/role-home-feed.jsx`: UI feed race timeout is 22s for business/control and 10s for admin review; underlying HTTP deadlines still apply independently.
 
-## What this means for the video
-The slow Edge requests reached 7,798ms. A 4.5s or 6.5s caller deadline can abort before those requests finish; a default GET 10s or RPC POST 15s deadline would not explain a 7.8s request by itself. A UI-level 10s/22s feed deadline also would not explain it by itself.
+## Could the video show a client timeout while Edge later records 2xx?
+Yes, it is plausible for requests with explicit 4.5s/6.5s deadlines, or when the user navigates away/cancels. The slow Edge request window reached 7,798ms. A default GET 10s or RPC 15s deadline would not abort a 7.8s request by itself. The `#manage` merchant metrics RPC uses 15s, so its timeout alone does not explain a 7.8s Edge request.
+No client-side request diagnostics from the exact video session were correlated to request IDs, so the actual cause of the visible “تعذر التحميل” state remains unproven.
 
-Therefore it is plausible that a short per-call timeout, route change, or other client cancellation showed an error while the server/gateway later logged a successful response. It is not proven for the video: no client-side request diagnostic export for that exact session was correlated to request IDs, and the relevant caller overrides for every route have not been fully traced.
-
-## 57014 and Edge by minute, 2026-12-19 13:03–13:08 UTC
-
+## 57014 / Edge reconciliation — 2026-12-19 13:03–13:08 UTC
 See `incident-57014-edge-reconciliation.csv` and `incident-edge-endpoints.csv`.
-
-- Postgres 57014 counts by minute: 13:03=0, 13:04=0, 13:05=3, 13:06=14, 13:07=3, 13:08=6 (26 total).
-- All 26 records were `ERROR`, `PostgREST 17.1`, `client backend`; 24 had command tag BIND and 2 SELECT. No Cron/launcher/backend-worker application was found among these 57014 records.
-- PostgREST service log records by minute: 13:03=0, 13:04=0, 13:05=6, 13:06=30, 13:07=4, 13:08=14 (54 total). The parsed PostgREST log attributes expose path and environment but not an HTTP status or SQLSTATE field, so these are record counts, not 54 confirmed HTTP failures.
-- Edge records: 13:03=78 (72 x 200, 6 x 405); 13:04=45 x 200; 13:05=43 x 200; 13:06=40 x 200; 13:07=20 x 200; 13:08=0. No Edge 5xx records in this window.
-- Edge endpoint rows show the affected requests were spread across businesses, catalog_items, offers, merchant_metrics, notifications, photos, favorites, and other routes. Many requests returned 200 despite high origin_time.
-
-## Why no Edge 5xx?
-The evidence rules out option (b) for these 57014 records as Cron/management jobs: their Postgres application name is PostgREST 17.1 and backend type is client backend. It does not prove one-to-one linkage to a specific Edge request. The PostgREST logs do not expose a usable request ID/status in the available attributes, and Edge logs show no 5xx. Options (a) incomplete Edge sample and (c) a PostgREST failure/cancellation that is not represented as an Edge 5xx remain unresolved. A client abort / gateway logging a completed 2xx is plausible but unverified. Do not label the Edge sample incomplete without independent evidence.
-
-Edge includes OPTIONS preflight records. On Dec 19, exact whole-day request-method totals for the four target endpoints were:
-- account_notices: GET 75, OPTIONS 79.
-- businesses: GET 99, OPTIONS 110, PATCH 2, POST 3.
-- merchant_metrics: POST 13, OPTIONS 13.
-- smart_notice_inbox_v1: GET 21, OPTIONS 25.
-These are Edge log rows, not unique UI actions. Earlier counts 656/250/181 refer to a broader prior log query window and should not be read as Dec 19 daily request totals.
+- Postgres 57014: 13:03=0, 13:04=0, 13:05=3, 13:06=14, 13:07=3, 13:08=6; 26 total.
+- All 26 are ERROR from `PostgREST 17.1`, `client backend`; 24 command tag BIND, 2 SELECT. No Cron/launcher/worker app was the source.
+- PostgREST service records: 13:05=6, 13:06=30, 13:07=4, 13:08=14 (54 total). These records have path `/` and source_type `http_server`, but no usable HTTP status or request ID.
+- Edge: 13:03=78 (72 x 200, 6 x 405); 13:04=45 x 200; 13:05=43 x 200; 13:06=40 x 200; 13:07=20 x 200; 13:08=0. No Edge 5xx in the sampled window.
+- Therefore these cancellations came from PostgREST client sessions, not Cron. A one-to-one match to Edge is unavailable. In particular, 13:08 has 14 PostgREST log records and 6 SQLSTATE 57014 records but zero Edge records. Incomplete/uncorrelated Edge coverage or a PostgREST failure/cancel not represented as Edge 5xx remain possible; evidence does not yet distinguish them.
+- Client cancellation followed by a later Edge 2xx is plausible for short-deadline requests, but not proven for this exact session.

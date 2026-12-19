@@ -1,6 +1,6 @@
 # Local Staging metrics collector — instructions
 
-This collector is prepared but has NOT been run. It sends only HTTPS GET requests to the Supabase Management Metrics API and writes the response metrics to a local CSV outside the repository. It performs no SQL, no database writes, no schema changes, and no Supabase configuration changes.
+This collector is prepared but has NOT been run. It sends only HTTPS GET requests to the Supabase Management API Metrics endpoint and writes the response metrics to a local CSV outside the repository. It performs no SQL, no database writes, no schema changes, and no Supabase configuration changes.
 
 ## Required permission
 Create a scoped Supabase Personal Access Token:
@@ -10,7 +10,7 @@ Create a scoped Supabase Personal Access Token:
 4. Set Project → Logs → Read only. The Metrics API uses the Logs read permission. Do not create a legacy/full-access token and do not use a service-role key.
 5. Review the scope before creating. Keep the token private.
 
-Official guide: https://supabase.com/docs/guides/observability/metrics
+Official instructions: https://supabase.com/docs/guides/observability/metrics
 
 ## Run on Windows PowerShell
 From the repository root, open a dedicated PowerShell window. Enter the token without echoing it:
@@ -20,11 +20,11 @@ $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try { $env:SUPABASE_ACCESS_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
 finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
 $env:SUPABASE_PROJECT_REF = "tvjghotcgsdzafnkeudn"
-$env:NARGIS_METRICS_INTERVAL_MS = "45000"
+$env:NARGIS_METRICS_INTERVAL_MS = "60000"
 $env:NARGIS_METRICS_CSV = (Join-Path (Split-Path (Get-Location).Path -Parent) "nargis-staging-metrics.csv")
 node scripts/drafts/supabase-staging-metrics-scrape.mjs
 ```
-Keep that terminal open. Stop with Ctrl+C. The output path is one directory above the repository and is rejected if it resolves inside the repository.
+Keep that terminal open. Stop with Ctrl+C. The default is one sample per minute; the script allows 30–60 seconds. The output path is one directory above the repository and is rejected if it resolves inside the repository.
 
 ## Run in background on Windows
 After setting the environment variables in the same PowerShell session:
@@ -40,7 +40,7 @@ Stop it with `Stop-Process -Id <PID>`. Do not put the token in the command argum
 ```bash
 read -s -p "Supabase scoped PAT: " SUPABASE_ACCESS_TOKEN; export SUPABASE_ACCESS_TOKEN; echo
 export SUPABASE_PROJECT_REF=tvjghotcgsdzafnkeudn
-export NARGIS_METRICS_INTERVAL_MS=45000
+export NARGIS_METRICS_INTERVAL_MS=60000
 export NARGIS_METRICS_CSV="$(dirname "$PWD")/nargis-staging-metrics.csv"
 node scripts/drafts/supabase-staging-metrics-scrape.mjs
 ```

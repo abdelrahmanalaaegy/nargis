@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const projectRef = process.env.SUPABASE_PROJECT_REF || 'tvjghotcgsdzafnkeudn';
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const outputSetting = process.env.NARGIS_METRICS_CSV;
-const intervalMs = Number(process.env.NARGIS_METRICS_INTERVAL_MS || 45000);
+const intervalMs = Number(process.env.NARGIS_METRICS_INTERVAL_MS || 60000);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
 
@@ -28,9 +28,9 @@ if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && 
   throw new Error('CSV output must be outside the repository.');
 }
 
-const endpoint = `https://api.supabase.com/v1/projects/${projectRef}/analytics/endpoints/metrics`;
+const endpoint = `https://api.supabase.com/v1/projects/${projectRef}/analytics/metrics`;
 const header = 'captured_at_utc,metric_name,series_index,value\n';
-const metricAllow = /(cpu|memory|mem_|disk|io_|iops|connection|pool|numbackends|budget|read_bytes|write_bytes|blks_read|blks_hit)/i;
+const metricAllow = /(cpu|memory|mem_|disk|io_|iops|connection|pool|numbackends|pg_stat_activity|budget|read_bytes|write_bytes|blk_read_time|blk_write_time|blks_read)/i;
 let busy = false;
 let stopped = false;
 
@@ -42,7 +42,7 @@ function parseMetrics(text) {
   const indexes = new Map();
   for (const line of text.split(/\r?\n/)) {
     if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{[^}]*\})?\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|NaN|[+-]?Inf)(?:\s+\d+)?$/);
+    const match = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{[^}]*\})?\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|NaN|[+-]?Inf)(?:\s+[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)?$/);
     if (!match || !metricAllow.test(match[1])) continue;
     const index = indexes.get(match[1]) || 0;
     indexes.set(match[1], index + 1);
@@ -64,13 +64,15 @@ async function sample() {
     const rows = parseMetrics(await response.text());
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size === 0) fs.appendFileSync(outputPath, header, { mode: 0o600 });
+    fs.chmodSync(outputPath, 0o600);
     const at = new Date().toISOString();
     if (rows.length) {
       const body = rows.map(row => [csv(at), csv(row.name), row.index, row.value].join(',')).join('\n') + '\n';
-      fs.appendFileSync(outputPath, body, { mode: 0o600 });
+      fs.appendFileSync(outputPath, body);
     }
     process.stdout.write(`[${at}] captured ${rows.length} metric series\n`);
   } catch (error) {
+    // Only a generic error/status is logged; never print response bodies or headers.
     process.stderr.write(`Metrics sample failed: ${String(error?.message || 'unknown error').slice(0, 100)}\n`);
   } finally {
     busy = false;

@@ -13,7 +13,7 @@ Changing Compute can restart/reprovision the database instance and terminate exi
 ## 48-hour measurement protocol
 - Start timestamp in UTC immediately after the new tier reports healthy.
 - Keep app code, DB schema, schedules, timeouts, and test traffic unchanged.
-- Run the local collector at 45 seconds (never faster than 30 seconds) for the full 48 hours.
+- Run the local collector at 60 seconds (or 30–60 seconds if explicitly selected) for the full 48 hours.
 - Capture Supabase Dashboard Reports for CPU, memory, disk IO/IO budget, database connections, and any available pool metrics.
 - Keep the same Edge endpoint/minute aggregates and Cron daily counters. No load test against Staging.
 - Compare like-for-like active windows; record request counts and p50/p95/p99, not only averages.

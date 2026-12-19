@@ -31,8 +31,8 @@ const samples = readCsv(samplesFile).map(row => ({ ...row, ms: Date.parse(row.ca
 const classes = [
   ['cpu', /(cpu)/i],
   ['memory', /(memory|mem_)/i],
-  ['io', /(disk|io_|iops|read_bytes|write_bytes|budget)/i],
-  ['connections', /(connection|pool|numbackends)/i],
+  ['io', /(disk|io_|iops|read_bytes|write_bytes|budget|blk_read_time|blk_write_time|blks_read)/i],
+  ['connections', /(connection|pool|numbackends|pg_stat_activity)/i],
 ];
 const quote = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
 const out = ['episode_start_utc,episode_end_utc,metric_class,metric_names,samples,avg,max,p95'];
