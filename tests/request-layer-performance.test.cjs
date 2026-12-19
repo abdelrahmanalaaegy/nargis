@@ -42,6 +42,7 @@ test('GET retry policy retries once for network and transient server failures on
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,code:'57014',attempt:1}),false);
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,attempt:1}),false);
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:404}),false);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:400,code:'57014'}),false);
  assert.equal(retry({method:'POST',path:'/rest/v1/favorites',network:true}),false);
  assert.equal(retry({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:500,code:'57014'}),false);
  assert.equal(retry({method:'PATCH',path:'/rest/v1/businesses',status:503}),false);
