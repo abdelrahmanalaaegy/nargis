@@ -21,14 +21,14 @@ test('directory search debounces input and prevents stale requests from fanning 
  assert.match(reference,/if\(!stillCurrent\(\)\)return null/);
 });
 
-test('approved shop photos are loaded in small batches and cached',()=>{
+test('resident home and directory cards do not download image_b64',()=>{
  const reference=read('reference-ui.js');
- const backend=read('backend.js');
  const main=read('src/main.jsx');
- assert.match(reference,/approvedBusinessPhotoQueue\.keys\(\)\]\.slice\(0,8\)/);
- assert.match(backend,/resource==='entity_photos'.*return 300000/);
- assert.match(main,/rootMargin:'64px'/);
- assert.match(main,/fetchPriority=\{index<3\?'high':'low'\}/);
+ const photo=reference.slice(reference.indexOf('window.nargisApprovedBusinessPhoto=async'),reference.indexOf('// V5 listing photographs'));
+ assert.match(photo,/return ''/);
+ assert.doesNotMatch(photo,/image_b64|entity_photos|api\\.rest/);
+ assert.match(main,/resident-business-photo-fallback/);
+ assert.doesNotMatch(main,/nargisApprovedBusinessPhoto|IntersectionObserver/);
 });
 
 test('public rating comments are deferred and rating reads can retry',()=>{
