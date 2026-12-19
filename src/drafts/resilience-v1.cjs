@@ -7,16 +7,17 @@ const publicInflight = new Map();
 
 async function loadPublicStaleWhileRevalidate({
   key, fetcher, onState = () => {}, now = Date.now,
-  maxStaleMs = 5 * 60 * 1000, publicDataOnly = false,
+  staleAfterMs = 30000, maxStaleMs = 5 * 60 * 1000, publicDataOnly = false,
 }) {
   if (publicDataOnly !== true || typeof key !== 'string' || !key.startsWith('public:')) {
     throw new Error('SWR is restricted to explicitly public, non-user-specific data.');
   }
   if (typeof fetcher !== 'function') throw new TypeError('fetcher must be a function.');
   const cached = publicCache.get(key);
-  const freshEnough = cached && now() - cached.at <= maxStaleMs;
+  const age = cached ? Math.max(0, now() - cached.at) : Infinity;
+  const canServeStale = Boolean(cached && age <= maxStaleMs);
 
-  const refresh = () => {
+  const refresh = (allowStaleFallback) => {
     const existing = publicInflight.get(key);
     if (existing) return existing;
     const task = Promise.resolve().then(fetcher).then(value => {
@@ -24,8 +25,8 @@ async function loadPublicStaleWhileRevalidate({
       onState({ state: 'fresh', value, refreshing: false });
       return value;
     }).catch(error => {
-      onState({ state: cached ? 'stale-error' : 'error', value: cached?.value, error, refreshing: false });
-      if (!cached) throw error;
+      onState({ state: allowStaleFallback ? 'stale-error' : 'error', value: allowStaleFallback ? cached.value : undefined, error, refreshing: false });
+      if (!allowStaleFallback) throw error;
       return undefined;
     }).finally(() => {
       if (publicInflight.get(key) === task) publicInflight.delete(key);
@@ -34,15 +35,17 @@ async function loadPublicStaleWhileRevalidate({
     return task;
   };
 
-  if (freshEnough) {
+  if (cached && age <= staleAfterMs) {
+    return { value: cached.value, stale: false, refreshing: false };
+  }
+  if (canServeStale) {
     onState({ state: 'stale', value: cached.value, refreshing: true });
-    void refresh();
+    void refresh(true);
     return { value: cached.value, stale: true, refreshing: true };
   }
   onState({ state: 'loading', refreshing: false });
-  const value = await refresh();
-  if (value === undefined && !cached) throw new Error('Fresh public data unavailable.');
-  return { value: value === undefined ? cached.value : value, stale: false, refreshing: false };
+  const value = await refresh(false);
+  return { value, stale: false, refreshing: false };
 }
 
 function clearPublicStaleCache(key) {

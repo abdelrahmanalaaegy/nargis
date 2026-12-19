@@ -8,12 +8,24 @@ const {
   nextAdaptivePollMs,
 } = require('../src/drafts/resilience-v1.cjs');
 
+test('SWR returns a fresh public cache hit without another request', async () => {
+  clearPublicStaleCache();
+  let calls = 0;
+  await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, fetcher: async () => { calls++; return 'v1'; } });
+  const result = await loadPublicStaleWhileRevalidate({
+    key: 'public:home', publicDataOnly: true, fetcher: async () => { calls++; return 'v2'; },
+  });
+  assert.equal(result.value, 'v1');
+  assert.equal(result.stale, false);
+  assert.equal(calls, 1);
+});
+
 test('SWR returns the last public value immediately and publishes fresh value after revalidation', async () => {
   clearPublicStaleCache();
   const states = [];
   await loadPublicStaleWhileRevalidate({ key: 'public:home', publicDataOnly: true, fetcher: async () => 'v1' });
   const result = await loadPublicStaleWhileRevalidate({
-    key: 'public:home', publicDataOnly: true, now: () => Date.now() + 600000,
+    key: 'public:home', publicDataOnly: true, now: () => Date.now() + 60000,
     fetcher: async () => 'v2', onState: state => states.push(state),
   });
   assert.equal(result.value, 'v1');
@@ -41,12 +53,21 @@ test('SWR preserves stale data but reports a refresh failure explicitly', async 
   await loadPublicStaleWhileRevalidate({ key: 'public:directory', publicDataOnly: true, fetcher: async () => ['old'] });
   const states = [];
   const result = await loadPublicStaleWhileRevalidate({
-    key: 'public:directory', publicDataOnly: true, now: () => Date.now() + 600000,
+    key: 'public:directory', publicDataOnly: true, now: () => Date.now() + 60000,
     fetcher: async () => { throw new Error('refresh failed'); }, onState: state => states.push(state),
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(result.value, ['old']);
   assert.ok(states.some(state => state.state === 'stale-error' && state.value[0] === 'old'));
+});
+
+test('SWR does not fall back to data older than maxStaleMs', async () => {
+  clearPublicStaleCache();
+  await loadPublicStaleWhileRevalidate({ key: 'public:old', publicDataOnly: true, fetcher: async () => ['old'] });
+  await assert.rejects(loadPublicStaleWhileRevalidate({
+    key: 'public:old', publicDataOnly: true, now: () => Date.now() + 600000,
+    fetcher: async () => { throw new Error('must surface'); },
+  }), /must surface/);
 });
 
 test('polling doubles after a request takes more than three seconds', () => {
