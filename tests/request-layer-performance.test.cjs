@@ -225,7 +225,7 @@ test('exhausted transient reads expose an accessible retry action without leakin
 
 test('retry jitter stays within 75%-125% of the base delay',async()=>{
  const fn=source.slice(source.indexOf('function nargisRetryDelay'),source.indexOf('function nargisShowRetryStatusV1'));
- for(const [random,expected] of [[0,225],[0.999999,449]]){
+ for(const [random,expected] of [[0,225],[0.999999,374]]){
   let scheduled=0;
   const sandbox={Math:Object.assign(Object.create(Math),{random:()=>random}),setTimeout:(cb,ms)=>{scheduled=ms;cb();return 1;}};
   vm.runInNewContext(fn+';nargisRetryDelay(0)',sandbox);
