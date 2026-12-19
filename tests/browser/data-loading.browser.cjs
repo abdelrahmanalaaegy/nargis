@@ -327,7 +327,7 @@ async function residentColdHomeBudget(browser) {
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
     assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + coreHomeRequests.join(','));
     assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + coreHomeRequests.join(','));
-    assert.ok(coldPhotoRequests.length <= 1, 'visible business photos must be fetched in at most one cold-home batch: ' + coldPhotoRequests.join(','));
+    assert.equal(coldPhotoRequests.length, 0, 'home cards must not fetch image_b64 before Storage URLs are available');
     assert.ok(coreHomeRequests.includes('/rest/v1/app_sections'), 'sections are part of the cold home request budget');
     assert.ok(coreHomeRequests.includes('/rest/v1/businesses'), 'home feed is part of the cold home request budget');
     assert.ok(coreHomeRequests.includes('/rest/v1/rpc/business_rating_summaries'), 'rating summaries should be loaded once');
@@ -344,7 +344,7 @@ async function residentColdHomeBudget(browser) {
       await Promise.all(ids.map(id => window.nargisApprovedBusinessPhoto(id)));
     }, photoIds);
     const photoBatchRequests = requests.filter(path => path === '/rest/v1/entity_photos').length - photoCallsBefore;
-    assert.equal(photoBatchRequests, 1, 'three photo IDs in one micro-batch must issue one request and cached repeats must issue none');
+    assert.equal(photoBatchRequests, 0, 'card photo lookups must be local fallback-only and issue no image_b64 request');
     assert.deepEqual(forbiddenHosts, []);
     process.stdout.write('COLD HOME BUDGET ' + JSON.stringify({ requests: coldHomeRequests, businessRequests, homeDataRequestCount: coldHomeRequests.length, authUserCalls, totalRequests: coldHomeRequests.length + authUserCalls, photoBatchRequests }) + '\n');
   } finally {
