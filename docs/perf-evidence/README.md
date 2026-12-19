@@ -1,61 +1,37 @@
-# NARGIS staging performance evidence (sanitized)
+# NARGIS performance evidence — one-page summary
 
-Collected: 2026-12-20 UTC from currently retained Supabase logs and read-only Staging SQL.
-Project: Staging only. No Production access or writes.
+Collected 2026-12-20 UTC from retained Supabase logs, read-only Staging SQL, GitHub history, and Cloudflare Pages deployment history. Staging only; Production read-only.
 
-## Log retention observed
+## What is established
 
-All five service-log sources currently available are from 2026-12-19 only. Their observed UTC ranges and counts at the final collection pass:
+- Dec 10–19 Cron baseline: **14,431 runs, 94 failures, 164 runs >1s, 66 abnormal episodes, 124.787 estimated episode-span minutes**.
+- Dec 14 alone accounts for 60/94 failures, 90/164 slow runs, and 30/66 episodes. A dual baseline is documented in `baseline-weekly-comparison.md`.
+- The 26 SQLSTATE 57014 records from Dec 19 13:05–13:08 are all client-backend ERRORs (24 BIND, 2 SELECT). The retained log representation has empty `parsed.message` and `message` fields, so timeout-vs-user-request classification is unavailable.
+- In the six-minute incident window, Edge logged 226 requests: 220 HTTP 200, 6 HTTP 405, 0 HTTP 5xx. The 30 slowest Edge requests on Dec 19 all returned 200.
+- Five Dec 19 freeze/incident windows were initially discussed, but the current sources expose **four Cron episodes** and **six distinct SQLSTATE clusters**. The evidence table keeps these separate.
+- The histogram windows contain 597 Edge requests: 591 2xx, 6 4xx, 0 5xx. Four requests fall in 7.5–8.0s; all four are HTTP 200. Two share the exact minute with 57014 in the 13:05–13:08 cluster; two are adjacent-minute pairs (12:27 request/12:28 Postgres, 13:47 request/13:48 Postgres). No request IDs permit a join.
+- Change correlation is documented in `incident-change-correlation-20261210-20261219.md`. Main commits, production/preview deployments, Edge Function metadata updates, migrations, and per-hour activity counts are shown for the ten longest Cron episodes and all six Dec 19 SQLSTATE clusters. Temporal overlap is not causal proof.
 
-| Source | First UTC | Last UTC | Records |
-|---|---|---|---:|
-| edge_logs | 01:43:00.711 | 21:55:36.178 | 1,570 |
-| postgres_logs | 00:00:00.009 | 22:57:00.060 | 3,480 |
-| postgrest_logs | 01:44:24.382 | 20:44:31.679 | 137 |
-| pgbouncer_logs | 00:08:46.851 | 22:14:17.199 | 69 |
-| auth_logs | 01:43:33 | 21:55:35 | 129 |
+## What is not established
 
-## Files
+- The exact full 57014 message class, request-to-Postgres mapping, and cause of the missing Edge 5xx.
+- Historical Edge Function deployment history beyond current `updated_at` metadata.
+- A complete historical CPU/memory/IO baseline. Dashboard Reports screenshots remain necessary.
+- A causal link between any deployment, commit, migration, user activity, and freeze episode.
 
-- `edge-20261219-1303-1308.csv`: selected endpoint/status/minute latency aggregates.
-- `edge-second-by-second-20261219-1303-1308.csv`: all 68 seconds with at least one Edge request; any unlisted second in 13:03:00–13:08:29 had zero requests.
-- `postgres-20261219-1303-1308.csv`: timestamp-minute/backend/severity/SQLSTATE aggregates only.
-- `postgrest-20261219-1303-1308.csv`: per-minute record counts.
-- `pgbouncer-20261219-1303-1308.csv`: empty excerpt; no Pgbouncer records in the window.
-- `auth-20261219-1303-1308.csv`: per-minute component/status/duration aggregates.
-- `cron-hourly-all-20261210-20261219.csv`: every UTC hour from Dec 10 through Dec 19, including zero-run hours.
-- `cron-episodes-all-20261210-20261219.csv`: every abnormal Cron episode, grouped when consecutive abnormal records are no more than 3 minutes apart.
-- `cron-latest-episodes-20261210-20261219.csv`: eight latest episodes for quick review.
+## Key evidence files
 
-No raw log lines, request bodies, IP addresses, user IDs, emails, JWTs, bearer tokens, session IDs, or request IDs were exported. Edge paths are endpoint templates with query strings and UUID-like path segments removed.
+- `incident-57014-message-limitations.md`
+- `incident-57014-edge-reconciliation.csv`
+- `incident-edge-top30-20261219.csv`
+- `incident-edge-window-histogram-20261219.csv`
+- `incident-change-correlation-20261210-20261219.md`
+- `baseline-weekly-comparison.md`
+- `baseline-daily.csv` and `cron-episodes-all-20261210-20261219.csv`
 
-## Incident window summary
+## Current gates
 
-- User video interval supplied by the owner: 13:03–13:07 UTC.
-- Edge: 226 request records from 13:03:00 through 13:08:29; 220 responses 2xx, 6 responses 4xx, 0 responses 5xx.
-- Edge origin-time p95: 4,996.75 ms; max: 7,798 ms.
-- First request with origin_time >= 1,000 ms: 13:04:08.803 UTC.
-- Last such request: 13:07:45.787 UTC.
-- 68 of 330 seconds had requests; the other 262 seconds had zero.
-- Highest same-second arrival count: 9 (13:03:19 UTC). This is not measured in-flight concurrency.
-- Postgres first 57014 in the window: 13:05:15.862 UTC. The 13:03 and 13:04 records before it are shown in the Postgres CSV.
-- PostgREST records: 13:05=6, 13:06=30, 13:07=4, 13:08=14.
-- PgBouncer: no records in 13:03–13:09.
-- Auth: one API success at 13:05 with recorded duration 3,504.046 ms; 13:03 API records remained under 100 ms max.
-
-## Cron historical map
-
-Read-only query window: start_time >= 2026-12-10 00:00 UTC and < 2026-12-20 00:00 UTC.
-- 14,431 runs; 94 failed; 164 runs exceeded one second.
-- 66 abnormal episodes using the explicit 3-minute gap rule above.
-- Worst hour: 2026-12-14 18:00 UTC: 62 runs, 26 failed, 37 >1s, max 304.987s.
-- Episode counts by start hour are spread across the day; most frequent were 16:00 (11 episodes) and 08:00 (7). Not a single recurring clock-hour pattern.
-- Latest episode: 2026-12-19 13:05:03–13:08:11 UTC, three successful-but-slow runs, max 2.828s; it overlaps the user video and Edge/Postgres incident.
-- Next latest on Dec 19: 12:49:00–12:49:10 (one failure, 10.114s), 12:28:01–12:28:03 (one slow success, 1.299s), 08:58–09:00 (four slow runs, two failed, max 11.866s).
-
-## Interpretation limits
-
-- Edge counts are platform request log records, not verified unique user actions.
-- The maximum same-second count is not true concurrency. Available log fields do not establish reliable in-flight intervals.
-- Postgres log export contains timestamp, backend, severity, and SQLSTATE only because the available parsed attributes did not expose the message field. Searching accessible parsed attributes for restart/OOM/fork/FATAL/PANIC terms on Dec 19 returned zero hits; this is not proof that no restart or OOM occurred.
-- No historical CPU, memory, or IO telemetry was available through the connected Supabase Management API tools. Dashboard Reports screenshots are required for those metrics.
+- PR #113 remains Draft. Latest SHA `069fb909` had all four CI workflows successful; new commits require fresh completed CI.
+- Thumbnails remain a merge blocker; current local artwork fallback is deliberate until the approved Storage-path migration/backfill is verified.
+- No verified backup, no Compute change, no Staging writes/migrations, no timeout changes, no Cron deletion, no merge, and no deployment.
+- The Compute runbook now requires a verified backup, explicit `تم الـ backup`, exact cost approval, and at least seven full days of comparable measurement.
