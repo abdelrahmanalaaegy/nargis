@@ -81,31 +81,13 @@ test('public and authenticated GETs use separate cache entries when identity and
  assert.deepEqual(authorization,['Bearer token-user-a',null]);
 });
 
-test('approved business photo cache is cleared and an old pending batch cannot repopulate it',async()=>{
+test('business card photo reads are disabled until Storage paths exist',()=>{
  const ui=fs.readFileSync('reference-ui.js','utf8');
- const start=ui.indexOf('const approvedBusinessPhotoCache='),end=ui.indexOf('// V5 listing photographs',start);
- assert.ok(start>=0&&end>start,'approved photo cache block exists');
- let timerId=0;const timers=new Map(),listeners=new Map(),pendingOld=[];
- const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',base64='/9j/AAAAAAAAAAAA';
- let photoFetches=0;
- const window={addEventListener:(name,fn)=>listeners.set(name,fn)};
- const context={window,api:{rest:async()=>{photoFetches++;if(photoFetches===1)return new Promise(resolve=>pendingOld.push(resolve));return [{business_id:id,image_b64:base64}];}},
-  demoOn:()=>false,validId:x=>x===id,AbortController,setTimeout:fn=>{const n=++timerId;timers.set(n,fn);return n;},clearTimeout:n=>timers.delete(n)};
- vm.runInNewContext(ui.slice(start,end)+';globalThis.__photoCache=approvedBusinessPhotoCache;globalThis.__flush=flushApprovedBusinessPhotos;',context);
- const oldPhoto=window.nargisApprovedBusinessPhoto(id);
- const oldFlush=context.__flush();
- await tick();
- listeners.get('nargis-auth-changed')();
- assert.equal(await oldPhoto,'');
- const newPhoto=window.nargisApprovedBusinessPhoto(id);
- await context.__flush();
- const value=await newPhoto;
- assert.equal(value,'data:image/jpeg;base64,'+base64);
- pendingOld[0]([{business_id:id,image_b64:base64}]);
- await oldFlush;
- await tick();
- assert.equal(photoFetches,2);
- assert.equal(context.__photoCache.get(id),value);
+ const start=ui.indexOf('window.nargisApprovedBusinessPhoto=async'),end=ui.indexOf('// V5 listing photographs',start);
+ assert.ok(start>=0&&end>start);
+ const photo=ui.slice(start,end);
+ assert.match(photo,/return ''/);
+ assert.doesNotMatch(photo,/api\\.rest|image_b64|entity_photos/);
 });
 
 test('smart-ad catalogue cache is cleared on auth change and cannot satisfy another identity',async()=>{
