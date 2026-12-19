@@ -1,0 +1,50 @@
+-- DRAFT ONLY — DO NOT APPLY BEFORE EXPLICIT BACKUP CONFIRMATION ("تم الـ backup").
+-- Rewrites the existing private function's LATERAL aggregate as one grouped pass.
+-- Preserve the existing public wrapper, signature, SECURITY DEFINER, empty
+-- search_path, require_active_session(), auth.uid() guard, owner predicate,
+-- ordering, and LIMIT 100. This is a candidate body for review only.
+-- Do not execute on Staging. No grants/RLS/timeouts are changed here.
+
+-- Existing function:
+-- nargis_growth_private.merchant_campaigns_v1()
+-- RETURNS TABLE(campaign_id uuid, title text, placements text[],
+--   starts_at timestamptz, ends_at timestamptz, enabled boolean,
+--   approval_status text, payment_status text, impressions bigint, clicks bigint)
+
+-- Candidate replacement body:
+-- BEGIN
+--   PERFORM nargis_private.require_active_session();
+--   RETURN QUERY
+--   WITH mine AS MATERIALIZED (
+--     SELECT c.id, c.title, c.placements, c.starts_at, c.ends_at,
+--            c.enabled, c.approval_status, c.payment_status, c.created_at
+--     FROM public.ad_campaigns_v1 c
+--     JOIN public.businesses b ON b.id = c.business_id
+--     WHERE auth.uid() IS NOT NULL
+--       AND b.owner_id = auth.uid()
+--     ORDER BY c.created_at DESC
+--     LIMIT 100
+--   ),
+--   stats AS (
+--     SELECT d.campaign_id,
+--            sum(d.impressions)::bigint AS impressions,
+--            sum(d.clicks)::bigint AS clicks
+--     FROM public.ad_daily_stats_v1 d
+--     JOIN mine m ON m.id = d.campaign_id
+--     GROUP BY d.campaign_id
+--   )
+--   SELECT m.id, m.title, m.placements, m.starts_at, m.ends_at,
+--          m.enabled, m.approval_status, m.payment_status,
+--          coalesce(s.impressions, 0)::bigint,
+--          coalesce(s.clicks, 0)::bigint
+--   FROM mine m
+--   LEFT JOIN stats s ON s.campaign_id = m.id
+--   ORDER BY m.created_at DESC;
+-- END;
+--
+-- Expected impact: aggregate only daily-stat rows belonging to the selected
+-- campaigns in one grouped pass instead of invoking a LATERAL aggregate per row.
+-- No numeric gain is claimed. Measure EXPLAIN (ANALYZE, BUFFERS), shared hit/read,
+-- rows scanned, temp blocks, cold/warm duration, and identical result sets
+-- under anon/authenticated JWT claims on an isolated clone. Recheck authorization
+-- behavior and NULL/zero aggregate semantics before any future rollout.
