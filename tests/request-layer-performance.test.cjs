@@ -272,3 +272,61 @@ test('mock fetch observes exactly one additional GET attempt after 57014',async(
  assert.equal(calls,2);
  assert.equal(attempt,1);
 });
+
+
+function createRealRequestHarness(fetchImpl){
+ const requestStart=source.indexOf(' async function request(path,');
+ const requestEnd=source.indexOf('\n function accept(s)',requestStart);
+ assert.ok(requestStart>=0&&requestEnd>requestStart,'production request() implementation is present');
+ const requestSource=source.slice(requestStart,requestEnd).replace(/^\s*async function request/,'async function request');
+ const diagnostics=[];
+ const sandbox={
+  URLSearchParams,Date,Math:Object.assign(Object.create(Math),{random:()=>0.5}),
+  setTimeout:(callback)=>{callback();return 1;},clearTimeout:()=>{},
+  AbortController:undefined,AbortSignal:undefined,
+  fetch:fetchImpl,url:'https://nargis.test',key:'public-test-key',
+  session:null,requestCache:new Map(),requestInflight:new Map(),rpcInflight:new Map(),rpcMemo:new Map(),
+  requestCacheEpoch:0,rpcMemoEpoch:0,
+  requestIdentity:()=> 'anon',requestCacheTtl:()=>0,
+  nargisRequestCacheKey:()=> 'cache',nargisRequestInflightKey:()=> 'inflight',
+  nargisInFlightRequest:(map,key,fn)=>fn(),
+  nargisCanStoreRequestCache:()=>false,nargisStoreRequestCache:()=>{},
+  nargisClearRequestMaps:()=>{},nargisShouldInvalidateRequestCaches:()=>false,
+  nargisShouldRetryRequest:helpers.nargisShouldRetryRequest,
+  nargisRetryDelay:helpers.nargisRetryDelay,
+  nargisShowRetryStatusV1:()=>{},nargisHideRetryStatusV1:()=>{},
+  nargisShowRequestErrorV1:()=>{},
+  nargisSanitizeRequestDiagnosticV1:helpers.nargisSanitizeRequestDiagnosticV1,
+  nargisRecordRequestDiagnosticV1:(entry)=>diagnostics.push(helpers.nargisSanitizeRequestDiagnosticV1(entry)),
+ };
+ vm.runInNewContext(requestSource+';globalThis.__request=request;',sandbox);
+ return {request:sandbox.__request,diagnostics};
+}
+
+function mockResponse(status,body){
+ return {ok:status>=200&&status<300,status,headers:{get:()=>null},text:async()=>JSON.stringify(body)};
+}
+
+test('production request() retries GET 57014 exactly once using real fetch calls',async()=>{
+ let calls=0;
+ const harness=createRealRequestHarness(async()=>++calls===1?mockResponse(500,{code:'57014',message:'canceling statement due to statement timeout'}):mockResponse(200,{ok:true}));
+ const result=await harness.request('/rest/v1/account_notices');
+ assert.deepEqual(JSON.parse(JSON.stringify(result)),{ok:true});
+ assert.equal(calls,2);
+ assert.deepEqual(harness.diagnostics.map(x=>x.attempt),[1,2]);
+});
+
+test('production request() does not retry 57014 for non-idempotent POST or 4xx',async()=>{
+ let postCalls=0;
+ const postHarness=createRealRequestHarness(async()=>{postCalls++;return mockResponse(500,{code:'57014',message:'failed Bearer do-not-log'});});
+ await assert.rejects(postHarness.request('/rest/v1/rpc/submit_rating',{method:'POST',body:{rating:5}}));
+ assert.equal(postCalls,1);
+
+ let clientCalls=0;
+ const clientHarness=createRealRequestHarness(async()=>{clientCalls++;return mockResponse(400,{code:'57014',message:'failed Bearer do-not-log'});});
+ await assert.rejects(clientHarness.request('/rest/v1/account_notices'));
+ assert.equal(clientCalls,1);
+
+ const serialized=JSON.stringify([...postHarness.diagnostics,...clientHarness.diagnostics]);
+ assert.doesNotMatch(serialized,/do-not-log|Bearer do-not-log/);
+});
