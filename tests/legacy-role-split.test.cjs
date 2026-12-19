@@ -84,6 +84,9 @@ test('legacy role split extracts control and merchant APIs from the shared runti
   }
 
   assert.match(parts.common, /window\.nargisRoleHomeFeed=/);
+  assert.match(parts.business, /window\.nargisMerchantMetrics=async function/);
+  assert.doesNotMatch(parts.resident, /window\.nargisMerchantMetrics=/);
+  assert.doesNotMatch(parts.control, /window\.nargisMerchantMetrics=/);
   assert.match(parts.resident, /^'use strict';/);
   assert.match(parts.control, /^'use strict';/);
   assert.match(parts.business, /^'use strict';/);
