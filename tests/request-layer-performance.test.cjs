@@ -38,9 +38,12 @@ test('GET retry policy retries once for network and transient server failures on
  const retry=helpers.nargisShouldRetryRequest;
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',network:true}),true);
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:503}),true);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,code:'57014'}),true);
+ assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,code:'57014',attempt:1}),false);
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:500,attempt:1}),false);
  assert.equal(retry({method:'GET',path:'/rest/v1/businesses',status:404}),false);
  assert.equal(retry({method:'POST',path:'/rest/v1/favorites',network:true}),false);
+ assert.equal(retry({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:500,code:'57014'}),false);
  assert.equal(retry({method:'PATCH',path:'/rest/v1/businesses',status:503}),false);
  assert.equal(retry({method:'POST',path:'/rest/v1/rpc/business_rating_summaries',idempotent:true,status:502}),true);
  assert.equal(retry({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:502}),false);
