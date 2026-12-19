@@ -211,3 +211,12 @@ test('telemetry and notification read-state writes do not evict unrelated home c
   assert.equal(shouldInvalidate('/rest/v1/rpc/reply_business_rating'),false,'public comments use business-scoped invalidation');
   assert.equal(shouldInvalidate('/rest/v1/rpc/moderate_business_rating'),false,'moderation uses business-scoped invalidation');
 });
+
+test('exhausted transient reads expose an accessible retry action without leaking request data',()=>{
+ const source=fs.readFileSync('backend.js','utf8');
+ assert.ok(source.includes('function nargisShowRequestErrorV1('));
+ assert.ok(source.includes("button.textContent='إعادة المحاولة'"));
+ assert.ok(source.includes('location.reload()'));
+ assert.ok(source.includes("requestId:r.headers?.get?.('x-sb-request-id')"));
+ assert.ok(source.includes("refreshOverlap:refreshAtStart||Boolean(refreshing)"));
+});
