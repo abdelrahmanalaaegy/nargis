@@ -1,21 +1,32 @@
 # NARGIS staging performance evidence (sanitized)
 
-Collected: 2026-12-20 UTC from the currently available Supabase log retention and read-only Staging queries.
+Collected: 2026-12-20 UTC from currently retained Supabase logs and read-only Staging SQL.
 Project: Staging only. No Production access or writes.
 
-## Export scope
+## Log retention observed
 
-The currently queryable service logs are concentrated on 2026-12-19. The evidence exports below are focused excerpts for 2026-12-19 13:03:00–13:09:00 UTC, not a claim that older service logs still exist.
+All five service-log sources currently available are from 2026-12-19 only. Their observed UTC ranges and counts at the final collection pass:
 
-| Source | Available range observed (UTC) | Records observed for 2026-12-19 | Export |
-|---|---|---:|---|
-| edge_logs | 01:43:00.711–21:55:36.178 | 1,570 | edge-20261219-1303-1308.csv |
-| postgres_logs | 00:00:00.009–22:54:37.122 (latest query through 23:59) | 3,478 | postgres-20261219-1303-1308.csv |
-| postgrest_logs | 01:44:24.382–20:44:31.679 | 137 | postgrest-20261219-1303-1308.csv |
-| pgbouncer_logs | 00:08:46.851–22:14:17.199 | 69 | pgbouncer-20261219-1303-1308.csv |
-| auth_logs | 01:43:33–21:55:35 | 129 | auth-20261219-1303-1308.csv |
+| Source | First UTC | Last UTC | Records |
+|---|---|---|---:|
+| edge_logs | 01:43:00.711 | 21:55:36.178 | 1,570 |
+| postgres_logs | 00:00:00.009 | 22:57:00.060 | 3,480 |
+| postgrest_logs | 01:44:24.382 | 20:44:31.679 | 137 |
+| pgbouncer_logs | 00:08:46.851 | 22:14:17.199 | 69 |
+| auth_logs | 01:43:33 | 21:55:35 | 129 |
 
-The CSVs contain aggregates or operational metadata only. No raw log lines, request bodies, IP addresses, user identifiers, emails, JWTs, bearer tokens, session IDs, or request IDs were exported. Edge paths are endpoint templates; query strings and identifier path segments are excluded.
+## Files
+
+- `edge-20261219-1303-1308.csv`: selected endpoint/status/minute latency aggregates in the incident window.
+- `postgres-20261219-1303-1308.csv`: timestamp-minute/backend/severity/SQLSTATE aggregates only.
+- `postgrest-20261219-1303-1308.csv`: per-minute record counts.
+- `pgbouncer-20261219-1303-1308.csv`: empty excerpt; no Pgbouncer records in the window.
+- `auth-20261219-1303-1308.csv`: per-minute component/status/duration aggregates.
+- `cron-hourly-all-20261210-20261219.csv`: every UTC hour from Dec 10 through Dec 19, including zero-run hours.
+- `cron-episodes-all-20261210-20261219.csv`: every abnormal Cron episode, grouped when consecutive abnormal records are no more than 3 minutes apart.
+- `cron-latest-episodes-20261210-20261219.csv`: eight latest episodes for quick review.
+
+No raw log lines, request bodies, IP addresses, user IDs, emails, JWTs, bearer tokens, session IDs, or request IDs were exported. Edge paths are endpoint templates with query strings and UUID-like path segments removed.
 
 ## Incident window summary
 
@@ -30,9 +41,19 @@ The CSVs contain aggregates or operational metadata only. No raw log lines, requ
 - PgBouncer: no records in 13:03–13:09.
 - Auth: one API success at 13:05 with recorded duration 3,504.046 ms; 13:03 API records remained under 100 ms max.
 
+## Cron historical map
+
+Read-only query window: start_time >= 2026-12-10 00:00 UTC and < 2026-12-20 00:00 UTC.
+- 14,431 runs; 94 failed; 164 runs exceeded one second.
+- 66 abnormal episodes using the explicit 3-minute gap rule above.
+- Worst hour: 2026-12-14 18:00 UTC: 62 runs, 26 failed, 37 >1s, max 304.987s.
+- Episode counts by start hour are spread across the day; most frequent were 16:00 (11 episodes) and 08:00 (7). Not a single recurring clock-hour pattern.
+- Latest episode: 2026-12-19 13:05:03–13:08:11 UTC, three successful-but-slow runs, max 2.828s; it overlaps the user video and Edge/Postgres incident.
+- Next latest on Dec 19: 12:49:00–12:49:10 (one failure, 10.114s), 12:28:01–12:28:03 (one slow success, 1.299s), 08:58–09:00 (four slow runs, two failed, max 11.866s).
+
 ## Interpretation limits
 
-- The Edge count includes platform log records, not a verified count of unique end-user actions.
-- The maximum same-second count is not true concurrency. The available log schema does not establish request start/end intervals sufficiently to calculate reliable in-flight concurrency.
-- Postgres log export contains timestamp, backend, severity, and SQLSTATE only because the available parsed log attributes did not expose the message field. Keyword searches across the accessible parsed attributes on 2026-12-19 returned zero hits for restart/OOM/fork/FATAL/PANIC terms; this is not proof that no restart or OOM occurred.
-- No historical CPU, memory, or IO telemetry was available through the connected Supabase Management API tools. Dashboard Reports screenshots are still required for those metrics.
+- Edge counts are platform request log records, not verified unique user actions.
+- The maximum same-second count is not true concurrency. Available log fields do not establish reliable in-flight intervals.
+- Postgres log export contains timestamp, backend, severity, and SQLSTATE only because the available parsed attributes did not expose the message field. Searching accessible parsed attributes for restart/OOM/fork/FATAL/PANIC terms on Dec 19 returned zero hits; this is not proof that no restart or OOM occurred.
+- No historical CPU, memory, or IO telemetry was available through the connected Supabase Management API tools. Dashboard Reports screenshots are required for those metrics.
