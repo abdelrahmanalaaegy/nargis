@@ -1,0 +1,35 @@
+-- DRAFT ONLY — DO NOT APPLY BEFORE EXPLICIT BACKUP CONFIRMATION ("تم الـ backup").
+-- Read-only inspection: current function already avoids pg_net when push_config
+-- exists and there are no eligible pending/expired-lease jobs.
+-- Current snapshot: push_config=1, eligible_push_jobs=0, all_push_jobs=4.
+-- Therefore a blanket frequency reduction is NOT justified by current evidence.
+-- No schedule or function change is proposed for immediate application.
+
+-- Existing function behavior (abridged, for review):
+-- IF EXISTS (SELECT 1 FROM nargis_growth_private.push_config_v1)
+--    AND NOT EXISTS (
+--      SELECT 1 FROM nargis_growth_private.push_jobs_v1
+--      WHERE available_at <= now()
+--        AND next_attempt <= now()
+--        AND attempts < 4
+--        AND (state='pending' OR (state='leased' AND lease_until <= now()))
+--    )
+-- THEN RETURN NULL; END IF;
+--
+-- Only after an eligible job exists does it read the worker secret and call
+-- net.http_post(... timeout_milliseconds := 90000).
+--
+-- Candidate follow-up (not executable until queue semantics are reviewed):
+-- 1. Keep the cheap eligible-job EXISTS guard first.
+-- 2. Confirm an index supports the exact eligibility predicate using EXPLAIN
+--    on an isolated clone; do not add an index to Staging before backup.
+-- 3. Record worker HTTP request id, queue depth, oldest eligible age, attempts,
+--    function duration, and pg_net response status.
+-- 4. Consider event-driven dispatch only if duplicate dispatch and retry
+--    semantics remain idempotent. Keep one-minute polling until delivery-latency
+--    requirements and missed-wakeup recovery are proven.
+--
+-- Expected impact: potentially avoids secret lookup/network dispatch when idle;
+-- the current function already has this behavior when push_config is present.
+-- Measured benefit: NOT MEASURED. Measure idle-call duration, calls/minute,
+-- queue-to-delivery latency, failures, and API p95 before/after.
