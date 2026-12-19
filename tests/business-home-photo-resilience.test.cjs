@@ -24,14 +24,14 @@ test('merchant home feed is metadata-only and never waits for image queries',()=
 });
 
 test('business cards use local fallback artwork and never request base64 photos',()=>{
-  assert.match(main,/function ApprovedBusinessPhoto\\(\\{index=0,className='',art='store'\\}\\)/);
+  assert.ok(main.includes("function ApprovedBusinessPhoto({index=0,className='',art='store'})"));
   assert.match(main,/resident-business-photo-fallback/);
   assert.doesNotMatch(main,/IntersectionObserver|nargisApprovedBusinessPhoto/);
   assert.match(reference,/window\\.nargisApprovedBusinessPhoto=async function/);
   const photo=reference.slice(reference.indexOf('window.nargisApprovedBusinessPhoto=async'),reference.indexOf('// V5 listing photographs'));
   assert.match(photo,/return ''/);
   assert.doesNotMatch(photo,/api\\.rest|image_b64|entity_photos/);
-  assert.match(main,/ReferenceCategoryArt name=\\{art\\}/);
+  assert.ok(main.includes('ReferenceCategoryArt name={art}'));
 });
 
 test('merchant feed errors show a safe Arabic reason and retry triggers a new feed cycle',()=>{
