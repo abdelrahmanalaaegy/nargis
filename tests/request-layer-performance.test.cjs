@@ -7,7 +7,7 @@ const source=fs.readFileSync('backend.js','utf8');
 const start=source.indexOf('function nargisRequestCacheKey');
 const end=source.indexOf('const api=(()=>{',start);
 assert.ok(start>=0&&end>start,'request helper block exists');
-const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisCanStoreRequestCache,nargisInFlightRequest,nargisShouldInvalidateRequestCaches})');
+const helpers=vm.runInNewContext(source.slice(start,end)+';({nargisRequestCacheKey,nargisRequestInflightKey,nargisRpcInflightKey,nargisIsReadOnlyRpc,nargisRpcMemoTtl,nargisShouldRetryRequest,nargisClearRequestMaps,nargisCanStoreRequestCache,nargisInFlightRequest,nargisShouldInvalidateRequestCaches,nargisRetryDelay,nargisSanitizeRequestDiagnosticV1})');
 
 test('request cache keys include identity and the complete URL path/query',()=>{
  const path='/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100';
@@ -220,4 +220,55 @@ test('exhausted transient reads expose an accessible retry action without leakin
  assert.ok(source.includes('location.reload()'));
  assert.ok(source.includes("requestId:r.headers?.get?.('x-sb-request-id')"));
  assert.ok(source.includes("refreshOverlap:refreshAtStart||Boolean(refreshing)"));
+});
+
+
+test('retry jitter stays within 75%-125% of the base delay',async()=>{
+ const fn=source.slice(source.indexOf('function nargisRetryDelay'),source.indexOf('function nargisShowRetryStatusV1'));
+ for(const [random,expected] of [[0,225],[0.999999,449]]){
+  let scheduled=0;
+  const sandbox={Math:Object.assign(Object.create(Math),{random:()=>random}),setTimeout:(cb,ms)=>{scheduled=ms;cb();return 1;}};
+  vm.runInNewContext(fn+';nargisRetryDelay(0)',sandbox);
+  assert.equal(scheduled,expected);
+  assert.ok(scheduled>=225&&scheduled<=375);
+ }
+});
+
+test('diagnostic sanitizer redacts token-bearing fields, Bearer values and JWTs',()=>{
+ const clean=helpers.nargisSanitizeRequestDiagnosticV1({
+  endpoint:'/rest/v1/businesses',authorization:'Bearer secret-token',apiKey:'sb_secret',
+  errorMessage:'failed Bearer abc.def.ghi eyJhbGciOiJIUzI1NiJ9.payload.signature'
+ });
+ assert.equal(clean.authorization,'[REDACTED]');
+ assert.equal(clean.apiKey,'[REDACTED]');
+ assert.doesNotMatch(JSON.stringify(clean),/secret-token|sb_secret|abc\.def\.ghi|eyJhbGci/);
+ assert.match(clean.errorMessage,/Bearer \[REDACTED\]/);
+ assert.match(clean.errorMessage,/\[REDACTED_JWT\]/);
+ assert.match(source,/nargisSanitizeRequestDiagnosticV1\(entry\)/);
+ assert.match(source,/\.\.\.nargisSanitizeRequestDiagnosticV1\(entry\)/);
+});
+
+test('57014 retries GET once but never retries non-idempotent POST',()=>{
+ const retry=helpers.nargisShouldRetryRequest;
+ assert.equal(retry({method:'GET',path:'/rest/v1/listing_photos_v5',status:500,code:'57014',attempt:0}),true);
+ assert.equal(retry({method:'GET',path:'/rest/v1/listing_photos_v5',status:500,code:'57014',attempt:1}),false);
+ assert.equal(retry({method:'POST',path:'/rest/v1/rpc/submit_business_rating',idempotent:false,status:500,code:'57014',attempt:0}),false);
+ assert.equal(retry({method:'POST',path:'/rest/v1/rpc/merchant_write',idempotent:true,status:500,code:'57014',attempt:0}),true);
+});
+
+test('mock fetch observes exactly one additional GET attempt after 57014',async()=>{
+ let calls=0;
+ const mockFetch=async()=>{
+  calls++;
+  return calls===1?{ok:false,status:500,code:'57014'}:{ok:true,status:200};
+ };
+ let attempt=0,response;
+ while(true){
+  response=await mockFetch();
+  if(!helpers.nargisShouldRetryRequest({method:'GET',path:'/rest/v1/listing_photos_v5',status:response.status,code:response.code||'',attempt}))break;
+  attempt++;
+ }
+ assert.equal(response.status,200);
+ assert.equal(calls,2);
+ assert.equal(attempt,1);
 });
