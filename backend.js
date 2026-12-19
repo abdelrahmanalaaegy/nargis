@@ -43,7 +43,8 @@ function nargisIsReadOnlyRpc(name){return ['business_rating_summaries','business
 function nargisRpcMemoTtl(name){if(['my_account_control','v5_admin_access_status'].includes(name))return 30000;if(name==='admin_queue_counts')return 30000;if(['ad_admin_summary_v1','ad_admin_campaigns_read_v1','notice_permissions_read_v2','broadcast_stats_v2'].includes(name))return 15000;return 0;}
 function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt=0,status=0,code='',network=false}={}){
  const safe=method==='GET'||(idempotent===true&&String(path).startsWith('/rest/v1/rpc/'));
- const transient=network||[500,502,503,504].includes(Number(status))||String(code)==='57014';
+ const clientError=Number(status)>=400&&Number(status)<500;
+ const transient=!clientError&&(network||[500,502,503,504].includes(Number(status))||String(code)==='57014');
  return safe&&attempt<1&&transient;
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
