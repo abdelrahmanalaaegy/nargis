@@ -160,7 +160,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
      r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(requestSignal?{signal:requestSignal}:{})});
      raw=await r.text();
      try{data=raw?JSON.parse(raw):null}catch{}
-     nargisRecordRequestDiagnosticV1({endpoint:path.split('?')[0].slice(0,120),method,durationMs:Date.now()-requestStarted,status:r.status,attempt:attempt+1,scope:diagnosticScope||null,requestId:r.headers.get('x-sb-request-id')||r.headers.get('sb-request-id')||null,...(!r.ok?{errorCode:data?.error_code||data?.code||null,errorMessage:'HTTP '+r.status}:{})});
+     nargisRecordRequestDiagnosticV1({endpoint:path.split('?')[0].slice(0,120),method,durationMs:Date.now()-requestStarted,status:r.status,attempt:attempt+1,scope:diagnosticScope||null,requestId:r.headers?.get?.('x-sb-request-id')||r.headers?.get?.('sb-request-id')||r.headers?.['x-sb-request-id']||r.headers?.['sb-request-id']||null,...(!r.ok?{errorCode:data?.error_code||data?.code||null,errorMessage:'HTTP '+r.status}:{})});
     }catch(error){
      if(timeoutId)clearTimeout(timeoutId);
      if(externalAbortHandler)signal.removeEventListener('abort',externalAbortHandler);
