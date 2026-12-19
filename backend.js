@@ -248,8 +248,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  }
  async function user({verify=false,source='unspecified'}={}){
   const lookupStarted=Date.now(),refreshAtStart=Boolean(refreshing);
-  const stack=String(new Error().stack||'').split('\\n').slice(1);
-  const callerFrame=stack.find(line=>!line.includes('user (')&&!line.includes('user\\n'))||'';
+  const stack=String(new Error().stack||'').split(String.fromCharCode(10)).slice(1);
+  const callerFrame=stack.find(line=>!line.includes('user ('))||'';
   const callerLocation=callerFrame.match(/([^/\\\\]+:\\d+:\\d+)/)?.[1]||'unknown-caller';
   const callerSource=String(source&&source!=='unspecified'?source:callerLocation).slice(0,64);
   const recordUserCall=status=>nargisRecordRequestDiagnosticV1({
