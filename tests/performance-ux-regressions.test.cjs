@@ -14,7 +14,8 @@ test('offscreen category artwork uses native lazy loading and async decoding', (
 });
 
 test('directory search remains debounced and results remain paginated', () => {
-  assert.match(directory, /setTimeout\(\(\)=>window\.nargisDirectoryPage/);
+  assert.match(directory, /window\.setTimeout\(\(\)=>fetchDirectory\(\)/);
+  assert.match(directory, /const fetchDirectory=\(\)=>window\.nargisDirectoryPage/);
   assert.match(directory, /const delay=q\.trim\(\)&&q!==previousQuery\.current\?300:0/);
   assert.match(directory, /result\.hasMore/);
 });

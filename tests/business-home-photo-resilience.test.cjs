@@ -35,8 +35,9 @@ test('business cards use local fallback artwork and never request base64 photos'
 });
 
 test('merchant feed errors show a safe Arabic reason and retry triggers a new feed cycle',()=>{
-  assert.match(feed,/setFeed\(\{state:'error',message\}\)/);
-  assert.match(feed,/retry:\(\)=>\{if\(role==='control'\|\|role==='business'\)clearRoleHomeCache\(\);setReload\(x=>x\+1\);\}/);
+  assert.match(feed,/const stale=epoch===roleHomeCacheEpoch\?roleHomeCacheFailure\(cached\):null/);
+  assert.match(feed,/setFeed\(stale\?\{\.\.\.stale,message\}:\{state:'error',message\}\)/);
+  assert.match(feed,/return \{feed,retry:\(\)=>setReload\(x=>x\+1\)\}/);
   assert.match(home,/feed\.message\|\|'تحقق من الاتصال وحاول مرة أخرى\.'/);
   assert.match(home,/onClick=\{retry\}/);
 });
