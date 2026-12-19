@@ -20,7 +20,7 @@ const response = await fetch(endpoint, {
 });
 if (!response.ok) throw new Error(`Metrics API returned HTTP ${response.status}`);
 const metrics = await response.text();
-const selected = metrics.split(/\\r?\\n/).filter(line =>
+const selected = metrics.split(/\r?\n/).filter(line =>
   /cpu|memory|disk|io|iops|connection|pool|transaction|cache|budget/i.test(line) &&
   !line.startsWith('#')
 );
