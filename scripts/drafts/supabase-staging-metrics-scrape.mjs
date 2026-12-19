@@ -29,4 +29,4 @@ process.stdout.write(JSON.stringify({
   project_ref: projectRef,
   sample_count: selected.length,
   samples: selected,
-}) + '\\n');
+}) + '\n');
