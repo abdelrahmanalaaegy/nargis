@@ -4,11 +4,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const read = file => fs.readFileSync(file, 'utf8');
 
-test('every network attempt records timing, status and the server error message', () => {
+test('every network attempt records timing, status and a privacy-safe error summary', () => {
   const source = read('backend.js');
   assert.match(source, /nargisRecordRequestDiagnosticV1/);
   assert.match(source, /durationMs:Date\.now\(\)-requestStarted/);
-  assert.match(source, /errorMessage:data\?\.message/);
+  assert.match(source, /errorMessage:'HTTP '\+r\.status/);
   assert.match(source, /errorMessage:error\?\.message/);
   assert.match(source, /__NARGIS_REQUEST_DIAGNOSTICS__/);
   assert.match(source, /scope:diagnosticScope\|\|null/);
