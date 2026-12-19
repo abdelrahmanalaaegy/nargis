@@ -284,6 +284,7 @@ function NotificationBell({ready,routeHash,onRouteChange}){
   };
   const resume=()=>{
    if(document.visibilityState==='hidden')return;
+   clearTimer();
    const now=Date.now();
    if(now-lastResumeAt<1000)return;
    lastResumeAt=now;
@@ -304,7 +305,7 @@ function NotificationBell({ready,routeHash,onRouteChange}){
    pollState.current={delayMs:60000,failures:0,stopped:false};
    setStopped(false);void refresh({manual:true});
   };
-  const noticesChanged=()=>{if(!pollState.current.stopped)void refresh();};
+  const noticesChanged=()=>{if(!pollState.current.stopped){clearTimer();void refresh();}};
   if(!open){
    void refresh();
    document.addEventListener('visibilitychange',resume);
