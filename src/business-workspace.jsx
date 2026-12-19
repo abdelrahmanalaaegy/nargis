@@ -77,6 +77,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
   const [attempt,setAttempt]=useState(0);
+  const [metricsAttempt,setMetricsAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteNotice,setDeleteNotice]=useState('');
   useEffect(()=>{
@@ -87,6 +88,18 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     Promise.resolve(load).then(result=>{if(cancelled||controller.signal.aborted)return;if(result.state!=='ready'){setState(result.state||'error');return;}if(mode==='manage'){setData(result);setState('ready');}else{setData({business:result.business,items:[],offers:[]});setItem(result.item);setState('ready');}}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,type,businessId,itemId,attempt]);
+  useEffect(()=>{
+    if(!active||!ready||mode!=='manage'||!businessId||metricsAttempt===0)return;
+    let cancelled=false;
+    setData(current=>({...current,metricsState:'loading'}));
+    Promise.resolve().then(()=>window.nargisMerchantMetrics?.(businessId)).then(result=>{
+      if(!cancelled){
+        const success=result?.state==='ready'&&Array.isArray(result.rows);
+        setData(current=>({...current,metrics:success?result.rows:[],metricsState:success?'ready':'error'}));
+      }
+    }).catch(()=>{if(!cancelled)setData(current=>({...current,metrics:[],metricsState:'error'}));});
+    return()=>{cancelled=true;};
+  },[active,ready,mode,businessId,metricsAttempt]);
   if(!active)return null;
   const money=value=>value==null||value===''?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const metricValue=event=>{const total=merchantMetricTotal(data.metricsState,data.metrics,event);return total===null?'—':new Intl.NumberFormat('ar-EG').format(total);};
@@ -120,7 +133,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>إدارة المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
         </div></section>}
       {!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ تقييمات نشاطك</span><small>آراء العملاء الخاصة ‹</small></a>}
-      {!deleted&&data.business?.status==='approved'?<section className="business-metrics" aria-label="تفاعلات النشاط المسجلة خلال آخر 30 يومًا"><div><small>آخر 30 يومًا · تفاعلات مسجلة</small><b>حضور نشاطك</b></div>{data.metricsState==='error'?<div className="business-metrics-unavailable" role="alert"><p>تعذر تحميل الإحصاءات</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button></div>:<div className="business-metrics-grid">{[['view','مشاهدات'],['contact','نقرات التواصل'],['catalog','فتح المنتجات']].map(([key,label])=><article key={key}><strong>{metricValue(key)}</strong><span>{label}</span></article>)}</div>}</section>:null}
+      {!deleted&&data.business?.status==='approved'?<section className="business-metrics" aria-label="تفاعلات النشاط المسجلة خلال آخر 30 يومًا"><div><small>آخر 30 يومًا · تفاعلات مسجلة</small><b>حضور نشاطك</b></div>{data.metricsState==='loading'?<p role="status">جاري تحميل الإحصاءات…</p>:data.metricsState==='error'?<div className="business-metrics-unavailable" role="alert"><p>تعذر تحميل الإحصاءات</p><button className="btn secondary" type="button" onClick={()=>setMetricsAttempt(value=>value+1)}>إعادة المحاولة</button></div>:<div className="business-metrics-grid">{[['view','مشاهدات'],['contact','نقرات التواصل'],['catalog','فتح المنتجات']].map(([key,label])=><article key={key}><strong>{metricValue(key)}</strong><span>{label}</span></article>)}</div>}</section>:null}
       {!deleted&&data.business?.status!=='approved'?<section className="role-home-message"><b>إضافة المنتجات والعروض متاحة بعد اعتماد النشاط</b><p>تقدر تعديل بيانات النشاط وإعادة تقديمه للمراجعة من هنا.</p></section>:null}
       {!deleted&&<><div className="role-home-section-title"><div><small>عناصر مرتبطة بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
       {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{row.name}</b><small>{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'} · {businessState[row.status]||row.status}{row.available===false?' · غير متاح':''}</small><p>{row.description}</p></div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف عناصر منشورة بعد اعتماد النشاط.</p></section>}

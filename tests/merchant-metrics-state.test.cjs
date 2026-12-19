@@ -31,9 +31,13 @@ test('a timed-out merchant metrics request is unavailable, never zero', async ()
 
 test('the runtime preserves metrics failure state and exposes an explicit retry', () => {
   assert.match(reference, /metricsResult\.state/);
+  assert.match(reference, /window\.nargisMerchantMetrics=async function/);
+  assert.match(reference, /window\.nargisMerchantMetrics\(id\)/);
   assert.match(reference, /metrics:metricsResult\.rows/);
   assert.doesNotMatch(reference, /api\.rpc\('merchant_metrics',\{p_business:id\}\)\.catch\(\(\)=>null\)/);
   assert.match(workspace, /تعذر تحميل الإحصاءات/);
-  assert.match(workspace, /onClick=\{\(\)=>setAttempt\(value=>value\+1\)\}/);
+  assert.match(workspace, /onClick=\{\(\)=>setMetricsAttempt\(value=>value\+1\)\}/);
+  assert.match(workspace, /window\.nargisMerchantMetrics\?\.\(businessId\)/);
+  assert.match(workspace, /جاري تحميل الإحصاءات/);
   assert.match(workspace, /merchantMetricTotal\(data\.metricsState,data\.metrics,event\)/);
 });

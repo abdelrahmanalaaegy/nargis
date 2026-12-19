@@ -334,12 +334,17 @@ window.nargisRestoreBusiness=async function(id){
  if(result!==true&&result?.success!==true)throw Error('تعذر إعادة النشاط. تأكد من ملكيته وحاول مرة أخرى.');
  window.dispatchEvent(new Event('nargis-data-cache-invalidated'));return true;
 };
+window.nargisMerchantMetrics=async function(id){
+ if(!validId(id))return {state:'error',rows:[]};
+ try{const rows=await api.rpc('merchant_metrics',{p_business:id});return Array.isArray(rows)?{state:'ready',rows}:{state:'error',rows:[]};}
+ catch{return {state:'error',rows:[]};}
+};
 window.nargisBusinessManageFeed=async function(id,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
  ensureActive();
  const user=await api.user();ensureActive();if(!user)return {state:'signed-out'};if(!validId(id))return {state:'unavailable'};
  const businesses=await api.rest('businesses',{select:'id,name,description,status,category_id,area_id,paused,deleted_at,social_links',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureActive();if(!businesses.length)return {state:'unavailable'};
- const [items,offers,metricsResult]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rpc('merchant_metrics',{p_business:id}).then(rows=>Array.isArray(rows)?{state:'ready',rows}:{state:'error',rows:[]}).catch(()=>({state:'error',rows:[]}))]);
+ const [items,offers,metricsResult]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal}),window.nargisMerchantMetrics(id)]);
  ensureActive();
  return {state:'ready',business:businesses[0],items,offers,metrics:metricsResult.rows,metricsState:metricsResult.state};
 };
