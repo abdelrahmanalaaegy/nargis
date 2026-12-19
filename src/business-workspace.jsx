@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {merchantMetricTotal} from './merchant-metrics-state.js';
+import {merchantMetricTotal,captureMerchantMetrics} from './merchant-metrics-state.js';
 import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
 import SpecialtyPicker from './business-specialty-picker.jsx';
 
@@ -92,12 +92,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     if(!active||!ready||mode!=='manage'||!businessId||metricsAttempt===0)return;
     let cancelled=false;
     setData(current=>({...current,metricsState:'loading'}));
-    Promise.resolve().then(()=>window.nargisMerchantMetrics?.(businessId)).then(result=>{
-      if(!cancelled){
-        const success=result?.state==='ready'&&Array.isArray(result.rows);
-        setData(current=>({...current,metrics:success?result.rows:[],metricsState:success?'ready':'error'}));
-      }
-    }).catch(()=>{if(!cancelled)setData(current=>({...current,metrics:[],metricsState:'error'}));});
+    captureMerchantMetrics(()=>window.nargisMerchantMetrics?.(businessId)).then(result=>{
+      if(!cancelled)setData(current=>({...current,metrics:result.rows,metricsState:result.state}));
+    });
     return()=>{cancelled=true;};
   },[active,ready,mode,businessId,metricsAttempt]);
   if(!active)return null;

@@ -5,3 +5,11 @@ export function merchantMetricTotal(state, rows, event) {
   const total = Number(row.total);
   return Number.isFinite(total) ? Math.max(0, total) : 0;
 }
+
+export async function captureMerchantMetrics(loader) {
+  try {
+    const result = await loader();
+    if (result?.state === 'ready' && Array.isArray(result.rows)) return result;
+  } catch {}
+  return { state: 'error', rows: [] };
+}
