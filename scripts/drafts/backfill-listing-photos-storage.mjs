@@ -37,7 +37,7 @@ for (const table of ['entity_photos', 'listing_photos_v5']) {
     for (const row of data) {
       cursor = row.id;
       if (!row.image_b64) continue;
-      const input = Buffer.from(row.image_b64.replace(/^data:image\\/[^;]+;base64,/, ''), 'base64');
+      const input = Buffer.from(row.image_b64.replace(/^data:image\/[^;]+;base64,/, ''), 'base64');
       const base = `${table}/${row.id}`;
       const fullPath = `${base}-1024.webp`;
       const thumbPath = `${base}-320.webp`;
