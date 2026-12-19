@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
+import {nextNotificationPollDelay,shouldStopNotificationPolling} from './notification-polling.js';
 import './styles.css';
 import '../style.css';
 import '../reference-ui.css';
@@ -234,13 +235,94 @@ function ActionFeedback(){
 window.nargisSuccessV51=message=>window.dispatchEvent(new CustomEvent('nargis-action-success',{detail:message}));
 function NotificationBell({ready,routeHash,onRouteChange}){
  const [unread,setUnread]=useState(false);
+ const [stopped,setStopped]=useState(false);
+ const pollState=useRef({delayMs:60000,failures:0,stopped:false});
  const isNotice=hash=>/^#notices(?:\/|$)/.test(hash);
  const open=isNotice(routeHash);
  const previous=useRef(null);
  const fallback='#'+(applications[document.body.dataset.appRole]?.start||'home');
  const toggle=event=>{event.preventDefault();const hash=location.hash||fallback;if(isNotice(hash)){const target=previous.current&&!isNotice(previous.current)?previous.current:fallback;location.replace(target);onRouteChange(location.hash||target);}else{previous.current=hash;location.hash='#notices';onRouteChange(location.hash||'#notices');}};
- useEffect(()=>{if(!ready)return;let live=true,busy=false,queued=false,generation=0,timer=null;const refresh=async()=>{if(!live||open||document.visibilityState==='hidden')return;if(busy){queued=true;return}busy=true;const token=generation;try{const value=await window.nargisUnreadV51();if(live&&token===generation)setUnread(Boolean(value));}catch{}finally{if(token===generation){busy=false;if(queued){queued=false;refresh()}}}};const authChanged=()=>{generation++;busy=false;queued=false;setUnread(false);if(!open)refresh()};if(!open){refresh();timer=setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);window.addEventListener('nargis-notices-changed',refresh);}window.addEventListener('nargis-auth-changed',authChanged);return()=>{live=false;if(timer)clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('nargis-notices-changed',refresh);window.removeEventListener('nargis-auth-changed',authChanged)}},[ready,open]);
- return <a className="header-action icon-only v51-bell" href="#notices" onClick={toggle} aria-expanded={open} aria-label={open?'إغلاق الإشعارات':unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>;
+ useEffect(()=>{
+  if(!ready)return;
+  let live=true,busy=false,queued=false,generation=0,timer=null,lastResumeAt=0;
+  const clearTimer=()=>{if(timer!==null){clearTimeout(timer);timer=null;}};
+  const schedule=()=>{
+   clearTimer();
+   if(live&&!open&&!pollState.current.stopped&&document.visibilityState!=='hidden'){
+    timer=setTimeout(()=>{timer=null;void refresh();},pollState.current.delayMs);
+   }
+  };
+  const refresh=async({manual=false}={})=>{
+   if(!live||open||document.visibilityState==='hidden'||(pollState.current.stopped&&!manual))return;
+   if(busy){queued=true;return;}
+   busy=true;
+   const token=generation,startedAt=Date.now();
+   let failed=false;
+   try{
+    const value=await window.nargisUnreadV51();
+    if(live&&token===generation)setUnread(Boolean(value));
+   }catch{failed=true;}
+   finally{
+    if(live&&token===generation){
+     busy=false;
+     const elapsedMs=Date.now()-startedAt;
+     if(failed){
+      pollState.current.failures+=1;
+      pollState.current.delayMs=nextNotificationPollDelay(pollState.current.delayMs,elapsedMs,true);
+      if(shouldStopNotificationPolling(pollState.current.failures)){
+       pollState.current.stopped=true;
+       setStopped(true);
+      }
+     }else{
+      pollState.current.failures=0;
+      pollState.current.delayMs=nextNotificationPollDelay(pollState.current.delayMs,elapsedMs,false);
+     }
+     if(queued&&!pollState.current.stopped){queued=false;void refresh();}
+     else{queued=false;schedule();}
+    }
+   }
+  };
+  const resume=()=>{
+   if(document.visibilityState==='hidden')return;
+   const now=Date.now();
+   if(now-lastResumeAt<1000)return;
+   lastResumeAt=now;
+   if(pollState.current.stopped){
+    pollState.current={delayMs:60000,failures:0,stopped:false};
+    setStopped(false);
+   }
+   void refresh();
+  };
+  const authChanged=()=>{
+   generation++;busy=false;queued=false;clearTimer();
+   pollState.current={delayMs:60000,failures:0,stopped:false};
+   setStopped(false);setUnread(false);
+   if(!open)void refresh();
+  };
+  const manualRetry=()=>{
+   generation++;busy=false;queued=false;clearTimer();
+   pollState.current={delayMs:60000,failures:0,stopped:false};
+   setStopped(false);void refresh({manual:true});
+  };
+  const noticesChanged=()=>{if(!pollState.current.stopped)void refresh();};
+  if(!open){
+   void refresh();
+   document.addEventListener('visibilitychange',resume);
+   window.addEventListener('focus',resume);
+   window.addEventListener('nargis-notices-changed',noticesChanged);
+   window.addEventListener('nargis-notices-retry',manualRetry);
+  }
+  window.addEventListener('nargis-auth-changed',authChanged);
+  return()=>{
+   live=false;clearTimer();
+   document.removeEventListener('visibilitychange',resume);
+   window.removeEventListener('focus',resume);
+   window.removeEventListener('nargis-notices-changed',noticesChanged);
+   window.removeEventListener('nargis-notices-retry',manualRetry);
+   window.removeEventListener('nargis-auth-changed',authChanged);
+  };
+ },[ready,open]);
+ return <><a className="header-action icon-only v51-bell" href="#notices" onClick={toggle} aria-expanded={open} aria-label={open?'إغلاق الإشعارات':unread?'الإشعارات، لديك تحديث جديد':'الإشعارات'}><Icon name="bell" size={21}/>{unread&&<span className="v51-unread-dot" aria-hidden="true"/>}</a>{stopped&&!open?<button className="header-action icon-only v51-bell-retry" type="button" onClick={()=>window.dispatchEvent(new Event('nargis-notices-retry'))} aria-label="إعادة محاولة تحديث الإشعارات" title="إعادة محاولة تحديث الإشعارات"><Icon name="refresh-cw" size={18}/></button>:null}</>;
 }
 function AppShell({entryRole}={}) {
   const role = Object.hasOwn(applications,entryRole) ? entryRole : (Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident');
