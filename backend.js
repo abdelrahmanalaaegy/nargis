@@ -73,7 +73,7 @@ function nargisSanitizeRequestDiagnosticV1(entry){
  const safe={};
  for(const [key,value] of Object.entries(entry||{})){
   if(/token|authorization|apikey|secret|password|credential/i.test(key)){safe[key]='[REDACTED]';continue;}
-  if(typeof value==='string')safe[key]=value.replace(/Bearer\\s+[^\\s,;]+/gi,'Bearer [REDACTED]').replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g,'[REDACTED_JWT]');
+  if(typeof value==='string')safe[key]=value.replace(/Bearer\s+[^\s,;]+/gi,'Bearer [REDACTED]').replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[REDACTED_JWT]');
   else safe[key]=value;
  }
  return safe;
