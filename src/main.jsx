@@ -95,18 +95,8 @@ function BrandLock({role,large=false}) {
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading="lazy" decoding="async"/>;}
-function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
-  const card=useRef(null);
-  const [photo,setPhoto]=useState(null);
-  useEffect(()=>{
-    if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
-    const target=card.current;if(!target)return;const controller=new AbortController();
-    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(src=>{if(!controller.signal.aborted&&src)setPhoto({id:businessId,src});}).catch(()=>{});
-    if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'64px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
-    load();return()=>controller.abort();
-  },[businessId]);
-  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className} src={photo.src} alt="" width="640" height="400" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
-  return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
+function ApprovedBusinessPhoto({index=0,className='',art='store'}) {
+  return <span className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
 }
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
