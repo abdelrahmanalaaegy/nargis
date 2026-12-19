@@ -2,6 +2,7 @@ import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApproved
 import React, { useEffect, useRef, useState } from 'react';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
+import {isPublicListSWREnabled,startPublicListSWR,clearPublicListSWRCache} from './public-list-swr.js';
 
 installSmartCommunityAds();
 
@@ -18,7 +19,7 @@ export function createResidentHome(shared) {
     const forceRefreshRef=useRef(false);
     const [reload,setReload]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
-    useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
+    useEffect(()=>{const changed=()=>{clearPublicListSWRCache();setReload(x=>x+1);};window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
     useEffect(()=>{
       const region=document.getElementById('region');
       if(!region)return;
@@ -29,10 +30,22 @@ export function createResidentHome(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
       const controller=new AbortController();
-      setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false}));
+      setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false,refreshing:false}));
       const force=forceRefreshRef.current;
-      window.nargisHomeFeed(force,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});}})
-        .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));});
+      const fetchHome=()=>window.nargisHomeFeed(force,{signal:controller.signal});
+      if(isPublicListSWREnabled(window)){
+        const task=startPublicListSWR({
+          key:'public:home:'+String(document.getElementById('region')?.value||'all'),
+          fetcher:fetchHome,
+          shouldCache:value=>value?.demo!==true,
+          onValue:(result,meta)=>{if(!controller.signal.aborted&&result){if(!meta?.stale)lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:Array.isArray(result.rows)?result.rows:[],demo:result.demo===true,error:false,refreshing:false});}},
+          onStatus:status=>{if(controller.signal.aborted)return;if(status==='refreshing')setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false,refreshing:true}));if(status==='error')setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true,refreshing:false}));}
+        });
+        task.refreshPromise.catch(()=>{});
+        return()=>{task.cancel();controller.abort();};
+      }
+      fetchHome().then(result=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false,refreshing:false});}})
+        .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true,refreshing:false}));});
       return()=>controller.abort();
     },[active,ready,reload,areaVersion]);
     useEffect(()=>{
@@ -78,7 +91,8 @@ export function createResidentHome(shared) {
       </section>
       <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
       {ratingFeed.error&&<p className="resident-rating-error" role="alert">تعذر تحميل التقييمات حاليًا. <button type="button" onClick={ratingFeed.retry}>إعادة المحاولة</button></p>}
-      {feed.error&&<p className="resident-load-error" role="alert">تعذر تحديث المحلات. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
+      {feed.refreshing&&<p className="resident-load-status" role="status">جاري التحديث…</p>}
+      {feed.error&&<p className="resident-load-error" role="alert">تعذر التحديث. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
       {feed.state==='ready'&&!feed.demo&&(feed.rows.length>0?<section className="resident-section resident-featured">
         <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
         <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} rating={ratings[row.id]} ratingState={ratingFeed.loading?'loading':ratingFeed.error?'error':'ready'} saved={favoriteState.ids.has(row.id)} favoriteState={favoriteState.status} onFavoriteSaved={favoriteState.markSaved} key={row.id}/>)}</div>

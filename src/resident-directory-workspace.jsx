@@ -3,6 +3,7 @@ import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResid
 import React, { useEffect, useRef, useState } from 'react';
 import {SmartPlacement,useSmartPlacements,recordSearchInterest} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
+import {isPublicListSWREnabled,startPublicListSWR,clearPublicListSWRCache} from './public-list-swr.js';
 
 export function createResidentDirectory(shared) {
   const {Icon,ApprovedBusinessPhoto,ContentSkeleton}=shared;
@@ -26,7 +27,7 @@ export function createResidentDirectory(shared) {
     const lastSuccessfulLoad=useRef(0);
     const lastResumeRefresh=useRef(0);
     useEffect(()=>{
-      const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      const changed=()=>{clearPublicListSWRCache();setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -64,7 +65,19 @@ export function createResidentDirectory(shared) {
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey});
-      const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
+      const fetchDirectory=()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal});
+      if(isPublicListSWREnabled(window)){
+        const task=startPublicListSWR({
+          key:'public:directory:'+requestKey,
+          fetcher:fetchDirectory,
+          shouldCache:value=>value?.demo!==true,
+          onValue:(data,meta)=>{if(!cancelled&&!controller.signal.aborted&&data){if(!meta?.stale)lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});}},
+          onStatus:status=>{if(cancelled||controller.signal.aborted)return;if(status==='refreshing')setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:true,refreshError:false}:old);if(status==='error')setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true}:{state:'error',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey});}
+        });
+        task.refreshPromise.catch(()=>{});
+        return()=>{cancelled=true;task.cancel();controller.abort();window.nargisCancelDirectoryPage?.();};
+      }
+      const timer=window.setTimeout(()=>fetchDirectory()
         .then(data=>{if(!cancelled&&data){lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});}})
         .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;setResult(old=>old.state==='ready'&&old.requestKey===requestKey
           ?{...old,refreshing:false,refreshError:true}
@@ -87,7 +100,7 @@ export function createResidentDirectory(shared) {
       {result.state==='ready'&&!result.demo&&<SmartPlacement placement={categoryMode?'A07':'A04'} match={directoryAds.ads[categoryMode?'A07':'A04']}/>}
       {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
       {result.refreshing?<p className="directory-refresh-status" role="status">جاري تحديث النتائج…</p>:null}
-      {result.refreshError?<p className="directory-refresh-status" role="status">تعذر تحديث النتائج؛ بنعرض آخر نتائج متاحة.</p>:null}
+      {result.refreshError?<p className="directory-refresh-status" role="status">تعذر التحديث؛ بنعرض آخر نتائج متاحة. <button type="button" onClick={()=>setRefresh(value=>value+1)}>إعادة المحاولة</button></p>:null}
       {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>راجع اتصال الإنترنت وحاول مرة أخرى.</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">حاول مرة تانية</button></section>:null}
       {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map((x,i)=><React.Fragment key={x.type+x.id}><article className="panel"><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>{i===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</div></section>:null}
       {result.state==='ready'&&result.items.length?<>{q&&<h2>محلات وأنشطة مطابقة</h2>}<div className="directory-result-grid">{result.items.map((row,index)=><React.Fragment key={`${row.demo?'demo-':''}${row.id}`}><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]} ratingState={ratingFeed.loading?'loading':ratingFeed.error?'error':'ready'} saved={favoriteState.ids.has(row.id)} favoriteState={favoriteState.status} onFavoriteSaved={favoriteState.markSaved}/>{index+(result.listings?.length||0)===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</div></>:null}
