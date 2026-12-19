@@ -20,6 +20,8 @@ test('polling uses bounded timers and preserves auth, focus and manual retry rec
   assert.match(bell, /clearTimeout\(timer\)/);
   assert.match(bell, /window\.addEventListener\('nargis-auth-changed',authChanged\)/);
   assert.match(bell, /window\.addEventListener\('focus',resume\)/);
+  assert.match(bell, /const resume=\(\)=>\{[\s\S]*?clearTimer\(\)/);
+  assert.match(bell, /const noticesChanged=\(\)=>\{if\(!pollState\.current\.stopped\)\{clearTimer\(\)/);
   assert.match(bell, /window\.addEventListener\('nargis-notices-retry',manualRetry\)/);
   assert.match(bell, /stopped&&!open/);
   assert.match(bell, /aria-label="إعادة محاولة تحديث الإشعارات"/);
