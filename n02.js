@@ -84,7 +84,7 @@ async function businessForm(v,id){
   nameCheckTimer=setTimeout(async()=>{
    try{
     const available=await window.nargisBusinessNameAvailable(value,b.id||'');
-    nameStatus.textContent=available===true?'الاسم متاح مبدئيًا.':available===false?'الاسم مستخدم بالفعل. اختار اسمًا مختلفًا.':'تعذر تأكيد الاسم حاليًا؛ لن نرسل النشاط قبل نجاح التحقق.';
+    nameStatus.textContent=available===true?'الاسم متاح مبدئيًا.':available===false?'الاسم مسجل بالفعل. لو ده نشاطك، اطلب مراجعة ملكيته بدل إنشاء نسخة ثانية؛ ولو فرع مختلف أضف اسم الفرع أو المنطقة.':'تعذر تأكيد الاسم حاليًا؛ لن نرسل النشاط قبل نجاح التحقق.';
    }catch{nameStatus.textContent='تعذر التحقق من الاسم. حاول مرة أخرى.';}
   },400);
  });
