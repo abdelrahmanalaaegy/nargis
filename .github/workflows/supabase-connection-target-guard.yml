@@ -51,17 +51,18 @@ jobs:
         run: |
           set -euo pipefail
           npm run build
-          test -f dist/index.html
           grep -q 'tvjghotcgsdzafnkeudn.supabase.co' dist/legacy-runtime.js
           grep -q 'nargis-session-v2:tvjghotcgsdzafnkeudn' dist/legacy-runtime.js
-          cp dist/index.html /tmp/nargis-resident-index.html
-          cp dist/business.html /tmp/nargis-business-index.html
-          cp dist/control.html /tmp/nargis-admin-index.html
-          cp /tmp/nargis-business-index.html dist/index.html
+          rm -f dist/business.html dist/control.html dist/business.webmanifest dist/control.webmanifest
           test -f dist/index.html
-          cp /tmp/nargis-admin-index.html dist/index.html
+          npm run build
+          cp dist/business.html dist/index.html
+          rm -f dist/business.html dist/control.html dist/manifest.webmanifest dist/control.webmanifest
           test -f dist/index.html
-          cp /tmp/nargis-resident-index.html dist/index.html
+          npm run build
+          cp dist/control.html dist/index.html
+          rm -f dist/business.html dist/control.html dist/business.webmanifest dist/manifest.webmanifest
+          test -f dist/index.html
       - name: Build preview against isolated fixture
         env:
           CF_PAGES: '1'
