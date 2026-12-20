@@ -191,7 +191,7 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110046','car_services','تلميع وتنظيف عربيات',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110047','homebiz','ديكور وهاند ميد',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110048','health','دكاترة مخ وأعصاب',true),
-('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110049','health','مراكز أسنان',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110049','health','مراكز أسنان',true)
 ON CONFLICT (id) DO UPDATE SET category_id=EXCLUDED.category_id,name=EXCLUDED.name,enabled=EXCLUDED.enabled;
 
 -- Secondary discovery placements: keep the primary category and add only genuinely related routes.
