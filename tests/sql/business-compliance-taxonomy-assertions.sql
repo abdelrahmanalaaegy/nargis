@@ -29,6 +29,7 @@ BEGIN
   IF NOT found_duplicate OR NOT found_long OR NOT found_specialty THEN
     RAISE EXCEPTION 'expected compliance issues were not returned: duplicate %, long %, specialty %',found_duplicate,found_long,found_specialty;
   END IF;
+  IF (SELECT count(*) FROM public.business_subcategories) < 53 THEN RAISE EXCEPTION 'expanded specialty catalog was not seeded'; END IF;
   IF EXISTS(SELECT 1 FROM public.get_my_business_compliance_v1() WHERE business_id='00000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'compliance RPC exposed another owner activity';
   END IF;
