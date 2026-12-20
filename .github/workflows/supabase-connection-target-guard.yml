@@ -10,6 +10,7 @@ on:
       - 'tests/deploy-environment.test.cjs'
       - '.github/workflows/supabase-connection-target-guard.yml'
       - '.github/workflows/progressive-app-shell.yml'
+      - '.github/workflows/nargis-quality-feedback.yml'
 permissions:
   contents: read
 jobs:
