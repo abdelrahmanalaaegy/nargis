@@ -1,4 +1,4 @@
-export const PRODUCTION_SUPABASE_URL = 'https://bgvexegmjzzwjnovikqx.supabase.co';
+export const PRODUCTION_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 
 export function resolveNargisBuildTarget(env = process.env) {
   const onCloudflarePages = env.CF_PAGES === '1';
@@ -7,7 +7,15 @@ export function resolveNargisBuildTarget(env = process.env) {
   // Production must be selected by the hosting platform's branch identity,
   // never by a user-defined staging flag that may exist in both environments.
   if (onCloudflarePages && branch === 'main') {
-    return Object.freeze({ mode: 'production', url: PRODUCTION_SUPABASE_URL, key: null });
+    const url = String(env.NARGIS_PHONE_STAGING_URL || '');
+    const key = String(env.NARGIS_PHONE_STAGING_KEY || '');
+    if (url !== PRODUCTION_SUPABASE_URL) {
+      throw new Error('Production Supabase URL must match the approved project');
+    }
+    if (!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key)) {
+      throw new Error('A public publishable key is required for the production build');
+    }
+    return Object.freeze({ mode: 'production', url, key });
   }
 
   const url = String(env.NARGIS_PHONE_STAGING_URL || '');
@@ -26,10 +34,10 @@ export function resolveNargisBuildTarget(env = process.env) {
 
 export function assertNargisBuildTarget(target, env = process.env) {
   const isProductionPagesBuild = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH === 'main';
-  if (target?.mode === 'production' && !isProductionPagesBuild) {
-    throw new Error('Production backend is only permitted for the Cloudflare Pages main branch');
+  if (target?.mode === 'production' && (!isProductionPagesBuild || target.url !== PRODUCTION_SUPABASE_URL || !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(String(target.key || '')))) {
+    throw new Error('Production backend is only permitted with the approved project and publishable key on the Cloudflare Pages main branch');
   }
-  if (target?.mode === 'staging' && (!target.url || !target.key)) {
+  if (target?.mode === 'staging' && (!target.url || !target.key || target.url === PRODUCTION_SUPABASE_URL)) {
     throw new Error('Incomplete isolated staging backend configuration');
   }
   if (!target || !['production', 'staging'].includes(target.mode)) {
