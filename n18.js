@@ -41,15 +41,25 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<input type="hidden" name="reason" value="'+esc((r.reason||'استكمال مزامنة الحظر').slice(0,500))+'">'+
    '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة Auth وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
    '<button class="btn">إعادة مزامنة الحظر والجلسات</button><p role="status"></p></form>'):'';
-  return '<article class="panel"><h2>'+esc(r.display_name||'حساب بدون اسم')+'</h2><p dir="ltr">'+esc(r.email||'بدون بريد')+'</p><p>'+state+until+(r.is_admin?' · مدير':'')+'</p>'+
-   (r.reason?'<p>'+esc(r.reason)+'</p>':'')+
-   '<a class="btn secondary" href="#admin-control-audit/0/account/'+r.user_id+'">سجل قرارات الحساب</a>'+
+  const actionForms=suspensionForm+deleteForm+roleForm+syncForm;
+  const roleLabel=r.is_super_admin?'سوبر أدمن':r.is_admin?'مدير':'مستخدم';
+  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.display_name||'حساب بدون اسم')+'</h2><p dir="ltr" class="account-email18">'+esc(r.email||'بدون بريد')+'</p></div><span class="account-role-badge18 '+(r.is_super_admin?'is-super-admin':r.is_admin?'is-admin':'is-user')+'">'+roleLabel+'</span></div><p class="account-state18">'+state+until+'</p>'+
+   (r.reason?'<p class="account-reason18">'+esc(r.reason)+'</p>':'')+
+   '<div class="account-card18__footer"><a class="btn secondary" href="#admin-control-audit/0/account/'+r.user_id+'">سجل قرارات الحساب</a>'+
+   (actionForms?'<button type="button" class="btn account-actions-open18" data-open-account-actions>إجراءات الحساب</button>':'')+'</div>'+
    (controlLocked?'<p class="notice">الحساب محمي من الإيقاف والأرشفة. يمكن سحب صلاحية المدير من الحسابات الإدارية الأخرى فقط.</p>':'')+
-   suspensionForm+deleteForm+roleForm+syncForm+'</article>';
+   (actionForms?'<dialog class="account-action-sheet18" aria-label="إجراءات الحساب"><div class="account-action-sheet18__head"><h3>إجراءات الحساب</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div>'+actionForms+'</dialog>':'')+'</article>';
  }).join('')||empty('لا توجد حسابات مطابقة','')+
  controlPager18('admin-accounts-control',page,rows.length>25);
  if(!setView(v,html))return;
  main.querySelector('#account-search18').onsubmit=e=>{e.preventDefault();location.hash='admin-accounts/0/'+encodeURIComponent(e.target.elements.q.value.trim());};
+ main.querySelectorAll('.account-action-sheet18').forEach(dialog=>{
+  const opener=dialog.parentElement.querySelector('[data-open-account-actions]');
+  const closer=dialog.querySelector('[data-close-account-actions]');
+  if(opener)opener.onclick=()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');};
+  if(closer)closer.onclick=()=>{if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');};
+  dialog.addEventListener('click',event=>{if(event.target===dialog){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
+ });
  main.querySelectorAll('.account-action18').forEach(form=>form.onsubmit=async e=>{
   e.preventDefault();
   const btn=form.querySelector('button'),status=form.querySelector('[role=status]');
