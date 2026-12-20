@@ -398,18 +398,38 @@ function normalizeBusinessSocialLinks(value){
  return result;
 }
 window.nargisBusinessFormData=async function(id='',{signal}={}){
- const user=await api.user();if(!user)return {state:'signed-out'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
- const allowed=new Set(['shops','food','services','homebiz','delivery','health','education','games','car_services']);
- const [directorySections,categoryRows]=await Promise.all([api.rest('app_sections',{select:'id,name,sort_order',is_enabled:'eq.true',order:'sort_order.asc,id.asc',limit:'100'},{signal}),api.rest('categories',{select:'id,name,business_enabled',business_enabled:'eq.true',order:'name.asc',limit:'100'},{signal})]);
+ const user=await api.user();if(!user)return {state:'signed-out'};
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ const editing=Boolean(id);if(editing&&!validId(id))return {state:'error'};
+ const allowed=new Set(['shops','food','services','homebiz','delivery','health','education','games','car_services']);
+ // Profile and all shared reference data are independent after authentication.
+ const [profile,directorySections,categoryRows,specialties]=await Promise.all([
+  api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{signal}),
+  api.rest('app_sections',{select:'id,name,sort_order',is_enabled:'eq.true',order:'sort_order.asc,id.asc',limit:'100'},{signal}),
+  api.rest('categories',{select:'id,name,business_enabled',business_enabled:'eq.true',order:'name.asc',limit:'100'},{signal}),
+  api.rest('business_subcategories',{select:'id,name,category_id,enabled',order:'name.asc,id.asc',limit:'1000'},{signal})
+ ]);
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
  const activeIds=new Set(directorySections.map(x=>x.id)),businessTypes=categoryRows.filter(row=>allowed.has(row.id)&&activeIds.has(row.id)).map(row=>[row.id,row.name]),modes={...serviceModes12};
  let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:''},contact_consent:false,directory_section_ids:['shops']};
- if(id){if(!validId(id))return {state:'error'};const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,status,deleted_at',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};business={...business,...rows[0],contact_consent:false};const memberships=await api.rpc('get_business_directory_sections',{p_business_id:id},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));}
- else{const draft=storage.get('nargis-preview-draft',{});if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,40):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};}
- if(!id&&!businessTypes.some(row=>row[0]===business.category_id)){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];}
- if(id&&business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
+ if(editing){
+  // The business row and its directory memberships do not depend on one another.
+  const [rows,memberships]=await Promise.all([
+   api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,status,deleted_at',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal}),
+   api.rpc('get_business_directory_sections',{p_business_id:id},{signal})
+  ]);
+  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+  if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};
+  business={...business,...rows[0],contact_consent:false};
+  business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));
+ }else{
+  const draft=storage.get('nargis-preview-draft',{});
+  if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,40):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};
+ }
+ if(!editing&&!businessTypes.some(row=>row[0]===business.category_id)){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];}
+ if(editing&&business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
  if(activeIds.has(business.category_id)&&!business.directory_section_ids.includes(business.category_id))business.directory_section_ids.push(business.category_id);
- const specialties=await api.rest('business_subcategories',{select:'id,name,category_id,enabled',order:'name.asc,id.asc',limit:'1000'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return {state:'ready',categories:businessTypes,directorySections,modes,specialties:specialties.filter(row=>row.enabled||row.id===business.subcategory_id),business};
 };
 window.nargisSaveBusiness=async function(id,form){
