@@ -1,0 +1,55 @@
+name: Supabase connection target guard
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend.js'
+      - 'vite.config.js'
+      - 'scripts/deploy-environment.mjs'
+      - '_headers'
+      - 'tests/deploy-environment.test.cjs'
+      - '.github/workflows/supabase-connection-target-guard.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build main against approved project fixture
+        env:
+          CF_PAGES: '1'
+          CF_PAGES_BRANCH: main
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_ci_fixture_000000000000
+        run: npm run build
+      - name: Verify main build target and session namespace
+        run: |
+          set -euo pipefail
+          ! grep -R 'bgvexegmjzzwjnovikqx' dist
+          grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist/backend.js dist/legacy-runtime.js dist/_headers
+          grep -R 'nargis-session-v2:' dist/legacy-runtime.js
+      - name: Build preview against isolated fixture
+        env:
+          CF_PAGES: '1'
+          CF_PAGES_BRANCH: refs/pull/fixture/head
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://aaaaaaaaaaaaaaaaaaaa.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_preview_fixture_000000000000
+        run: npm run build
+      - name: Verify preview cannot contain production target
+        run: |
+          set -euo pipefail
+          ! grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist
+          ! grep -R 'bgvexegmjzzwjnovikqx' dist
+          grep -R 'aaaaaaaaaaaaaaaaaaaa.supabase.co' dist/backend.js dist/legacy-runtime.js dist/_headers
