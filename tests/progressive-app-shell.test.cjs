@@ -97,7 +97,7 @@ test('business and control feed helpers are isolated from the shared shell',()=>
 });
 test('legacy resident, merchant and admin route handlers are split out of the shared runtime',()=>{
   const split=read('scripts/legacy-role-split.mjs');
-  assert.match(split,/resident:\\s*\\[[\\s\\S]*?async function favorites\\(v\\)/);
-  assert.match(split,/business:\\s*\\[[\\s\\S]*?async function businessForm\\(v,id\\)[\\s\\S]*?\\['businessForm','mine'\\]/);
-  assert.match(split,/control:\\s*\\[[\\s\\S]*?async function admin\\(v\\)[\\s\\S]*?\\['admin'\\]/);
+  assert.ok(split.includes("['async function favorites(v){','route=function(){',['favorites']]"));
+  assert.ok(split.includes("['async function businessForm(v,id){','async function admin(v){',['businessForm','mine']]"));
+  assert.ok(split.includes("['async function admin(v){','async function favorites(v){',['admin']]"));
 });
