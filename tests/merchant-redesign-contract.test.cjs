@@ -177,6 +177,10 @@ test('merchant image uploads accept supported image formats and persist compact 
 test('merchant activity category and directory placement are guided by specialty mappings',()=>{
   assert.match(business,/BusinessCategoryGuide/);
   assert.match(business,/directoryMap/);
+  const picker=read('src/business-specialty-picker.jsx');
+  for(const category of ['beauty','grocery','home_services'])assert.match(picker,new RegExp(category));
+  assert.match(reference,/const allowed=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
+  assert.match(reference,/const categories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(business,/assignedDirectorySections/);
   assert.match(business,/التخصص مطلوب/);
   assert.doesNotMatch(business,/directorySearch|visibleDirectorySections/);
@@ -189,6 +193,7 @@ test('business names are checked globally and enforced atomically by the databas
   assert.match(reference,/check_business_name_available_v1/);
   assert.match(reference,/NARGIS_DUPLICATE_BUSINESS_NAME/);
   assert.match(reference,/error\?\.code==='PGRST202'\|\|error\?\.code==='42883'\)return null/);
+  assert.match(reference,/if\(nameAvailable===null\).*NARGIS_NAME_GUARD_NOT_READY/);
   assert.match(reference,/if\(nameAvailable===false\)/);
   assert.match(business,/available===true\?'available':available===false\?'duplicate':'unknown'/);
   assert.match(migration,/pg_advisory_xact_lock/);
