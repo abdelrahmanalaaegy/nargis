@@ -67,6 +67,7 @@ test('verified admin TOTP is challenged before React and legacy control routes l
   assert.match(mfaGate, /active&&!exempt&&\(!ready\|\|state!=='allow'/);
   assert.match(mfaGate, /sequence!==checkSequence\.current/);
   assert.match(mfaGate, /nargis-auth-session-updated/);
+  assert.match(mfaGate, /addEventListener\('nargis-auth-changed'/);
   assert.match(mfaGate, /if\(state==='allow'\)return children/);
   assert.match(mfaGate, /window\.nargisAdminMfaChallenge\(selected\)/);
   assert.match(mfaGate, /window\.nargisAdminMfaVerify\(selected,challenge\.id,code\)/);
