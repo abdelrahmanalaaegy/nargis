@@ -2,9 +2,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const source=fs.readFileSync('demo.js','utf8');
 const region={value:'all'};const context=vm.createContext({region,storage:{get:(_,v)=>v},normalize:s=>s.trim().toLowerCase(),esc:s=>String(s).replace(/[&<>"']/g,'_'),catName:x=>x,areaName:x=>x});vm.runInContext(source.split('function demoNotice()')[0],context);
 const run=x=>vm.runInContext(x,context);
-test('26 distinct sample businesses, eight business categories',()=>{assert.equal(run('demoData.length'),26);assert.equal(run('new Set(demoData.map(x=>x.id)).size'),26);assert.equal(run('new Set(demoData.map(x=>x.category_id)).size'),8)});
-test('both regions covered and filtered',()=>{assert.equal(run("region.value='n1';demoSearch().length"),13);assert.equal(run("region.value='n2';demoSearch().length"),13);run("region.value='all'")});
-test('search finds provider',()=>assert.equal(run("demoSearch('سباك').length"),1));
+test('24 distinct sample businesses, seven non-property business categories',()=>{assert.equal(run('demoData.length'),24);assert.equal(run('new Set(demoData.map(x=>x.id)).size'),24);assert.equal(run('new Set(demoData.map(x=>x.category_id)).size'),7);assert.equal(run("demoData.some(x=>x.category_id==='property')"),false)});
+test('both regions covered and filtered',()=>{assert.equal(run("region.value='n1';demoSearch().length"),12);assert.equal(run("region.value='n2';demoSearch().length"),12);run("region.value='all'")});
+test('search finds provider independent of previous region filter',()=>assert.equal(run("region.value='all';demoSearch('سباك').length"),1));
 test('detail sample has no tel or Whatsapp links',()=>{const html=run('demoCard(demoData[0],true)');assert.match(html,/disabled/);assert.doesNotMatch(html,/tel:|wa\.me/)});
 test('sample contacts absent from dataset',()=>assert.equal(run("demoData.some(x=>'public_phone' in x)"),false));
 test('own preview wired into live business form',()=>assert.match(fs.readFileSync('n02.js','utf8'),/const bizForm=document.querySelector\('#biz-form'\)[\s\S]*attachBusinessPreview\(bizForm\)/));
