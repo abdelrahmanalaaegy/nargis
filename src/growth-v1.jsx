@@ -9,7 +9,9 @@ function RequestForm({data,onSaved}){
  useEffect(()=>{let live=true;setSearchDemand(null);if(business)window.nargisMerchantSearchInterest(business).then(d=>{if(live)setSearchDemand(d)}).catch(()=>{});return()=>{live=false}},[business]);
  useEffect(()=>{const controller=new AbortController();let live=true;setDemand(null);if(business)window.nargisMerchantDemand(business,{signal:controller.signal}).then(d=>{if(live)setDemand(d)}).catch(error=>{if(live&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setDemand({error:true})});return()=>{live=false;controller.abort()}},[business]);
  useEffect(()=>{if(!file){setSrc('');return}const u=URL.createObjectURL(file);setSrc(u);return()=>URL.revokeObjectURL(u)},[file]);
- const relatedTopics=inferTopics([data.businesses.find(b=>b.id===business)?.name||'',...(searchDemand?.catalog_names||[])].join(' '));
+ const selectedBusinessName=data.businesses.find(b=>b.id===business)?.name||'نشاطك';
+ const titleSuggestions=['اكتشفوا '+selectedBusinessName,'جديد '+selectedBusinessName+' لأهل النرجس','اسألوا '+selectedBusinessName+' عن خدماته'];
+ const relatedTopics=inferTopics([selectedBusinessName,...(searchDemand?.catalog_names||[])].join(' '));
  const relatedSearches=(searchDemand?.topics||[]).filter(x=>relatedTopics.includes(x.topic));
  function chooseFile(e){const f=e.target.files?.[0]||null;setMsg('');if(f&&((f.type.startsWith('image/')&&f.size>8*1024*1024)||(f.type==='video/mp4'&&f.size>1500000)||(!f.type.startsWith('image/')&&f.type!=='video/mp4'))){e.target.value='';setFile(null);setMsg('الصور حتى 8 ميجابايت (وتتحول تلقائيًا إلى WebP)، والفيديو MP4 حتى 1.5 ميجابايت.');return;}setFile(f)}
  function next(){setMsg('');if(step===1&&!business){setMsg('اختار النشاط اللي هتعلن عنه.');return;}if(step===2&&!pkg){setMsg(enabledPackages.length?'اختار باقة قبل المتابعة.':'خدمة الترويج غير متاحة حاليًا؛ لا توجد باقات مفعّلة.');return;}setStep(x=>Math.min(3,x+1));}
@@ -32,10 +34,10 @@ function RequestForm({data,onSaved}){
   }catch(error){setMsg(error?.message||'تعذر إرسال الطلب. راجع البيانات وحاول مرة تانية.')}finally{setBusy(false)}
  }
  return <form className="panel smart-campaign-editor merchant-ad-wizard" onSubmit={submit}>
-  <div className="merchant-ad-wizard-head"><div><small>طلب إعلان جديد</small><h2>خلّي جيرانك يعرفوا نشاطك</h2></div><span>الخطوة {step} من 3</span></div>
+  <div className="merchant-ad-wizard-head"><div><small>إعلان داخل النرجس</small><h2>إعلانك يوصل فكرته من غير كلام كتير</h2></div><span>الخطوة {step} من 3</span></div>
   <div className="merchant-ad-wizard-progress" aria-label={'الخطوة '+step+' من 3'}><i data-active={step>=1}/><i data-active={step>=2}/><i data-active={step>=3}/></div>
   {step===1&&<section className="merchant-ad-step">
-   <h3>1. اختار النشاط وهدف الإعلان</h3>
+   <h3>1. حدد النشاط والهدف</h3><p className="merchant-ad-copy-help">هنعرض لك مؤشرات الطلب المتاحة قبل اختيار الباقة. الأرقام للمساعدة في القرار، وليست وعدًا بمبيعات أو عدد مشاهدات.</p>
    <label className="field">النشاط<select aria-label="النشاط المعلن" required value={business} onChange={e=>setBusiness(e.target.value)}>{data.businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
    <label className="field">عايز تحقق إيه من الإعلان؟<select value={goal} onChange={e=>setGoal(e.target.value)}>{goals.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
    {demand&&!demand.error&&<section className="ad-placement"><h4>الطلب في منطقتك · آخر 30 يوم</h4><p>طلبات السكان المنشورة: {demand.area_requests}</p><p>طلبات مرتبطة بمنتجاتك المنشورة: {demand.matching_requests}</p><small>{demand.catalog_items?'أرقام فعلية من الطلبات المنشورة، وليست ضمانًا للمبيعات.':'أضف منتجاتك وخدماتك المعتمدة لتحسين قياس الطلب المرتبط.'}</small></section>}
@@ -43,7 +45,7 @@ function RequestForm({data,onSaved}){
    <button type="button" className="btn" onClick={next}>التالي: اختار الباقة</button>
   </section>}
   {step===2&&<section className="merchant-ad-step">
-   <h3>2. اختار الباقة والمدة</h3>
+   <h3>2. اختار الظهور والمدة</h3><p className="merchant-ad-copy-help">شوف السعر والمدة الفعلية لكل باقة، واختار اللي يناسب ميزانيتك. مفيش خصم أو تشغيل تلقائي بمجرد إرسال الطلب.</p>
    {recommendation&&<section className="ad-placement"><b>الباقة المقترحة: {recommendation.title}</b><small>{packageCopy[recommendation.id]} · {fmt(recommendation.price)}</small><button type="button" className="btn secondary" onClick={()=>{setPackage(recommendation.id);setDays(recommendation.duration_days)}}>اختيار الباقة المقترحة</button></section>}
    {enabledPackages.length?<div className="studio-slot-options">{enabledPackages.map(p=><label key={p.id} className={p.id===packageId?'chosen':''}><input type="radio" name="package" value={p.id} checked={p.id===packageId} onChange={()=>{setPackage(p.id);setDays(p.duration_days)}}/><span><b>{p.title} · {fmt(p.price)}</b><small>{packageCopy[p.id]} · {p.duration_days} أيام مبدئيًا</small></span></label>)}</div>:<section className="role-home-message"><b>الترويج غير متاح حاليًا</b><p>لا توجد باقات إعلانية مفعّلة من الإدارة حتى الآن.</p></section>}
    {data.trialPolicy?.enabled&&<label className="ad-enable"><span><b>طلب تجربة إعلانية مجانية</b><small>لمدة {data.trialPolicy.duration_days} أيام، وفق الأهلية والسعة ومراجعة الإدارة.</small></span><input type="checkbox" checked={trial} onChange={e=>setTrial(e.target.checked)}/></label>}
@@ -51,11 +53,11 @@ function RequestForm({data,onSaved}){
    <div className="merchant-ad-step-actions"><button type="button" className="btn secondary" onClick={()=>{setMsg('');setStep(1)}}>رجوع</button><button type="button" className="btn" disabled={!pkg} onClick={next}>التالي: جهّز الإعلان</button></div>
   </section>}
   {step===3&&<section className="merchant-ad-step">
-   <h3>3. محتوى الإعلان والمعاينة</h3>
-   <label className="field">عنوان الإعلان<input required maxLength={80} value={title} onChange={e=>setTitle(e.target.value)} placeholder="مثال: عروض الأسبوع وصلت"/></label>
+   <h3>3. اكتب الفكرة وراجع الإعلان</h3><p className="merchant-ad-copy-help">عنوان واضح وصورة مناسبة كفاية لبدء المراجعة. بلاش وعود أو أرقام مش مؤكدة.</p>
+   <label className="field">عنوان الإعلان<input required maxLength={80} value={title} onChange={e=>setTitle(e.target.value)} placeholder="مثال: منتج أو خدمة مميزة عندك"/><small className="merchant-ad-copy-help">اختار عنوانًا حقيقيًا يوضح المنتج أو الخدمة أو العرض.</small></label><div className="merchant-ad-copy-suggestions" aria-label="اقتراحات لعناوين الإعلان">{titleSuggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>setTitle(suggestion)}>{suggestion}</button>)}</div>
    <label className="field ad-upload-field">صورة أو فيديو الإعلان<input type="file" accept="image/*,video/mp4" onChange={chooseFile}/><small>{file?file.name:'صورة بأي صيغة يدعمها جهازك حتى 8 ميجابايت · تتحول إلى WebP · فيديو MP4 حتى 1.5 ميجابايت'}</small></label>
    <label className="ad-enable"><span><b>محتاج مساعدة في تصميم الإعلان</b><small>الإدارة تراجع طلب التصميم قبل بدء الحملة.</small></span><input type="checkbox" checked={design} onChange={e=>setDesign(e.target.checked)}/></label>
-   <label className="field">ملاحظاتك (اختياري)<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="اكتب أي تفاصيل تساعد في تجهيز الإعلان."/></label>
+   <label className="field">تفصيلة مهمة (اختياري)<textarea maxLength={180} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="مثلاً: السعر، ميزة حقيقية، أو طريقة الطلب."/></label><span className="merchant-ad-note-count">{notes.length.toLocaleString("ar-EG")} / 180</span>
    <PlacementPreview placement={pkg.placements[0]} row={{title,topics:inferTopics(title),placements:pkg.placements,target_kind:'business',target_value:business,areas:['all'],keywords:[],priority:50,quality:50}} source={src} type={file?.type} target={data.businesses.find(b=>b.id===business)?.name} query={query} setQuery={setQuery}/>
    <p className="studio-report-note">طلبك لا ينشر الإعلان تلقائيًا ولا يخصم أموالًا. الإدارة تراجع المحتوى وتحدد السعر النهائي، ولن يبدأ العرض قبل الموافقة والتحصيل.</p>
    <div className="merchant-ad-step-actions"><button type="button" className="btn secondary" onClick={()=>{setMsg('');setStep(2)}} disabled={busy}>رجوع</button><button className="btn" disabled={busy||!pkg}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان'}</button></div>
@@ -78,14 +80,14 @@ export function MerchantGrowth({ready}){
  if(view==='request')return <div className="smart-page growth-page merchant-ad-fullscreen">
    <div className="merchant-ad-fullscreen-inner">
     <button type="button" className="merchant-ad-back" onClick={()=>setView('overview')}>‹ رجوع للترويج</button>
-    <div className="merchant-ad-intro"><small>مساحة التاجر</small><h1>طلب إعلان جديد</h1><p>حدد هدفك، اختار الباقة، وراجع تفاصيل الإعلان قبل الإرسال.</p></div>
+    <div className="merchant-ad-intro"><small>إعلان محلي واضح</small><h1>جهّز إعلان نشاطك</h1><p>اختار الهدف والميزانية، شوف بيانات الطلب المتاحة، وراجع شكل إعلانك قبل الإرسال.</p></div>
     <RequestForm data={data} onSaved={finishRequest}/>
    </div>
   </div>;
  return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
   <section className="panel growth-pitch">
-   <div><small>انتشار محلي أذكى</small><h2>خلّي جيرانك يكتشفوا نشاطك</h2><p>إعلانات مرتبطة باحتياجات السكان، مع معاينة قبل الإرسال ومؤشرات أداء واضحة.</p></div>
-   {canRequest?<button className="btn" type="button" onClick={startRequest}>+ طلب إعلان جديد</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">الترويج غير متاح حاليًا لعدم وجود باقات مفعّلة.</p>}
+   <div><small>مساحة إعلانية محلية</small><h2>خلّي سكان النرجس يعرفوا إيه اللي بيميز نشاطك</h2><p>اختار هدفك والباقة، اعرف مؤشرات الطلب المتاحة، وشوف معاينة إعلانك قبل ما تبعته للمراجعة.</p><div className="merchant-growth-benefits"><span>اختيار هدف الإعلان</span><span>أسعار ومدد واضحة</span><span>معاينة قبل الإرسال</span><span>متابعة المشاهدات والضغطات</span></div></div>
+   {canRequest?<button className="btn" type="button" onClick={startRequest}>اعمل إعلان لنشاطك</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
   </section>
   {message&&<div className="merchant-growth-toast" role="status" aria-live="polite">{message}</div>}
   <div className="merchant-growth-tabs" role="tablist" aria-label="أقسام الترويج">
