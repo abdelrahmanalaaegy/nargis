@@ -1,0 +1,69 @@
+// Regression checks for the Admin-only presentation refactor.
+// These checks protect the existing data and authorization boundaries while
+// verifying that the new UI affordances remain attached to the same handlers.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const css=fs.readFileSync('src/control-experiences-v2.css','utf8');
+const moderation=fs.readFileSync('n07.js','utf8');
+const accounts=fs.readFileSync('n18.js','utf8');
+const audit=fs.readFileSync('n06.js','utf8');
+const reviewRules=fs.readFileSync('n14.js','utf8');
+const dashboard=fs.readFileSync('src/control-home-workspace.jsx','utf8');
+
+test('Admin visual system is scoped and reserves full-width safe navigation space',()=>{
+  assert.match(css,/body\[data-app-role="control"\]/);
+  assert.match(css,/body\[data-app-role="control"\] #nav\s*\{[\s\S]*?width:100%/);
+  assert.match(css,/padding-bottom:calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(css,/--admin-bg:#F8FAFC/);
+  assert.match(css,/--admin-primary:#1D4ED8/);
+  assert.match(css,/--admin-line:#E2E8F0/);
+  assert.match(css,/flex-wrap:nowrap/);
+  assert.match(css,/overflow-x:auto/);
+  assert.match(css,/font-variant-numeric:tabular-nums/);
+});
+
+test('Moderation cards collapse details and collect required reasons in a contextual sheet',()=>{
+  assert.match(moderation,/moderation-details07/);
+  assert.match(moderation,/moderation-reason-sheet07/);
+  assert.match(moderation,/data-pending-status|pendingStatus/);
+  assert.match(moderation,/reviewReason14\(article,next\)/);
+  assert.match(moderation,/write05\(table,\{status:next,review_reason:reason\}/);
+  assert.match(moderation,/aria-busy/);
+  assert.match(moderation,/تم حفظ قرار المراجعة/);
+  assert.match(moderation,/review_revision:'eq.'\+row\.review_revision/);
+  assert.match(reviewRules,/value\.length<5\|\|value\.length>500/);
+});
+
+test('Account and business action sheets keep the original control handlers',()=>{
+  assert.match(accounts,/admin_accounts_control_v2/);
+  assert.match(accounts,/nargis-superadmin-auth-control/);
+  assert.match(accounts,/set_admin_role_v1/);
+  assert.match(accounts,/admin_businesses_control_v1/);
+  assert.match(accounts,/set_business_control_v1/);
+  assert.match(accounts,/admin_control_audit_v1/);
+  assert.match(accounts,/controlAuditStateLabel18/);
+  assert.match(accounts,/account-action-sheet18/);
+  assert.match(accounts,/business-action-sheet18/);
+  assert.match(accounts,/aria-busy/);
+  assert.ok(accounts.includes("business-action-sheet18').forEach"));
+  assert.match(accounts,/data-close-account-actions/);
+  assert.match(accounts,/account-action-group18/);
+  assert.match(accounts,/account-scope-note18/);
+  assert.match(accounts,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
+});
+
+test('Admin dashboard does not repeat the app logo or product name inside the page',()=>{
+  assert.doesNotMatch(dashboard,/branding\.name|control-symbol\.webp/);
+  assert.match(dashboard,/لوحة المراجعة/);
+});
+
+test('Moderation audit remains read-only and uses the existing audit source',()=>{
+  assert.match(audit,/api\.rest\('moderation_audit',params\)/);
+  assert.match(audit,/new_status='eq\.'\+filter/);
+  assert.match(audit,/سجل تغييرات الحالة · للقراءة فقط/);
+  assert.match(audit,/previous_status/);
+  assert.match(audit,/new_status/);
+  assert.match(audit,/dir="ltr"/);
+});
