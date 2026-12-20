@@ -18,7 +18,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  if(!Array.isArray(rows))throw Error('تعذر تحميل الحسابات');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الحسابات</h1>'+
  '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم أو معرف الحساب<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
- '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p>'+
+ '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
   const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('en-GB'))+'</bdi>':'';
@@ -41,7 +41,10 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<input type="hidden" name="reason" value="'+esc((r.reason||'استكمال مزامنة الحظر').slice(0,500))+'">'+
    '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة Auth وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
    '<button class="btn">إعادة مزامنة الحظر والجلسات</button><p role="status"></p></form>'):'';
-  const actionForms=suspensionForm+deleteForm+roleForm+syncForm;
+  const accountStateForms=suspensionForm+deleteForm;
+  const actionForms=(accountStateForms?'<section class="account-action-group18"><h4>حالة الحساب</h4>'+accountStateForms+'</section>':'')+
+   (roleForm?'<section class="account-action-group18"><h4>صلاحيات الإدارة</h4>'+roleForm+'</section>':'')+
+   (syncForm?'<section class="account-action-group18"><h4>مزامنة الدخول والجلسات</h4>'+syncForm+'</section>':'');
   const roleLabel=r.is_super_admin?'سوبر أدمن':r.is_admin?'مدير':'مستخدم';
   return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.display_name||'حساب بدون اسم')+'</h2><p dir="ltr" class="account-email18">'+esc(r.email||'بدون بريد')+'</p></div><span class="account-role-badge18 '+(r.is_super_admin?'is-super-admin':r.is_admin?'is-admin':'is-user')+'">'+roleLabel+'</span></div><p class="account-state18">'+state+until+'</p>'+
    (r.reason?'<p class="account-reason18">'+esc(r.reason)+'</p>':'')+
