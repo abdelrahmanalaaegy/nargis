@@ -41,7 +41,7 @@ jobs:
       - name: Build isolated staging artifact
         env:
           NARGIS_PHONE_STAGING: '1'
-          NARGIS_PHONE_STAGING_URL: https://abcdefghijklmnopqrst.supabase.co
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
           NARGIS_PHONE_STAGING_KEY: sb_publishable_test_dummy_key_000000000000
         run: npm run build
       - name: Verify deploy artifact security headers
