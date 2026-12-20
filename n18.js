@@ -156,7 +156,7 @@ async function adminSecurity18(v){
  const membership=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+u.id,limit:'1'});
  if(!membership.length)return setView(v,empty('غير مصرح','إعداد المصادقة الثنائية متاح لحسابات الإدارة فقط.'));
  let payload=await api.mfaFactors();
- const factors=()=>Array.isArray(payload?.all)?payload.all:[...(Array.isArray(payload?.totp)?payload.totp:[])];
+ const factors=()=>Array.isArray(payload)?payload:[];
  let verified=factors().filter(f=>f?.factor_type==='totp'&&f.status==='verified');
  let pending=factors().find(f=>f?.factor_type==='totp'&&f.status==='unverified');
  let enrollment=null,challengeId=null,busy=false;

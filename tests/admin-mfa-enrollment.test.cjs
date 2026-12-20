@@ -55,6 +55,7 @@ test('verified admin TOTP is challenged before React and legacy control routes l
   assert.match(mfaGate, /result\.aal==='aal2'/);
   assert.match(mfaGate, /typeof result\.isAdmin!=='boolean'[\s\S]*?Array\.isArray\(result\.verified\)/);
   assert.match(mfaGate, /result\.verified\.some\(f=>typeof f\?\.id!=='string'/);
+  assert.match(mfaGate, /getAdminMfaDecision\(\{\.\.\.result,verified\}\)/);
   assert.match(backend, /verifiedFactors\.some\(f=>!validMfaFactorId\(f\?\.id\)\)\)throw Error/);
   assert.match(mfaGate, /verified\.length===0/);
   assert.match(mfaGate, /checkedFor!==gateKey\|\|state==='checking'/);

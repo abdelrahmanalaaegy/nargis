@@ -359,9 +359,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function mfaRemovePending(factorId){
   if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
   const token=await access();if(!token)throw Error('تسجيل الدخول مطلوب');const epoch=sessionEpoch,identity=identityEpoch;
-  const payload=await request('/auth/v1/factors',{token});
+  const all=await mfaFactors();
   if(epoch!==sessionEpoch||identity!==identityEpoch||token!==session?.access_token)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');
-  const all=Array.isArray(payload?.all)?payload.all:[...(Array.isArray(payload?.totp)?payload.totp:[])];
   const factor=all.find(item=>item?.id===factorId&&item?.factor_type==='totp');
   if(!factor||factor.status!=='unverified')throw Error('لا يمكن إزالة عامل مصادقة غير معروف أو موثّق من هذه الشاشة');
   const result=await request('/auth/v1/factors/'+encodeURIComponent(factorId),{method:'DELETE',token});

@@ -27,7 +27,7 @@ export default function AdminMfaGate({active,ready,routeHash,children}){
         if(!result||typeof result.isAdmin!=='boolean'||!['aal1','aal2'].includes(result.aal)||!Array.isArray(result.verified))throw new Error('Invalid MFA state');
         if(result.verified.some(f=>typeof f?.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(f.id)))throw new Error('Invalid verified MFA factor');
         const verified=result.verified;
-        if(!result?.isAdmin||result.aal==='aal2'||verified.length===0){
+        if(getAdminMfaDecision({...result,verified})==='allow'){
           setFactors([]);
           setSelected('');
           setCheckedFor(gateKey);
