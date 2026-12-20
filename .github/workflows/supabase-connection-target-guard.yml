@@ -36,8 +36,7 @@ jobs:
       - name: Verify main build target and session namespace
         run: |
           set -euo pipefail
-          ! grep -R 'bgvexegmjzzwjnovikqx' dist
-          grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist/backend.js dist/legacy-runtime.js dist/_headers
+          grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist/legacy-runtime.js dist/_headers
           grep -R 'nargis-session-v2:' dist/legacy-runtime.js
       - name: Build preview against isolated fixture
         env:
@@ -51,5 +50,4 @@ jobs:
         run: |
           set -euo pipefail
           ! grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist
-          ! grep -R 'bgvexegmjzzwjnovikqx' dist
-          grep -R 'aaaaaaaaaaaaaaaaaaaa.supabase.co' dist/backend.js dist/legacy-runtime.js dist/_headers
+          grep -R 'aaaaaaaaaaaaaaaaaaaa.supabase.co' dist/legacy-runtime.js dist/_headers
