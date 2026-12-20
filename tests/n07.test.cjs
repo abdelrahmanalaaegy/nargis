@@ -1,9 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync('n07.js','utf8');
-const ctx=vm.createContext({URLSearchParams});vm.runInContext(src.slice(0,src.indexOf('const callback07'))+src.slice(src.indexOf('const moderationTables'),src.indexOf('async function moderate07'))+'\nglobalThis.callback=confirmationReturn;globalThis.spec=moderationSpec;',ctx);
-test('auth return never treats credentials as a route and requires login',()=>assert.equal(ctx.callback('#access_token=not-a-real-token&refresh_token=test&type=signup'),'login'));
-test('auth callback error identified without exposing its message',()=>assert.equal(ctx.callback('#error_code=otp_expired&error_description=private'),'error'));
-test('normal hash routes unaffected',()=>assert.equal(ctx.callback('#category/jobs'),null));
+const ctx=vm.createContext({URLSearchParams});vm.runInContext(src.slice(src.indexOf('const moderationTables'),src.indexOf('async function moderate07'))+'\\nglobalThis.spec=moderationSpec;',ctx);
+test('email confirmation and password recovery callback routes are removed',()=>{assert.doesNotMatch(src,/confirmationReturn|auth-return|resend-confirmation|wireResend11/)});
 test('admin moderation approved and suspended filters and pagination',()=>{const x=ctx.spec('community_posts','approved','2');assert.equal(x.params.status,'eq.approved');assert.equal(x.params.offset,'60');assert.equal(x.params.limit,'31');assert.equal(ctx.spec('offers','suspended',0).params.status,'eq.suspended')});
 test('admin verification uses business primary key',()=>assert.equal(ctx.spec('business_verifications','all',0).meta.key,'business_id'));
 test('admin business moderation search is bounded, Unicode-safe and preserved in route pagination',()=>{
