@@ -15,6 +15,15 @@ BEGIN
     RETURN false;
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM nargis_private.owner_invitation i
+    JOIN public.admin_members a ON a.user_id=i.claimed_by
+    WHERE i.singleton AND i.claimed_at IS NOT NULL AND i.claimed_by=uid
+  ) THEN
+    RETURN true;
+  END IF;
+
   UPDATE nargis_private.owner_invitation i
   SET claimed_by=uid, claimed_at=now()
   WHERE i.singleton
