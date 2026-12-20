@@ -27,6 +27,8 @@ test('Egyptian Arabic taxonomy retains stable IDs and covers every business dire
 test('oldest non-deleted activity keeps a duplicate name and only the owner sees correction issues',()=>{
  assert.match(migration,/row_number\(\) OVER \([\s\S]*?ORDER BY b\.created_at ASC,b\.id ASC/);
  assert.match(migration,/c\.duplicate_rank>1 THEN 'duplicate_name'/);
+ assert.match(migration,/FROM public\.businesses b\s+WHERE b\.deleted_at IS NULL/);
+ assert.match(migration,/oldest non-deleted activity/i);
  assert.match(migration,/c\.owner_id=\(SELECT auth\.uid\(\)\)/);
  assert.match(migration,/name_too_long/);
  assert.match(migration,/specialty_missing_or_inactive/);
