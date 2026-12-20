@@ -11,7 +11,10 @@ function RequestForm({data,onSaved}){
  useEffect(()=>{const controller=new AbortController();let live=true;setDemand(null);if(business)window.nargisMerchantDemand(business,{signal:controller.signal}).then(d=>{if(live)setDemand(d)}).catch(error=>{if(live&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setDemand({error:true})});return()=>{live=false;controller.abort()}},[business]);
  useEffect(()=>{if(!file){setSrc('');return}const u=URL.createObjectURL(file);setSrc(u);return()=>URL.revokeObjectURL(u)},[file]);
  const selectedBusinessName=data.businesses.find(b=>b.id===business)?.name||'نشاطك';
- const titleSuggestions=['اكتشفوا '+selectedBusinessName,'من '+selectedBusinessName+' لأهل النرجس','تواصلوا مع '+selectedBusinessName];
+ const catalogNames=[...new Set((searchDemand?.catalog_names||[]).map(value=>String(value||'').trim()).filter(Boolean))].slice(0,3);
+ const titleSuggestions=catalogNames.length
+  ?catalogNames.map(item=>(`بتدور على ${item}؟ شوفه عند ${selectedBusinessName}`).slice(0,80))
+  :['اكتشفوا '+selectedBusinessName,'كل جديد من '+selectedBusinessName,'تواصلوا مع '+selectedBusinessName];
  const relatedTopics=inferTopics([selectedBusinessName,...(searchDemand?.catalog_names||[])].join(' '));
  const relatedSearches=(searchDemand?.topics||[]).filter(x=>relatedTopics.includes(x.topic));
  function chooseFile(e){const f=e.target.files?.[0]||null;setMsg('');if(f&&((f.type.startsWith('image/')&&f.size>8*1024*1024)||(f.type==='video/mp4'&&f.size>1500000)||(!f.type.startsWith('image/')&&f.type!=='video/mp4'))){e.target.value='';setFile(null);setMsg('الصور حتى 8 ميجابايت (وتتحول تلقائيًا إلى WebP)، والفيديو MP4 حتى 1.5 ميجابايت.');return;}setFile(f)}
@@ -87,8 +90,8 @@ export function MerchantGrowth({ready}){
   </div>;
  return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
   <section className="panel growth-pitch">
-   <div><small>مساحة إعلانية محلية</small><h2>خلّي سكان النرجس يعرفوا إيه اللي بيميز نشاطك</h2><p>اختار هدفك والباقة، اعرف مؤشرات الطلب المتاحة، وشوف معاينة إعلانك قبل ما تبعته للمراجعة.</p><div className="merchant-growth-benefits"><span>اختيار هدف الإعلان</span><span>سعر الباقة والمدة</span><span>معاينة قبل الإرسال</span><span>متابعة المشاهدات والضغطات</span></div></div>
-   {canRequest?<button className="btn" type="button" onClick={startRequest}>اعمل إعلان لنشاطك</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
+   <div><small>مساحة إعلانية محلية</small><h2>قدّم منتجك أو خدمتك لسكان النرجس بإعلان واضح</h2><p>اختار الهدف والمدة والميزانية، اعرض منتجًا أو خدمة حقيقية، وشوف شكل الإعلان قبل المراجعة. وبعد تشغيل الحملة تابع المشاهدات والضغطات.</p><div className="merchant-growth-benefits"><span>ظهور محلي داخل النرجس</span><span>ميزانية ومدة واضحتان</span><span>معاينة قبل الإرسال</span><span>متابعة النتائج الفعلية</span></div></div>
+   {canRequest?<button className="btn" type="button" onClick={startRequest}>ابدأ إعلانك</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
   </section>
   {message&&<div className="merchant-growth-toast" role="status" aria-live="polite">{message}</div>}
   <div className="merchant-growth-tabs" role="tablist" aria-label="أقسام الترويج">
