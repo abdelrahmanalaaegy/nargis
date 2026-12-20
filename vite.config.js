@@ -6,6 +6,7 @@ import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, statSync, 
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveNargisBuildTarget, assertNargisBuildTarget } from './scripts/deploy-environment.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtimeSourceFiles = [
@@ -19,7 +20,6 @@ const staticShellFiles = [
 
 // Cloudflare's branch identity is authoritative: main uses production;
 // every preview/local build must provide an isolated staging backend.
-import { resolveNargisBuildTarget, assertNargisBuildTarget } from './scripts/deploy-environment.mjs';
 const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
 function buildTarget() {
   const target=resolveNargisBuildTarget(process.env);
