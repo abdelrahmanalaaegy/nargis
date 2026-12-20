@@ -298,30 +298,3 @@ GRANT EXECUTE ON FUNCTION public.get_my_business_compliance_v1() TO authenticate
 
 COMMENT ON FUNCTION public.get_my_business_compliance_v1() IS
   'Returns only the caller-owned activities requiring correction. Duplicate-name priority is determined by oldest created_at then UUID; no other owner or activity identity is exposed.';
- THEN 'phone_invalid'::text END,
-      CASE WHEN c.area_id NOT IN ('n1','n2') THEN 'area_invalid'::text END,
-      CASE WHEN NOT c.directory_assignment_valid THEN 'directory_assignment_missing'::text END
-    ],NULL)::text[]
-  FROM checked c
-  WHERE c.owner_id=(SELECT auth.uid())
-    AND c.id IS NOT NULL
-    AND (c.duplicate_rank>1 OR char_length(coalesce(c.name,''))>40 OR NOT c.specialty_valid OR NOT c.category_valid OR char_length(coalesce(c.description,''))<5 OR char_length(coalesce(c.description,''))>500 OR coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}
-  ORDER BY c.created_at ASC,c.id ASC;
-END
-$function$;
-
-REVOKE ALL ON FUNCTION public.get_my_business_compliance_v1() FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.get_my_business_compliance_v1() TO authenticated;
-
-COMMENT ON FUNCTION public.get_my_business_compliance_v1() IS
-  'Returns only the caller-owned activities requiring correction. Duplicate-name priority is determined by oldest created_at then UUID; no other owner or activity identity is exposed.';
- OR c.area_id NOT IN ('n1','n2') OR NOT c.directory_assignment_valid)
-  ORDER BY c.created_at ASC,c.id ASC;
-END
-$function$;
-
-REVOKE ALL ON FUNCTION public.get_my_business_compliance_v1() FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.get_my_business_compliance_v1() TO authenticated;
-
-COMMENT ON FUNCTION public.get_my_business_compliance_v1() IS
-  'Returns only the caller-owned activities requiring correction. Duplicate-name priority is determined by oldest created_at then UUID; no other owner or activity identity is exposed.';
