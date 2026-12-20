@@ -268,6 +268,12 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
    const result=await request('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:pending.verifier}});
    if(attempt!==authAttempt||epoch!==sessionEpoch)return;
    if(!result?.user?.id||!accept(result))throw Error('invalid OAuth response');
+   // Bootstrap only the pre-authorized owner identity. The database independently
+   // verifies Google identity, active session, invitation, and first-admin state.
+   if(String(result.user.email||'').trim().toLowerCase()==='abdelrahmanalaaegy@gmail.com'){
+    const claimed=await request('/rest/v1/rpc/claim_first_admin',{method:'POST',body:{}});
+    if(claimed!==true)googleMessage('تم تسجيل الدخول، لكن لم يتم تفعيل صلاحية المالك. تواصل مع الدعم.');
+   }
   }catch{googleMessage('تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
  }
  const googleReturn=typeof location!=='undefined'&&/(?:^|[?&])(?:code|error)=/.test(location.search||'')?finishGoogle().catch(()=>googleMessage('تعذر إكمال الدخول بجوجل.')):null;
