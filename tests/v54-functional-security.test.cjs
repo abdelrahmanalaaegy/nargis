@@ -4,7 +4,7 @@ const source=fs.readFileSync('backend.js','utf8');
 const response=(data,status=200)=>({ok:status>=200&&status<300,status,text:async()=>data===null?'':JSON.stringify(data)});
 function client(fetch){
  const initial={access_token:'old',refresh_token:'refresh-old',expires_at:Date.now()/1000+3600,user:{id:'old-user'}};
- const store=new Map([['nargis-session-v2',JSON.stringify(initial)]]);
+ const store=new Map([['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(initial)]]);
  const ctx=vm.createContext({Date,URLSearchParams,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},fetch});
  vm.runInContext(source+'\nglobalThis.testApi=api;',ctx);return ctx.testApi;
 }
