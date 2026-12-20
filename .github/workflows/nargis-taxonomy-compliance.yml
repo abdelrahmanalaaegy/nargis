@@ -18,6 +18,10 @@ on:
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
       - 'tests/sql/business-compliance-taxonomy-assertions.sql'
       - '.github/workflows/nargis-taxonomy-compliance.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'app.js'
+      - 'reference-ui.js'
 permissions:
   contents: read
 jobs:
