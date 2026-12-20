@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const source=fs.readFileSync('backend.js','utf8');
 test('password, email signup, confirmation and recovery APIs are absent',()=>{
  const ctx=vm.createContext({URLSearchParams,Date,localStorage:{getItem:()=>null},fetch:async()=>{throw Error('unexpected request')}});
- vm.runInContext(source+'\\nglobalThis.testApi=api;',ctx);
+ vm.runInContext(source+'\nglobalThis.testApi=api;',ctx);
  for(const key of ['signIn','signUp','resendConfirmation','recover','recoveryUser','completeRecovery','cancelRecovery'])assert.equal(Object.hasOwn(ctx.testApi,key),false);
  assert.equal(typeof ctx.testApi.signInGoogle,'function');
 });
