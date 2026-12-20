@@ -13,6 +13,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [partialSaved,setPartialSaved]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const [step,setStep]=useState(1);
+  const [directorySearch,setDirectorySearch]=useState('');
   const formRef=useRef(null);
   const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'instant'});formRef.current?.querySelector('[data-step="'+n+'"] input')?.focus({preventScroll:true})});};
   useEffect(()=>{
@@ -25,6 +26,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
+  const normalizeDirectoryText=value=>String(value||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
+  const visibleDirectorySections=config.directorySections.filter(section=>!directorySearch||normalizeDirectoryText(section.name).includes(normalizeDirectoryText(directorySearch)));
   const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(error.message||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
@@ -39,7 +42,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
       <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="40" value={form.name} onChange={e=>set('name',e.target.value)}/></label>
       <div className="business-form-row"><label className="field">نوع النشاط<select name="category_id" value={form.category_id} onChange={e=>{set('category_id',e.target.value);set('subcategory_id','');}}>{config.categories.map(([id,label])=>{const visible=config.directorySections.some(section=>section.id===id);return <option value={id} key={id} disabled={!visible}>{label}{visible?'':' · مخفي مؤقتًا'}</option>;})}</select></label><SpecialtyPicker Icon={Icon} items={specialties} value={form.subcategory_id||''} label="التخصص (اختياري)" placeholder="اختار تخصص" emptyLabel="بدون تخصص" onChange={value=>set('subcategory_id',value)}/></div>
-      {config.directorySections.length?<fieldset className="business-directory-sections"><legend>الأدلة التي يظهر فيها نشاطك</legend><p className="muted">اختار حتى 4 أدلة إضافية مناسبة. التصنيف الأساسي يظل محفوظًا، وملف نشاطك واحد ولن يتكرر.</p><div className="business-directory-options">{config.directorySections.map(section=><label className="business-consent" key={section.id}><input type="checkbox" checked={(form.directory_section_ids||[]).includes(section.id)} onChange={e=>set('directory_section_ids',e.target.checked?[...new Set([...(form.directory_section_ids||[]),section.id])].slice(0,4):(form.directory_section_ids||[]).filter(id=>id!==section.id))}/><span>{section.name}</span></label>)}</div></fieldset>:null}
+      {config.directorySections.length?<fieldset className="business-directory-sections"><legend>الأدلة التي يظهر فيها نشاطك</legend><p className="muted">اختار حتى ٤ أدلة مناسبة. التصنيف الأساسي يظل محفوظًا، وملف نشاطك واحد ولن يتكرر.</p><div className="business-directory-toolbar"><label className="business-directory-search"><Icon name="search" size={17}/><input type="search" maxLength="80" value={directorySearch} onChange={e=>setDirectorySearch(e.target.value)} placeholder="ابحث باسم الدليل"/></label><span className="business-directory-count">مختار <b>{(form.directory_section_ids||[]).length.toLocaleString('ar-EG')}</b> من ٤</span></div><div className="business-directory-options">{visibleDirectorySections.map(section=><label className="business-directory-chip" key={section.id} data-selected={(form.directory_section_ids||[]).includes(section.id)}><input type="checkbox" checked={(form.directory_section_ids||[]).includes(section.id)} onChange={e=>set('directory_section_ids',e.target.checked?[...new Set([...(form.directory_section_ids||[]),section.id])].slice(0,4):(form.directory_section_ids||[]).filter(id=>id!==section.id))}/><span>{section.name}</span></label>)}{!visibleDirectorySections.length?<p className="muted" role="status">مفيش دليل مطابق لبحثك.</p>:null}</div></fieldset>:null}
       <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1 · 645 فدان</option><option value="n2">النرجس 2 · 309 فدان</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
       <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
       <button className="btn business-next" type="button" onClick={()=>{const fields=[...formRef.current.querySelectorAll('[data-step="1"] input,[data-step="1"] select,[data-step="1"] textarea')];if(fields.every(field=>field.reportValidity()))moveStep(2)}}>التالي: التواصل</button>
@@ -79,6 +82,30 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [attempt,setAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteNotice,setDeleteNotice]=useState('');
+  const [deleteConfirmOpen,setDeleteConfirmOpen]=useState(false);
+  const deleteConfirmRef=useRef(null);
+  const deleteTriggerRef=useRef(null);
+  const deleteWasOpen=useRef(false);
+  useEffect(()=>{
+    if(deleteConfirmOpen)deleteConfirmRef.current?.querySelector('button')?.focus();
+    else if(deleteWasOpen.current)deleteTriggerRef.current?.focus();
+    deleteWasOpen.current=deleteConfirmOpen;
+  },[deleteConfirmOpen]);
+  useEffect(()=>{
+    if(!deleteConfirmOpen)return;
+    const handleKeyDown=event=>{
+      if(event.key==='Escape'&&!deleteBusy){setDeleteConfirmOpen(false);return;}
+      if(event.key!=='Tab')return;
+      const focusable=Array.from(deleteConfirmRef.current?.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')||[]);
+      if(!focusable.length){event.preventDefault();deleteConfirmRef.current?.focus();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(!deleteConfirmRef.current?.contains(document.activeElement)){event.preventDefault();first.focus();}
+      else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    };
+    window.addEventListener('keydown',handleKeyDown);
+    return ()=>window.removeEventListener('keydown',handleKeyDown);
+  },[deleteConfirmOpen,deleteBusy]);
   useEffect(()=>{
     if(!active||!ready||!mode)return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');
@@ -113,8 +140,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const toggleBusinessVisibility=async()=>{
     if(deleteBusy)return;
     const restore=deleted;
-    if(!window.confirm(restore?'إعادة نشر النشاط في دليل السكان؟':'إخفاء النشاط من دليل السكان؟ ستظل بياناته ومنتجاته محفوظة ويمكنك استعادته لاحقًا.'))return;
-    setDeleteBusy(true);setDeleteNotice('');
+    setDeleteConfirmOpen(false);setDeleteBusy(true);setDeleteNotice('');
     try{
       if(restore)await window.nargisRestoreBusiness(businessId);else await window.nargisSoftDeleteBusiness(businessId);
       window.nargisSuccessV51?.(restore?'تمت إعادة النشاط':'تم إخفاء النشاط');
@@ -130,7 +156,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     {state==='unavailable'?<section className="role-home-message"><b>النشاط غير متاح لهذه العملية</b><p>تأكد من ملكية النشاط أو حالة اعتماده.</p><a className="btn secondary" href="#mine">العودة لأنشطتي</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل بيانات النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(x=>x+1)}>حاول مرة تانية</button></section>:null}
     {state==='ready'&&mode==='manage'?<>
-      <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {deleted?'محذوف من دليل السكان':businessState[data.business?.status]||data.business?.status}</small><h1>{data.business?.name}</h1><p>{data.business?.description}</p>{deleted?<p className="notice">النشاط مخفي عن السكان. بياناته ومنتجاته محفوظة ويمكنك استعادته.</p>:null}<div className="business-manage-actions">{!deleted?<a className="btn secondary" href={`#edit/${encodeURIComponent(businessId)}`}>تعديل بيانات النشاط</a>:null}{!deleted&&data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج أو منيو</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}<button className={deleted?'btn':'btn secondary'} type="button" disabled={deleteBusy} onClick={toggleBusinessVisibility}>{deleteBusy?'جارٍ التنفيذ…':deleted?'استعادة النشاط':'حذف النشاط من الدليل'}</button></div>{deleteNotice&&<p role="status">{deleteNotice}</p>}</header>
+      <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {deleted?'محذوف من دليل السكان':businessState[data.business?.status]||data.business?.status}</small><h1>{data.business?.name}</h1><p>{data.business?.description}</p>{deleted?<p className="notice">النشاط مخفي عن السكان. بياناته ومنتجاته محفوظة ويمكنك استعادته.</p>:null}<div className="business-manage-actions">{!deleted?<a className="btn secondary" href={`#edit/${encodeURIComponent(businessId)}`}>تعديل بيانات النشاط</a>:null}{!deleted&&data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج أو منيو</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}</div></header>
       {!deleted&&<section className="lock-tools" aria-label="أدوات النشاط"><h2>أدوات النشاط</h2><div className="lock-tools-grid">
         <a href={`#business-life/${encodeURIComponent(businessId)}`}><Icon name="home" size={21}/><span>الحالة والمواعيد</span></a>
         {data.business?.status!=='suspended'?<a href={`#photo/business/${encodeURIComponent(businessId)}`}><Icon name="shop" size={21}/><span>صورة النشاط</span></a>:null}
@@ -139,6 +165,8 @@ export function BusinessManage({active,ready,routeHash,shared}) {
       {!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ تقييمات نشاطك</span><small>آراء العملاء الخاصة ‹</small></a>}
       {!deleted&&data.business?.status==='approved'?<section className="business-metrics" aria-label="تفاعلات النشاط المسجلة خلال آخر 30 يومًا"><div><small>آخر 30 يومًا · تفاعلات مسجلة</small><b>حضور نشاطك</b></div>{(metricsState==='loading'||metricsState==='idle')?<div className="business-metrics-grid business-metrics-skeleton" role="status" aria-label="جاري تحميل الإحصائيات">{[0,1,2].map(i=><article key={i}><i/><i/></article>)}</div>:metricsState==='error'?<p className="business-metrics-error" role="status">تعذر تحميل الإحصائيات. <button className="btn secondary" type="button" onClick={()=>setMetricsRetry(value=>value+1)}>إعادة المحاولة</button></p>:<div className="business-metrics-grid">{[['view','مشاهدات'],['contact','نقرات التواصل'],['catalog','فتح المنتجات']].map(([key,label])=><article key={key}><strong>{metricValue(key)}</strong><span>{label}</span></article>)}</div>}</section>:null}
       {!deleted&&data.business?.status!=='approved'?<section className="role-home-message"><b>إضافة المنتجات والعروض متاحة بعد اعتماد النشاط</b><p>تقدر تعديل بيانات النشاط وإعادة تقديمه للمراجعة من هنا.</p></section>:null}
+      <section className="merchant-danger-zone" aria-labelledby="merchant-danger-title"><div><small>إجراءات لا تستخدمها إلا عند الحاجة</small><h2 id="merchant-danger-title">{deleted?'استعادة النشاط':'منطقة الخطر'}</h2><p>{deleted?'النشاط مخفي عن دليل السكان وبياناته محفوظة. يمكنك استعادته.':'إخفاء النشاط يزيله من دليل السكان ويوقف حملاته، مع الاحتفاظ ببياناته ومنتجاته لإمكانية الاستعادة.'}</p></div><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} ref={deleteTriggerRef} disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(true)}>{deleteBusy?'جارٍ التنفيذ…':deleted?'استعادة النشاط':'إخفاء النشاط من دليل السكان'}</button>{deleteNotice&&<p className="merchant-danger-message" role="status">{deleteNotice}</p>}</section>
+      {deleteConfirmOpen?<div className="merchant-confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteConfirmOpen(false)}}><section className="merchant-confirm-sheet" ref={deleteConfirmRef} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="merchant-confirm-title" aria-describedby="merchant-confirm-description"><span className="merchant-confirm-icon">!</span><h2 id="merchant-confirm-title">{deleted?'تأكيد استعادة النشاط':'تأكيد إخفاء النشاط'}</h2><p id="merchant-confirm-description">{deleted?'سيعود النشاط للظهور وفق حالته الحالية وسيظل خاضعًا لقواعد النشر المعتادة.':'سيختفي النشاط من دليل السكان وتتوقف حملاته المرتبطة. لن تُحذف المنتجات أو العروض أو السجلات، ويمكنك استعادته لاحقًا.'}</p><div className="merchant-confirm-actions"><button type="button" className="btn secondary" disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(false)}>إلغاء</button><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} disabled={deleteBusy} onClick={toggleBusinessVisibility}>{deleteBusy?'جارٍ التنفيذ…':deleted?'تأكيد الاستعادة':'تأكيد الإخفاء'}</button></div></section></div>:null}
       {!deleted&&<><div className="role-home-section-title"><div><small>عناصر مرتبطة بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
       {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{row.name}</b><small>{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'} · {businessState[row.status]||row.status}{row.available===false?' · غير متاح':''}</small><p>{row.description}</p></div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف عناصر منشورة بعد اعتماد النشاط.</p></section>}
       <div className="role-home-section-title"><div><small>بيانات العروض الفعلية</small><h2>العروض</h2></div></div>

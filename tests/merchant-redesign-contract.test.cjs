@@ -67,11 +67,16 @@ test('legacy merchant pages remain in normal document flow beside the persistent
   assert.match(styles,/body\[data-app-role="business"\] #main\{min-height:0\}/);
 });
 
-test('both navigation systems expose the same active destination and mobile has no desktop sidebar',()=>{
+test('merchant navigation has three destinations and uses a full-width mobile bottom bar',()=>{
   assert.match(shell,/merchant-sidebar-nav/);
   assert.match(shell,/document\.querySelectorAll\('#nav a,\.merchant-sidebar-nav a'\)/);
-  assert.match(styles,/@media\(max-width:760px\)\s*\{\s*\.merchant-sidebar\{display:none\}/);
-  assert.match(styles,/\.merchant-shell #nav\{position:fixed/);
+  assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','chart-line'\],\['#account','الحساب','user'\]\]/);
+  assert.doesNotMatch(shell,/business: \{[^\n]*nav: \[[^\n]*#business\/new/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business\/new"/);
+  assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.merchant-sidebar \{ display:none; \}/);
+  assert.match(styles,/\.merchant-shell #nav \{ display:flex; position:fixed/);
+  assert.match(styles,/padding:18px 14px calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(styles,/width:100%; max-width:none/);
 });
 
 test('primary add-business shortcut preserves the original route and receives the new visual treatment',()=>{
@@ -167,12 +172,26 @@ test('merchant image uploads accept supported image formats and persist compact 
 });
 
 
+
+test('merchant directory sections are searchable chips with a bounded selected count',()=>{
+  assert.match(business,/directorySearch/);
+  assert.match(business,/visibleDirectorySections/);
+  assert.match(business,/business-directory-chip/);
+  assert.match(business,/مختار/);
+  assert.match(styles,/business-directory-search/);
+  assert.match(styles,/business-directory-chip\[data-selected="true"\]/);
+});
+
 test('merchant promotion requests use a guided three-step flow and WebP image preparation',()=>{
   assert.match(growth,/merchant-ad-wizard/);
+  assert.match(growth,/merchant-growth-tabs/);
+  assert.match(growth,/activeTab==='campaigns'/);
+  assert.match(growth,/activeTab==='requests'/);
+  assert.match(growth,/merchant-ad-fullscreen/);
   assert.match(growth,/step===1/);assert.match(growth,/step===2/);assert.match(growth,/step===3/);
   assert.match(growth,/window\.nargisPrepareListingPhotoV5\(file\)/);
   assert.match(growth,/creativeType='image\/webp'/);
-  assert.match(growth,/d\.packages\.some\(p=>p\.enabled\)/);
+  assert.match(growth,/data\.packages\.some\(item=>item\.enabled\)/);
 });
 
 test('admin can reach request moderation and campaign approval/rejection from the control home',()=>{
@@ -208,6 +227,13 @@ test('business soft deletion is owner-only, reversible, and hidden from public l
   assert.match(business,/window\.nargisSoftDeleteBusiness\(businessId\)/);
   assert.match(business,/window\.nargisRestoreBusiness\(businessId\)/);
   assert.match(business,/إخفاء النشاط من دليل السكان/);
+  assert.match(business,/merchant-danger-zone/);
+  assert.match(business,/merchant-confirm-sheet/);
+  assert.match(business,/aria-describedby="merchant-confirm-description"/);
+  assert.match(business,/event\.key!=='Tab'/);
+  assert.match(business,/event\.shiftKey&&document\.activeElement===first/);
+  assert.match(business,/!deleteConfirmRef\.current\?\.contains\(document\.activeElement\)/);
+  assert.doesNotMatch(business,/window\.confirm\(restore/);
   assert.match(business,/استعادة النشاط/);
   assert.match(reference,/merchant_soft_delete_business/);
   assert.match(reference,/merchant_restore_business/);

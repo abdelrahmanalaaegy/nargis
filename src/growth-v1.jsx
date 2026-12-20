@@ -63,6 +63,49 @@ function RequestForm({data,onSaved}){
   {msg&&<p role="alert" className="studio-error">{msg}</p>}
  </form>;
 }
-export function MerchantGrowth({ready}){const [v,setV]=useState(0),[open,setOpen]=useState(false),[msg,setMsg]=useState(''),[busy,setBusy]=useState('');const d=useLoad(ready,signal=>window.nargisGrowthRead(false,{signal}),v);const refresh=()=>setV(x=>x+1);
- return <Frame back="#mine" title="روّج لنشاطك" description="وصل لعملاء بيدوروا على منتجاتك وخدماتك في منطقتك."><p role="status">{msg}</p>{d.state!=='ready'?<Gate data={d} retry={refresh}/>:<><section className="panel growth-pitch"><h2>ظهور أذكى لنشاطك</h2><p>إعلانات مرتبطة باحتياجات السكان، ومعاينة قبل الحجز، ومتابعة فعلية للمشاهدات والضغطات.</p>{d.businesses.length&&d.packages.some(p=>p.enabled)?<button className="btn" onClick={()=>setOpen(x=>!x)}>{open?'إغلاق الطلب':'+ اطلب إعلان'}</button>:d.businesses.length?<p role="status">الترويج متوقف حاليًا: لا توجد باقات مفعّلة من الإدارة.</p>:<a className="btn" href="#mine">أضف نشاطًا معتمدًا أولًا</a>}</section>{open&&d.businesses.length>0&&<RequestForm data={d} onSaved={()=>{setOpen(false);setMsg('تم إرسال طلبك للإدارة.');refresh()}}/>}<h2>طلباتك</h2>{d.requests.map(r=><article className="panel studio-campaign-card" key={r.id}><h3>{r.title}</h3><span>{status[r.status]} · {fmt(r.quoted_price)}</span>{r.admin_message&&<p>{r.admin_message}</p>}{r.status==='quoted'&&<button className="btn" disabled={busy===r.id} onClick={async()=>{if(!confirm('توافق على سعر الحملة '+fmt(r.quoted_price)+'؟ لا يتم الدفع إلكترونيًا.'))return;setBusy(r.id);try{await window.nargisGrowthAccept(r.id,Number(r.quoted_price));setMsg('تم قبول السعر. الإدارة تتواصل معك للتحصيل.');refresh()}catch(e){setMsg(e.message)}finally{setBusy('')}}}>قبول السعر</button>}</article>)}{!d.requests.length&&<p>لسه مفيش طلبات إعلان.</p>}<h2>حملاتك ونتائجها</h2>{d.campaigns.map(c=><article className="panel studio-campaign-card" key={c.campaign_id}><h3>{c.title}</h3><span>{c.enabled&&c.approval_status==='approved'&&c.payment_status==='confirmed'&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now()?'نشطة':Date.parse(c.ends_at)<=Date.now()?'منتهية':'غير نشطة أو مجدولة'}</span><small>{day(c.starts_at)} — {day(c.ends_at)}</small><div className="studio-card-metrics"><span>مشاهدات {c.impressions}</span><span>ضغطات {c.clicks}</span></div></article>)}{!d.campaigns.length&&<p>مفيش حملات مرتبطة بنشاطك حاليًا.</p>}</>}</Frame>
+export function MerchantGrowth({ready}){
+ const [version,setVersion]=useState(0);
+ const [view,setView]=useState('overview');
+ const [activeTab,setActiveTab]=useState('campaigns');
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState('');
+ const data=useLoad(ready,signal=>window.nargisGrowthRead(false,{signal}),version);
+ const refresh=()=>setVersion(value=>value+1);
+ const canRequest=data.state==='ready'&&data.businesses.length>0&&data.packages.some(item=>item.enabled);
+ const startRequest=()=>{setMessage('');setView('request');};
+ const finishRequest=()=>{setView('overview');setActiveTab('requests');setMessage('تم إرسال طلبك للإدارة بنجاح.');refresh();};
+ if(data.state!=='ready')return <Frame back="#mine" title="الترويج" description="تابع طلباتك وحملاتك ونتائجها."><Gate data={data} retry={refresh}/></Frame>;
+ if(view==='request')return <div className="smart-page growth-page merchant-ad-fullscreen">
+   <div className="merchant-ad-fullscreen-inner">
+    <button type="button" className="merchant-ad-back" onClick={()=>setView('overview')}>‹ رجوع للترويج</button>
+    <div className="merchant-ad-intro"><small>مساحة التاجر</small><h1>طلب إعلان جديد</h1><p>حدد هدفك، اختار الباقة، وراجع تفاصيل الإعلان قبل الإرسال.</p></div>
+    <RequestForm data={data} onSaved={finishRequest}/>
+   </div>
+  </div>;
+ return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
+  <section className="panel growth-pitch">
+   <div><small>انتشار محلي أذكى</small><h2>خلّي جيرانك يكتشفوا نشاطك</h2><p>إعلانات مرتبطة باحتياجات السكان، مع معاينة قبل الإرسال ومؤشرات أداء واضحة.</p></div>
+   {canRequest?<button className="btn" type="button" onClick={startRequest}>+ طلب إعلان جديد</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">الترويج غير متاح حاليًا لعدم وجود باقات مفعّلة.</p>}
+  </section>
+  {message&&<div className="merchant-growth-toast" role="status" aria-live="polite">{message}</div>}
+  <div className="merchant-growth-tabs" role="tablist" aria-label="أقسام الترويج">
+   <button type="button" role="tab" aria-selected={activeTab==='campaigns'} className={activeTab==='campaigns'?'active':''} onClick={()=>setActiveTab('campaigns')}>حملاتك ونتائجها <span>{data.campaigns.length.toLocaleString('ar-EG')}</span></button>
+   <button type="button" role="tab" aria-selected={activeTab==='requests'} className={activeTab==='requests'?'active':''} onClick={()=>setActiveTab('requests')}>طلبات الإعلان <span>{data.requests.length.toLocaleString('ar-EG')}</span></button>
+  </div>
+  {activeTab==='campaigns'&&<section className="merchant-growth-list" role="tabpanel">
+   {data.campaigns.length?data.campaigns.map(c=><article className="panel studio-campaign-card merchant-growth-card" key={c.campaign_id}>
+    <div className="merchant-growth-card-heading"><div><small>حملة إعلانية</small><h3>{c.title}</h3></div><span className={c.enabled&&c.approval_status==='approved'&&c.payment_status==='confirmed'&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now()?'merchant-campaign-active':''}>{c.enabled&&c.approval_status==='approved'&&c.payment_status==='confirmed'&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now()?'نشطة':Date.parse(c.ends_at)<=Date.now()?'منتهية':'غير نشطة أو مجدولة'}</span></div>
+    <small className="merchant-growth-dates">{day(c.starts_at)} — {day(c.ends_at)}</small>
+    <div className="studio-card-metrics"><span>مشاهدات <b className="merchant-number">{Number(c.impressions||0).toLocaleString('ar-EG')}</b></span><span>ضغطات <b className="merchant-number">{Number(c.clicks||0).toLocaleString('ar-EG')}</b></span></div>
+   </article>):<section className="panel merchant-growth-empty"><span aria-hidden="true">↗</span><h3>لسه مفيش حملات إعلانية</h3><p>ابدأ أول حملة، وتابع المشاهدات والضغطات بعد اعتمادها وتشغيلها.</p><button className="btn" type="button" disabled={!canRequest} onClick={startRequest}>طلب إعلان جديد</button></section>}
+  </section>}
+  {activeTab==='requests'&&<section className="merchant-growth-list" role="tabpanel">
+   {data.requests.length?data.requests.map(r=><article className="panel studio-campaign-card merchant-growth-card" key={r.id}>
+    <div className="merchant-growth-card-heading"><div><small>طلب إعلان</small><h3>{r.title}</h3></div><span className={'merchant-request-status merchant-request-'+r.status}>{status[r.status]||'قيد المتابعة'}</span></div>
+    {r.admin_message&&<p className="merchant-admin-message">{r.admin_message}</p>}
+    {r.quoted_price!=null&&<p className="merchant-quoted-price">السعر المقترح: <b className="merchant-number">{fmt(r.quoted_price)}</b></p>}
+    {r.status==='quoted'&&<button className="btn" disabled={busy===r.id} onClick={async()=>{if(!confirm('توافق على سعر الحملة '+fmt(r.quoted_price)+'؟ لا يتم الدفع إلكترونيًا.'))return;setBusy(r.id);try{await window.nargisGrowthAccept(r.id,Number(r.quoted_price));setMessage('تم قبول السعر. الإدارة تتواصل معك للتحصيل.');refresh()}catch(e){setMessage(e.message||'تعذر قبول السعر. حاول مرة أخرى.')}finally{setBusy('')}}}>{busy===r.id?'جارٍ تأكيد الموافقة…':'موافقة على السعر'}</button>}
+   </article>):<section className="panel merchant-growth-empty"><span aria-hidden="true">✦</span><h3>مفيش طلبات إعلان لسه</h3><p>لما ترسل طلب إعلان جديد، هتتابع حالته ورسائل الإدارة من هنا.</p><button className="btn" type="button" disabled={!canRequest} onClick={startRequest}>إنشاء أول طلب إعلان</button></section>}
+  </section>}
+ </Frame>;
 }
