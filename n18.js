@@ -65,7 +65,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const btn=form.querySelector('button'),status=form.querySelector('[role=status]');
   const reason=form.elements.reason.value.trim(),user=form.dataset.user;
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
-  btn.disabled=true;
+  btn.disabled=true;btn.setAttribute('aria-busy','true');
   try{
    let result;
    if(form.dataset.action==='suspension'){
@@ -97,7 +97,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
    if(current(v))route();
   }catch{
    status.textContent='تعذر تنفيذ القرار. قد تكون بيانات الحساب تغيرت؛ حدّث القائمة وحاول مجددًا.';
-   btn.disabled=false;
+   btn.disabled=false;btn.removeAttribute('aria-busy');
   }
  });
 }
@@ -139,7 +139,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
   const action=e.submitter?.dataset.action||form.dataset.action;
   const duration=form.elements.duration?.value||'forever';
-  btn.disabled=true;
+  btn.disabled=true;btn.setAttribute('aria-busy','true');
   try{
    const result=await api.rpc('set_business_control_v1',{
     p_business:form.dataset.business,p_action:action,p_reason:reason,
@@ -151,7 +151,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
    if(current(v))route();
   }catch{
    status.textContent='تعذر حفظ القرار. حدّث القائمة وتحقق من حالة النشاط.';
-   btn.disabled=false;
+   btn.disabled=false;btn.removeAttribute('aria-busy');
   }
  });
 }
