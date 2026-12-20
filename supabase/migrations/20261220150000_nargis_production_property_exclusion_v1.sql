@@ -19,6 +19,13 @@ BEGIN
     RAISE EXCEPTION 'Property classification is still referenced by broadcasts; manual reassignment is required.';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.smart_notice_inbox_v1 n
+    WHERE n.category_id = 'property'
+  ) THEN
+    RAISE EXCEPTION 'Property classification is still referenced by notices; manual reassignment is required.';
+  END IF;
+
   DELETE FROM public.business_subcategories WHERE category_id = 'property';
   DELETE FROM public.categories WHERE id = 'property';
 
