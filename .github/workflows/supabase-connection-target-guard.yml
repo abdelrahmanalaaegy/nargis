@@ -9,6 +9,7 @@ on:
       - '_headers'
       - 'tests/deploy-environment.test.cjs'
       - '.github/workflows/supabase-connection-target-guard.yml'
+      - '.github/workflows/progressive-app-shell.yml'
 permissions:
   contents: read
 jobs:
