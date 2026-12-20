@@ -34,7 +34,7 @@ function legacyReader(staging) {
   return file=>{
     let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
     if(staging&&file==='backend.js'){
-      const marker=/const url='__NARGIS_SUPABASE_URL_INJECTED_AT_BUILD__',key='__NARGIS_PUBLIC_KEY_INJECTED_AT_BUILD__'/;
+      const marker=/const url='https:\/\/nargis-supabase\.invalid',key='__NARGIS_PUBLIC_KEY_INJECTED_AT_BUILD__'/;
       if(!marker.test(content))throw Error('Backend configuration marker missing');
       content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
     }
