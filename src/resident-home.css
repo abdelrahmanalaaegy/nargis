@@ -139,3 +139,10 @@ body[data-app-role=business] .app-header-business .app-full-logo,body[data-app-r
 .resident-empty-state p{margin:0 0 9px;color:#716b79;font-size:13px;line-height:1.7}
 .resident-empty-state a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;background:#7100ca;color:#fff;text-decoration:none;font-size:12px;font-weight:850}
 @media(max-width:520px){.resident-empty-state{align-items:flex-start;padding:15px}.resident-empty-state>span{flex-basis:42px;width:42px;height:42px}}
+
+/* Resident category tiles: a single icon box and predictable tap target across every sector. */
+.resident-category{min-height:112px;padding:10px 7px;gap:7px;}
+.resident-category>span.resident-category-art{width:62px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;}
+.resident-category .commerce-art{display:grid;width:100%;height:100%;place-items:center;font-size:31px;line-height:1;}
+.resident-category b{display:grid;min-height:2.4em;align-content:center;font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere;}
+@media(max-width:520px){.resident-category{min-height:104px;padding:8px 5px}.resident-category>span.resident-category-art{width:54px;height:52px;flex-basis:52px}.resident-category .commerce-art{font-size:28px}.resident-category b{font-size:11px}}
