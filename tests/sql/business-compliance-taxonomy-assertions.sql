@@ -36,5 +36,15 @@ BEGIN
   IF EXISTS(SELECT 1 FROM public.get_my_business_compliance_v1() WHERE business_id='00000000-0000-4000-8000-000000000005') THEN
     RAISE EXCEPTION 'deleted activity must not enter compliance or duplicate ranking';
   END IF;
+  -- The deleted 2025 record is older than both active duplicates; it must not demote
+  -- the oldest active 2026 record from its name priority.
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+  IF EXISTS(
+    SELECT 1 FROM public.get_my_business_compliance_v1()
+    WHERE business_id='00000000-0000-4000-8000-000000000001'
+      AND issue_codes @> ARRAY['duplicate_name']
+  ) THEN
+    RAISE EXCEPTION 'older deleted duplicate incorrectly displaced the oldest active activity';
+  END IF;
 END
 $$;
