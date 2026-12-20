@@ -24,7 +24,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,editId,attempt]);
-  const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{S}]+/gu,'').toLowerCase();
+  const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{Cc}]+/gu,'').toLowerCase();
   useEffect(()=>{
     const name=String(form.name||'').trim();
     if(name.length<2){setNameCheck({status:'idle'});return;}
