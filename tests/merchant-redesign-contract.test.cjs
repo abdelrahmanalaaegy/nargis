@@ -188,6 +188,9 @@ test('business names are checked globally and enforced atomically by the databas
   const migration=read('supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql');
   assert.match(reference,/check_business_name_available_v1/);
   assert.match(reference,/NARGIS_DUPLICATE_BUSINESS_NAME/);
+  assert.match(reference,/error\?\.code==='PGRST202'\|\|error\?\.code==='42883'\)return null/);
+  assert.match(reference,/if\(nameAvailable===false\)/);
+  assert.match(business,/available===true\?'available':available===false\?'duplicate':'unknown'/);
   assert.match(migration,/pg_advisory_xact_lock/);
   assert.match(migration,/businesses_name_unique_global/);
   assert.match(migration,/CREATE TRIGGER businesses_global_name_unique_v1/);
