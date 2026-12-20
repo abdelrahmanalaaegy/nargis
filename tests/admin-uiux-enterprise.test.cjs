@@ -43,6 +43,7 @@ test('Account and business action sheets keep the original control handlers',()=
   assert.match(accounts,/admin_businesses_control_v1/);
   assert.match(accounts,/set_business_control_v1/);
   assert.match(accounts,/admin_control_audit_v1/);
+  assert.match(accounts,/controlAuditStateLabel18/);
   assert.match(accounts,/account-action-sheet18/);
   assert.match(accounts,/business-action-sheet18/);
   assert.match(accounts,/aria-busy/);
