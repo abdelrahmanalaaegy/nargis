@@ -30,7 +30,7 @@ async function makeScenario(name){
   localStorage.setItem('nargis-demo','false');
   window.__businessPhotoErrors=0;
   window.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement&&event.target.classList.contains('owned-business-photo'))window.__businessPhotoErrors++;},true);
-  localStorage.setItem('nargis-session-v2',JSON.stringify({
+  localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify({
    access_token:'preview-route-test-access',
    refresh_token:'preview-route-test-refresh',
    expires_at:Math.floor(Date.now()/1000)+(name==='expired-session-slow-refresh'?-60:3600),
