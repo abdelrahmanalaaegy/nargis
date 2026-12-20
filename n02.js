@@ -1,5 +1,5 @@
 'use strict';
-const businessCategories=new Set(['shops','food','services','homebiz','delivery','health','education','games','car_services']);
+const businessCategories=new Set(['shops','grocery','food','beauty','services','home_services','homebiz','delivery','health','education','games','car_services']);
 const businessFields='id,name,description,category_id,area_id,public_phone,status,created_at,public_location,hours_text,service_mode,subcategory_id,business_subcategories(name),paused,weekly_hours,social_links,deleted_at';
 const names={pending:'قيد المراجعة',approved:'منشور',rejected:'مرفوض',suspended:'موقوف'};
 const catName=id=>categories.find(c=>c[0]===id)?.[1]||id;
