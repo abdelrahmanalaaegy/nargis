@@ -26,7 +26,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const normalizeDirectoryText=value=>String(value||'').normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
+  const normalizeDirectoryText=value=>String(value||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
   const visibleDirectorySections=config.directorySections.filter(section=>!directorySearch||normalizeDirectoryText(section.name).includes(normalizeDirectoryText(directorySearch)));
   const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(error.message||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
