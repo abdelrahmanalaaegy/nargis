@@ -229,6 +229,9 @@ test('business soft deletion is owner-only, reversible, and hidden from public l
   assert.match(business,/إخفاء النشاط من دليل السكان/);
   assert.match(business,/merchant-danger-zone/);
   assert.match(business,/merchant-confirm-sheet/);
+  assert.match(business,/aria-describedby="merchant-confirm-description"/);
+  assert.match(business,/event\.key!=='Tab'/);
+  assert.match(business,/event\.shiftKey&&document\.activeElement===first/);
   assert.doesNotMatch(business,/window\.confirm\(restore/);
   assert.match(business,/استعادة النشاط/);
   assert.match(reference,/merchant_soft_delete_business/);
