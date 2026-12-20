@@ -226,6 +226,10 @@ test('merchant ad copy stays concise and does not promise unverified outcomes',(
   assert.match(growth,/titleSuggestions/);
   assert.match(growth,/ليست وعدًا بمبيعات أو عدد مشاهدات/);
   assert.match(growth,/merchant-growth-benefits/);
+  assert.match(growth,/merchant-ad-summary/);
+  assert.match(growth,/data-step="2"/);
+  assert.match(growth,/formRef\.current\?\.querySelectorAll/);
+  assert.match(styles,/merchant-ad-summary/);
 });
 
 test('merchant promotion requests use a guided three-step flow and WebP image preparation',()=>{
