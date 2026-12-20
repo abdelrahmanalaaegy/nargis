@@ -22,9 +22,12 @@ export default function SpecialtyPicker({Icon,items,value,onChange,disabled=fals
 
 
 const businessCategoryGuidance={
-  shops:{description:'بتبيع منتجات من محل أو مكان ثابت.',examples:'ملابس · سوبر ماركت · أدوات منزلية · إكسسوارات'},
+  beauty:{description:'صالون أو مركز تجميل أو منتجات عناية شخصية.',examples:'حلاقة رجالي · كوافير · عناية بالبشرة · مستحضرات'},
+  grocery:{description:'محل أغذية أو بقالة أو منتجات طازجة.',examples:'سوبر ماركت · خضار وفاكهة · جزارة · دواجن · أسماك'},
+  home_services:{description:'خدمة منزلية عامة، مش حرفة صيانة متخصصة.',examples:'تنظيف · مغاسل · مكافحة حشرات · تصوير · خدمات منزلية'},
+  shops:{description:'بتبيع منتجات غير الأكل من محل أو مكان ثابت.',examples:'ملابس · أحذية · أدوات منزلية · إكسسوارات · زهور'},
   food:{description:'بتبيع أكل أو مشروبات جاهزة أو منزلية.',examples:'مطعم · كافيه · مخبوزات · حلويات · وجبات'},
-  services:{description:'بتقدم حرفة أو صيانة أو خدمة للعميل.',examples:'سباكة · كهرباء · نجارة · تكييف · تنظيف'},
+  services:{description:'صنايعي أو فني بيصلّح أو ينفّذ شغل عند العميل.',examples:'سباكة · كهرباء · نجارة · تكييف · دهانات'},
   homebiz:{description:'بتصنع أو تجهز منتجات من البيت.',examples:'خياطة · هدايا · تطريز · مشغولات يدوية'},
   delivery:{description:'بتوصل طلبات أو بتنقل أشخاص وأغراض.',examples:'توصيل طلبات · نقل أغراض · مشاوير'},
   health:{description:'نشاط طبي أو صحي له تخصص واضح.',examples:'صيدلية · عيادة · تحاليل · علاج طبيعي'},
@@ -32,7 +35,7 @@ const businessCategoryGuidance={
   games:{description:'نشاط رياضي أو ترفيهي.',examples:'جيم · أكاديمية رياضية · ألعاب وترفيه'},
   car_services:{description:'بتبيع أو تصلح أو تخدم السيارات.',examples:'قطع غيار · ميكانيكا · كهرباء · غسيل سيارات'}
 };
-const businessCategoryOrder=['shops','food','services','homebiz','delivery','health','education','games','car_services'];
+const businessCategoryOrder=['shops','grocery','food','beauty','services','home_services','homebiz','delivery','car_services','health','education','games'];
 
 export function BusinessCategoryGuide({items=[],value,onChange}) {
   const ordered=[...items].sort((a,b)=>{
