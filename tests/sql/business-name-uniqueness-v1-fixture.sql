@@ -21,5 +21,6 @@ $$;
 
 CREATE TABLE public.businesses (
   id uuid PRIMARY KEY,
-  name text NOT NULL
+  name text NOT NULL,
+  deleted_at timestamptz
 );
