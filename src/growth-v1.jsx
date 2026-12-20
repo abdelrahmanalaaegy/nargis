@@ -75,13 +75,13 @@ export function MerchantGrowth({ready}){
  const startRequest=()=>{setMessage('');setView('request');};
  const finishRequest=()=>{setView('overview');setActiveTab('requests');setMessage('تم إرسال طلبك للإدارة بنجاح.');refresh();};
  if(data.state!=='ready')return <Frame back="#mine" title="الترويج" description="تابع طلباتك وحملاتك ونتائجها."><Gate data={data} retry={refresh}/></Frame>;
- if(view==='request')return <main className="smart-page growth-page merchant-ad-fullscreen">
+ if(view==='request')return <div className="smart-page growth-page merchant-ad-fullscreen">
    <div className="merchant-ad-fullscreen-inner">
     <button type="button" className="merchant-ad-back" onClick={()=>setView('overview')}>‹ رجوع للترويج</button>
     <div className="merchant-ad-intro"><small>مساحة التاجر</small><h1>طلب إعلان جديد</h1><p>حدد هدفك، اختار الباقة، وراجع تفاصيل الإعلان قبل الإرسال.</p></div>
     <RequestForm data={data} onSaved={finishRequest}/>
    </div>
-  </main>;
+  </div>;
  return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
   <section className="panel growth-pitch">
    <div><small>انتشار محلي أذكى</small><h2>خلّي جيرانك يكتشفوا نشاطك</h2><p>إعلانات مرتبطة باحتياجات السكان، مع معاينة قبل الإرسال ومؤشرات أداء واضحة.</p></div>
