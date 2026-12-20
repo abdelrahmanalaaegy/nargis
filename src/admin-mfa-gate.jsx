@@ -28,11 +28,19 @@ export default function AdminMfaGate({active,ready,routeHash,children}){
         if(!result||typeof result.isAdmin!=='boolean'||!['aal1','aal2'].includes(result.aal)||!Array.isArray(result.verified))throw new Error('Invalid MFA state');
         if(result.verified.some(f=>typeof f?.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(f.id)))throw new Error('Invalid verified MFA factor');
         const verified=result.verified;
-        if(getAdminMfaDecision({...result,verified})==='allow'){
+        const decision=getAdminMfaDecision({...result,verified});
+        if(decision==='allow'){
           setFactors([]);
           setSelected('');
           setCheckedFor(gateKey);
           setState('allow');
+          return;
+        }
+        if(decision==='enrollment'){
+          setFactors([]);
+          setSelected('');
+          setCheckedFor(gateKey);
+          setState('enrollment');
           return;
         }
         setFactors(verified);
@@ -65,6 +73,7 @@ export default function AdminMfaGate({active,ready,routeHash,children}){
   if(!ready||checkedFor!==gateKey||state==='checking')return <main className="smart-page"><section className="resident-empty panel" role="status" aria-live="polite">جارٍ التحقق من حماية حساب الإدارة…</section></main>;
   if(state==='allow')return children;
   if(state==='error')return <main className="smart-page"><section className="resident-empty panel"><h1>تعذر التحقق من حماية الإدارة</h1><p>لم نفتح صفحات الإدارة لأن حالة المصادقة الثنائية لم تُفحص بنجاح.</p><button className="btn" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button><p><a href="#account">العودة إلى الحساب</a></p></section></main>;
+  if(state==='enrollment')return <main className="smart-page"><section className="resident-empty panel"><h1>فعّل المصادقة الثنائية أولًا</h1><p>هذا الحساب مُسجّل كحساب إدارة، ولم يُعثر على تطبيق مصادقة موثّق له. لن نفتح أدوات الإدارة قبل إكمال إعداد TOTP والتحقق من الرمز.</p><a className="btn" href="#admin-security">إعداد المصادقة الثنائية</a><p><a href="#account">العودة إلى الحساب</a></p></section></main>;
 
   const submit=async event=>{
     event.preventDefault();
