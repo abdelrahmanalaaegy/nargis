@@ -191,7 +191,7 @@ test('merchant promotion requests use a guided three-step flow and WebP image pr
   assert.match(growth,/step===1/);assert.match(growth,/step===2/);assert.match(growth,/step===3/);
   assert.match(growth,/window\.nargisPrepareListingPhotoV5\(file\)/);
   assert.match(growth,/creativeType='image\/webp'/);
-  assert.match(growth,/d\.packages\.some\(p=>p\.enabled\)/);
+  assert.match(growth,/data\.packages\.some\(item=>item\.enabled\)/);
 });
 
 test('admin can reach request moderation and campaign approval/rejection from the control home',()=>{
