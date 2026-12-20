@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const source=fs.readFileSync('backend.js','utf8');
 function boot(hash,host='elnargis.pages.dev',stored=null){
- const window={},changes=[],pending='nargis-session-v2:google-pkce:https://tvjghotcgsdzafnkeudn.supabase.co',tab=new Map([[pending,'pending']]),local=new Map(stored?[['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(stored)]]:[]);
+ const window={},changes=[],pending='nargis-session-v2:tvjghotcgsdzafnkeudn:google-pkce:https://tvjghotcgsdzafnkeudn.supabase.co',tab=new Map([[pending,'pending']]),local=new Map(stored?[['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(stored)]]:[]);
  const location={hostname:host,protocol:'https:',origin:'https://'+host,pathname:'/',search:'',hash};
  const ctx=vm.createContext({window,location,history:{replaceState:(_a,_b,p)=>changes.push(p)},URLSearchParams,Date,sessionStorage:{removeItem:k=>tab.delete(k)},localStorage:{getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)},fetch:()=>{throw Error('unexpected fetch')}});
  vm.runInContext(source+'\nglobalThis.a=api;',ctx);return {window,changes,tab,pending,api:ctx.a};
