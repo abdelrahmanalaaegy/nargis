@@ -45,7 +45,7 @@ function RequestForm({data,onSaved}){
    {searchDemand&&<section className="ad-placement"><h4>اهتمام البحث بنشاطك · آخر 30 يوم</h4>{relatedSearches.length?<p>جلسات بحث مرتبطة بتخصصاتك: {relatedSearches.reduce((sum,x)=>sum+Number(x.searches||0),0)}</p>:<p>لسه مفيش بيانات كافية عن تخصص نشاطك.</p>}<small>مؤشرات مجمعة حسب التخصص والمنطقة، دون تخزين كلمات البحث أو هوية الباحث.</small></section>}
    <button type="button" className="btn" onClick={next}>التالي: اختار الباقة</button>
   </section>}
-  {step===2&&<section className="merchant-ad-step">
+  {step===2&&<section className="merchant-ad-step" data-step="2">
    <h3>2. اختار الظهور والمدة</h3><p className="merchant-ad-copy-help">شوف السعر والمدة الفعلية لكل باقة، واختار اللي يناسب ميزانيتك. مفيش خصم أو تشغيل تلقائي بمجرد إرسال الطلب.</p>
    {recommendation&&<section className="ad-placement"><b>الباقة المقترحة: {recommendation.title}</b><small>{packageCopy[recommendation.id]} · {fmt(recommendation.price)}</small><button type="button" className="btn secondary" onClick={()=>{setPackage(recommendation.id);setDays(recommendation.duration_days)}}>اختيار الباقة المقترحة</button></section>}
    {enabledPackages.length?<div className="studio-slot-options">{enabledPackages.map(p=><label key={p.id} className={p.id===packageId?'chosen':''}><input type="radio" name="package" value={p.id} checked={p.id===packageId} onChange={()=>{setPackage(p.id);setDays(p.duration_days)}}/><span><b>{p.title} · {fmt(p.price)}</b><small>{packageCopy[p.id]} · {p.duration_days} أيام مبدئيًا</small></span></label>)}</div>:<section className="role-home-message"><b>الترويج غير متاح حاليًا</b><p>لا توجد باقات إعلانية مفعّلة من الإدارة حتى الآن.</p></section>}
