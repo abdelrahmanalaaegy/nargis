@@ -125,6 +125,13 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  }).join('')||empty('لا توجد أنشطة مطابقة','')+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
+ main.querySelectorAll('.business-action-sheet18').forEach(dialog=>{
+  const opener=dialog.parentElement.querySelector('[data-open-account-actions]');
+  const closer=dialog.querySelector('[data-close-account-actions]');
+  if(opener)opener.onclick=()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');};
+  if(closer)closer.onclick=()=>{if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');};
+  dialog.addEventListener('click',event=>{if(event.target===dialog){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
+ });
  main.querySelector('#business-search18').onsubmit=e=>{e.preventDefault();location.hash='admin-businesses-control/0/'+encodeURIComponent(e.target.elements.q.value.trim());};
  main.querySelectorAll('.business-action18').forEach(form=>form.onsubmit=async e=>{
   e.preventDefault();
