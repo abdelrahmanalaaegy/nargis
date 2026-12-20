@@ -47,14 +47,18 @@ function clearRoleHomePersistentCache(keepKey = null) {
     }
   } catch {}
 }
-function clearRoleHomeCache({ preserveCurrent = false } = {}) {
+function clearRoleHomeMemoryCache() {
   roleHomeCacheEpoch++;
   roleHomeCache.clear();
+}
+function clearRoleHomeCache({ preserveCurrent = false } = {}) {
+  clearRoleHomeMemoryCache();
   clearRoleHomePersistentCache(preserveCurrent ? roleHomeKey('business') : null);
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('nargis-auth-changed', () => clearRoleHomeCache({ preserveCurrent: true }));
-  window.addEventListener('nargis-data-cache-invalidated', () => clearRoleHomeCache());
+  // A write should refresh the feed in the background, not discard its last visible copy.
+  window.addEventListener('nargis-data-cache-invalidated', clearRoleHomeMemoryCache);
 }
 
 function useRoleHomeFeed(role,active,ready) {
@@ -69,7 +73,7 @@ function useRoleHomeFeed(role,active,ready) {
   useEffect(()=>{
     if(role!=='control'&&role!=='business')return;
     const key=roleHomeKey(role);
-    const invalidate=()=>{roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setReload(x=>x+1)};
+    const invalidate=()=>{roleHomeCache.delete(key);setReload(x=>x+1)};
     const authChanged=()=>{if(roleHomeKey(role)!==key){roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setFeed({state:'loading'});}setReload(x=>x+1);};
     window.addEventListener('nargis-data-cache-invalidated',invalidate);
     window.addEventListener('nargis-auth-changed',authChanged);
@@ -105,7 +109,7 @@ function useRoleHomeFeed(role,active,ready) {
     }).finally(()=>clearTimeout(timer));
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
-  return {feed,retry:()=>{if(role==='control'||role==='business')clearRoleHomeCache();setReload(x=>x+1);}};
+  return {feed,retry:()=>{if(role==='control'||role==='business')clearRoleHomeMemoryCache();setReload(x=>x+1);}};
 }
 
 export {useRoleHomeFeed};
