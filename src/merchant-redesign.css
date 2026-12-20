@@ -560,7 +560,7 @@ body[data-app-role="business"] .business-specialty-guide{display:grid;gap:5px;ma
 body[data-app-role="business"] .business-specialty-guide>small{color:var(--merchant-muted);font-size:11px;line-height:1.6}
 body[data-app-role="business"] .business-name-check{display:block;min-height:18px;margin-top:5px;font-size:11px;line-height:1.6}
 body[data-app-role="business"] .business-name-duplicate{color:#B91C1C;font-weight:800}
-body[data-app-role="business"] .business-name-available,.business-name-unchanged{color:#15803D}
+body[data-app-role="business"] .business-name-available,body[data-app-role="business"] .business-name-unchanged{color:#15803D}
 body[data-app-role="business"] .business-name-checking{color:#A16207}
 body[data-app-role="business"] .business-name-unknown{color:var(--merchant-muted)}
 body[data-app-role="business"] .business-directory-auto{display:flex;flex-wrap:wrap;gap:7px}
