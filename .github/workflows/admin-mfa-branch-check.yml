@@ -13,6 +13,8 @@ on:
       - 'tests/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'vite.config.js'
+      - 'scripts/deploy-environment.mjs'
 
 env:
   NARGIS_PHONE_STAGING: '1'
