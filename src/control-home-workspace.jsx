@@ -1,9 +1,8 @@
 export function createControlHome(shared) {
-  const {useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}=shared;
+  const {useRoleHomeFeed,Icon,ContentSkeleton,controlLinks}=shared;
   return function ControlHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('control',active,ready);
     if(!active)return null;
-    const branding=applications.control;
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
     const shortcutGroups=[
       {title:'إدارة الحسابات والأنشطة',items:[
@@ -27,7 +26,7 @@ export function createControlHome(shared) {
       ]}
     ];
     return <div className="role-home control-home">
-      <section className="role-home-hero"><div className="role-home-brand"><img src={referenceArt+"control-symbol.webp"} alt="" width="48" height="48"/><span><small>{branding.name}</small><b>{branding.tagline}</b></span></div><span className="role-home-kicker">مركز الإشراف</span><h1>لوحة المراجعة</h1><p>راقب المحتوى المنشور والبلاغات واعتماد الأنشطة الجديدة من مكان واحد.</p></section>
+      <section className="role-home-hero"><span className="role-home-kicker">مركز الإشراف</span><h1>لوحة المراجعة</h1><p>راقب المحتوى المنشور والبلاغات واعتماد الأنشطة الجديدة من مكان واحد.</p></section>
       {feed.state==='loading'?<div className="ux-queue-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="queue"/>)}</div>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
