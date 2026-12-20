@@ -36,5 +36,5 @@ test('security baseline is enforced on main pull requests, main pushes, and a we
   assert.match(workflow, /actions\/checkout@11bd71901bbe5b1630ceea73d27597364c9af683/);
   assert.match(workflow, /actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020/);
   assert.match(workflow, /npm audit --audit-level=high/);
-  assert.match(workflow, /npm test/);
+  assert.match(workflow, /node --test(?:[^\n]*)tests\/\*\.cjs/);
 });
