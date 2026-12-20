@@ -419,8 +419,8 @@ window.nargisBusinessNameAvailable=async function(name,id=''){
   if(typeof available!=='boolean')throw Object.assign(new Error('استجابة غير صالحة للتحقق من اسم النشاط.'),{code:'NARGIS_NAME_GUARD_INVALID_RESPONSE'});
   return available;
  }catch(error){
-  // The UI may be deployed before the separately approved database migration.
-  // Preserve the previous submit behavior only when PostgREST confirms the RPC is absent.
+  // The UI can render before the separately approved database migration.
+  // The save path fails closed until this RPC and its database trigger are installed.
   if(error?.code==='PGRST202'||error?.code==='42883')return null;
   throw error;
  }
