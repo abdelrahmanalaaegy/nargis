@@ -72,7 +72,10 @@ test('smart-ad campaign reads no longer embed RLS-protected child tables in Post
 
 test('admin queue home reuses cached data and does not show loading on a fresh return', () => {
   const home = read('src/role-home-feed.jsx');
-  assert.match(home, /if\(cached\)setFeed\(cached\.value\);else setFeed\(\{state:'loading'\}\);/);
+  assert.match(home, /if\(cached\)\{roleHomeCache\.set\(key,cached\);setFeed\(cached\.value\);\}else setFeed\(\{state:'loading'\}\);/);
+  assert.match(home, /readRoleHomePersistentCache\(key\)/);
+  assert.match(home, /writeRoleHomePersistentCache\(key,result\)/);
+  assert.match(home, /ROLE_HOME_CACHE_TTL_MS = 5 \* 60 \* 1000/);
   assert.doesNotMatch(home, /Date\.now\(\)-cached\.at<ROLE_HOME_CACHE_TTL_MS\)return/);
   assert.match(home, /const isAdminReview = role === 'control'/);
   assert.match(home, /roleHomeCache\.get\(key\)/);
