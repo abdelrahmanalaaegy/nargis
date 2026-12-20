@@ -414,8 +414,16 @@ window.nargisBusinessFormData=async function(id='',{signal}={}){
 };
 window.nargisBusinessNameAvailable=async function(name,id=''){
  const value=String(name||'').trim();if(value.length<2)return true;
- const available=await api.rpc('check_business_name_available_v1',{p_name:value,p_exclude_business_id:id||null});
- return available===true;
+ try{
+  const available=await api.rpc('check_business_name_available_v1',{p_name:value,p_exclude_business_id:id||null});
+  if(typeof available!=='boolean')throw Object.assign(new Error('استجابة غير صالحة للتحقق من اسم النشاط.'),{code:'NARGIS_NAME_GUARD_INVALID_RESPONSE'});
+  return available;
+ }catch(error){
+  // The UI may be deployed before the separately approved database migration.
+  // Preserve the previous submit behavior only when PostgREST confirms the RPC is absent.
+  if(error?.code==='PGRST202'||error?.code==='42883')return null;
+  throw error;
+ }
 };
 window.nargisSaveBusiness=async function(id,form){
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل إرسال النشاط.');const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});if(!profileComplete02(profile[0],'business'))throw Error('كمّل بيانات حسابك أولًا.');
@@ -428,8 +436,8 @@ window.nargisSaveBusiness=async function(id,form){
  const editing=Boolean(id);if(editing&&!validId(id))throw Error('معرّف النشاط غير صالح.');
  if(!payload.subcategory_id)throw Error('اختار التخصص الدقيق قبل إرسال النشاط.');
  const unchangedName=editing&&String(form.original_name||'').trim()===payload.name;
- if(!unchangedName){let nameAvailable=false;try{nameAvailable=await window.nargisBusinessNameAvailable(payload.name,editing?id:'');}catch(error){const unavailable=new Error('التحقق من تكرار أسماء الأنشطة غير متاح حاليًا. لم نرسل النشاط حفاظًا على عدم تكراره.');unavailable.code='NARGIS_NAME_GUARD_NOT_READY';unavailable.cause=error;throw unavailable;}
- if(!nameAvailable){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. لو ده فرع مختلف، أضف اسم الفرع أو المنطقة ليكون الاسم مميزًا.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}}
+ if(!unchangedName){let nameAvailable=null;try{nameAvailable=await window.nargisBusinessNameAvailable(payload.name,editing?id:'');}catch(error){const unavailable=new Error('التحقق من تكرار أسماء الأنشطة غير متاح حاليًا. لم نرسل النشاط حفاظًا على عدم تكراره.');unavailable.code='NARGIS_NAME_GUARD_NOT_READY';unavailable.cause=error;throw unavailable;}
+ if(nameAvailable===false){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. لو ده فرع مختلف، أضف اسم الفرع أو المنطقة ليكون الاسم مميزًا.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}}
  const matches=await api.rest('business_subcategories',{select:'id',id:'eq.'+payload.subcategory_id,category_id:'eq.'+payload.category_id,enabled:'eq.true',limit:'1'});if(!matches.length)throw Error('التخصص غير متاح لهذا التصنيف. اختر تخصصًا آخر.');
  const [active,mappedSections]=await Promise.all([api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'}),api.rest('business_subcategory_directory_sections',{select:'section_id',subcategory_id:'eq.'+payload.subcategory_id,limit:'10'})]);
  const activeIds=new Set(active.map(x=>x.id));
