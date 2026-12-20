@@ -12,7 +12,7 @@ BEGIN
   IF (SELECT name FROM public.business_subcategories WHERE id='34da7f2c-defb-437e-9b68-ba37d5a4fd53') <> 'مطاعم' THEN
     RAISE EXCEPTION 'existing specialty label changed unexpectedly';
   END IF;
-  IF (SELECT count(*) FROM public.businesses) <> 4 THEN
+  IF (SELECT count(*) FROM public.businesses) <> 5 THEN
     RAISE EXCEPTION 'business records were modified or deleted';
   END IF;
   IF (SELECT count(*) FROM public.business_directory_sections) <> 4 THEN
@@ -32,6 +32,9 @@ BEGIN
   IF (SELECT count(*) FROM public.business_subcategories) < 53 THEN RAISE EXCEPTION 'expanded specialty catalog was not seeded'; END IF;
   IF EXISTS(SELECT 1 FROM public.get_my_business_compliance_v1() WHERE business_id='00000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'compliance RPC exposed another owner activity';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.get_my_business_compliance_v1() WHERE business_id='00000000-0000-4000-8000-000000000005') THEN
+    RAISE EXCEPTION 'deleted activity must not enter compliance or duplicate ranking';
   END IF;
 END
 $$;
