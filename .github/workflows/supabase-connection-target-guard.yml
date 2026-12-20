@@ -28,8 +28,33 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Scan full Git history for leaked credentials (redacted output)
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --source=/repo --log-opts='--all --full-history' --redact --no-banner --exit-code=1
+      - name: Scan full Git history and write a redacted report
+        run: |
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP:/out" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --source=/repo --log-opts='--all --full-history' --redact --no-banner --report-format=json --report-path=/out/gitleaks-report.json --exit-code=0
+      - name: Summarize secret-scan findings without exposing values
+        run: |
+          python3 - <<'PY'
+          import collections, json, os
+          from pathlib import Path
+          report = Path(os.environ["RUNNER_TEMP"]) / "gitleaks-report.json"
+          findings = json.loads(report.read_text()) if report.exists() else []
+          rules = collections.Counter(x.get("RuleID", "unknown") for x in findings)
+          files = collections.Counter(x.get("File", "unknown") for x in findings)
+          print(f"Full-history findings: {len(findings)}")
+          print("Counts by rule:")
+          for key, count in rules.most_common():
+              print(f"  {key}: {count}")
+          print("Most frequent files:")
+          for key, count in files.most_common(40):
+              print(f"  {key}: {count}")
+          print("First 80 redacted locations:")
+          for item in findings[:80]:
+              print(f"  {item.get('RuleID','unknown')} | {item.get('File','unknown')}:{item.get('StartLine','?')} | commit {str(item.get('Commit',''))[:12]}")
+          summary = ["## Full Git history secret scan", "", f"Findings: **{len(findings)}**", "", "| Rule | Count |", "|---|---:|"]
+          summary += [f"| {key} | {count} |" for key, count in rules.most_common()]
+          summary += ["", "Values are intentionally omitted from this report."]
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(summary) + "\n")
+          PY
       - name: Unit tests
         run: node --test --test-force-exit --test-timeout=30000 tests/*.cjs
       - name: Build main against approved project fixture
@@ -78,3 +103,19 @@ jobs:
           set -euo pipefail
           ! grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist
           grep -R 'aaaaaaaaaaaaaaaaaaaa.supabase.co' dist/legacy-runtime.js dist/_headers
+      - name: Fail if full-history scan still has findings
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          report = Path(os.environ["RUNNER_TEMP"]) / "gitleaks-report.json"
+          if not report.exists():
+              print("Gitleaks report missing.")
+              sys.exit(1)
+          findings = json.loads(report.read_text())
+          if findings:
+              print(f"Full-history Gitleaks scan still reports {len(findings)} finding(s); classification is required.")
+              sys.exit(1)
+          print("No Gitleaks findings in the full reachable Git history.")
+          PY
