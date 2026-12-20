@@ -92,7 +92,7 @@ async function businessForm(v,id){
  bizForm.onsubmit=async e=>{
   e.preventDefault();
   const d=Object.fromEntries(new FormData(bizForm));
-  d.name=String(d.name||'').trim();d.description=String(d.description||'').trim();d.public_location=String(d.public_location||'').trim()||null;d.hours_text=String(d.hours_text||'').trim()||null;d.contact_consent=true;d.subcategory_id=d.subcategory_id||null;d.original_name=b.name||'';
+  d.name=String(d.name||'').trim();d.description=String(d.description||'').trim();d.public_location=String(d.public_location||'').trim()||null;d.hours_text=String(d.hours_text||'').trim()||null;d.contact_consent=true;d.subcategory_id=d.subcategory_id||null;d.social_links=b.social_links||{};d.original_name=b.name||'';
   const btn=bizForm.querySelector('button[type="submit"]');btn.disabled=true;
   try{
    await window.nargisSaveBusiness(b.id||'',d);
