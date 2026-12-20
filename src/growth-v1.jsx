@@ -86,7 +86,7 @@ export function MerchantGrowth({ready}){
   </div>;
  return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
   <section className="panel growth-pitch">
-   <div><small>مساحة إعلانية محلية</small><h2>خلّي سكان النرجس يعرفوا إيه اللي بيميز نشاطك</h2><p>اختار هدفك والباقة، اعرف مؤشرات الطلب المتاحة، وشوف معاينة إعلانك قبل ما تبعته للمراجعة.</p><div className="merchant-growth-benefits"><span>اختيار هدف الإعلان</span><span>أسعار ومدد واضحة</span><span>معاينة قبل الإرسال</span><span>متابعة المشاهدات والضغطات</span></div></div>
+   <div><small>مساحة إعلانية محلية</small><h2>خلّي سكان النرجس يعرفوا إيه اللي بيميز نشاطك</h2><p>اختار هدفك والباقة، اعرف مؤشرات الطلب المتاحة، وشوف معاينة إعلانك قبل ما تبعته للمراجعة.</p><div className="merchant-growth-benefits"><span>اختيار هدف الإعلان</span><span>سعر الباقة والمدة</span><span>معاينة قبل الإرسال</span><span>متابعة المشاهدات والضغطات</span></div></div>
    {canRequest?<button className="btn" type="button" onClick={startRequest}>اعمل إعلان لنشاطك</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
   </section>
   {message&&<div className="merchant-growth-toast" role="status" aria-live="polite">{message}</div>}
