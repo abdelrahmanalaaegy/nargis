@@ -10,7 +10,7 @@ const apiReturn=source.slice(apiReturnStart,apiReturnEnd);
 const instrumented=source.replace(apiReturn,apiReturn.replace('return {','globalThis.__api={')+'globalThis.__inflight=requestInflight;return globalThis.__api;');
 function makeClient(fetch){
  const session={access_token:'token-user-a',refresh_token:'refresh-user-a',expires_at:2000000000,user:{id:'user-a'}};
- const map=new Map([['nargis-session-v2',JSON.stringify(session)]]);
+ const map=new Map([['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(session)]]);
  const context={window:{addEventListener(){},dispatchEvent(){}},URLSearchParams,Date,AbortSignal,setTimeout,clearTimeout,fetch,
   localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},
   sessionStorage:{getItem(){return null},setItem(){},removeItem(){}}};
