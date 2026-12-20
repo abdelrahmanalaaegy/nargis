@@ -1,9 +1,10 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {PlacementPreview} from './ads-preview.jsx';
 import {inferTopics} from './ads-engine-v1.js';
 import {recommendPackage} from './growth-v2-logic.js';
 import {status,goals,packageCopy,mediaTypes,fmt,day,useLoad,Gate,Frame} from './growth-common.jsx';
 function RequestForm({data,onSaved}){
+ const formRef=useRef(null);
  const [step,setStep]=useState(1),[business,setBusiness]=useState(data.businesses[0]?.id||''),[goal,setGoal]=useState('awareness'),[packageId,setPackage]=useState(''),[title,setTitle]=useState(''),[notes,setNotes]=useState(''),[days,setDays]=useState(7),[budget,setBudget]=useState(''),[design,setDesign]=useState(false),[file,setFile]=useState(null),[src,setSrc]=useState(''),[query,setQuery]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[trial,setTrial]=useState(false),[searchDemand,setSearchDemand]=useState(null),[demand,setDemand]=useState(null);
  const enabledPackages=data.packages.filter(x=>x.enabled),pkg=enabledPackages.find(x=>x.id===packageId),recommendation=recommendPackage(goal,enabledPackages,budget);
  useEffect(()=>{let live=true;setSearchDemand(null);if(business)window.nargisMerchantSearchInterest(business).then(d=>{if(live)setSearchDemand(d)}).catch(()=>{});return()=>{live=false}},[business]);
@@ -14,7 +15,7 @@ function RequestForm({data,onSaved}){
  const relatedTopics=inferTopics([selectedBusinessName,...(searchDemand?.catalog_names||[])].join(' '));
  const relatedSearches=(searchDemand?.topics||[]).filter(x=>relatedTopics.includes(x.topic));
  function chooseFile(e){const f=e.target.files?.[0]||null;setMsg('');if(f&&((f.type.startsWith('image/')&&f.size>8*1024*1024)||(f.type==='video/mp4'&&f.size>1500000)||(!f.type.startsWith('image/')&&f.type!=='video/mp4'))){e.target.value='';setFile(null);setMsg('الصور حتى 8 ميجابايت (وتتحول تلقائيًا إلى WebP)، والفيديو MP4 حتى 1.5 ميجابايت.');return;}setFile(f)}
- function next(){setMsg('');if(step===1&&!business){setMsg('اختار النشاط اللي هتعلن عنه.');return;}if(step===2&&!pkg){setMsg(enabledPackages.length?'اختار باقة قبل المتابعة.':'خدمة الترويج غير متاحة حاليًا؛ لا توجد باقات مفعّلة.');return;}setStep(x=>Math.min(3,x+1));}
+ function next(){setMsg('');if(step===1){if(!business){setMsg('اختار النشاط اللي هتعلن عنه.');return;}setStep(2);return;}if(step===2){if(!pkg){setMsg(enabledPackages.length?'اختار باقة قبل المتابعة.':'خدمة الترويج غير متاحة حاليًا؛ لا توجد باقات مفعّلة.');return;}const fields=[...(formRef.current?.querySelectorAll('[data-step="2"] input[type="number"]')||[])];if(!fields.every(field=>field.reportValidity()))return;setStep(3);}}
  async function submit(e){
   e.preventDefault();if(busy)return;setMsg('');
   if(!pkg||!business||title.trim().length<2||(!file&&!design)){setMsg('كمّل عنوان الإعلان وارفع صورة أو فيديو، أو اطلب مساعدة في التصميم.');return;}
@@ -33,8 +34,8 @@ function RequestForm({data,onSaved}){
    onSaved();
   }catch(error){setMsg(error?.message||'تعذر إرسال الطلب. راجع البيانات وحاول مرة تانية.')}finally{setBusy(false)}
  }
- return <form className="panel smart-campaign-editor merchant-ad-wizard" onSubmit={submit}>
-  <div className="merchant-ad-wizard-head"><div><small>إعلان داخل النرجس</small><h2>إعلانك يوصل فكرته من غير كلام كتير</h2></div><span>الخطوة {step} من 3</span></div>
+ return <form ref={formRef} className="panel smart-campaign-editor merchant-ad-wizard" onSubmit={submit}>
+  <div className="merchant-ad-wizard-head"><div><small>إعلان داخل النرجس</small><h2>إعلانك يوصل فكرته من غير كلام كتير</h2></div><span>{step===1?'النشاط والهدف':step===2?'الباقة والمدة':'المحتوى والمعاينة'} · {step} من 3</span></div>
   <div className="merchant-ad-wizard-progress" aria-label={'الخطوة '+step+' من 3'}><i data-active={step>=1}/><i data-active={step>=2}/><i data-active={step>=3}/></div>
   {step===1&&<section className="merchant-ad-step">
    <h3>1. حدد النشاط والهدف</h3><p className="merchant-ad-copy-help">هنعرض لك مؤشرات الطلب المتاحة قبل اختيار الباقة. الأرقام للمساعدة في القرار، وليست وعدًا بمبيعات أو عدد مشاهدات.</p>
@@ -58,7 +59,7 @@ function RequestForm({data,onSaved}){
    <label className="field ad-upload-field">صورة أو فيديو الإعلان<input type="file" accept="image/*,video/mp4" onChange={chooseFile}/><small>{file?file.name:'صورة بأي صيغة يدعمها جهازك حتى 8 ميجابايت · تتحول إلى WebP · فيديو MP4 حتى 1.5 ميجابايت'}</small></label>
    <label className="ad-enable"><span><b>محتاج مساعدة في تصميم الإعلان</b><small>الإدارة تراجع طلب التصميم قبل بدء الحملة.</small></span><input type="checkbox" checked={design} onChange={e=>setDesign(e.target.checked)}/></label>
    <label className="field">تفصيلة مهمة (اختياري)<textarea maxLength={180} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="مثلاً: السعر، ميزة حقيقية، أو طريقة الطلب."/></label><span className="merchant-ad-note-count">{notes.length.toLocaleString("ar-EG")} / 180</span>
-   <PlacementPreview placement={pkg.placements[0]} row={{title,topics:inferTopics(title),placements:pkg.placements,target_kind:'business',target_value:business,areas:['all'],keywords:[],priority:50,quality:50}} source={src} type={file?.type} target={data.businesses.find(b=>b.id===business)?.name} query={query} setQuery={setQuery}/>
+   <section className="merchant-ad-summary" aria-label="ملخص طلب الإعلان"><div><small>النشاط</small><b>{selectedBusinessName}</b></div><div><small>الهدف</small><b>{goals.find(([key])=>key===goal)?.[1]||goal}</b></div><div><small>الباقة</small><b>{pkg.title} · {fmt(pkg.price)}</b></div><div><small>المدة</small><b>{Number(trial?data.trialPolicy.duration_days:days)} يوم</b></div>{budget&&!trial?<div><small>ميزانيتك</small><b>{fmt(Number(budget))}</b></div>:null}</section><PlacementPreview placement={pkg.placements[0]} row={{title,topics:inferTopics(title),placements:pkg.placements,target_kind:'business',target_value:business,areas:['all'],keywords:[],priority:50,quality:50}} source={src} type={file?.type} target={data.businesses.find(b=>b.id===business)?.name} query={query} setQuery={setQuery}/>
    <p className="studio-report-note">طلبك لا ينشر الإعلان تلقائيًا ولا يخصم أموالًا. الإدارة تراجع المحتوى وتحدد السعر النهائي، ولن يبدأ العرض قبل الموافقة والتحصيل.</p>
    <div className="merchant-ad-step-actions"><button type="button" className="btn secondary" onClick={()=>{setMsg('');setStep(2)}} disabled={busy}>رجوع</button><button className="btn" disabled={busy||!pkg}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان'}</button></div>
   </section>}
