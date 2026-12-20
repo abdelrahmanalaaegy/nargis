@@ -108,6 +108,9 @@ test('install and push onboarding are deferred until the role shell is ready',()
   assert.match(main,/React\.lazy\(\(\)=>import\('\.\/onboarding-offers\.jsx'\)/);
   assert.doesNotMatch(main,/function InstallOffer|function PushOffer|createPortal/);
   assert.match(main,/&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
+  assert.ok(main.indexOf("window.addEventListener('beforeinstallprompt'")<main.indexOf("React.lazy(()=>import('./onboarding-offers.jsx')"),'PWA prompt must be captured before lazy UI loads');
+  assert.match(main,/nativePromptRef=\{deferredInstallPrompt\}/);
+  assert.match(onboarding,/nativePromptRef\.current/);
   assert.match(main,/role!=='control'&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(onboarding,/export function InstallOffer/);
   assert.match(onboarding,/export function PushOffer/);
