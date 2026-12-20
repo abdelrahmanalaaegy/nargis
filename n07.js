@@ -49,6 +49,7 @@ async function admin07(v){
  if(!await needAdmin(v))return;
  setView(v,`<h1>إدارة النرجس</h1><p class="muted">راجع المحتوى المنشور والمعلق والمرفوض والموقوف.</p><div class="feature-grid">${Object.entries(moderationTables).map(([t,m])=>`<a class="panel" href="#moderate/${t}/pending/0"><h2>${esc(m.label)}</h2><span class="tag">مراجعة وإدارة</span></a>`).join('')}<a class="panel" href="#photo-review"><h2>مراجعة الصور</h2></a><a class="panel" href="#audit-log"><h2>سجل المراجعات</h2></a><a class="panel" href="#taxonomy"><h2>التصنيفات الفرعية</h2></a></div>`);
 }
+// N07_ADMIN_BLOCK_END
 const route06=route;
 route=function(){
  const [page,kind,state='pending',offset='0',searchQuery='']=(location.hash.slice(1)||'home').split('/');
