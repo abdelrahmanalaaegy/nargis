@@ -1,0 +1,37 @@
+name: Admin MFA isolated branch checks
+
+on:
+  push:
+    branches:
+      - fix/admin-mfa-login-challenge-2026-12-20
+    paths:
+      - '.github/workflows/admin-mfa-branch-check.yml'
+      - 'backend.js'
+      - 'n18.js'
+      - 'src/admin-mfa-gate.jsx'
+      - 'src/admin-mfa-policy.js'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  admin-mfa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run complete Node test suite
+        run: npm test
+      - name: Build application
+        run: npm run build

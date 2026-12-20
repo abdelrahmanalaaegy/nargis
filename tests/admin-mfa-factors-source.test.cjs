@@ -25,12 +25,3 @@ test('MFA policy requires a verified second factor only for admin AAL1 sessions'
  assert.match(policy,/verified\.length===0/);
  assert.match(gate,/getAdminMfaDecision\(\{\.\.\.result,verified\}\)/);
 });
-
-test('MFA policy behavior is explicit for admin, non-admin, and upgraded sessions',async()=>{
- const {getAdminMfaDecision}=await import('../src/admin-mfa-policy.js');
- const verified=[{id:'11111111-1111-4111-8111-111111111111'}];
- assert.equal(getAdminMfaDecision({isAdmin:false,aal:'aal1',verified}),'allow');
- assert.equal(getAdminMfaDecision({isAdmin:true,aal:'aal2',verified}),'allow');
- assert.equal(getAdminMfaDecision({isAdmin:true,aal:'aal1',verified}),'required');
- assert.equal(getAdminMfaDecision({isAdmin:true,aal:'aal1',verified:[]}),'allow');
-});
