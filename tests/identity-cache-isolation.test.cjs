@@ -13,7 +13,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function response(status,data){return {ok:status>=200&&status<300,status,text:async()=>data==null?'':JSON.stringify(data)};}
 function backendHarness(fetch,initialUser='user-a'){
  const session={access_token:'token-'+initialUser,refresh_token:'refresh-'+initialUser,expires_at:2000000000,user:{id:initialUser}};
- const storage=new Map([['nargis-session-v2',JSON.stringify(session)]]);
+ const storage=new Map([['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(session)]]);
  const window={addEventListener(){},dispatchEvent(){}};
  const context={window,URLSearchParams,Date,AbortSignal,AbortController,setTimeout,clearTimeout,fetch,
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
