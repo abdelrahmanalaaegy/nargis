@@ -88,7 +88,7 @@ function legacyShell() {
       const roleParts=splitLegacy(originalRuntime);
       const runtime=roleParts.common;
       // Preserve the classic script's top-level names and execution order.
-      const compact = (await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline',sourcemap:false})).code;
+      const compact = (await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:true,legalComments:'inline',sourcemap:false})).code;
       if(!compact || Buffer.byteLength(compact)>=Buffer.byteLength(runtime))throw Error('Runtime compression did not reduce size');
       const runtimeVersion=createHash('sha256').update(compact).digest('hex').slice(0,16);
       const runtimeURL='./legacy-runtime.js?v='+runtimeVersion;
@@ -97,7 +97,7 @@ function legacyShell() {
       const roleURLs={};
       for(const role of ['resident','business','control']){
         const file='legacy-'+role+'.js';
-        const code=(await transformWithEsbuild(roleParts[role],file,{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline',sourcemap:false})).code;
+        const code=(await transformWithEsbuild(roleParts[role],file,{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:true,legalComments:'inline',sourcemap:false})).code;
         if(!code)throw Error('Missing role code '+role);
         writeFileSync(path.join(out,file),code);
         roleURLs[role]='./'+file+'?v='+createHash('sha256').update(code).digest('hex').slice(0,16);
