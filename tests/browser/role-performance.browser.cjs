@@ -45,14 +45,18 @@ async function inspectRole(browser, role, path) {
     // Intercept the real role-feed function at assignment time. This keeps the
     // React rendering measurement deterministic without contacting any backend.
     let feed;
+    let businessFeedCalls = 0;
     Object.defineProperty(window, 'nargisRoleHomeFeed', {
       configurable: true,
       get() { return feed; },
       set(value) {
         feed = async roleName => {
           if (roleName === 'business') {
+            businessFeedCalls += 1;
             window.__businessFeedStartedAt = performance.now();
-            await new Promise(resolve => setTimeout(resolve, 350));
+            // Keep the first visit fast; deliberately hold the post-reload refresh
+            // so the browser can prove cached content is visible before it resolves.
+            await new Promise(resolve => setTimeout(resolve, businessFeedCalls > 1 ? 3000 : 350));
             const result = { state: 'ready', businesses: [{ id: '11111111-1111-4111-8111-111111111111', name: 'نشاط تجريبي للاختبار', status: 'approved', paused: false, area: 'الحي الأول', category: 'مطاعم' }] };
             window.__businessFeedResolvedAt = performance.now();
             return result;
