@@ -438,7 +438,7 @@ window.nargisSaveBusiness=async function(id,form){
  const unchangedName=editing&&String(form.original_name||'').trim()===payload.name;
  if(!unchangedName){let nameAvailable=null;try{nameAvailable=await window.nargisBusinessNameAvailable(payload.name,editing?id:'');}catch(error){const unavailable=new Error('التحقق من تكرار أسماء الأنشطة غير متاح حاليًا. لم نرسل النشاط حفاظًا على عدم تكراره.');unavailable.code='NARGIS_NAME_GUARD_NOT_READY';unavailable.cause=error;throw unavailable;}
  if(nameAvailable===null){const unavailable=new Error('ميزة منع تكرار الأنشطة لم تُفعّل في قاعدة البيانات بعد. لن نرسل نشاطًا جديدًا قبل تفعيل الحماية.');unavailable.code='NARGIS_NAME_GUARD_NOT_READY';throw unavailable;}
- if(nameAvailable===false){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. لو ده فرع مختلف، أضف اسم الفرع أو المنطقة ليكون الاسم مميزًا.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}}
+ if(nameAvailable===false){const duplicate=new Error('اسم النشاط مسجل بالفعل. لو ده نشاطك، اطلب مراجعة ملكيته بدل إنشاء نسخة ثانية؛ ولو فرع مختلف أضف اسم الفرع أو المنطقة.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}}
  const matches=await api.rest('business_subcategories',{select:'id',id:'eq.'+payload.subcategory_id,category_id:'eq.'+payload.category_id,enabled:'eq.true',limit:'1'});if(!matches.length)throw Error('التخصص غير متاح لهذا التصنيف. اختر تخصصًا آخر.');
  const [active,mappedSections]=await Promise.all([api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'}),api.rest('business_subcategory_directory_sections',{select:'section_id',subcategory_id:'eq.'+payload.subcategory_id,limit:'10'})]);
  const activeIds=new Set(active.map(x=>x.id));
