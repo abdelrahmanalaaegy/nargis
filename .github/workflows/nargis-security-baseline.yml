@@ -37,7 +37,7 @@ jobs:
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
       - name: Run application and security regression tests
-        run: node --test --test-force-exit tests/*.cjs
+        run: node --test --test-force-exit --test-timeout=30000 tests/*.cjs
       - name: Build isolated staging artifact
         env:
           NARGIS_PHONE_STAGING: '1'
