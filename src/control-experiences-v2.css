@@ -488,3 +488,23 @@ body[data-app-role="control"] .moderation-row07-time{
   font-size:11px;
   font-variant-numeric:tabular-nums;
 }
+
+
+body[data-app-role="control"] #main button[aria-busy="true"]{
+  cursor:progress;
+  opacity:.88;
+}
+body[data-app-role="control"] #main button[aria-busy="true"]::after{
+  content:"";
+  display:inline-block;
+  width:13px;
+  height:13px;
+  margin-inline-start:8px;
+  border:2px solid currentColor;
+  border-inline-end-color:transparent;
+  border-radius:50%;
+  vertical-align:middle;
+  animation:admin-ui-spin .7s linear infinite;
+}
+@keyframes admin-ui-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){body[data-app-role="control"] #main button[aria-busy="true"]::after{animation:none}}
