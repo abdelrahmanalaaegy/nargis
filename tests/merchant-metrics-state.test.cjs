@@ -11,6 +11,9 @@ test('successful merchant metrics values are displayed as their real totals', as
   const result = await captureMerchantMetrics(async () => ({ state: 'ready', rows: [{ event: 'view', total: 7 }] }));
   assert.equal(result.state, 'ready');
   assert.equal(merchantMetricTotal(result.state, result.rows, 'view'), 7);
+  assert.equal(merchantMetricTotal('ready', [{ event: 'view', total: null }], 'view'), null);
+  assert.equal(merchantMetricTotal('ready', [{ event: 'view' }], 'view'), null);
+  assert.equal(merchantMetricTotal('ready', [{ event: 'view', total: -1 }], 'view'), null);
 });
 
 test('an empty successful merchant metrics result is a real zero', async () => {
