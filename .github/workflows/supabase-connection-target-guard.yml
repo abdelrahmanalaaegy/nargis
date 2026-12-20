@@ -29,7 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Scan full Git history for leaked credentials (redacted output)
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --source=/repo --redact --no-banner --exit-code=1
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --source=/repo --log-opts='--all --full-history' --redact --no-banner --exit-code=1
       - name: Unit tests
         run: npm test
       - name: Build main against approved project fixture
