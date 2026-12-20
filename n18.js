@@ -21,7 +21,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
-  const until=r.suspended_until?' · حتى '+new Date(r.suspended_until).toLocaleString('ar-EG'):'';
+  const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('en-GB'))+'</bdi>':'';
   const controlLocked=r.protected||r.is_super_admin||r.is_admin;
   const suspensionForm=r.deleted_at||controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
@@ -113,8 +113,8 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  rows.slice(0,25).map(r=>{
   const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
   const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
-  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 is-user">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
-   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: '+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</p>':'')+
+  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+(deleted?'is-archived':paused?'is-paused':'is-active')+'">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
+   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('en-GB'))+'</bdi></p>':'')+
    (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
    '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-revision="'+r.review_revision+'">'+
    (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
