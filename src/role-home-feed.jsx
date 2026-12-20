@@ -1,7 +1,6 @@
 import {useEffect,useState} from 'react';
 
 const roleHomeCache = new Map();
-let roleHomeCacheEpoch = 0;
 let roleHomeRequestSequence = 0;
 const roleHomeRequestIds = new Map();
 const ROLE_HOME_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -50,7 +49,6 @@ function clearRoleHomePersistentCache(keepKey = null) {
   } catch {}
 }
 function clearRoleHomeMemoryCache() {
-  roleHomeCacheEpoch++;
   roleHomeCache.clear();
   roleHomeRequestIds.clear();
 }
@@ -92,10 +90,10 @@ function useRoleHomeFeed(role,active,ready) {
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
     Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
       if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
-      if(!cancelled)setFeed(result);
+      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)setFeed(result);
     }).catch(error=>{
       if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;
-      if(!cancelled&&!cached){
+      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId&&!cached){
         const code=String(error?.code||error?.message||'');
         const status=Number(error?.status||0);
         const message=code==='FEED_TIMEOUT'||code==='NARGIS_TIMEOUT'
@@ -112,7 +110,7 @@ function useRoleHomeFeed(role,active,ready) {
     }).finally(()=>clearTimeout(timer));
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
-  return {feed,retry:()=>{if(role==='control'||role==='business')clearRoleHomeMemoryCache();setReload(x=>x+1);}};
+  return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
 }
 
 export {useRoleHomeFeed};
