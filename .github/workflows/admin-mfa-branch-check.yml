@@ -14,6 +14,11 @@ on:
       - 'package.json'
       - 'package-lock.json'
 
+env:
+  NARGIS_PHONE_STAGING: '1'
+  NARGIS_PHONE_STAGING_URL: https://00000000000000000000.supabase.co
+  NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+
 permissions:
   contents: read
 
