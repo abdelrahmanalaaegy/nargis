@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const migration=fs.readFileSync('supabase/migrations/20261220210000_nargis_activity_taxonomy_and_compliance_v1.sql','utf8');
 const home=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
+const legacyCategories=fs.readFileSync('app.js','utf8');
 const residentHome=fs.readFileSync('src/resident-home-workspace.jsx','utf8');
 const residentDirectory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 const merchantHome=fs.readFileSync('src/business-home-workspace.jsx','utf8');
@@ -43,6 +44,8 @@ test('merchant dashboard gives owners a direct edit route for every flagged acti
 
 test('resident home and directory use the same canonical categories and consistent artwork boxes',()=>{
  assert.match(home,/Object\.fromEntries\(homeCategories\.map/);
+ assert.match(legacyCategories,/\['grocery','بقالة وأكل'/);
+ assert.match(legacyCategories,/\['home_services','خدمات للبيت'/);
  assert.match(home,/commerceCategoryIcons/);
  assert.match(residentHome,/homeCategories\.filter/);
  assert.match(residentDirectory,/nargisDirectoryFilters/);
