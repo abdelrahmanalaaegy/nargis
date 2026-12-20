@@ -70,7 +70,7 @@ test('legacy merchant pages remain in normal document flow beside the persistent
 test('merchant navigation has three destinations and uses a full-width mobile bottom bar',()=>{
   assert.match(shell,/merchant-sidebar-nav/);
   assert.match(shell,/document\.querySelectorAll\('#nav a,\.merchant-sidebar-nav a'\)/);
-  assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','chart-line'\],\['#account','حسابي','user'\]\]/);
+  assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','chart-line'\],\['#account','الحساب','user'\]\]/);
   assert.doesNotMatch(shell,/business: \{[^\n]*nav: \[[^\n]*#business\/new/);
   assert.match(shell,/role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business\/new"/);
   assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.merchant-sidebar \{ display:none; \}/);
