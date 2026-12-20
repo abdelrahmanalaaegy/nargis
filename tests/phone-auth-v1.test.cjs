@@ -4,6 +4,7 @@ test('password, email signup, confirmation and recovery APIs are absent',()=>{
  const ctx=vm.createContext({URLSearchParams,Date,window:{},document:{},localStorage:{getItem:()=>null},fetch:async()=>{throw Error('unexpected request')}});
  vm.runInContext(source+'\nglobalThis.testApi=api;',ctx);
  for(const key of ['signIn','signUp','resendConfirmation','recover','recoveryUser','completeRecovery','cancelRecovery'])assert.equal(Object.hasOwn(ctx.testApi,key),false);
+ for(const fragment of ['grant_type=password','/auth/v1/signup','/auth/v1/resend','/auth/v1/recover','grant_type=recovery','reset-password','recoveryToken','confirmationURL'])assert.equal(source.includes(fragment),false,fragment);
  assert.equal(typeof ctx.testApi.signInGoogle,'function');
 });
 test('all app entry points use Google-only account UI and no email/password recovery routes',()=>{
