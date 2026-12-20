@@ -38,6 +38,25 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
  ('34da7f2c-defb-437e-9b68-ba37d5a4fd53','food','مطاعم',true),
  ('01efb463-08ea-4183-ba60-6f7df48d6126','grocery','سوبر ماركت',true),
  ('c43460a5-12ef-48d3-b105-075b1f955c39','shops','ملابس',true);
+INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
+ ('287831f2-dfb0-4d54-8eeb-bbac6e9f41e7','food','حلويات',true),
+ ('8c65ee80-7fab-4435-8d0e-c16bf52e9288','food','مخبوزات',true),
+ ('c24b5487-f308-4f3e-b9f0-319720981a5e','food','وجبات منزلية',true),
+ ('e01e9c28-7743-497d-b60e-4eeccbe733ac','food','وجبات مجمدة',true),
+ ('01efb463-08ea-4183-ba60-6f7df48d6126','grocery','سوبر ماركت',true),
+ ('9d5cd23f-5e9d-4634-9a66-425c68ed9114','grocery','أسماك',true),
+ ('b4de2d40-b651-4831-9f1c-6fec4742c9b4','grocery','ألبان وأجبان',true),
+ ('db5cf28c-0a4b-489a-a518-040e7e16ac4d','grocery','جزارة',true),
+ ('22fe8678-b223-46d9-a038-0d968c33ebfb','grocery','خضار وفاكهة',true),
+ ('7e4cdb03-ba96-4189-97e5-c05c5dfc6f81','grocery','دواجن',true),
+ ('5c99aad1-191d-4e48-9946-7e2b89d3f548','grocery','عطارة',true),
+ ('1ca62641-9578-435f-927e-9092282a592f','services','أدوات كهربائية',true),
+ ('f5fbd6e3-768f-40a4-b03c-f25b8f7882e8','services','أدوات سباكة',true),
+ ('7a00fccc-26e3-4176-b1bc-fe01ba7dac5c','homebiz','تطريز وتفصيل',true),
+ ('b3f725ca-f45b-4c38-9412-5c59424ff0db','homebiz','خياطة',true),
+ ('1fdd08ea-c5db-4a54-956a-5a854026f137','homebiz','طباعة وهدايا',true),
+ ('c26406f0-35f3-43a8-a9bd-8e0e52172000','homebiz','منتجات منزلية',true),
+ ('6d4340c5-a5c5-4c99-a2c0-f6dcda0aec82','homebiz','هدايا وأعمال يدوية',true);
 INSERT INTO public.businesses(id,owner_id,name,category_id,subcategory_id,description,public_phone,area_id,created_at) VALUES
  ('00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','وصف مطعم صالح','01012345678','n1','2026-01-01T00:00:00Z'),
  ('00000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','وصف مطعم صالح','01012345678','n1','2026-02-01T00:00:00Z'),
