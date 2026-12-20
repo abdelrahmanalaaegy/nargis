@@ -30,8 +30,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     if(name.length<2){setNameCheck({status:'idle'});return;}
     if(editId&&normalizeBusinessName(name)===normalizeBusinessName(originalName)){setNameCheck({status:'unchanged'});return;}
     let cancelled=false;
+    setNameCheck({status:'checking'});
     const timer=setTimeout(()=>{
-      setNameCheck({status:'checking'});
       if(typeof window.nargisBusinessNameAvailable!=='function'){setNameCheck({status:'unknown'});return;}
       window.nargisBusinessNameAvailable(name,editId).then(available=>{if(!cancelled)setNameCheck({status:available===true?'available':available===false?'duplicate':'unknown'});}).catch(()=>{if(!cancelled)setNameCheck({status:'unknown'});});
     },400);
