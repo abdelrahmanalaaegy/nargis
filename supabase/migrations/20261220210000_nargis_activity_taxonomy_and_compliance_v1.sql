@@ -234,7 +234,8 @@ BEGIN
       EXISTS(SELECT 1 FROM public.categories c WHERE c.id=r.category_id AND c.business_enabled) AS category_valid,
       EXISTS(SELECT 1 FROM public.business_subcategories s WHERE s.id=r.subcategory_id AND s.category_id=r.category_id AND s.enabled) AS specialty_valid,
       EXISTS(SELECT 1 FROM public.business_directory_sections d WHERE d.business_id=r.id AND d.section_id=r.category_id) AS directory_assignment_valid
-    FROM ranked r JOIN public.businesses b ON b.id=r.id
+    FROM ranked r
+    JOIN public.businesses b ON b.id=r.id
   )
   SELECT c.id,c.name,
     array_remove(ARRAY[
@@ -243,7 +244,16 @@ BEGIN
       CASE WHEN NOT c.specialty_valid THEN 'specialty_missing_or_inactive'::text END,
       CASE WHEN NOT c.category_valid THEN 'category_inactive'::text END,
       CASE WHEN char_length(coalesce(c.description,''))<5 OR char_length(coalesce(c.description,''))>500 THEN 'description_length_invalid'::text END,
-      CASE WHEN coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}
+      CASE WHEN coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}$' THEN 'phone_invalid'::text END,
+      CASE WHEN c.area_id IS NULL OR c.area_id NOT IN ('n1','n2') THEN 'area_invalid'::text END,
+      CASE WHEN NOT c.directory_assignment_valid THEN 'directory_assignment_missing'::text END
+    ],NULL)::text[]
+  FROM checked c
+  WHERE c.owner_id=(SELECT auth.uid())
+    AND (c.duplicate_rank>1 OR char_length(coalesce(c.name,''))>40 OR NOT c.specialty_valid OR NOT c.category_valid
+      OR char_length(coalesce(c.description,''))<5 OR char_length(coalesce(c.description,''))>500
+      OR coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}$'
+      OR c.area_id IS NULL OR c.area_id NOT IN ('n1','n2') OR NOT c.directory_assignment_valid)
   ORDER BY c.created_at ASC,c.id ASC;
 END
 $function$;
