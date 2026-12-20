@@ -19,6 +19,8 @@ test('profile form persists only private profile fields and preserves login inte
  assert.ok(source.includes('id,display_name,area_id,contact_phone,building_number'));
  assert.ok(source.includes('name="building_number"'));
  assert.ok(source.includes('name="contact_phone"'));
- assert.ok(source.includes('if(!profileComplete02(rows[0],role)){route();return;}'));
+ assert.ok(source.includes('api.signInGoogle()'));
+ assert.ok(source.includes('google-signin'));
+ assert.doesNotMatch(source,/api\\.signIn\\(|api\\.signUp\\(|name="password"|auth-switch/);
  assert.ok(source.includes('needsDetails&&!continueAccount02()'));
 });
