@@ -179,6 +179,7 @@ test('merchant activity category and directory placement are guided by specialty
   assert.match(business,/directoryMap/);
   const picker=read('src/business-specialty-picker.jsx');
   for(const category of ['beauty','grocery','home_services'])assert.match(picker,new RegExp(category));
+  assert.match(merchantListings,/const businessCategories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(reference,/const allowed=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(reference,/const categories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(business,/assignedDirectorySections/);
