@@ -12,6 +12,7 @@ const merchantForm=fs.readFileSync('src/business-workspace.jsx','utf8');
 const reference=fs.readFileSync('reference-ui.js','utf8');
 const homeCss=fs.readFileSync('src/resident-home.css','utf8');
 const discoveryCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+const merchantCss=fs.readFileSync('src/business-experiences-v2.css','utf8');
 
 test('Egyptian Arabic taxonomy retains stable IDs and covers every business directory section',()=>{
  for(const id of ['beauty','car_services','delivery','education','food','games','grocery','health','home_services','homebiz','services','shops']){
@@ -55,4 +56,6 @@ test('resident home and directory use the same canonical categories and consiste
  assert.match(reference,/const videoCats=\[\['','الكل'/);
  assert.match(homeCss,/\.resident-category>span\.resident-category-art\{width:62px;height:58px/);
  assert.match(discoveryCss,/\.commerce-filter-grid \.commerce-art-emoji/);
+ assert.match(homeCss,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(merchantCss,/\.merchant-compliance-item>a/);
 });
