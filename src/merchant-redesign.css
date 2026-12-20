@@ -606,3 +606,12 @@ body[data-app-role="business"] .merchant-ad-fullscreen .merchant-ad-wizard{paddi
 @media(max-width:360px){
  body[data-app-role="business"] .business-category-guide-grid{grid-template-columns:1fr}
 }
+
+
+body[data-app-role="business"] .merchant-ad-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0;padding:13px;border:1px solid var(--merchant-border);border-radius:10px;background:#FAFAF9}
+body[data-app-role="business"] .merchant-ad-summary>div{display:grid;align-content:start;gap:4px;min-width:0}
+body[data-app-role="business"] .merchant-ad-summary small{color:var(--merchant-muted);font-size:10px;font-weight:700}
+body[data-app-role="business"] .merchant-ad-summary b{overflow-wrap:anywhere;color:var(--merchant-ink);font-size:12px;font-weight:900;line-height:1.5}
+@media(max-width:760px){
+ body[data-app-role="business"] .merchant-ad-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px}
+}
