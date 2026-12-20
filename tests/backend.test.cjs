@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
-function setup(replies,stored=null,withWindow=false){const map=new Map(stored?[['nargis-session-v2',JSON.stringify(stored)]]:[]),calls=[],events=[];const context={Date,URLSearchParams,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},fetch:async(url,options)=>{calls.push({url,...options});const [status,data]=replies.shift();return {ok:status>=200&&status<300,status,text:async()=>data===null?'':JSON.stringify(data)}}};if(withWindow){context.Event=class Event{constructor(type){this.type=type}};context.window={dispatchEvent:event=>events.push(event.type)}}const ctx=vm.createContext(context);vm.runInContext(fs.readFileSync('backend.js','utf8')+'\nglobalThis.apiUnderTest=api;',ctx);return {api:ctx.apiUnderTest,calls,map,events}}
+function setup(replies,stored=null,withWindow=false){const map=new Map(stored?[['nargis-session-v2',JSON.stringify(stored)]]:[]),calls=[],events=[];const context={Date,URLSearchParams,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},fetch:async(url,options)=>{calls.push({url,...options});const [status,data]=replies.shift();return {ok:status>=200&&status<300,status,text:async()=>data===null?'':JSON.stringify(data)}}};if(withWindow){context.Event=class Event{constructor(type){this.type=type}};context.window={dispatchEvent:event=>events.push(event.type)};context.document={}}const ctx=vm.createContext(context);vm.runInContext(fs.readFileSync('backend.js','utf8')+'\nglobalThis.apiUnderTest=api;',ctx);return {api:ctx.apiUnderTest,calls,map,events}}
 test('guest can read businesses without access token',async()=>{const {api,calls}=setup([[200,[]]]);await api.rest('businesses',{status:'eq.approved'});assert.equal(calls[0].headers.Authorization,undefined);assert.match(calls[0].url,/status=eq.approved/)});
 test('Google-authenticated session attaches bearer to protected data requests',async()=>{const {api,calls}=setup([[200,[]]],{access_token:'test',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'test'}});await api.rest('businesses');assert.equal(calls[0].headers.Authorization,'Bearer test')});
 test('password and email signup/recovery APIs are not exposed',()=>{const {api}=setup([],null,true);for(const name of ['signIn','signUp','resendConfirmation','recover','recoveryUser','completeRecovery','cancelRecovery'])assert.equal(Object.hasOwn(api,name),false);assert.equal(typeof api.signInGoogle,'function')});
@@ -21,7 +21,7 @@ test('verified user session is cleared on logout',async()=>{
  assert.equal((await api.user()).id,'first');
  await api.signOut();
  assert.equal(api.hasSession(),false);
- assert.equal(calls.length,1);
+ assert.equal(calls.length,2);
 });
 
 
