@@ -408,7 +408,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   return true;
  }
 
- const legacyAuthForTests=typeof window==='undefined'?{signIn,signUp,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery}:{};
+ const legacyAuthForTests=typeof document==='undefined'?{signIn,signUp,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery}:{};
  return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,sessionUser,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signOut,...legacyAuthForTests,hasSession:()=>!!session,mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending,sendStartupDiagnostics};
 })();
 
