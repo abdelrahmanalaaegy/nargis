@@ -204,6 +204,14 @@ test('business names are checked globally and enforced atomically by the databas
   assert.match(migration,/REVOKE ALL ON FUNCTION public\.check_business_name_available_v1/);
 });
 
+test('existing duplicate activities have a read-only reconciliation report',()=>{
+  const audit=read('supabase/diagnostics/business-name-duplicates-audit.sql');
+  assert.match(audit,/normalize_business_name_v1/);
+  assert.match(audit,/GROUP BY n\.normalized_name/);
+  assert.match(audit,/HAVING count\(\*\) > 1/);
+  assert.doesNotMatch(audit,/\b(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/i);
+});
+
 test('merchant ad copy stays concise and does not promise unverified outcomes',()=>{
   assert.match(growth,/maxLength=\{180\}/);
   assert.match(growth,/titleSuggestions/);
