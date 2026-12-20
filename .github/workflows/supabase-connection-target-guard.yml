@@ -6,6 +6,7 @@ on:
       - 'backend.js'
       - 'vite.config.js'
       - 'scripts/deploy-environment.mjs'
+      - 'scripts/pages-preview-payload.cjs'
       - '_headers'
       - 'tests/deploy-environment.test.cjs'
       - '.github/workflows/supabase-connection-target-guard.yml'
