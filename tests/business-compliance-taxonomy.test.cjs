@@ -30,6 +30,9 @@ test('oldest non-deleted activity keeps a duplicate name and only the owner sees
  assert.match(migration,/name_too_long/);
  assert.match(migration,/specialty_missing_or_inactive/);
  assert.match(migration,/category_inactive/);
+ assert.match(migration,/description_length_invalid/);
+ assert.match(migration,/phone_invalid/);
+ assert.match(migration,/directory_assignment_missing/);
  assert.match(migration,/REVOKE ALL ON FUNCTION public\.get_my_business_compliance_v1\(\) FROM PUBLIC,anon/);
 });
 
