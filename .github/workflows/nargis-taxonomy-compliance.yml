@@ -79,5 +79,10 @@ jobs:
         run: npm ci
       - name: Run repository test suite
         run: npm test
-      - name: Build all application entries
+      - name: Build all application entries against isolated staging configuration
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
+          # Compile-only placeholder; no build step calls Supabase or publishes this bundle.
+          NARGIS_PHONE_STAGING_KEY: 'sb_publishable_build_only_000000000000'
         run: npm run build
