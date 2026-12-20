@@ -101,3 +101,14 @@ test('legacy resident, merchant and admin route handlers are split out of the sh
   assert.ok(split.includes("['async function businessForm(v,id){','async function admin(v){',['businessForm','mine']]"));
   assert.ok(split.includes("['async function admin(v){','async function favorites(v){',['admin']]"));
 });
+
+
+test('install and push onboarding are deferred until the role shell is ready',()=>{
+  const main=read('src/main.jsx'),onboarding=read('src/onboarding-offers.jsx');
+  assert.match(main,/React\.lazy\(\(\)=>import\('\.\/onboarding-offers\.jsx'\)/);
+  assert.doesNotMatch(main,/function InstallOffer|function PushOffer|createPortal/);
+  assert.match(main,/&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
+  assert.match(main,/role!=='control'&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
+  assert.match(onboarding,/export function InstallOffer/);
+  assert.match(onboarding,/export function PushOffer/);
+});
