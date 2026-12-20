@@ -35,7 +35,7 @@ export function resolveNargisBuildTarget(env = process.env) {
 export function assertNargisBuildTarget(target, env = process.env) {
   const isProductionPagesBuild = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH === 'main';
   if (target?.mode === 'production' && (!isProductionPagesBuild || target.url !== PRODUCTION_SUPABASE_URL || !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(String(target.key || '')))) {
-    throw new Error('Production backend is only permitted with the approved project and publishable key on the Cloudflare Pages main branch');
+    throw new Error('Production backend is only permitted for the Cloudflare Pages main branch with the approved project and publishable key');
   }
   if (target?.mode === 'staging' && (!target.url || !target.key || target.url === PRODUCTION_SUPABASE_URL)) {
     throw new Error('Incomplete isolated staging backend configuration');
