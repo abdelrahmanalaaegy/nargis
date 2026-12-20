@@ -113,15 +113,15 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  rows.slice(0,25).map(r=>{
   const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
   const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
-  return '<article class="panel"><h2>'+esc(r.name)+'</h2><p>'+esc(r.owner_email||'')+'</p><p>'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
+  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 is-user">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
    (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: '+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</p>':'')+
    (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
-   '<form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-revision="'+r.review_revision+'">'+
+   '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-revision="'+r.review_revision+'">'+
    (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<div class="actions"><button class="btn '+(deleted||paused?'secondary':'')+'">'+(deleted?'استعادة النشاط':paused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
    (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
-   '</div><p role="status"></p></form></article>';
+   '</div><p role="status"></p></form></dialog></article>';
  }).join('')||empty('لا توجد أنشطة مطابقة','')+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
