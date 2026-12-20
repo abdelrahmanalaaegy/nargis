@@ -58,4 +58,10 @@ test('resident home and directory use the same canonical categories and consiste
  assert.match(discoveryCss,/\.commerce-filter-grid \.commerce-art-emoji/);
  assert.match(homeCss,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(merchantCss,/\.merchant-compliance-item>a/);
+ const glyphDeclaration=legacyCategories.indexOf('const categoryGlyphs={'),glyphExtension=legacyCategories.indexOf('Object.assign(categoryGlyphs,');
+ assert.ok(glyphDeclaration>=0&&glyphExtension>glyphDeclaration,'category glyphs must be extended only after initialization');
+ for(const id of ['grocery','beauty','home_services','car_services','games'])assert.match(legacyCategories,new RegExp(id+":'"));
+ assert.match(migration,/INSERT INTO public\.business_subcategory_directory_sections/);
+ assert.match(migration,/INSERT INTO public\.business_directory_sections\(business_id,section_id\)[\s\S]*?JOIN public\.business_subcategory_directory_sections/);
+ assert.match(migration,/c\.area_id IS NULL OR c\.area_id NOT IN \('n1','n2'\)/);
 });
