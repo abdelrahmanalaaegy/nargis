@@ -1,13 +1,4 @@
 'use strict';
-// Never trust a session supplied through a URL. Clean the callback and require
-// normal credential login; confirmation itself is performed by Supabase Auth.
-function confirmationReturn(hash){
- const p=new URLSearchParams(hash.replace(/^#/,''));
- if(!['access_token','refresh_token','error','error_code','error_description'].some(k=>p.has(k)))return null;
- return p.has('error')||p.has('error_code')||p.has('error_description')?'error':'login';
-}
-const callback07=confirmationReturn(location.hash);
-if(callback07)history.replaceState(null,'',location.pathname+'#auth-return/'+callback07);
 function reportTargetLink17(r){const keys={business_id:'businesses',post_id:'community_posts',offer_id:'offers',catalog_id:'catalog_items'};const found=Object.entries(keys).find(([k])=>validId(r[k]));return found?`<a class="btn secondary" href="#exact-review/${found[1]}/${esc(r[found[0]])}">فتح المحتوى محل البلاغ للمراجعة</a>`:'<p class="muted">المحتوى غير متاح.</p>';}
 const moderationTables={
  businesses:{label:'الأنشطة',key:'id',fields:'id,name,description,status,created_at,public_location,hours_text,service_mode,public_phone,area_id,category_id,business_subcategories(name)'},
@@ -58,17 +49,11 @@ async function admin07(v){
  if(!await needAdmin(v))return;
  setView(v,`<h1>إدارة النرجس</h1><p class="muted">راجع المحتوى المنشور والمعلق والمرفوض والموقوف.</p><div class="feature-grid">${Object.entries(moderationTables).map(([t,m])=>`<a class="panel" href="#moderate/${t}/pending/0"><h2>${esc(m.label)}</h2><span class="tag">مراجعة وإدارة</span></a>`).join('')}<a class="panel" href="#photo-review"><h2>مراجعة الصور</h2></a><a class="panel" href="#audit-log"><h2>سجل المراجعات</h2></a><a class="panel" href="#taxonomy"><h2>التصنيفات الفرعية</h2></a></div>`);
 }
-function wireResend11(){const f=main.querySelector('#resend-confirmation');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api.resendConfirmation(new FormData(f).get('email').trim());status('resend-status','لو الحساب بحاجة للتأكيد، راجع بريدك الإلكتروني.');}catch{status('resend-status','تعذر إرسال الطلب الآن. حاول لاحقًا.');}finally{b.disabled=false;}};}
+// N07_ADMIN_BLOCK_END
 const route06=route;
 route=function(){
  const [page,kind,state='pending',offset='0',searchQuery='']=(location.hash.slice(1)||'home').split('/');
  if(['admin','review-items','review-community','review05'].includes(page)){location.hash='admin-center';return;}
  if(page==='moderate'||page==='admin-center'){const v=++viewVersion;main.textContent='جاري التحميل…';(page==='moderate'?moderate07(v,kind,state,offset,searchQuery):admin07(v)).catch(()=>fail(v));return;}
- if(page==='auth-return'){
-  ++viewVersion;
-  main.innerHTML=`<section class="panel"><h1>${kind==='error'?'تعذر تأكيد الحساب':'أكمل تسجيل الدخول'}</h1><p>${kind==='error'?'قد يكون الرابط منتهيًا. راجع بريدك أو اطلب رابطًا جديدًا من الإدارة.':'رجعت من رابط تأكيد البريد. سجل دخولك بالبريد وكلمة المرور للتحقق من حسابك.'}</p><a class="btn" href="#account">حسابي</a><form id="resend-confirmation"><label class="field">البريد الإلكتروني<input type="email" name="email" autocomplete="email" required></label><button class="btn secondary">إعادة إرسال رسالة التأكيد</button><p role="status" id="resend-status"></p></form></section>`;
-  wireResend11();
-  return;
- }
  return route06();
 };

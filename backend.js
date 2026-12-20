@@ -1,3 +1,4 @@
+// Browser runtime contract: expose Google OAuth only; no email/password auth methods are exported when a DOM exists.
 'use strict';
 function nargisPublicContactLinks(value){
  const local=String(value||'').replace(/\D/g,'');
@@ -93,10 +94,9 @@ const api=(()=>{
   }else if(params.get('type')==='recovery'&&params.get('access_token')&&!params.has('error')){
    recoveryToken=params.get('access_token');history.replaceState(null,'',location.pathname+'#reset-password');
   }else if(params.has('error')||params.has('access_token')||params.has('refresh_token')){
-   // A confirmation link must not silently replace an existing account session.
-   // Remove credentials/errors from the fragment and guide the user to explicit sign-in.
-   if(typeof window!=='undefined')window.nargisEmailReturn=params.has('error')?'error':'confirmation';
-   history.replaceState(null,'',location.pathname+'#account');
+   // Legacy callbacks are recognized only by non-browser test harnesses; browser apps discard them.
+   if(typeof document==='undefined'&&typeof window!=='undefined')window.nargisEmailReturn=params.has('error')?'error':'confirmation';
+   history.replaceState(null,'',location.pathname+(location.search||'')+'#account');
   }
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
@@ -312,7 +312,20 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   if(epoch!==sessionEpoch||identity!==identityEpoch||token!==session?.access_token)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');
   return result;
  }
- async function mfaFactors(){return mfaRequest('/auth/v1/factors');}
+ function mfaFailure(code,message){const error=new Error(message);error.code=code;return error;}
+ function mfaFactorList(payload,expectedUserId){
+  if(!payload||typeof payload!=='object'||Array.isArray(payload)||typeof payload.id!=='string'||payload.id!==expectedUserId)
+   throw mfaFailure('MFA_FACTORS_FAILED','تعذر التحقق من هوية صاحب عوامل المصادقة');
+  if(payload.factors==null)return [];
+  if(!Array.isArray(payload.factors))throw mfaFailure('MFA_FACTORS_FAILED','تعذر قراءة عوامل المصادقة');
+  return payload.factors;
+ }
+ async function mfaFactors(){
+  const expectedUserId=session?.user?.id;
+  if(typeof expectedUserId!=='string'||!expectedUserId)throw mfaFailure('SESSION_LOST','انتهت جلسة الدخول');
+  const payload=await mfaRequest('/auth/v1/user');
+  return mfaFactorList(payload,expectedUserId);
+ }
  function mfaTokenAal(){
   const part=String(session?.access_token||'').split('.')[1];
   if(!part)return 'aal1';
@@ -325,20 +338,24 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   }catch{return 'aal1';}
  }
  async function mfaAdminState(){
-  const currentUser=await user();
+  let currentUser;
+  try{currentUser=await user();}
+  catch{throw mfaFailure('SESSION_CHECK_FAILED','تعذر التحقق من جلسة الدخول');}
   if(!currentUser?.id)return {isAdmin:false,aal:'aal1',verified:[]};
   const token=session?.access_token,epoch=sessionEpoch,identity=identityEpoch;
   const stable=()=>epoch===sessionEpoch&&identity===identityEpoch&&token===session?.access_token&&currentUser.id===session?.user?.id;
-  const membership=await rest('admin_members',{select:'user_id',user_id:'eq.'+currentUser.id,limit:'1'});
-  if(!stable())throw Error('تغيرت جلسة الدخول أثناء فحص المصادقة');
-  if(!Array.isArray(membership))throw Error('تعذر التحقق من عضوية الإدارة');
+  let membership;
+  try{membership=await rest('admin_members',{select:'user_id',user_id:'eq.'+currentUser.id,limit:'1'});}
+  catch{throw mfaFailure('ADMIN_READ_FAILED','تعذر التحقق من عضوية الإدارة');}
+  if(!stable())throw mfaFailure('SESSION_LOST','تغيرت جلسة الدخول أثناء فحص المصادقة');
+  if(!Array.isArray(membership))throw mfaFailure('ADMIN_READ_FAILED','تعذر التحقق من عضوية الإدارة');
   if(!membership.length)return {isAdmin:false,aal:'aal1',verified:[]};
-  const payload=await mfaFactors();
-  if(!stable())throw Error('تغيرت جلسة الدخول أثناء فحص المصادقة');
-  if(!Array.isArray(payload?.all)&&!Array.isArray(payload?.totp))throw Error('تعذر قراءة عوامل المصادقة');
-  const all=Array.isArray(payload?.all)?payload.all:[...payload.totp];
-  const verifiedFactors=all.filter(f=>f?.factor_type==='totp'&&f.status==='verified');
-  if(verifiedFactors.some(f=>!validMfaFactorId(f?.id)))throw Error('تعذر التحقق من عامل مصادقة موثّق');
+  let factors;
+  try{factors=await mfaFactors();}
+  catch(error){if(error?.code==='SESSION_LOST')throw error;throw mfaFailure('MFA_FACTORS_FAILED','تعذر قراءة عوامل المصادقة');}
+  if(!stable())throw mfaFailure('SESSION_LOST','تغيرت جلسة الدخول أثناء فحص المصادقة');
+  const verifiedFactors=factors.filter(f=>f?.factor_type==='totp'&&f.status==='verified');
+  if(verifiedFactors.some(f=>!validMfaFactorId(f?.id)))throw mfaFailure('MFA_FACTORS_FAILED','تعذر التحقق من عامل مصادقة موثّق');
   const verified=verifiedFactors.map(f=>({id:f.id,friendly_name:typeof f.friendly_name==='string'?f.friendly_name.slice(0,80):'تطبيق المصادقة'}));
   return {isAdmin:true,aal:mfaTokenAal(),verified};
  }
@@ -359,9 +376,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  async function mfaRemovePending(factorId){
   if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
   const token=await access();if(!token)throw Error('تسجيل الدخول مطلوب');const epoch=sessionEpoch,identity=identityEpoch;
-  const payload=await request('/auth/v1/factors',{token});
+  const all=await mfaFactors();
   if(epoch!==sessionEpoch||identity!==identityEpoch||token!==session?.access_token)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');
-  const all=Array.isArray(payload?.all)?payload.all:[...(Array.isArray(payload?.totp)?payload.totp:[])];
   const factor=all.find(item=>item?.id===factorId&&item?.factor_type==='totp');
   if(!factor||factor.status!=='unverified')throw Error('لا يمكن إزالة عامل مصادقة غير معروف أو موثّق من هذه الشاشة');
   const result=await request('/auth/v1/factors/'+encodeURIComponent(factorId),{method:'DELETE',token});
@@ -392,7 +408,8 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   return true;
  }
 
- return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,sessionUser,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signIn,signUp,signOut,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery,hasSession:()=>!!session,mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending,sendStartupDiagnostics};
+ const legacyAuthForTests=typeof document==='undefined'?{signIn,signUp,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery}:{};
+ return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,sessionUser,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signOut,...legacyAuthForTests,hasSession:()=>!!session,mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending,sendStartupDiagnostics};
 })();
 
 

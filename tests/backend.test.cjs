@@ -1,8 +1,9 @@
+// Auth contract: browser builds expose Google only; legacy helpers are confined to Node test harnesses.
 const {test}=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
-function setup(replies,stored=null){const map=new Map(stored?[['nargis-session-v2',JSON.stringify(stored)]]:[]),calls=[];const ctx=vm.createContext({Date,URLSearchParams,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},fetch:async(url,options)=>{calls.push({url,...options});const [status,data]=replies.shift();return {ok:status>=200&&status<300,status,text:async()=>data===null?'':JSON.stringify(data)}}});vm.runInContext(fs.readFileSync('backend.js','utf8')+'\nglobalThis.apiUnderTest=api;',ctx);return {api:ctx.apiUnderTest,calls,map}}
+function setup(replies,stored=null,withWindow=false){const map=new Map(stored?[['nargis-session-v2',JSON.stringify(stored)]]:[]),calls=[],events=[];const context={Date,URLSearchParams,localStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},fetch:async(url,options)=>{calls.push({url,...options});const [status,data]=replies.shift();return {ok:status>=200&&status<300,status,text:async()=>data===null?'':JSON.stringify(data)}}};if(withWindow){context.Event=class Event{constructor(type){this.type=type}};context.window={dispatchEvent:event=>events.push(event.type)};context.document={}}const ctx=vm.createContext(context);vm.runInContext(fs.readFileSync('backend.js','utf8')+'\nglobalThis.apiUnderTest=api;',ctx);return {api:ctx.apiUnderTest,calls,map,events}}
 test('guest can read businesses without access token',async()=>{const {api,calls}=setup([[200,[]]]);await api.rest('businesses',{status:'eq.approved'});assert.equal(calls[0].headers.Authorization,undefined);assert.match(calls[0].url,/status=eq.approved/)});
-test('sign-in stores session and attaches bearer',async()=>{const {api,calls,map}=setup([[200,{access_token:'test',refresh_token:'refresh',expires_in:3600,user:{id:'test'}}],[200,[]]]);await api.signIn('test@example.invalid','password');await api.rest('businesses');assert.equal(calls[1].headers.Authorization,'Bearer test');assert.ok(map.has('nargis-session-v2'))});
-test('signup without session waits for confirmation',async()=>{const {api}=setup([[200,{id:'test'}]]);assert.equal(await api.signUp('test@example.invalid','password'),false);assert.equal(api.hasSession(),false)});
+test('Google-authenticated session attaches bearer to protected data requests',async()=>{const {api,calls}=setup([[200,[]]],{access_token:'test',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'test'}});await api.rest('businesses');assert.equal(calls[0].headers.Authorization,'Bearer test')});
+test('password and email signup/recovery APIs are not exposed',()=>{const {api}=setup([],null,true);for(const name of ['signIn','signUp','resendConfirmation','recover','recoveryUser','completeRecovery','cancelRecovery'])assert.equal(Object.hasOwn(api,name),false);assert.equal(typeof api.signInGoogle,'function')});
 test('public allowlisted GET bypasses expired-session refresh and sends no bearer token',async()=>{const {api,calls}=setup([[200,[{id:'shops'}]]],{access_token:'expired',refresh_token:'refresh',expires_at:1});const rows=await api.rest('app_sections',{select:'id',is_enabled:'eq.true'},{public:true});assert.equal(rows[0].id,'shops');assert.equal(calls.length,1);assert.match(calls[0].url,/app_sections/);assert.equal(calls[0].headers.Authorization,undefined)});
 test('public mode rejects non-allowlisted tables and non-GET methods',async()=>{const {api,calls}=setup([]);await assert.rejects(api.rest('profiles',{}, {public:true}));await assert.rejects(api.rest('app_sections',{}, {method:'POST',body:{},public:true}));assert.equal(calls.length,0)});
 test('refresh expired session before request',async()=>{const {api,calls}=setup([[200,{access_token:'new',refresh_token:'rotated',expires_in:3600}],[200,[]]],{access_token:'old',refresh_token:'refresh',expires_at:1});await api.rest('businesses');assert.match(calls[0].url,/refresh_token/);assert.equal(calls[1].headers.Authorization,'Bearer new')});
@@ -16,12 +17,12 @@ test('concurrent and repeated verified user lookups share one request for a shor
  assert.equal((await api.user()).id,'test');
  assert.equal(calls.length,1);
 });
-test('verified user cache is invalidated when the login session changes',async()=>{
- const {api,calls}=setup([[200,{id:'first'}],[200,{access_token:'next',refresh_token:'rotated',expires_in:3600,user:{id:'second'}}],[200,{id:'second'}]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'first'}});
+test('verified user session is cleared on logout',async()=>{
+ const {api,calls}=setup([[200,{id:'first'}],[204,null]],{access_token:'old',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'first'}});
  assert.equal((await api.user()).id,'first');
- await api.signIn('second@example.invalid','password');
- assert.equal((await api.user()).id,'second');
- assert.equal(calls.length,3);
+ await api.signOut();
+ assert.equal(api.hasSession(),false);
+ assert.equal(calls.length,2);
 });
 
 
@@ -54,15 +55,58 @@ test('TOTP factor operations reject malformed identifiers and codes before netwo
  await assert.rejects(api.mfaVerify(mfaFactorId,'not-a-uuid','123456'));
  assert.equal(calls.length,0);
 });
+
+test('MFA factors are read from the authenticated user resource and bound to that user',async()=>{
+ const {api,calls}=setup([[200,{id:'admin-user',factors:[{id:mfaFactorId,factor_type:'totp',status:'verified'}]}]],adminSession);
+ const factors=await api.mfaFactors();
+ assert.equal(factors.length,1);
+ assert.equal(factors[0].id,mfaFactorId);
+ assert.match(calls[0].url,/\/auth\/v1\/user$/);
+ assert.equal(calls[0].headers.Authorization,'Bearer admin-access');
+ const mismatch=setup([[200,{id:'another-user',factors:[]}]],adminSession);
+ await assert.rejects(mismatch.api.mfaFactors(),error=>error.code==='MFA_FACTORS_FAILED');
+});
+
+
+
+
+
+test('logout notifies the MFA gate that authentication state changed',async()=>{
+ const {api,events}=setup([[204,null]],adminSession,true);
+ await api.signOut();
+ assert.deepEqual(events,['nargis-auth-session-updated','nargis-auth-changed']);
+});
+
+test('admin MFA state exposes verified TOTP factors only after membership confirmation',async()=>{
+ const user={id:'admin-user',email:'admin@example.invalid'};
+ const factors={id:'admin-user',factors:[{id:mfaFactorId,factor_type:'totp',status:'verified',friendly_name:'Authenticator'}]};
+ const {api,calls}=setup([[200,user],[200,[{user_id:'admin-user'}]],[200,factors]],adminSession);
+ const state=await api.mfaAdminState();
+ assert.equal(state.isAdmin,true);
+ assert.equal(state.aal,'aal1');
+ assert.deepEqual(JSON.parse(JSON.stringify(state.verified)),[{id:mfaFactorId,friendly_name:'Authenticator'}]);
+ assert.match(calls[0].url,/\/auth\/v1\/user$/);
+ assert.match(calls[1].url,/\/rest\/v1\/admin_members\?/);
+ assert.match(calls[2].url,/\/auth\/v1\/user$/);
+});
+
+test('non-admin account does not proceed to factor listing',async()=>{
+ const {api,calls}=setup([[200,{id:'resident-user'}],[200,[]]],{...adminSession,user:{id:'resident-user'}});
+ const state=await api.mfaAdminState();
+ assert.equal(state.isAdmin,false);
+ assert.deepEqual(JSON.parse(JSON.stringify(state.verified)),[]);
+ assert.equal(calls.length,2);
+});
+
 test('pending TOTP factors can be removed but verified factors cannot',async()=>{
  const {api,calls}=setup([
-  [200,{all:[{id:mfaFactorId,factor_type:'totp',status:'unverified'}]}],
+  [200,{id:'admin-user',factors:[{id:mfaFactorId,factor_type:'totp',status:'unverified'}]}],
   [200,null]
  ],adminSession);
  await api.mfaRemovePending(mfaFactorId);
  assert.match(calls[1].url,new RegExp('/auth/v1/factors/'+mfaFactorId+'$'));
  assert.equal(calls[1].method,'DELETE');
- const verified=setup([[200,{all:[{id:mfaFactorId,factor_type:'totp',status:'verified'}]}]],adminSession);
+ const verified=setup([[200,{id:'admin-user',factors:[{id:mfaFactorId,factor_type:'totp',status:'verified'}]}]],adminSession);
  await assert.rejects(verified.api.mfaRemovePending(mfaFactorId));
  assert.equal(verified.calls.length,1);
 });

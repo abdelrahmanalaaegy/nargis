@@ -21,8 +21,9 @@ test('admin onboarding is explicit, does not request a new claim for existing me
  assert.match(roles,/api.rpc\('v5_decide_admin',/);
  assert.match(app,/صلاحية الإدارة|دعوة الإدارة/);
 });
-test('email callback boot and delivery errors stay coherent',()=>{
- assert.match(account,/email_address_not_authorized/);
- assert.match(account,/over_email_send_rate_limit/);
+test('account entry point is Google-only and profile boot remains coherent',()=>{
+ assert.match(account,/api\.signInGoogle\(\)/);
+ assert.doesNotMatch(account,/api\.signIn\(|api\.signUp\(|api\.resendConfirmation\(|email_address_not_authorized|over_email_send_rate_limit/);
+ assert.doesNotMatch(account,/name="password"|auth-switch|#recover/);
  assert.match(app,/setRouteHash\(location.hash\|\|'#'\+app.start\);\s*setLegacyReady\(true\)/);
 });

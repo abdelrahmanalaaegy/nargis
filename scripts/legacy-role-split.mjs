@@ -2,7 +2,7 @@
 const groups={
  control:[
  ['async function audit06(','const route05=route;',['audit06']],
- ['function moderationSpec(','function wireResend11(',['moderationSpec','moderate07','admin07']],
+ ['function moderationSpec(','// N07_ADMIN_BLOCK_END',['moderationSpec','moderate07','admin07']],
  ['async function exactReview15(','const accountBefore15=account;',['exactReview15','adminAccounts15','accountHistory15']],
  ['async function taxonomy13(','async function specialty13(',['taxonomy13']]
  ],
