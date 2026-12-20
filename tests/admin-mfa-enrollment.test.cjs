@@ -23,7 +23,7 @@ test('admin MFA enrollment and verification screens are removed from legacy rout
 
 test('React admin routing does not mount an MFA gate', () => {
   assert.doesNotMatch(main, /AdminMfaGate|admin-mfa-gate/);
-  assert.match(main, /<LazyRoute><ControlRoutes/);
+  assert.match(main, /role==='control'&&<LazyRoute key="control-routes"><ControlRoutes/);
 });
 
 test('Google-only sign-in does not bypass administrator authorization', () => {
