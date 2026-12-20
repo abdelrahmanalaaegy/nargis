@@ -530,3 +530,7 @@ body[data-app-role="business"] .merchant-ad-fullscreen .merchant-ad-wizard { mar
  body[data-app-role="business"] .merchant-growth-card-heading { flex-direction:column; }
  body[data-app-role="business"] .merchant-confirm-actions { flex-direction:column; }
 }
+
+@media(min-width:761px) {
+ body[data-app-role="business"] .merchant-shell #ref-header .brand { display:none; }
+}
