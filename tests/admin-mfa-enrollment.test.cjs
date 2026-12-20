@@ -19,7 +19,8 @@ test('admin TOTP endpoints always use the current authenticated session', () => 
   assert.match(backend, /epoch!==sessionEpoch\|\|identity!==identityEpoch\|\|token!==session\?\.access_token/);
   assert.match(backend, /if\(!accept\(result\)\)throw Error/);
   assert.match(backend, /async function mfaAdminState\(\)[\s\S]*?admin_members[\s\S]*?factor_type==='totp'&&f\.status==='verified'/);
-  assert.match(backend, /const stable=\(\)=>epoch===sessionEpoch&&identity===identityEpoch&&token===session\?\.access_token[\s\S]*?if\(!stable\(\)\)throw Error/);
+  assert.match(backend, /const stable=\(\)=>epoch===sessionEpoch&&identity===identityEpoch&&token===session\?\.access_token/);
+  assert.match(backend, /if\(!stable\(\)\)throw mfaFailure\('SESSION_LOST'/);
   assert.match(backend, /mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending/);
   assert.match(backend, /window\.nargisAdminMfaState=\(\)=>api\.mfaAdminState\(\)/);
   assert.match(backend, /nargis-auth-session-updated/);
@@ -54,14 +55,14 @@ test('the control home exposes the MFA enrollment route', () => {
 
 test('verified admin TOTP is challenged before React and legacy control routes load', () => {
   assert.match(main, /<AdminMfaGate active=\{role==='control'\} ready=\{legacyReady\} routeHash=\{routeHash\}>/);
-  assert.match(mfaGate, /result\.aal==='aal2'/);
+  assert.match(mfaGate, /getAdminMfaDecision\(\{\.\.\.result,verified\}\)/);
   assert.match(mfaGate, /typeof result\.isAdmin!=='boolean'[\s\S]*?Array\.isArray\(result\.verified\)/);
   assert.match(mfaGate, /result\.verified\.some\(f=>typeof f\?\.id!=='string'/);
   assert.match(mfaGate, /getAdminMfaDecision\(\{\.\.\.result,verified\}\)/);
-  assert.match(backend, /verifiedFactors\.some\(f=>!validMfaFactorId\(f\?\.id\)\)\)throw Error/);
-  assert.match(mfaGate, /verified\.length===0/);
+  assert.match(backend, /verifiedFactors\.some\(f=>!validMfaFactorId\(f\?\.id\)\)throw mfaFailure\('MFA_FACTORS_FAILED'/);
+  assert.match(fs.readFileSync('src/admin-mfa-policy.js', 'utf8'), /verified\.length===0/);
   assert.match(mfaGate, /checkedFor!==gateKey\|\|state==='checking'/);
-  assert.match(mfaGate, /if\(!active\|\|exempt\)return children/);
+  assert.match(mfaGate, /if\(!active\|\|!ready\|\|exempt\)/);
   assert.match(mfaGate, /if\(!ready\|\|checkedFor!==gateKey\|\|state==='checking'\)/);
   assert.match(mfaGate, /active&&!exempt&&\(!ready\|\|state!=='allow'/);
   assert.match(mfaGate, /sequence!==checkSequence\.current/);
