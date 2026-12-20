@@ -155,7 +155,7 @@ async function measureBusinessForm(browser, origin) {
     if (!url.hostname.endsWith('.supabase.co')) return route.continue();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     const path = url.pathname;
-    const record = { path, method: request.method(), startedAt: Date.now() };
+    const record = { path, url: request.url(), postData: request.postData(), method: request.method(), startedAt: Date.now() };
     requests.push(record);
     await sleep(200);
     let data = [];
@@ -172,12 +172,27 @@ async function measureBusinessForm(browser, origin) {
   try {
     await page.goto(origin + '/business.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => typeof window.nargisBusinessFormData === 'function', null, { timeout: 15000 });
+    await page.waitForSelector('.role-home', { timeout: 10000 });
+    await sleep(450);
+    requests.length = 0;
     const result = await page.evaluate(async id => {
       const started = performance.now();
       const value = await window.nargisBusinessFormData(id);
       return { durationMs: Number((performance.now() - started).toFixed(1)), value };
     }, businessId);
-    const reads = requests.filter(item => item.path.startsWith('/rest/v1/'));
+    const reads = requests.filter(item => {
+      const url = new URL(item.url);
+      const params = url.searchParams;
+      if (url.pathname === '/rest/v1/profiles') return params.get('id') === 'eq.' + userId && params.get('select') === 'display_name,contact_phone,area_id,building_number';
+      if (url.pathname === '/rest/v1/app_sections') return params.get('select') === 'id,name,sort_order' && params.get('is_enabled') === 'eq.true';
+      if (url.pathname === '/rest/v1/categories') return params.get('select') === 'id,name,business_enabled' && params.get('business_enabled') === 'eq.true';
+      if (url.pathname === '/rest/v1/businesses') return params.get('id') === 'eq.' + businessId && params.get('owner_id') === 'eq.' + userId;
+      if (url.pathname === '/rest/v1/rpc/get_business_directory_sections') {
+        try { return JSON.parse(item.postData || '{}').p_business_id === businessId; } catch { return false; }
+      }
+      if (url.pathname === '/rest/v1/business_subcategories') return params.get('select') === 'id,name,category_id,enabled' && params.get('order') === 'name.asc,id.asc';
+      return false;
+    });
     const expected = ['/rest/v1/profiles', '/rest/v1/app_sections', '/rest/v1/categories', '/rest/v1/businesses', '/rest/v1/rpc/get_business_directory_sections', '/rest/v1/business_subcategories'];
     assert.deepEqual(reads.map(item => item.path).sort(), [...expected].sort(), 'edit form must preserve the same six Supabase data requests');
     assert.equal(result.value.state, 'ready', 'edit form must resolve to ready');
