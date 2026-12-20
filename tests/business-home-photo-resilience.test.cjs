@@ -35,7 +35,9 @@ test('business photos are requested only after their card intersects and failure
 
 test('merchant feed errors show a safe Arabic reason and retry triggers a new feed cycle',()=>{
   assert.match(feed,/setFeed\(\{state:'error',message\}\)/);
-  assert.match(feed,/retry:\(\)=>\{if\(role==='control'\|\|role==='business'\)clearRoleHomeCache\(\);setReload\(x=>x\+1\);\}/);
+  assert.match(feed,/retry:\(\)=>\{if\(role==='control'\|\|role==='business'\)clearRoleHomeMemoryCache\(\);setReload\(x=>x\+1\);\}/);
+  assert.match(feed,/function clearRoleHomePersistentCache/);
+  assert.match(feed,/nargis-auth-changed/);
   assert.match(home,/feed\.message\|\|'تحقق من الاتصال وحاول مرة أخرى\.'/);
   assert.match(home,/onClick=\{retry\}/);
 });
