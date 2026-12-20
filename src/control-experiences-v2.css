@@ -566,3 +566,45 @@ body[data-app-role="control"] #main .control-moderation-audit-row06 details>summ
   font-size:12px;
   font-weight:750;
 }
+
+
+/* Compact account controls: reduce visual bulk without shrinking touch targets. */
+body[data-app-role="control"] #main .account-card18__footer{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+}
+body[data-app-role="control"] #main .account-card18__footer .btn{
+  flex:0 1 auto;
+  width:auto;
+  min-height:40px;
+  padding:8px 12px;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.35;
+  white-space:normal;
+}
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .btn,
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action-sheet18__head .btn{
+  min-height:40px;
+  padding:8px 12px;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.35;
+}
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18.panel{
+  padding:11px;
+}
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action-group18{
+  margin:9px 0 12px;
+}
+@media(max-width:420px){
+  body[data-app-role="control"] #main .account-card18__footer{
+    flex-direction:row;
+  }
+  body[data-app-role="control"] #main .account-card18__footer .btn{
+    flex:1 1 135px;
+    width:auto;
+  }
+}
