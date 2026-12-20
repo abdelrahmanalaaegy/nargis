@@ -1,8 +1,9 @@
 name: Nargis hosted Google authorization redirects
 on:
   push:
-    branches: [work/nargis-product-stability-v1]
-    paths: ['.github/workflows/nargis-google-provider-check.yml']
+    branches: [main]
+    paths: ['backend.js', '.github/workflows/nargis-google-provider-check.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -10,8 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     env:
-      API: https://tvjghotcgsdzafnkeudn.supabase.co
-      PUBLIC_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+      API: https://bgvexegmjzzwjnovikqx.supabase.co
+      PUBLIC_KEY: sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh
     steps:
       - name: Read hosted provider settings without changing accounts
         run: |
@@ -20,7 +21,9 @@ jobs:
           python - <<'PY'
           import json
           with open('/tmp/nargis-auth-settings.json') as f: s=json.load(f)
-          print('GOOGLE_ENABLED='+str(s.get('external',{}).get('google') is True))
+          google_enabled = s.get('external',{}).get('google') is True
+          print('PRODUCTION_GOOGLE_ENABLED='+str(google_enabled))
+          if not google_enabled: raise SystemExit('BLOCKED: Google provider is disabled in Production Auth settings.')
           print('EMAIL_ENABLED='+str(s.get('external',{}).get('email') is True))
           print('SIGNUP_DISABLED='+str(s.get('disable_signup') is True))
           PY
