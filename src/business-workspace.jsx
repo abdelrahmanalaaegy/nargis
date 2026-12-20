@@ -1,33 +1,49 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {ListingPhoto,ListingPhotoEditor} from './listing-photo-v5.jsx';
-import SpecialtyPicker from './business-specialty-picker.jsx';
+import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 
 export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
   const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
-  const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],modes:{}});
+  const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{}});
   const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:''},contact_consent:false,directory_section_ids:['shops']});
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
   const [partialSaved,setPartialSaved]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const [step,setStep]=useState(1);
-  const [directorySearch,setDirectorySearch]=useState('');
+  const [originalName,setOriginalName]=useState('');
+  const [nameCheck,setNameCheck]=useState({status:'idle'});
   const formRef=useRef(null);
   const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'instant'});formRef.current?.querySelector('[data-step="'+n+'"] input')?.focus({preventScroll:true})});};
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
-    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],modes:data.modes});setForm(data.business);setState('ready');})
+    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes});setForm(data.business);setOriginalName(data.business.name||'');setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,editId,attempt]);
+  const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{S}]+/gu,'').toLowerCase();
+  useEffect(()=>{
+    const name=String(form.name||'').trim();
+    if(name.length<2){setNameCheck({status:'idle'});return;}
+    if(editId&&normalizeBusinessName(name)===normalizeBusinessName(originalName)){setNameCheck({status:'unchanged'});return;}
+    let cancelled=false;
+    const timer=setTimeout(()=>{
+      setNameCheck({status:'checking'});
+      if(typeof window.nargisBusinessNameAvailable!=='function'){setNameCheck({status:'unknown'});return;}
+      window.nargisBusinessNameAvailable(name,editId).then(available=>{if(!cancelled)setNameCheck({status:available?'available':'duplicate'});}).catch(()=>{if(!cancelled)setNameCheck({status:'unknown'});});
+    },400);
+    return()=>{cancelled=true;clearTimeout(timer);};
+  },[form.name,editId,originalName]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
-  const normalizeDirectoryText=value=>String(value||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
-  const visibleDirectorySections=config.directorySections.filter(section=>!directorySearch||normalizeDirectoryText(section.name).includes(normalizeDirectoryText(directorySearch)));
+  const chooseCategory=id=>setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));
+  const chooseSpecialty=id=>setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});
+  const allowedDirectoryIds=new Set([form.category_id,...config.directoryMap.filter(x=>x.subcategory_id===form.subcategory_id).map(x=>x.section_id)]);
+  const assignedDirectorySections=config.directorySections.filter(section=>allowedDirectoryIds.has(section.id));
   const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,form);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(error.message||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
