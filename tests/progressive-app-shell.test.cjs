@@ -81,7 +81,7 @@ test('business specialty picker is excluded from the common React entry',()=>{
   const main=read('src/main.jsx'),workspace=read('src/business-workspace.jsx'),picker=read('src/business-specialty-picker.jsx');
   assert.equal(main.includes('function SpecialtyPicker'),false);
   assert.equal(main.includes('SpecialtyPicker'),false);
-  assert.match(workspace,/import SpecialtyPicker from '\.\/business-specialty-picker\.jsx'/);
+  assert.match(workspace,/import SpecialtyPicker(?:, \{BusinessCategoryGuide\})? from '\.\/business-specialty-picker\.jsx'/);
   assert.match(picker,/export default function SpecialtyPicker\(\{Icon,/);
 });
 
