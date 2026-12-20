@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const http = require('node:http');
 
 const origin = 'http://127.0.0.1:4174';
-const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+const stagingHost = 'aaaaaaaaaaaaaaaaaaaa.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
   stdio: 'ignore',
@@ -50,7 +50,7 @@ async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     localStorage.setItem('nargis-demo', 'false');
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    localStorage.setItem('nargis-session-v2:aaaaaaaaaaaaaaaaaaaa', JSON.stringify({
       access_token: 'expired-access-token',
       refresh_token: 'expired-refresh-token',
       expires_at: 1,
