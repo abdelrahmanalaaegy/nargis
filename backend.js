@@ -81,7 +81,7 @@ function nargisWaitWithTimeoutV1(promise,timeoutMs){
 }
 const api=(()=>{
  const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
- let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0,userCache=null,userLookup=null,sessionUserVerified=false;
+ let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,authAttempt=0,userCache=null,userLookup=null,sessionUserVerified=false;
  const userCacheTtlMs=10000;
  // Recovery credentials are kept only in memory; never adopt them as a login session.
  if(typeof location!=='undefined' && typeof history!=='undefined'){
@@ -91,13 +91,9 @@ const api=(()=>{
    try{sessionStorage.removeItem(sessionKey+':google-pkce:'+url);}catch{}
    if(typeof window!=='undefined')window.nargisGoogleReturn='تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.';
    history.replaceState(null,'',location.pathname+location.search+'#account');
-  }else if(params.get('type')==='recovery'&&params.get('access_token')&&!params.has('error')){
-   recoveryToken=params.get('access_token');history.replaceState(null,'',location.pathname+'#reset-password');
   }else if(params.has('error')||params.has('access_token')||params.has('refresh_token')){
-   // A confirmation link must not silently replace an existing account session.
-   // Remove credentials/errors from the fragment and guide the user to explicit sign-in.
-   if(typeof window!=='undefined')window.nargisEmailReturn=params.has('error')?'error':'confirmation';
-   history.replaceState(null,'',location.pathname+'#account');
+   // Ignore non-Google auth fragments; never accept email confirmation or recovery tokens.
+   history.replaceState(null,'',location.pathname+location.search+'#account');
   }
  }
 try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
@@ -227,14 +223,6 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
  }
  // Never send a deferred request using an earlier account's credentials after a session switch.
  function assertCurrentToken(hadSession,token,required=false){if((token&&token!==session?.access_token)||(hadSession&&!token)||(required&&!token))throw Error('تغيرت جلسة الدخول. أعد المحاولة.');}
- async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
- function confirmationURL(){if(typeof location==='undefined'||location.protocol!=='https:')return null;if(nargisNamedHost(location.hostname))return location.origin+'/';return /^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname;}
- async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
- async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
- async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
- async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
- async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(attempt===authAttempt)++authAttempt;if(epoch===sessionEpoch)save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
- function cancelRecovery(){recoveryToken=null}
  async function sessionUser({timeoutMs=2600,diagnosticScope}={}){
   const token=await access({timeoutMs,diagnosticScope});
   if(!token||token!==session?.access_token||typeof session?.user?.id!=='string')return null;
@@ -409,8 +397,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   return true;
  }
 
- const legacyAuthForTests=typeof document==='undefined'?{signIn,signUp,resendConfirmation,recover,recoveryUser,completeRecovery,cancelRecovery}:{};
- return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,sessionUser,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signOut,...legacyAuthForTests,hasSession:()=>!!session,mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending,sendStartupDiagnostics};
+ return {rest,rpc,adEvent,searchInterest,noticeImageUrl,uploadNoticeImage,user,sessionUser,identityKey:requestIdentity,cached:path=>requestCache.get(nargisRequestCacheKey(requestIdentity(),path,'public'))?.value,googleEnabled,signInGoogle,signOut,hasSession:()=>!!session,mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending,sendStartupDiagnostics};
 })();
 
 
