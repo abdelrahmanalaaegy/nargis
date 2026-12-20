@@ -121,7 +121,7 @@ function nargisWaitWithTimeoutV1(promise,timeoutMs){
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=new Error('انتهت مهلة انتظار جلسة الدخول.');e.code='NARGIS_TIMEOUT';reject(e);},timeoutMs);})]).finally(()=>clearTimeout(timer));
 }
 const api=(()=>{
- const url='https://tvjghotcgsdzafnkeudn.supabase.co',key='__NARGIS_PUBLIC_KEY_INJECTED_AT_BUILD__',sessionKey='nargis-session-v2:'+new URL(url).hostname.split('.')[0];
+ const url='https://tvjghotcgsdzafnkeudn.supabase.co',key='__NARGIS_PUBLIC_KEY_INJECTED_AT_BUILD__',sessionKey='nargis-session-v2:tvjghotcgsdzafnkeudn';
  let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0,userCache=null,userLookup=null,sessionUserVerified=false;
  const userCacheTtlMs=10000;
  // Recovery credentials are kept only in memory; never adopt them as a login session.
