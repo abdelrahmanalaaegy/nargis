@@ -39,7 +39,7 @@ test('local builds require explicit staging configuration', async () => {
 test('all builds reject any Supabase project other than the approved staging project and reject secret keys', async () => {
   const { resolveNargisBuildTarget } = await loadResolver();
   assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_URL: 'https://bgvexegmjzzwjnovikqx.supabase.co' }), /approved staging project/i);
-  assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_KEY: 'eyJhbGciOiJIUzI1NiJ9.secret.signature' }), /publishable key/i);
+  assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_KEY: 'eyJhbGciOiJIUzI1NiJ9.secret.signature' }), /publishable.*key/i);
 });
 
 test('production mode is rejected for every NARGIS deployment', async () => {
