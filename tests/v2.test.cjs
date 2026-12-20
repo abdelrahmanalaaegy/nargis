@@ -17,7 +17,7 @@ test('V2 is a React and Vite multi-entry app with independent role names',()=>{
 });
 
 test('each role offers the browser native install prompt without sharing its manifest',()=>{
-  const shell=read('src/main.jsx')+read('src/business-workspace.jsx');
+  const shell=read('src/main.jsx')+read('src/onboarding-offers.jsx')+read('src/business-workspace.jsx');
   assert.match(shell,/beforeinstallprompt/);
   assert.match(shell,/appinstalled/);
   assert.match(shell,/id="install-app"/);
