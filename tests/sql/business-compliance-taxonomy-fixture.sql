@@ -23,7 +23,7 @@ CREATE TABLE public.business_directory_sections(business_id uuid NOT NULL,sectio
 CREATE TABLE public.business_subcategory_directory_sections(subcategory_id uuid NOT NULL,section_id text NOT NULL,PRIMARY KEY(subcategory_id,section_id));
 CREATE TABLE public.businesses(
  id uuid PRIMARY KEY,owner_id uuid NOT NULL,name text NOT NULL,category_id text NOT NULL,
- subcategory_id uuid,created_at timestamptz NOT NULL DEFAULT now(),deleted_at timestamptz
+ subcategory_id uuid,description text,public_phone text,area_id text,created_at timestamptz NOT NULL DEFAULT now(),deleted_at timestamptz
 );
 
 INSERT INTO public.categories(id,name,business_enabled) VALUES
@@ -38,8 +38,8 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
  ('34da7f2c-defb-437e-9b68-ba37d5a4fd53','food','مطاعم',true),
  ('01efb463-08ea-4183-ba60-6f7df48d6126','grocery','سوبر ماركت',true),
  ('c43460a5-12ef-48d3-b105-075b1f955c39','shops','ملابس',true);
-INSERT INTO public.businesses(id,owner_id,name,category_id,subcategory_id,created_at) VALUES
- ('00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','2026-01-01T00:00:00Z'),
- ('00000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','2026-02-01T00:00:00Z'),
- ('00000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','اسم نشاط تجاري تجريبي طويل جدًا يتجاوز أربعين حرفًا بوضوح','shops','c43460a5-12ef-48d3-b105-075b1f955c39','2026-03-01T00:00:00Z'),
- ('00000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000002','نشاط بدون تخصص','shops',NULL,'2026-04-01T00:00:00Z');
+INSERT INTO public.businesses(id,owner_id,name,category_id,subcategory_id,description,public_phone,area_id,created_at) VALUES
+ ('00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','وصف مطعم صالح','01012345678','n1','2026-01-01T00:00:00Z'),
+ ('00000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','مطعم النرجس','food','34da7f2c-defb-437e-9b68-ba37d5a4fd53','وصف مطعم صالح','01012345678','n1','2026-02-01T00:00:00Z'),
+ ('00000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','اسم نشاط تجاري تجريبي طويل جدًا يتجاوز أربعين حرفًا بوضوح','shops','c43460a5-12ef-48d3-b105-075b1f955c39','وصف متجر صالح','01012345678','n1','2026-03-01T00:00:00Z'),
+ ('00000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000002','نشاط بدون تخصص','shops',NULL,'وصف نشاط صالح','01012345678','n1','2026-04-01T00:00:00Z');
