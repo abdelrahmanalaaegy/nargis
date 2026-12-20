@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon}){
+export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon,nativePromptRef}){
  const app=applications[role],key='nargis-install-offer-v2:'+role;
- const native=useRef(null),dialog=useRef(null),seen=useRef(false);
+ const dialog=useRef(null),seen=useRef(false);
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[instructions,setInstructions]=useState(false);
  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const [installed,setInstalled]=useState(standalone);
@@ -11,12 +11,11 @@ export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon
  const markSeen=()=>{seen.current=true;try{sessionStorage.setItem(key,'1')}catch{}};
  const dismiss=()=>{markSeen();setOpen(false);setInstructions(false);};
  useEffect(()=>{
-  const before=e=>{e.preventDefault();native.current=e;};
-  const done=()=>{native.current=null;markSeen();setInstalled(true);setOpen(false);};
+  const done=()=>{nativePromptRef.current=null;markSeen();setInstalled(true);setOpen(false);};
   const mode=window.matchMedia('(display-mode: standalone)');
   const changed=()=>{if(standalone())done();else setInstalled(false);};
-  window.addEventListener('beforeinstallprompt',before);window.addEventListener('appinstalled',done);mode.addEventListener?.('change',changed);
-  return()=>{window.removeEventListener('beforeinstallprompt',before);window.removeEventListener('appinstalled',done);mode.removeEventListener?.('change',changed)};
+  window.addEventListener('appinstalled',done);mode.addEventListener?.('change',changed);
+  return()=>{window.removeEventListener('appinstalled',done);mode.removeEventListener?.('change',changed)};
  },[role]);
  useEffect(()=>{
   // Never interrupt a deep-linked task or active form with an automatic install offer.
@@ -33,9 +32,9 @@ export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon
  },[open,installed]);
 
  const install=async()=>{
-  if(busy)return;const event=native.current;
+  if(busy)return;const event=nativePromptRef.current;
   if(!event){setInstructions(true);return}
-  setBusy(true);native.current=null;
+  setBusy(true);nativePromptRef.current=null;
   try{await event.prompt();const choice=await event.userChoice;if(choice?.outcome==='accepted'){markSeen();setOpen(false);}else dismiss()}
   catch{setInstructions(true)}finally{setBusy(false)}
  };
