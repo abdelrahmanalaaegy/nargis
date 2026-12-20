@@ -163,6 +163,35 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110018','games','ملاعب وتأجير ملاعب',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110019','car_services','تغيير زيت وفلاتر',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110020','car_services','إنقاذ ونقل عربيات',true)
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110021','food','فول وطعمية',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110022','food','مشويات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110023','food','كشري وأكل شعبي',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110024','food','آيس كريم ومثلجات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110025','food','كيتيرنج وتجهيز عزومات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110026','beauty','عناية بالشعر',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110027','beauty','عناية بالبشرة',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110028','beauty','سبا ومساج',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110029','services','محاسب ومسك دفاتر',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110030','services','محامي واستشارات قانونية',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110031','services','تصميم جرافيك وطباعة وإعلانات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110032','services','شبكات وإنترنت',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110033','services','فني أسانسير',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110034','home_services','تنظيف سجاد وموكيت',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110035','home_services','تنظيم مناسبات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110036','home_services','تصوير مناسبات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110037','education','تعليم برمجة',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110038','education','تعليم موسيقى',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110039','education','كورسات لغات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110040','games','أكاديميات سباحة',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110041','games','ملاعب كرة قدم',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110042','shops','أدوات رياضية',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110043','shops','مستلزمات طبية',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110044','delivery','شحن طرود',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110045','car_services','إطارات وبطاريات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110046','car_services','تلميع وتنظيف عربيات',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110047','homebiz','ديكور وهاند ميد',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110048','health','دكاترة مخ وأعصاب',true),
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110049','health','مراكز أسنان',true),
 ON CONFLICT (id) DO UPDATE SET category_id=EXCLUDED.category_id,name=EXCLUDED.name,enabled=EXCLUDED.enabled;
 
 -- Ensure every existing activity is reachable through its primary directory section.
@@ -201,21 +230,47 @@ BEGIN
     WHERE b.deleted_at IS NULL
   ), checked AS (
     SELECT r.*,
+      b.description,b.public_phone,b.area_id,
       EXISTS(SELECT 1 FROM public.categories c WHERE c.id=r.category_id AND c.business_enabled) AS category_valid,
-      EXISTS(SELECT 1 FROM public.business_subcategories s WHERE s.id=r.subcategory_id AND s.category_id=r.category_id AND s.enabled) AS specialty_valid
-    FROM ranked r
+      EXISTS(SELECT 1 FROM public.business_subcategories s WHERE s.id=r.subcategory_id AND s.category_id=r.category_id AND s.enabled) AS specialty_valid,
+      EXISTS(SELECT 1 FROM public.business_directory_sections d WHERE d.business_id=r.id AND d.section_id=r.category_id) AS directory_assignment_valid
+    FROM ranked r JOIN public.businesses b ON b.id=r.id
   )
   SELECT c.id,c.name,
     array_remove(ARRAY[
       CASE WHEN c.duplicate_rank>1 THEN 'duplicate_name'::text END,
       CASE WHEN char_length(coalesce(c.name,''))>40 THEN 'name_too_long'::text END,
       CASE WHEN NOT c.specialty_valid THEN 'specialty_missing_or_inactive'::text END,
-      CASE WHEN NOT c.category_valid THEN 'category_inactive'::text END
+      CASE WHEN NOT c.category_valid THEN 'category_inactive'::text END,
+      CASE WHEN char_length(coalesce(c.description,''))<5 OR char_length(coalesce(c.description,''))>500 THEN 'description_length_invalid'::text END,
+      CASE WHEN coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}
+  ORDER BY c.created_at ASC,c.id ASC;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_business_compliance_v1() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_my_business_compliance_v1() TO authenticated;
+
+COMMENT ON FUNCTION public.get_my_business_compliance_v1() IS
+  'Returns only the caller-owned activities requiring correction. Duplicate-name priority is determined by oldest created_at then UUID; no other owner or activity identity is exposed.';
+ THEN 'phone_invalid'::text END,
+      CASE WHEN c.area_id NOT IN ('n1','n2') THEN 'area_invalid'::text END,
+      CASE WHEN NOT c.directory_assignment_valid THEN 'directory_assignment_missing'::text END
     ],NULL)::text[]
   FROM checked c
   WHERE c.owner_id=(SELECT auth.uid())
     AND c.id IS NOT NULL
-    AND (c.duplicate_rank>1 OR char_length(coalesce(c.name,''))>40 OR NOT c.specialty_valid OR NOT c.category_valid)
+    AND (c.duplicate_rank>1 OR char_length(coalesce(c.name,''))>40 OR NOT c.specialty_valid OR NOT c.category_valid OR char_length(coalesce(c.description,''))<5 OR char_length(coalesce(c.description,''))>500 OR coalesce(c.public_phone,'') !~ '^01[0125][0-9]{8}
+  ORDER BY c.created_at ASC,c.id ASC;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_business_compliance_v1() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_my_business_compliance_v1() TO authenticated;
+
+COMMENT ON FUNCTION public.get_my_business_compliance_v1() IS
+  'Returns only the caller-owned activities requiring correction. Duplicate-name priority is determined by oldest created_at then UUID; no other owner or activity identity is exposed.';
+ OR c.area_id NOT IN ('n1','n2') OR NOT c.directory_assignment_valid)
   ORDER BY c.created_at ASC,c.id ASC;
 END
 $function$;
