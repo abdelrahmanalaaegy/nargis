@@ -236,16 +236,16 @@ body[data-app-role="control"] #main .status-rejected{color:var(--admin-danger);b
 body[data-app-role="control"] #main button[data-mod-status="approved"]{color:var(--admin-success);background:#F0FDF4;border-color:#BBF7D0}
 body[data-app-role="control"] #main button[data-mod-status="suspended"]{color:var(--admin-warning);background:#FFFBEB;border-color:#FDE68A}
 body[data-app-role="control"] #main button[data-mod-status="rejected"]{color:var(--admin-danger);background:#FEF2F2;border-color:#FECACA}
-body[data-app-role="control"] #main .admin-section-page,
+body[data-app-role="control"] #main .admin-sections-page,
 body[data-app-role="control"] #main .admin-section-card{border-radius:15px}
-body[data-app-role="control"] #main .admin-section-page>.business-form-heading{
+body[data-app-role="control"] #main .admin-sections-page>.business-form-heading{
   border-color:var(--admin-line);
   border-radius:15px;
   background:#fff;
 }
-body[data-app-role="control"] #main .admin-section-page>.business-form-heading small{color:var(--admin-primary)}
-body[data-app-role="control"] #main .admin-section-page>.business-form-heading h1{color:var(--admin-ink)}
-body[data-app-role="control"] #main .admin-section-page>.business-form-heading p{color:var(--admin-muted)}
+body[data-app-role="control"] #main .admin-sections-page>.business-form-heading small{color:var(--admin-primary)}
+body[data-app-role="control"] #main .admin-sections-page>.business-form-heading h1{color:var(--admin-ink)}
+body[data-app-role="control"] #main .admin-sections-page>.business-form-heading p{color:var(--admin-muted)}
 @media(max-width:600px){
   body[data-app-role="control"] .shell{padding-inline:12px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   body[data-app-role="control"] #nav{gap:2px;padding-inline:6px}
