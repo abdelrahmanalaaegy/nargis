@@ -53,7 +53,7 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
   };
   if(cancel)cancel.onclick=()=>{dialog.dataset.reasonReady='';if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');const active=article.querySelector('[data-mod-id][data-confirmed="true"]');if(active)active.dataset.confirmed='';};
   if(dialog)dialog.addEventListener('close',()=>{if(!dialog.dataset.reasonReady){const pending=article.querySelector('[data-mod-id][data-mod-status="'+dialog.dataset.pendingStatus+'"]');if(pending)pending.dataset.confirmed='';}});
-  if(dialog)dialog.addEventListener('click',event=>{if(event.target===dialog){dialog.dataset.reasonReady='';if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
+  if(dialog)dialog.addEventListener('click',event=>{if(event.target===dialog){dialog.dataset.reasonReady='';if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');const pending=article.querySelector('[data-mod-id][data-mod-status="'+dialog.dataset.pendingStatus+'"]');if(pending)pending.dataset.confirmed='';}});
  });
  main.querySelectorAll('[data-mod-id]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.modId,next=btn.dataset.modStatus,row=rows.find(r=>r[meta.key]===id),article=btn.closest('article'),dialog=article?.querySelector('.moderation-reason-sheet07');if(!row||!Number.isSafeInteger(row.review_revision)||!validId(id)||!states.includes(next)||next==='pending')return;
@@ -64,7 +64,7 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
    return;
   }
   btn.dataset.confirmed='';
-  btn.disabled=true;try{const reason=reviewReason14(article,next);await write05(table,{status:next,review_reason:reason},{[meta.key]:'eq.'+id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},'PATCH');if(current(v))route();}catch(err){btn.disabled=false;const note=article.querySelector('.mod-note');note.textContent=err.message?.startsWith('اذكر')?err.message:'تعذر تحديث الحالة. راجع الصلاحية أو حدّث القائمة.';}
+  btn.disabled=true;btn.setAttribute('aria-busy','true');try{const reason=reviewReason14(article,next);await write05(table,{status:next,review_reason:reason},{[meta.key]:'eq.'+id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},'PATCH');window.nargisSuccessV51?.('تم حفظ قرار المراجعة');if(current(v))route();}catch(err){btn.disabled=false;btn.removeAttribute('aria-busy');const note=article.querySelector('.mod-note');note.textContent=err.message?.startsWith('اذكر')?err.message:'تعذر تحديث الحالة. راجع الصلاحية أو حدّث القائمة.';}
  });
 }
 async function admin07(v){
