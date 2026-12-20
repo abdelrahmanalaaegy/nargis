@@ -19,12 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Scan full Git history for leaked credentials (redacted output)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --source=/repo --redact --no-banner --exit-code=1
       - name: Unit tests
         run: npm test
       - name: Build main against approved project fixture
@@ -39,6 +42,26 @@ jobs:
           set -euo pipefail
           grep -R 'tvjghotcgsdzafnkeudn.supabase.co' dist/legacy-runtime.js dist/_headers
           grep -R 'nargis-session-v2:' dist/legacy-runtime.js
+      - name: Build all three production Pages entry configurations
+        env:
+          CF_PAGES: '1'
+          CF_PAGES_BRANCH: main
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_ci_fixture_000000000000
+        run: |
+          set -euo pipefail
+          npm run build
+          test -f dist/index.html
+          grep -q 'tvjghotcgsdzafnkeudn.supabase.co' dist/legacy-runtime.js
+          grep -q 'nargis-session-v2:tvjghotcgsdzafnkeudn' dist/legacy-runtime.js
+          cp dist/index.html /tmp/nargis-resident-index.html
+          cp dist/business.html /tmp/nargis-business-index.html
+          cp dist/control.html /tmp/nargis-admin-index.html
+          cp /tmp/nargis-business-index.html dist/index.html
+          test -f dist/index.html
+          cp /tmp/nargis-admin-index.html dist/index.html
+          test -f dist/index.html
+          cp /tmp/nargis-resident-index.html dist/index.html
       - name: Build preview against isolated fixture
         env:
           CF_PAGES: '1'
