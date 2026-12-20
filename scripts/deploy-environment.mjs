@@ -1,4 +1,8 @@
-export const NARGIS_STAGING_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
+// IMPORTANT: the project ref contains “staging”, but this is the live NARGIS database
+// used by Resident, Business and Admin. Do not treat it as disposable test staging.
+// Cloudflare retains the NARGIS_PHONE_STAGING_* variable names for compatibility;
+// those variables must continue pointing to this live project.
+export const NARGIS_LIVE_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 
 function stagingTarget(env) {
   const url = String(env.NARGIS_PHONE_STAGING_URL || '');
@@ -6,7 +10,7 @@ function stagingTarget(env) {
   if (env.NARGIS_PHONE_STAGING !== '1') {
     throw new Error('The approved NARGIS Supabase staging configuration is required');
   }
-  if (url !== NARGIS_STAGING_SUPABASE_URL) {
+  if (url !== NARGIS_LIVE_SUPABASE_URL) {
     throw new Error('NARGIS builds must target the approved staging project');
   }
   if (!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key)) {
@@ -29,7 +33,7 @@ export function resolveNargisBuildTarget(env = process.env) {
 
 export function assertNargisBuildTarget(target, env = process.env) {
   if (target?.mode !== 'staging' ||
-      target.url !== NARGIS_STAGING_SUPABASE_URL ||
+      target.url !== NARGIS_LIVE_SUPABASE_URL ||
       !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(String(target.key || ''))) {
     throw new Error('NARGIS deployments are restricted to the approved Supabase staging project');
   }
