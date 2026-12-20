@@ -10,6 +10,7 @@ const moderation=fs.readFileSync('n07.js','utf8');
 const accounts=fs.readFileSync('n18.js','utf8');
 const audit=fs.readFileSync('n06.js','utf8');
 const reviewRules=fs.readFileSync('n14.js','utf8');
+const dashboard=fs.readFileSync('src/control-home-workspace.jsx','utf8');
 
 test('Admin visual system is scoped and reserves full-width safe navigation space',()=>{
   assert.match(css,/body\[data-app-role="control"\]/);
@@ -29,6 +30,8 @@ test('Moderation cards collapse details and collect required reasons in a contex
   assert.match(moderation,/data-pending-status|pendingStatus/);
   assert.match(moderation,/reviewReason14\(article,next\)/);
   assert.match(moderation,/write05\(table,\{status:next,review_reason:reason\}/);
+  assert.match(moderation,/aria-busy/);
+  assert.match(moderation,/تم حفظ قرار المراجعة/);
   assert.match(moderation,/review_revision:'eq.'\+row\.review_revision/);
   assert.match(reviewRules,/value\.length<5\|\|value\.length>500/);
 });
@@ -42,8 +45,15 @@ test('Account and business action sheets keep the original control handlers',()=
   assert.match(accounts,/admin_control_audit_v1/);
   assert.match(accounts,/account-action-sheet18/);
   assert.match(accounts,/business-action-sheet18/);
+  assert.match(accounts,/aria-busy/);
+  assert.match(accounts,/business-action-sheet18').forEach/);
   assert.match(accounts,/data-close-account-actions/);
   assert.match(accounts,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
+});
+
+test('Admin dashboard does not repeat the app logo or product name inside the page',()=>{
+  assert.doesNotMatch(dashboard,/branding\.name|control-symbol\.webp/);
+  assert.match(dashboard,/لوحة المراجعة/);
 });
 
 test('Moderation audit remains read-only and uses the existing audit source',()=>{
