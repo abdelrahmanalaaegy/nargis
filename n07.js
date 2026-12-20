@@ -48,7 +48,8 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
    if(value.length<5||value.length>500){if(field){field.focus();field.setCustomValidity('اكتب سببًا من 5 إلى 500 حرف.');field.reportValidity();field.addEventListener('input',()=>field.setCustomValidity(''),{once:true});}return;}
    dialog.dataset.reasonReady='true';
    if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');
-   article.querySelector('[data-mod-id][data-mod-status="rejected"],[data-mod-id][data-mod-status="suspended"],[data-mod-id][data-mod-status="dismissed"]')?.click();
+   const action=article.querySelector('[data-mod-id][data-mod-status="'+dialog.dataset.pendingStatus+'"]');
+   if(action)action.click();
   };
   if(cancel)cancel.onclick=()=>{dialog.dataset.reasonReady='';if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');const active=article.querySelector('[data-mod-id][data-confirmed="true"]');if(active)active.dataset.confirmed='';};
  });
@@ -56,6 +57,7 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
   const id=btn.dataset.modId,next=btn.dataset.modStatus,row=rows.find(r=>r[meta.key]===id),article=btn.closest('article'),dialog=article?.querySelector('.moderation-reason-sheet07');if(!row||!Number.isSafeInteger(row.review_revision)||!validId(id)||!states.includes(next)||next==='pending')return;
   if(!btn.dataset.confirmed){if(!await confirmDecisionV5('تأكيد تغيير حالة العنصر؟')||!current(v))return;btn.dataset.confirmed='true';}
   if(['rejected','suspended','dismissed'].includes(next)&&dialog&&!dialog.dataset.reasonReady){
+   dialog.dataset.pendingStatus=next;
    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
    return;
   }
