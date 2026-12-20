@@ -31,7 +31,8 @@ REVOKE ALL ON FUNCTION nargis_private.normalize_business_name_v1(text)
   FROM PUBLIC, anon, authenticated;
 
 CREATE INDEX IF NOT EXISTS businesses_name_normalized_v1_idx
-  ON public.businesses (nargis_private.normalize_business_name_v1(name));
+  ON public.businesses (nargis_private.normalize_business_name_v1(name))
+  WHERE deleted_at IS NULL;
 
 CREATE OR REPLACE FUNCTION nargis_private.enforce_global_business_name_v1()
 RETURNS trigger
@@ -42,7 +43,12 @@ AS $$
 DECLARE
   normalized_name text;
 BEGIN
-  IF TG_OP='UPDATE' AND NEW.name IS NOT DISTINCT FROM OLD.name THEN
+  IF NEW.deleted_at IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP='UPDATE' AND OLD.deleted_at IS NULL
+     AND NEW.name IS NOT DISTINCT FROM OLD.name THEN
     RETURN NEW;
   END IF;
 
@@ -61,6 +67,7 @@ BEGIN
     SELECT 1
     FROM public.businesses b
     WHERE b.id IS DISTINCT FROM NEW.id
+      AND b.deleted_at IS NULL
       AND nargis_private.normalize_business_name_v1(b.name)=normalized_name
   ) THEN
     RAISE EXCEPTION 'business name already registered'
@@ -77,7 +84,7 @@ REVOKE ALL ON FUNCTION nargis_private.enforce_global_business_name_v1()
 
 DROP TRIGGER IF EXISTS businesses_global_name_unique_v1 ON public.businesses;
 CREATE TRIGGER businesses_global_name_unique_v1
-  BEFORE INSERT OR UPDATE OF name ON public.businesses
+  BEFORE INSERT OR UPDATE OF name, deleted_at ON public.businesses
   FOR EACH ROW
   EXECUTE FUNCTION nargis_private.enforce_global_business_name_v1();
 
@@ -107,6 +114,7 @@ BEGIN
     SELECT 1
     FROM public.businesses b
     WHERE b.id IS DISTINCT FROM p_exclude_business_id
+      AND b.deleted_at IS NULL
       AND nargis_private.normalize_business_name_v1(b.name)=normalized_name
   );
 END;
