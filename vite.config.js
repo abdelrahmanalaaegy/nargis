@@ -34,7 +34,7 @@ function legacyReader(target) {
   return file=>{
     let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
     if(target&&file==='backend.js'){
-      const marker=/const url='https:\/\/[^']+',key='[^']+',sessionKey='[^']+'(?:\+new URL\(url\)\.hostname\.split\('\.'\)\[0\])?/
+      const marker=/const url='https:\/\/[^']+',key='[^']+',sessionKey='[^']+'(?:\+new URL\(url\)\.hostname\.split\('\.'\)\[0\])?;/
       if(!marker.test(content))throw Error('Backend configuration marker missing');
       content=content.replace(marker,()=> "const url='"+target.url+"',key='"+target.key+"',sessionKey='nargis-session-v2:'+new URL(url).hostname.split('.')[0]");
     }
