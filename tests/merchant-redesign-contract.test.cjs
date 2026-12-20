@@ -172,8 +172,22 @@ test('merchant image uploads accept supported image formats and persist compact 
 });
 
 
+
+test('merchant directory sections are searchable chips with a bounded selected count',()=>{
+  assert.match(business,/directorySearch/);
+  assert.match(business,/visibleDirectorySections/);
+  assert.match(business,/business-directory-chip/);
+  assert.match(business,/مختار/);
+  assert.match(styles,/business-directory-search/);
+  assert.match(styles,/business-directory-chip\[data-selected="true"\]/);
+});
+
 test('merchant promotion requests use a guided three-step flow and WebP image preparation',()=>{
   assert.match(growth,/merchant-ad-wizard/);
+  assert.match(growth,/merchant-growth-tabs/);
+  assert.match(growth,/activeTab==='campaigns'/);
+  assert.match(growth,/activeTab==='requests'/);
+  assert.match(growth,/merchant-ad-fullscreen/);
   assert.match(growth,/step===1/);assert.match(growth,/step===2/);assert.match(growth,/step===3/);
   assert.match(growth,/window\.nargisPrepareListingPhotoV5\(file\)/);
   assert.match(growth,/creativeType='image\/webp'/);
@@ -213,6 +227,9 @@ test('business soft deletion is owner-only, reversible, and hidden from public l
   assert.match(business,/window\.nargisSoftDeleteBusiness\(businessId\)/);
   assert.match(business,/window\.nargisRestoreBusiness\(businessId\)/);
   assert.match(business,/إخفاء النشاط من دليل السكان/);
+  assert.match(business,/merchant-danger-zone/);
+  assert.match(business,/merchant-confirm-sheet/);
+  assert.doesNotMatch(business,/window\.confirm\(restore/);
   assert.match(business,/استعادة النشاط/);
   assert.match(reference,/merchant_soft_delete_business/);
   assert.match(reference,/merchant_restore_business/);
