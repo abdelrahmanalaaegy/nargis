@@ -190,6 +190,14 @@ test('merchant activity category and directory placement are guided by specialty
   assert.match(styles,/business-directory-auto/);
 });
 
+test('legacy activity form cannot bypass the guarded business save path',()=>{
+  assert.match(merchantListings,/window\.nargisSaveBusiness\(b\.id\|\|'',d\)/);
+  assert.match(merchantListings,/d\.original_name=b\.name\|\|''/);
+  assert.match(merchantListings,/d\.social_links=b\.social_links\|\|\{\}/);
+  assert.doesNotMatch(merchantListings,/api\.rest\('businesses',b\.id\?/);
+  assert.match(merchantListings,/name="subcategory_id" required/);
+});
+
 test('business names are checked globally and enforced atomically by the database migration',()=>{
   const migration=read('supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql');
   assert.match(reference,/check_business_name_available_v1/);
