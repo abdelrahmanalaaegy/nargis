@@ -23,6 +23,8 @@ class RouteChunkBoundary extends React.Component {
 }
 function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري التحميل…</section></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
+const deferredInstallPrompt={current:null};
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt.current=event;});
 const legacyScripts = ['legacy-runtime.js'];
 window.nargisReactShell = true;
 
@@ -235,7 +237,7 @@ function AppShell({entryRole}={}) {
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و 2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
         <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}{role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business/new"><Icon name="plus" size={18}/><span>إضافة نشاط</span></a>}{role==='business'&&merchantGuest&&<a className="merchant-header-auth" href="#account">تسجيل الدخول / إنشاء حساب</a>}{(!merchantGuest||role!=='business')&&<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash} role={role}/>}</div>
       </div></header>
-      {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon}/></React.Suspense>}
+      {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon} nativePromptRef={deferredInstallPrompt}/></React.Suspense>}
       {(!merchantGuest||role!=='business')&&role!=='control'&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
       {role==='resident'&&!residentStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الصفحة…</section></main>}
       {role==='resident'&&residentStylesReady&&<LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute>}
