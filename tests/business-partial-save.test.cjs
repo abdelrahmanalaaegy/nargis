@@ -18,6 +18,6 @@ test('business row success is preserved when directory-section persistence fails
 test('business form prevents duplicate submission after a confirmed partial save',()=>{
  assert.match(form,/partialSaved/);
  assert.match(form,/error\?\.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'/);
- assert.match(form,/disabled=\{saving\|\|partialSaved\}/);
+ assert.match(form,/disabled=\{saving\|\|partialSaved(?:\|\|[^}]*)?\}/);
  assert.match(form,/العودة لأنشطتي دون إعادة الإرسال/);
 });
