@@ -15,7 +15,7 @@ const staging = {
 
 test('Cloudflare main always selects production even if staging variables are present', async () => {
   const { resolveNargisBuildTarget, assertNargisBuildTarget, PRODUCTION_SUPABASE_URL } = await loadResolver();
-  const env = { ...staging, CF_PAGES: '1', CF_PAGES_BRANCH: 'main' };
+  const env = { ...staging, NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', CF_PAGES: '1', CF_PAGES_BRANCH: 'main' };
   const target = resolveNargisBuildTarget(env);
   assert.equal(target.mode, 'production');
   assert.equal(target.url, PRODUCTION_SUPABASE_URL);
