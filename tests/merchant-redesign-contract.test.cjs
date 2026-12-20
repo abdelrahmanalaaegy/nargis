@@ -183,6 +183,7 @@ test('merchant activity category and directory placement are guided by specialty
   assert.match(reference,/const categories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(business,/assignedDirectorySections/);
   assert.match(business,/التخصص مطلوب/);
+  assert.match(business,/\['duplicate','checking','unknown'\]\.includes\(nameCheck\.status\)/);
   assert.doesNotMatch(business,/directorySearch|visibleDirectorySections/);
   assert.match(styles,/business-category-guide-grid/);
   assert.match(styles,/business-directory-auto/);
