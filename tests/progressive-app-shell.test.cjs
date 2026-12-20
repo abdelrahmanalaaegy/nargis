@@ -95,3 +95,9 @@ test('business and control feed helpers are isolated from the shared shell',()=>
   assert.match(business,/const businessState=/);
   assert.match(feed,/export \{useRoleHomeFeed\}/);
 });
+test('legacy resident, merchant and admin route handlers are split out of the shared runtime',()=>{
+  const split=read('scripts/legacy-role-split.mjs');
+  assert.match(split,/resident:\\s*\\[[\\s\\S]*?async function favorites\\(v\\)/);
+  assert.match(split,/business:\\s*\\[[\\s\\S]*?async function businessForm\\(v,id\\)[\\s\\S]*?\\['businessForm','mine'\\]/);
+  assert.match(split,/control:\\s*\\[[\\s\\S]*?async function admin\\(v\\)[\\s\\S]*?\\['admin'\\]/);
+});
