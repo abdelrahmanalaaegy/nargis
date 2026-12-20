@@ -48,6 +48,8 @@ test('Account and business action sheets keep the original control handlers',()=
   assert.match(accounts,/aria-busy/);
   assert.ok(accounts.includes("business-action-sheet18').forEach"));
   assert.match(accounts,/data-close-account-actions/);
+  assert.match(accounts,/account-action-group18/);
+  assert.match(accounts,/account-scope-note18/);
   assert.match(accounts,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
 });
 
