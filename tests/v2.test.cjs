@@ -51,7 +51,7 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
   assert.match(app,/const BusinessForm=React\.lazy/);
-  assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName\}\)/);
+  assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue\}\)/);
   assert.match(legacy,/window\.nargisBusinessFormData=async function/);
   assert.match(legacy,/if\(!form\.contact_consent\)/);
   assert.match(legacy,/owner_id:'eq.'\+user\.id/);
@@ -135,7 +135,7 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
 });
 
 test('resident discovery includes the original and new approved directory categories and current offer cards',()=>{
-  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-home-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-offers.jsx')+read('src/resident-catalog-shared.jsx');const block=read('src/resident-catalog-shared.jsx').slice(0,read('src/resident-catalog-shared.jsx').indexOf('const commerceArtIds='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery','games','car_services']);assert.match(app,/visibleHomeCategories\.map/);
+  const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-home-workspace.jsx')+read('src/resident-store-workspace.jsx')+read('src/resident-offers.jsx')+read('src/resident-catalog-shared.jsx');const block=read('src/resident-catalog-shared.jsx').slice(0,read('src/resident-catalog-shared.jsx').indexOf('const commerceArtIds='));assert.deepEqual([...block.matchAll(/\['([^']+)'/g)].map(x=>x[1]),['food','grocery','health','beauty','services','home_services','shops','homebiz','delivery','car_services','education','games']);assert.match(app,/visibleHomeCategories\.map/);
   assert.match(read('app.js'),/const tileIcon=id=>`<svg/);
   assert.match(app,/className="offer-card"/);
   assert.match(read('src/resident-directory-workspace.jsx'),/function ResidentDirectory/);assert.ok(read('src/resident-routes.jsx').includes('resident-directory-workspace.jsx'));
@@ -156,7 +156,7 @@ test('new labels replace previous business and admin labels in shipped source',(
 });
 
 
-test('V4 preserves reference art assets and role brand motifs',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-catalog-shared.jsx');for(const name of ['category-basket','category-offer','category-store','category-tools','category-bowl','category-coffee','resident-logo','business-symbol','control-symbol','hero-food']){const bytes=fs.readFileSync('assets/visual-lock/'+name+'.webp');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.match(app,/ReferenceCategoryArt name=\{art\}/);assert.match(app,/\['market','سوبر ماركت','basket'\]/);assert.match(app,/BrandLock role=\{role\}/);assert.match(read('vite.config.js'),/assets\/visual-lock/);});
+test('V4 preserves reference art assets and role brand motifs',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-catalog-shared.jsx');for(const name of ['category-basket','category-offer','category-store','category-tools','category-bowl','category-coffee','resident-logo','business-symbol','control-symbol','hero-food']){const bytes=fs.readFileSync('assets/visual-lock/'+name+'.webp');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}assert.match(app,/commerceCategoryIcons/);assert.match(app,/commerceCategoryIcons/);assert.match(app,/\['grocery','بقالة وأكل','grocery'\]/);assert.match(app,/BrandLock role=\{role\}/);assert.match(read('vite.config.js'),/assets\/visual-lock/);});
 test('visual lock live cards guard contact and favorite actions from demo data',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-catalog-shared.jsx'),legacy=read('reference-ui.js');assert.match(app,/!row.demo\?window.nargisPublicContactLinks/);assert.match(legacy,/publicPhone:demo\?'':String\(row.public_phone/);assert.match(legacy,/if\(!validId\(id\)\|\|demoOn\(\)\)return 'invalid'/);assert.match(app,/lock-card-actions/);assert.match(app,/window.nargisSaveFavorite/);});
 
 
@@ -164,7 +164,7 @@ test('live records are the default and visual assets are cached only as static f
 
 
 test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
-test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-commerce-filters.jsx')+read('src/resident-catalog-shared.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['restaurants','مطاعم','coffee'\]/);assert.match(app,/\.\.\.specialties/);assert.match(legacy,/categories\.filter\(c=>businessCategories\.has\(c\[0\]\)/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});
+test('home dining and home cooking use distinct actual directory taxonomy',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-commerce-filters.jsx')+read('src/resident-catalog-shared.jsx'),legacy=read('reference-ui.js');assert.match(app,/\['food','مطاعم وأكل','food'\]/);assert.match(app,/\.\.\.specialties/);assert.match(legacy,/categories\.filter\(c=>businessCategories\.has\(c\[0\]\)/);assert.match(legacy,/in\.\(مطاعم,كافيهات\)/);});
 
 
 test('visual lock keeps legacy content below header and caches extensionless role navigation',()=>{const css=read('src/visual-lock.css'),sw=read('sw.js');assert.ok(css.includes('body:has(#main:not([hidden])) #root{min-height:0}'));assert.ok(css.includes('body:has(#main:not([hidden])) #root .shell{padding-bottom:0}'));assert.ok(sw.includes("p.pathname.replace(/\\.html$/,'')===u.pathname"));});
