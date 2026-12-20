@@ -23,7 +23,9 @@ test('admin TOTP endpoints always use the current authenticated session', () => 
   assert.match(backend, /mfaFactors,mfaAdminState,mfaEnroll,mfaChallenge,mfaVerify,mfaRemovePending/);
   assert.match(backend, /window\.nargisAdminMfaState=\(\)=>api\.mfaAdminState\(\)/);
   assert.match(backend, /nargis-auth-session-updated/);
-  assert.match(backend, /if\(!Array\.isArray\(membership\)\)throw Error[\s\S]*?if\(!Array\.isArray\(payload\?\.all\)&&!Array\.isArray\(payload\?\.totp\)\)throw Error/);
+  assert.match(backend, /mfaFactorList\(payload,expectedUserId\)/);
+  assert.match(backend, /mfaRequest\('\/auth\/v1\/user'\)/);
+  assert.match(backend, /if\(!Array\.isArray\(membership\)\)throw mfaFailure\('ADMIN_READ_FAILED'/);
 });
 
 test('only an unverified TOTP factor can be removed from the enrollment screen', () => {

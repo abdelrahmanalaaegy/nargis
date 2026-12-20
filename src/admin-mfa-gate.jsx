@@ -1,4 +1,5 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {getAdminMfaDecision} from './admin-mfa-policy.js';
 
 export default function AdminMfaGate({active,ready,routeHash,children}){
   const exempt=/^#(?:account|recover|reset-password|auth-return)(?:\/|$)/.test(routeHash)||routeHash==='#admin-security';
