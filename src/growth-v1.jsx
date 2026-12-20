@@ -10,7 +10,7 @@ function RequestForm({data,onSaved}){
  useEffect(()=>{const controller=new AbortController();let live=true;setDemand(null);if(business)window.nargisMerchantDemand(business,{signal:controller.signal}).then(d=>{if(live)setDemand(d)}).catch(error=>{if(live&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setDemand({error:true})});return()=>{live=false;controller.abort()}},[business]);
  useEffect(()=>{if(!file){setSrc('');return}const u=URL.createObjectURL(file);setSrc(u);return()=>URL.revokeObjectURL(u)},[file]);
  const selectedBusinessName=data.businesses.find(b=>b.id===business)?.name||'نشاطك';
- const titleSuggestions=['اكتشفوا '+selectedBusinessName,'جديد '+selectedBusinessName+' لأهل النرجس','اسألوا '+selectedBusinessName+' عن خدماته'];
+ const titleSuggestions=['اكتشفوا '+selectedBusinessName,'من '+selectedBusinessName+' لأهل النرجس','تواصلوا مع '+selectedBusinessName];
  const relatedTopics=inferTopics([selectedBusinessName,...(searchDemand?.catalog_names||[])].join(' '));
  const relatedSearches=(searchDemand?.topics||[]).filter(x=>relatedTopics.includes(x.topic));
  function chooseFile(e){const f=e.target.files?.[0]||null;setMsg('');if(f&&((f.type.startsWith('image/')&&f.size>8*1024*1024)||(f.type==='video/mp4'&&f.size>1500000)||(!f.type.startsWith('image/')&&f.type!=='video/mp4'))){e.target.value='';setFile(null);setMsg('الصور حتى 8 ميجابايت (وتتحول تلقائيًا إلى WebP)، والفيديو MP4 حتى 1.5 ميجابايت.');return;}setFile(f)}
