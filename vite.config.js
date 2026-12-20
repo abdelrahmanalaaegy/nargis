@@ -17,14 +17,18 @@ const staticShellFiles = [
   'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
 ];
 
-// A dedicated staging build must never target the already published backend.
+// Cloudflare's branch identity is authoritative: main uses production;
+// every preview/local build must provide an isolated staging backend.
+import { resolveNargisBuildTarget, assertNargisBuildTarget } from './scripts/deploy-environment.mjs';
 const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
+function buildTarget() {
+  const target=resolveNargisBuildTarget(process.env);
+  assertNargisBuildTarget(target,process.env);
+  return target;
+}
 function phoneStagingConfig() {
-  if(process.env.NARGIS_PHONE_STAGING!=='1')return null;
-  const url=process.env.NARGIS_PHONE_STAGING_URL||'',key=process.env.NARGIS_PHONE_STAGING_KEY||'';
-  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||url===sharedBackend)throw Error('Dedicated Supabase staging URL required; shared backend forbidden');
-  if(!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key))throw Error('A public publishable key is required; secret keys are forbidden');
-  return {url,key};
+  const target=buildTarget();
+  return target.mode==='staging'?target:null;
 }
 function legacyReader(staging) {
   return file=>{
@@ -52,7 +56,7 @@ function legacyShell() {
   const entryChunks=new Set();
   return {
     name: 'nargis-safe-static-shell',
-    configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building&&!phoneStagingConfig())throw Error('Build requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)'); },
+    configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building)buildTarget(); },
     configureServer(server) {
       const staging=phoneStagingConfig();
       if(!staging)throw Error('Development requires explicit isolated staging configuration (NARGIS_PHONE_STAGING=1)');
