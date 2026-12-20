@@ -67,16 +67,7 @@ test('MFA factors are read from the authenticated user resource and bound to tha
 });
 
 
-test('MFA factors are read from the authenticated user resource and bound to that user',async()=>{
- const {api,calls}=setup([[200,{id:'admin-user',factors:[{id:mfaFactorId,factor_type:'totp',status:'verified'}]}]],adminSession);
- const factors=await api.mfaFactors();
- assert.equal(factors.length,1);
- assert.equal(factors[0].id,mfaFactorId);
- assert.match(calls[0].url,/\\/auth\\/v1\\/user$/);
- assert.equal(calls[0].headers.Authorization,'Bearer admin-access');
- const mismatch=setup([[200,{id:'another-user',factors:[]}]],adminSession);
- await assert.rejects(mismatch.api.mfaFactors(),error=>error.code==='MFA_FACTORS_FAILED');
-});
+
 
 test('pending TOTP factors can be removed but verified factors cannot',async()=>{
  const {api,calls}=setup([
