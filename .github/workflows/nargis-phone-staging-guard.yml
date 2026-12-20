@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           export NARGIS_PHONE_STAGING=1
           export NARGIS_PHONE_STAGING_KEY=sb_publishable_fixture_only_000000
-          export NARGIS_PHONE_STAGING_URL=https://bgvexegmjzzwjnovikqx.supabase.co
+          export NARGIS_PHONE_STAGING_URL=https://tvjghotcgsdzafnkeudn.supabase.co
           if npm run build >/tmp/blocked.log 2>&1; then echo 'Shared backend accepted'; exit 1; fi
           grep -q 'shared backend forbidden' /tmp/blocked.log
           export NARGIS_PHONE_STAGING_URL=https://aaaaaaaaaaaaaaaaaaaa.supabase.co
@@ -32,7 +32,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
-          const old='bgvexegmjzzwjnovikqx.supabase.co',next='aaaaaaaaaaaaaaaaaaaa.supabase.co';
+          const old='tvjghotcgsdzafnkeudn.supabase.co',next='aaaaaaaaaaaaaaaaaaaa.supabase.co';
           for(const file of ['dist/backend.js','dist/legacy-runtime.js','dist/_headers']){
             const s=fs.readFileSync(file,'utf8');
             assert.ok(s.includes(next),file);assert.ok(!s.includes(old),file);
