@@ -165,6 +165,15 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110020','car_services','إنقاذ ونقل عربيات',true)
 ON CONFLICT (id) DO UPDATE SET category_id=EXCLUDED.category_id,name=EXCLUDED.name,enabled=EXCLUDED.enabled;
 
+-- Ensure every existing activity is reachable through its primary directory section.
+-- This is additive: existing directory memberships are retained.
+INSERT INTO public.business_directory_sections(business_id,section_id)
+SELECT b.id,b.category_id
+FROM public.businesses b
+JOIN public.app_sections s ON s.id=b.category_id AND s.is_enabled
+WHERE b.deleted_at IS NULL
+ON CONFLICT DO NOTHING;
+
 CREATE OR REPLACE FUNCTION public.get_my_business_compliance_v1()
 RETURNS TABLE(business_id uuid,business_name text,issue_codes text[])
 LANGUAGE plpgsql
