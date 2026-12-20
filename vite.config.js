@@ -20,7 +20,7 @@ const staticShellFiles = [
 
 // Cloudflare's branch identity is authoritative: main uses production;
 // every preview/local build must provide an isolated staging backend.
-const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
+const productionBackend='https://tvjghotcgsdzafnkeudn.supabase.co';
 function buildTarget() {
   const target=resolveNargisBuildTarget(process.env);
   assertNargisBuildTarget(target,process.env);
@@ -30,20 +30,20 @@ function phoneStagingConfig() {
   const target=buildTarget();
   return target.mode==='staging'?target:null;
 }
-function legacyReader(staging) {
+function legacyReader(target) {
   return file=>{
     let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
-    if(staging&&file==='backend.js'){
-      const marker=/const url='https:\/\/[^']+',key='[^']+'/;
+    if(target&&file==='backend.js'){
+      const marker=/const url='https:\/\/[^']+',key='[^']+',sessionKey='[^']+'/;
       if(!marker.test(content))throw Error('Backend configuration marker missing');
-      content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
+      content=content.replace(marker,()=> "const url='"+target.url+"',key='"+target.key+"',sessionKey='nargis-session-v2:'+new URL(url).hostname.split('.')[0]");
     }
-    if(staging&&file==='_headers'){
-      if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
-      content=content.replaceAll(sharedBackend,staging.url);
+    if(target&&file==='_headers'){
+      if(!content.includes(productionBackend))throw Error('CSP backend marker missing');
+      content=content.replaceAll(productionBackend,target.url);
       const imageDirective="img-src 'self' data: blob:;";
       if(!content.includes(imageDirective))throw Error('CSP image directive missing');
-      content=content.replace(imageDirective,`img-src 'self' data: blob: ${staging.url}/storage/v1/object/public/nargis-notice-images-v2/;`);
+      content=content.replace(imageDirective,`img-src 'self' data: blob: ${target.url}/storage/v1/object/public/nargis-notice-images-v2/;`);
     }
     return content;
   };
@@ -78,8 +78,8 @@ function legacyShell() {
     },
     async closeBundle() {
       if(!building)return;
-      const out = outputDirectory, staging=phoneStagingConfig();
-      const readLegacy=legacyReader(staging);
+      const out = outputDirectory, target=buildTarget();
+      const readLegacy=legacyReader(target);
       for (const file of staticShellFiles) {
         if(file==='_headers')writeFileSync(path.join(out,file),readLegacy(file));
         else copyFileSync(path.join(root,file),path.join(out,file));
