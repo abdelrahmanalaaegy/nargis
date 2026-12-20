@@ -1,12 +1,17 @@
 // Split reviewed classic declarations and role-owned window API blocks. Shared data and route wrappers stay in source order.
 const groups={
+ resident:[
+  ['async function favorites(v){','route=function(){',['favorites']]
+ ],
  control:[
+ ['async function admin(v){','async function favorites(v){',['admin']],
  ['async function audit06(','const route05=route;',['audit06']],
  ['function moderationSpec(','// N07_ADMIN_BLOCK_END',['moderationSpec','moderate07','admin07']],
  ['async function exactReview15(','const accountBefore15=account;',['exactReview15','adminAccounts15','accountHistory15']],
  ['async function taxonomy13(','async function specialty13(',['taxonomy13']]
  ],
  business:[
+ ['async function businessForm(v,id){','async function admin(v){',['businessForm','mine']],
  ['async function verify15(','async function exactReview15(',['verify15']],
  ['async function catalogTools13(','// Allow only internal, well-formed protected routes as post-login destinations.',['catalogTools13']],
  ['async function merchantInbox12(','async function activity12(',['merchantInbox12']],
