@@ -271,8 +271,9 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
    // Bootstrap only the pre-authorized owner identity. The database independently
    // verifies Google identity, active session, invitation, and first-admin state.
    if(String(result.user.email||'').trim().toLowerCase()==='abdelrahmanalaaegy@gmail.com'){
-    const claimed=await request('/rest/v1/rpc/claim_first_admin',{method:'POST',body:{}});
-    if(claimed!==true)googleMessage('تم تسجيل الدخول، لكن لم يتم تفعيل صلاحية المالك. تواصل مع الدعم.');
+    let claimed=false;
+    try{claimed=await request('/rest/v1/rpc/claim_first_admin',{method:'POST',body:{}})===true;}catch{}
+    if(!claimed)googleMessage('تم تسجيل الدخول، لكن لم يتم تفعيل صلاحية المالك. تواصل مع الدعم.');
    }
   }catch{googleMessage('تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
  }
