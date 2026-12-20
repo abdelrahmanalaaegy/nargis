@@ -1,3 +1,4 @@
+// Browser runtime contract: expose Google OAuth only; no email/password auth methods are exported when a DOM exists.
 'use strict';
 function nargisPublicContactLinks(value){
  const local=String(value||'').replace(/\D/g,'');
