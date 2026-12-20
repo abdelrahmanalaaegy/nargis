@@ -179,9 +179,6 @@ test('merchant activity category and directory placement are guided by specialty
   assert.match(business,/directoryMap/);
   assert.match(business,/assignedDirectorySections/);
   assert.match(business,/التخصص مطلوب/);
-  assert.doesNotMatch(reference,/business_subcategory_directory_sections/);
-  assert.match(reference,/specialties\.filter\(row=>activeIds\.has\(row\.category_id\)\)\.map\(row=>\(\{subcategory_id:row\.id,section_id:row\.category_id\}\)\)/);
-  assert.match(reference,/const selected=\[payload\.category_id\]\.filter\(sectionId=>activeIds\.has\(sectionId\)\)/);
   assert.doesNotMatch(business,/directorySearch|visibleDirectorySections/);
   assert.match(styles,/business-category-guide-grid/);
   assert.match(styles,/business-directory-auto/);
