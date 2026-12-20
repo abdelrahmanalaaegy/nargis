@@ -13,17 +13,17 @@ const staging = {
   NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890'
 };
 
-test('Cloudflare main always selects production even if staging variables are present', async () => {
-  const { resolveNargisBuildTarget, assertNargisBuildTarget, PRODUCTION_SUPABASE_URL } = await loadResolver();
+test('Cloudflare main deployment uses the approved NARGIS staging project', async () => {
+  const { resolveNargisBuildTarget, assertNargisBuildTarget, NARGIS_STAGING_SUPABASE_URL } = await loadResolver();
   const env = { ...staging, CF_PAGES: '1', CF_PAGES_BRANCH: 'main' };
   const target = resolveNargisBuildTarget(env);
-  assert.equal(target.mode, 'production');
-  assert.equal(target.url, PRODUCTION_SUPABASE_URL);
-  assert.equal(target.key, null);
+  assert.equal(target.mode, 'staging');
+  assert.equal(target.url, NARGIS_STAGING_SUPABASE_URL);
+  assert.equal(target.key, staging.NARGIS_PHONE_STAGING_KEY);
   assert.equal(assertNargisBuildTarget(target, env), true);
 });
 
-test('Cloudflare preview branches require and select isolated staging', async () => {
+test('Cloudflare preview branches use the same approved staging project', async () => {
   const { resolveNargisBuildTarget } = await loadResolver();
   const target = resolveNargisBuildTarget({ ...staging, CF_PAGES: '1', CF_PAGES_BRANCH: 'fix/admin-mfa' });
   assert.equal(target.mode, 'staging');
@@ -36,16 +36,16 @@ test('local builds require explicit staging configuration', async () => {
   assert.throws(() => resolveNargisBuildTarget({}), /staging configuration is required/i);
 });
 
-test('staging cannot point to the production project or use a secret key', async () => {
+test('all builds reject any Supabase project other than the approved staging project and reject secret keys', async () => {
   const { resolveNargisBuildTarget } = await loadResolver();
-  assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_URL: 'https://bgvexegmjzzwjnovikqx.supabase.co' }), /shared backend forbidden/i);
+  assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_URL: 'https://bgvexegmjzzwjnovikqx.supabase.co' }), /approved staging project/i);
   assert.throws(() => resolveNargisBuildTarget({ ...staging, NARGIS_PHONE_STAGING_KEY: 'eyJhbGciOiJIUzI1NiJ9.secret.signature' }), /publishable key/i);
 });
 
-test('production target is rejected outside the Cloudflare main branch', async () => {
-  const { assertNargisBuildTarget, PRODUCTION_SUPABASE_URL } = await loadResolver();
+test('production mode is rejected for every NARGIS deployment', async () => {
+  const { assertNargisBuildTarget } = await loadResolver();
   assert.throws(
-    () => assertNargisBuildTarget({ mode: 'production', url: PRODUCTION_SUPABASE_URL, key: null }, { CF_PAGES: '1', CF_PAGES_BRANCH: 'fix/unsafe' }),
-    /only permitted for the Cloudflare Pages main branch/i
+    () => assertNargisBuildTarget({ mode: 'production', url: 'https://bgvexegmjzzwjnovikqx.supabase.co', key: null }, { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }),
+    /restricted to the approved Supabase staging project/i
   );
 });
