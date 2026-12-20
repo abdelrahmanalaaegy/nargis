@@ -33,7 +33,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     const timer=setTimeout(()=>{
       setNameCheck({status:'checking'});
       if(typeof window.nargisBusinessNameAvailable!=='function'){setNameCheck({status:'unknown'});return;}
-      window.nargisBusinessNameAvailable(name,editId).then(available=>{if(!cancelled)setNameCheck({status:available?'available':'duplicate'});}).catch(()=>{if(!cancelled)setNameCheck({status:'unknown'});});
+      window.nargisBusinessNameAvailable(name,editId).then(available=>{if(!cancelled)setNameCheck({status:available===true?'available':available===false?'duplicate':'unknown'});}).catch(()=>{if(!cancelled)setNameCheck({status:'unknown'});});
     },400);
     return()=>{cancelled=true;clearTimeout(timer);};
   },[form.name,editId,originalName]);
