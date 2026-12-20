@@ -1,13 +1,14 @@
 name: Nargis live Google-only and cache cleanup acceptance
 on:
-  push:
-    branches: [work/nargis-product-stability-v1]
-    paths: ['.github/workflows/nargis-google-live.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   browser:
     runs-on: ubuntu-24.04
+    env:
+      PRODUCTION_API: https://bgvexegmjzzwjnovikqx.supabase.co
+      PUBLIC_KEY: sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh
     timeout-minutes: 5
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -35,7 +36,7 @@ jobs:
              assert.ok(tracked.ok());assert.ok(tracked.fromServiceWorker());
              await page.locator('#google-signin').waitFor({timeout:20000});
              assert.equal(await page.locator('#auth-form,#auth-switch,a[href="#recover"]').count(),0);
-             assert.match(await tracked.text(),/main-CkIlMuDH\.js/);
+             assert.match(await tracked.text(),/main-[A-Za-z0-9_-]+\.js/);
              for(const legacy of ['recover','reset-password','auth-return']){
               await page.goto(base+'/#'+legacy);
               await page.waitForFunction(()=>location.hash==='#account');
@@ -49,7 +50,7 @@ jobs:
 
              assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
              assert.deepEqual(errors,[]);
-             const authorization=page.waitForResponse(r=>r.url().startsWith('https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1/authorize?'),{timeout:20000});
+             const authorization=page.waitForResponse(r=>r.url().startsWith('https://bgvexegmjzzwjnovikqx.supabase.co/auth/v1/authorize?'),{timeout:20000});
              // Do not visit a Google user's account or collect their credentials.
              await ctx.route('https://accounts.google.com/**',route=>route.abort());
              await page.locator('#google-signin').click({noWaitAfter:true});
@@ -61,7 +62,7 @@ jobs:
              assert.equal(response.status(),302);
              const destination=new URL(response.headers().location);
              assert.equal(destination.hostname,'accounts.google.com');
-             assert.equal(destination.searchParams.get('redirect_uri'),'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1/callback');
+             assert.equal(destination.searchParams.get('redirect_uri'),'https://bgvexegmjzzwjnovikqx.supabase.co/auth/v1/callback');
              console.log('PASS '+role+' live Google-only UI, active service worker and correct Google authorization redirect');
             }finally{await ctx.close();}
            }
