@@ -162,7 +162,7 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110017','education','كورسات كمبيوتر',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110018','games','ملاعب وتأجير ملاعب',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110019','car_services','تغيير زيت وفلاتر',true),
-('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110020','car_services','إنقاذ ونقل عربيات',true)
+('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110020','car_services','إنقاذ ونقل عربيات',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110021','food','فول وطعمية',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110022','food','مشويات',true),
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110023','food','كشري وأكل شعبي',true),
