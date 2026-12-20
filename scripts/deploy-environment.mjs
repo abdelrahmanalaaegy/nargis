@@ -1,39 +1,40 @@
-export const PRODUCTION_SUPABASE_URL = 'https://bgvexegmjzzwjnovikqx.supabase.co';
+export const NARGIS_STAGING_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
+
+function stagingTarget(env) {
+  const url = String(env.NARGIS_PHONE_STAGING_URL || '');
+  const key = String(env.NARGIS_PHONE_STAGING_KEY || '');
+  if (env.NARGIS_PHONE_STAGING !== '1') {
+    throw new Error('The approved NARGIS Supabase staging configuration is required');
+  }
+  if (url !== NARGIS_STAGING_SUPABASE_URL) {
+    throw new Error('NARGIS builds must target the approved staging project');
+  }
+  if (!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key)) {
+    throw new Error('A public publishable Supabase key is required');
+  }
+  return Object.freeze({ mode: 'staging', url, key });
+}
 
 export function resolveNargisBuildTarget(env = process.env) {
   const onCloudflarePages = env.CF_PAGES === '1';
   const branch = String(env.CF_PAGES_BRANCH || '');
 
-  // Production must be selected by the hosting platform's branch identity,
-  // never by a user-defined staging flag that may exist in both environments.
-  if (onCloudflarePages && branch === 'main') {
-    return Object.freeze({ mode: 'production', url: PRODUCTION_SUPABASE_URL, key: null });
-  }
+  // All NARGIS app environments, including the main deployment, use staging.
+  // This is deliberately independent of any production project or project secret.
+  if (onCloudflarePages && branch === 'main') return stagingTarget(env);
 
-  const url = String(env.NARGIS_PHONE_STAGING_URL || '');
-  const key = String(env.NARGIS_PHONE_STAGING_KEY || '');
-  if (env.NARGIS_PHONE_STAGING !== '1') {
-    throw new Error('Isolated Supabase staging configuration is required for preview and local builds');
-  }
-  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) || url === PRODUCTION_SUPABASE_URL) {
-    throw new Error('Dedicated Supabase staging URL required; shared backend forbidden');
-  }
-  if (!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(key)) {
-    throw new Error('A public publishable key is required; secret keys are forbidden');
-  }
-  return Object.freeze({ mode: 'staging', url, key });
+  // Preview and local builds are also isolated to the same approved staging project.
+  return stagingTarget(env);
 }
 
 export function assertNargisBuildTarget(target, env = process.env) {
-  const isProductionPagesBuild = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH === 'main';
-  if (target?.mode === 'production' && !isProductionPagesBuild) {
-    throw new Error('Production backend is only permitted for the Cloudflare Pages main branch');
+  if (target?.mode !== 'staging' ||
+      target.url !== NARGIS_STAGING_SUPABASE_URL ||
+      !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(String(target.key || ''))) {
+    throw new Error('NARGIS deployments are restricted to the approved Supabase staging project');
   }
-  if (target?.mode === 'staging' && (!target.url || !target.key)) {
-    throw new Error('Incomplete isolated staging backend configuration');
-  }
-  if (!target || !['production', 'staging'].includes(target.mode)) {
-    throw new Error('Unknown NARGIS deployment target');
+  if (env.CF_PAGES === '1' && !env.CF_PAGES_BRANCH) {
+    throw new Error('Cloudflare Pages branch identity is required');
   }
   return true;
 }
