@@ -11,7 +11,7 @@ const instrumented=source.replace(apiReturn,apiReturn.replace('return {','global
 function makeClient(fetch,clock={value:1700000000000}){
  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[clock.value]));}static now(){return clock.value;}}
  const session={access_token:'token-user-a',refresh_token:'refresh-user-a',expires_at:2000000000,user:{id:'user-a'}};
- const map=new Map([['nargis-session-v2',JSON.stringify(session)]]);
+ const map=new Map([['nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(session)]]);
  const context={window:{addEventListener(){},dispatchEvent(){}},URLSearchParams,Date:FixedDate,AbortSignal,setTimeout,clearTimeout,fetch,
   localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},
   sessionStorage:{getItem(){return null},setItem(){},removeItem(){}}};
