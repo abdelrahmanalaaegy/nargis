@@ -36,7 +36,6 @@ SELECT id,name,'وصف قديم',10,true FROM public.categories;
 INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
  ('f37e2d7d-bb26-4479-9f11-524ff4b8c8fb','beauty','حلاقة رجالي',true),
  ('34da7f2c-defb-437e-9b68-ba37d5a4fd53','food','مطاعم',true),
- ('01efb463-08ea-4183-ba60-6f7df48d6126','grocery','سوبر ماركت',true),
  ('c43460a5-12ef-48d3-b105-075b1f955c39','shops','ملابس',true);
 INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
  ('287831f2-dfb0-4d54-8eeb-bbac6e9f41e7','food','حلويات',true),
