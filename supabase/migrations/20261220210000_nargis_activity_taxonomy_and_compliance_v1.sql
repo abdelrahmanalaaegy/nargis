@@ -194,12 +194,47 @@ INSERT INTO public.business_subcategories(id,category_id,name,enabled) VALUES
 ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110049','health','مراكز أسنان',true),
 ON CONFLICT (id) DO UPDATE SET category_id=EXCLUDED.category_id,name=EXCLUDED.name,enabled=EXCLUDED.enabled;
 
+-- Secondary discovery placements: keep the primary category and add only genuinely related routes.
+-- These are additive memberships; existing owner-selected placements are not removed.
+INSERT INTO public.business_subcategory_directory_sections(subcategory_id,section_id) VALUES
+ ('287831f2-dfb0-4d54-8eeb-bbac6e9f41e7','homebiz'),
+ ('8c65ee80-7fab-4435-8d0e-c16bf52e9288','homebiz'),
+ ('c24b5487-f308-4f3e-b9f0-319720981a5e','homebiz'),
+ ('e01e9c28-7743-497d-b60e-4eeccbe733ac','homebiz'),
+ ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110025','homebiz'),
+ ('01efb463-08ea-4183-ba60-6f7df48d6126','shops'),
+ ('9d5cd23f-5e9d-4634-9a66-425c68ed9114','shops'),
+ ('b4de2d40-b651-4831-9f1c-6fec4742c9b4','shops'),
+ ('db5cf28c-0a4b-489a-a518-040e7e16ac4d','shops'),
+ ('22fe8678-b223-46d9-a038-0d968c33ebfb','shops'),
+ ('7e4cdb03-ba96-4189-97e5-c05c5dfc6f81','shops'),
+ ('5c99aad1-191d-4e48-9946-7e2b89d3f548','shops'),
+ ('1ca62641-9578-435f-927e-9092282a592f','services'),
+ ('f5fbd6e3-768f-40a4-b03c-f25b8f7882e8','services'),
+ ('7a00fccc-26e3-4176-b1bc-fe01ba7dac5c','shops'),
+ ('b3f725ca-f45b-4c38-9412-5c59424ff0db','shops'),
+ ('1fdd08ea-c5db-4a54-956a-5a854026f137','shops'),
+ ('c26406f0-35f3-43a8-a9bd-8e0e52172000','shops'),
+ ('6d4340c5-a5c5-4c99-a2c0-f6dcda0aec82','shops'),
+ ('b6b8c8e1-5a72-4f21-9d5c-6b6d9c110047','shops')
+ON CONFLICT DO NOTHING;
+
 -- Ensure every existing activity is reachable through its primary directory section.
 -- This is additive: existing directory memberships are retained.
 INSERT INTO public.business_directory_sections(business_id,section_id)
 SELECT b.id,b.category_id
 FROM public.businesses b
 JOIN public.app_sections s ON s.id=b.category_id AND s.is_enabled
+WHERE b.deleted_at IS NULL
+ON CONFLICT DO NOTHING;
+
+-- Backfill newly valid secondary discovery placements for existing activities without deleting
+-- any directory placement previously selected by an owner.
+INSERT INTO public.business_directory_sections(business_id,section_id)
+SELECT b.id,m.section_id
+FROM public.businesses b
+JOIN public.business_subcategory_directory_sections m ON m.subcategory_id=b.subcategory_id
+JOIN public.app_sections s ON s.id=m.section_id AND s.is_enabled
 WHERE b.deleted_at IS NULL
 ON CONFLICT DO NOTHING;
 
