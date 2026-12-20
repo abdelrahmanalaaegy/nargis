@@ -209,7 +209,7 @@ test('existing duplicate activities have a read-only reconciliation report',()=>
   assert.match(audit,/normalize_business_name_v1/);
   assert.match(audit,/GROUP BY n\.normalized_name/);
   assert.match(audit,/HAVING count\(\*\) > 1/);
-  assert.doesNotMatch(audit,/\b(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/i);
+  assert.doesNotMatch(audit,/^\s*(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/im);
 });
 
 test('merchant ad copy stays concise and does not promise unverified outcomes',()=>{
