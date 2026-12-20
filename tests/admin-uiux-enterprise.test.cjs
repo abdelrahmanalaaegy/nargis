@@ -67,3 +67,10 @@ test('Moderation audit remains read-only and uses the existing audit source',()=
   assert.match(audit,/new_status/);
   assert.match(audit,/dir="ltr"/);
 });
+
+
+test('Account action buttons use compact scoped sizing while preserving usable touch targets',()=>{
+  assert.match(css,/account-card18__footer \.btn\{[\s\S]*?min-height:40px[\s\S]*?font-size:12px/);
+  assert.match(css,/dialog\.account-action-sheet18 \.account-action18 \.btn[\s\S]*?min-height:40px/);
+  assert.match(css,/@media\(max-width:420px\)[\s\S]*?account-card18__footer[\s\S]*?flex-direction:row/);
+});
