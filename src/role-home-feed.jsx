@@ -2,6 +2,8 @@ import {useEffect,useState} from 'react';
 
 const roleHomeCache = new Map();
 let roleHomeCacheEpoch = 0;
+let roleHomeRequestSequence = 0;
+const roleHomeRequestIds = new Map();
 const ROLE_HOME_CACHE_TTL_MS = 5 * 60 * 1000;
 const ROLE_HOME_STORAGE_PREFIX = 'nargis:role-home-feed:v1:';
 const ROLE_HOME_TIMEOUT_MS = 22000;
@@ -50,6 +52,7 @@ function clearRoleHomePersistentCache(keepKey = null) {
 function clearRoleHomeMemoryCache() {
   roleHomeCacheEpoch++;
   roleHomeCache.clear();
+  roleHomeRequestIds.clear();
 }
 function clearRoleHomeCache({ preserveCurrent = false } = {}) {
   clearRoleHomeMemoryCache();
@@ -84,11 +87,11 @@ function useRoleHomeFeed(role,active,ready) {
     const key=roleHomeKey(role),cached=roleHomeCache.get(key)||(role==='business'?readRoleHomePersistentCache(key):null);
     if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
     if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
-    let cancelled=false,timer;const epoch=roleHomeCacheEpoch,controller=new AbortController();
+    let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
     Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
-      if((role==='control'||role==='business')&&epoch===roleHomeCacheEpoch&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
+      if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
       if(!cancelled)setFeed(result);
     }).catch(error=>{
       if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;
