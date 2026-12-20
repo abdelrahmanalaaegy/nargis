@@ -20,7 +20,7 @@ const staticShellFiles = [
 
 // Cloudflare's branch identity is authoritative: main uses production;
 // every preview/local build must provide an isolated staging backend.
-const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
+const supabaseOriginMarker='https://nargis-supabase.invalid';
 function buildTarget() {
   const target=resolveNargisBuildTarget(process.env);
   assertNargisBuildTarget(target,process.env);
@@ -34,13 +34,13 @@ function legacyReader(staging) {
   return file=>{
     let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
     if(staging&&file==='backend.js'){
-      const marker=/const url='https:\/\/[^']+',key='[^']+'/;
+      const marker=/const url='__NARGIS_SUPABASE_URL_INJECTED_AT_BUILD__',key='__NARGIS_PUBLIC_KEY_INJECTED_AT_BUILD__'/;
       if(!marker.test(content))throw Error('Backend configuration marker missing');
       content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
     }
     if(staging&&file==='_headers'){
-      if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
-      content=content.replaceAll(sharedBackend,staging.url);
+      if(!content.includes(supabaseOriginMarker))throw Error('CSP backend marker missing');
+      content=content.replaceAll(supabaseOriginMarker,staging.url);
       const imageDirective="img-src 'self' data: blob:;";
       if(!content.includes(imageDirective))throw Error('CSP image directive missing');
       content=content.replace(imageDirective,`img-src 'self' data: blob: ${staging.url}/storage/v1/object/public/nargis-notice-images-v2/;`);
