@@ -37,23 +37,24 @@ function removeRoleHomePersistentCache(key) {
   if (typeof window === 'undefined') return;
   try { window.localStorage.removeItem(ROLE_HOME_STORAGE_PREFIX + key); } catch {}
 }
-function clearRoleHomePersistentCache() {
+function clearRoleHomePersistentCache(keepKey = null) {
   if (typeof window === 'undefined') return;
+  const keepStorageKey = keepKey ? ROLE_HOME_STORAGE_PREFIX + keepKey : null;
   try {
     for (let index = window.localStorage.length - 1; index >= 0; index--) {
       const key = window.localStorage.key(index);
-      if (key?.startsWith(ROLE_HOME_STORAGE_PREFIX)) window.localStorage.removeItem(key);
+      if (key?.startsWith(ROLE_HOME_STORAGE_PREFIX) && key !== keepStorageKey) window.localStorage.removeItem(key);
     }
   } catch {}
 }
-function clearRoleHomeCache() {
+function clearRoleHomeCache({ preserveCurrent = false } = {}) {
   roleHomeCacheEpoch++;
   roleHomeCache.clear();
-  clearRoleHomePersistentCache();
+  clearRoleHomePersistentCache(preserveCurrent ? roleHomeKey('business') : null);
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('nargis-auth-changed', clearRoleHomeCache);
-  window.addEventListener('nargis-data-cache-invalidated', clearRoleHomeCache);
+  window.addEventListener('nargis-auth-changed', () => clearRoleHomeCache({ preserveCurrent: true }));
+  window.addEventListener('nargis-data-cache-invalidated', () => clearRoleHomeCache());
 }
 
 function useRoleHomeFeed(role,active,ready) {
@@ -69,9 +70,10 @@ function useRoleHomeFeed(role,active,ready) {
     if(role!=='control'&&role!=='business')return;
     const key=roleHomeKey(role);
     const invalidate=()=>{roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setReload(x=>x+1)};
+    const authChanged=()=>{if(roleHomeKey(role)!==key){roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setFeed({state:'loading'});}setReload(x=>x+1);};
     window.addEventListener('nargis-data-cache-invalidated',invalidate);
-    window.addEventListener('nargis-auth-changed',invalidate);
-    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',invalidate)};
+    window.addEventListener('nargis-auth-changed',authChanged);
+    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',authChanged)};
   },[role]);
   useEffect(()=>{
     if(!active||!ready)return;
