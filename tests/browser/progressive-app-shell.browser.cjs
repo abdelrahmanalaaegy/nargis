@@ -43,7 +43,7 @@ async function waitForServer() {
       page.on('request', request => requested.push(new URL(request.url()).pathname));
       await page.route('https://fonts.googleapis.com/**', route => route.abort());
       await page.route('https://fonts.gstatic.com/**', route => route.abort());
-      await page.route('https://tvjghotcgsdzafnkeudn.supabase.co/**', route => route.abort());
+      await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, route => route.abort());
       await page.route('**/legacy-runtime.js*', async route => {
         await sleep(450);
         await route.continue();
