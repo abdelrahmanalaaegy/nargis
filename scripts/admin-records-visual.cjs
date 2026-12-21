@@ -36,8 +36,8 @@ async function inspect(page, width, state) {
     }
     const buttons=[...document.querySelectorAll('.account-card18 button,.account-action-sheet18 button,.moderation-row07 button,.moderation-reason-sheet07 button')]
       .filter(el=>{const d=el.closest('dialog');return !d||d.open;}).map(rect);
-    const dialogs=[...document.querySelectorAll('dialog')].filter(d=>d.open).map(rect);
-    return {documentWidth:document.documentElement.scrollWidth,rootCount:roots.length,outside,overlaps,buttons,dialogs};
+    const dialogs=[...document.querySelectorAll('dialog')].filter(d=>d.open).map(rect);\n    const textareas=[...document.querySelectorAll('dialog[open] textarea')].map(el=>rect(el));
+    return {documentWidth:document.documentElement.scrollWidth,rootCount:roots.length,outside,overlaps,buttons,dialogs,textareas};
   },{width,state});
 }
 
@@ -67,7 +67,7 @@ async function main(){
    result=await inspect(page,width,'account-dialog-open');
    assert.equal(result.documentWidth,width,'account dialog horizontal page overflow at '+width);
    assert.deepEqual(result.outside,[],'account dialog text/control overflow at '+width+': '+JSON.stringify(result.outside));
-   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'account dialog outside viewport at '+width+': '+JSON.stringify(d));
+   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'account dialog outside viewport at '+width+': '+JSON.stringify(d));\n   for(const field of result.textareas) assert.ok(field.width>=Math.min(width-64,520),'account decision textarea is too narrow at '+width+': '+JSON.stringify(field));
    for(const b of result.buttons) assert.ok(b.left>=-1&&b.right<=width+1,'account dialog action outside viewport at '+width+': '+JSON.stringify(b));
    await page.locator('.account-action-sheet18 [data-close-account-actions]').first().click();
    await page.locator('.account-action-sheet18[open]').waitFor({state:'hidden'});
@@ -76,7 +76,7 @@ async function main(){
    result=await inspect(page,width,'moderation-dialog-open');
    assert.equal(result.documentWidth,width,'moderation dialog horizontal page overflow at '+width);
    assert.deepEqual(result.outside,[],'moderation dialog text/control overflow at '+width+': '+JSON.stringify(result.outside));
-   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'moderation dialog outside viewport at '+width+': '+JSON.stringify(d));
+   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'moderation dialog outside viewport at '+width+': '+JSON.stringify(d));\n   for(const field of result.textareas) assert.ok(field.width>=Math.min(width-64,520),'moderation reason textarea is too narrow at '+width+': '+JSON.stringify(field));
    for(const b of result.buttons) assert.ok(b.left>=-1&&b.right<=width+1,'moderation dialog action outside viewport at '+width+': '+JSON.stringify(b));
    assert.deepEqual(errors,[],'browser errors at '+width);
    await page.screenshot({path:'admin-records-evidence/dialogs-'+width+'px.png',fullPage:true,animations:'disabled'});
