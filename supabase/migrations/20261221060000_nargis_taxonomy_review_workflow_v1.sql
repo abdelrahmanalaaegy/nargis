@@ -92,7 +92,6 @@ WITH recommendations(business_id, suggested_category_id, suggested_subcategory_i
   ('8cf7093a-9f8f-4524-be82-872567f1bb2d'::uuid,'shops','9597eca1-c586-44d6-b76e-b1a46e5ef72d'::uuid,'مكتبة وأدوات مدرسية وكتب خارجية؛ التصنيف الحالي مركز تعليمي لا يطابق البيع بالتجزئة.'),
   ('a702ee98-78e2-4af0-a61e-fb40530b12ad'::uuid,'grocery','db5cf28c-0a4b-489a-a518-040e7e16ac4d'::uuid,'بيع لحوم ومجمدات؛ التصنيف الحالي منتجات معمولة في البيت غير مطابق.'),
   ('8358d53b-7d8d-4dd2-bd17-aca6c8947e8a'::uuid,'grocery','01efb463-08ea-4183-ba60-6f7df48d6126'::uuid,'ميني ماركت وعطارة ومجمدات؛ البقالة والسوبر ماركت هو التصنيف الأساسي الأقرب.'),
-  ('349c53c1-b0ca-4e24-8346-5f11c2780ccc'::uuid,'grocery','b4de2d40-b651-4831-9f1c-6fec4742c9b4'::uuid,'منتجات ألبان وزبدة وجبن؛ التصنيف الحالي شغل من البيت لا يصف نوع النشاط.'),
   ('944d8c5a-9f40-4e7e-a326-3a6a10004b18'::uuid,'beauty','d6989a0f-421b-4dc7-ac22-eaacb1d22630'::uuid,'بيع مكياج؛ التصنيف الحالي شغل من البيت مع تخصص منتجات معمولة في البيت غير مطابق.')
 )
 INSERT INTO nargis_private.business_taxonomy_review_queue
@@ -193,6 +192,9 @@ DECLARE
   v_business public.businesses%rowtype;
   v_target_category text;
   v_target_subcategory uuid;
+  v_previous_category text;
+  v_previous_subcategory uuid;
+  v_previous_revision bigint;
 BEGIN
   PERFORM nargis_private.require_active_session();
   IF v_actor IS NULL OR NOT nargis_private.is_account_access_allowed(
@@ -232,6 +234,9 @@ BEGIN
 
   v_target_category := v_business.category_id;
   v_target_subcategory := v_business.subcategory_id;
+  v_previous_category := v_business.category_id;
+  v_previous_subcategory := v_business.subcategory_id;
+  v_previous_revision := v_business.review_revision;
 
   IF p_decision='approve' THEN
     IF v_queue.suggested_category_id IS NULL AND v_queue.suggested_subcategory_id IS NULL THEN
@@ -260,8 +265,8 @@ BEGIN
     previous_revision,new_revision
   ) VALUES (
     v_queue.review_id,p_business_id,v_actor,p_decision,btrim(p_reason),
-    v_business.category_id,v_business.subcategory_id,v_target_category,v_target_subcategory,
-    p_expected_revision,v_business.review_revision
+    v_previous_category,v_previous_subcategory,v_target_category,v_target_subcategory,
+    v_previous_revision,v_business.review_revision
   );
 
   UPDATE nargis_private.business_taxonomy_review_queue
