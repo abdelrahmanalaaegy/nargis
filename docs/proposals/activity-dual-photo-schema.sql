@@ -1,6 +1,6 @@
 -- Proposal only — DO NOT APPLY to production until the owner approves.
 -- Enables two independently moderated business photos while retaining every legacy row.
--- No Storage bucket or RLS policy changes are included.
+-- No Storage bucket or Storage policy changes are included. One narrow table RLS policy is proposed below.
 
 begin;
 
