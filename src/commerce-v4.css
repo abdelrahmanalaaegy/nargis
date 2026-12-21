@@ -334,3 +334,5 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .shell .directory-result-grid>.lock-business-card .lock-card-cover{align-self:start;height:auto;aspect-ratio:1/1;min-height:0}
 .shell .directory-result-grid>.lock-business-card .lock-card-cover>a,.shell .directory-result-grid>.lock-business-card .resident-business-photo{height:100%;min-height:0;aspect-ratio:1/1}
 .shell .resident-store-hero .resident-store-photo,.shell .resident-store-hero .resident-store-photo-fallback{height:auto!important;aspect-ratio:4/3;object-fit:cover}
+
+.activity-cover img.activity-photo-legacy{object-fit:contain!important;background:#f8edf9}
