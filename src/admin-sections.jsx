@@ -94,9 +94,9 @@ export default function AdminSections({ready}){
       <section className="panel admin-section-audit">
         <div className="role-home-section-title"><div><small>التغييرات المسجلة</small><h2>سجل ظهور الأقسام</h2></div></div>
         {audit.length?audit.map(row=><article className="admin-section-audit-row" key={row.id}>
-          <strong>{sections.find(section=>section.id===row.section_id)?.name||'قسم محذوف'}</strong>
-          <span>{row.previous_enabled?'ظاهر':'مخفي'} ← {row.new_enabled?'ظاهر':'مخفي'}</span>
-          <small>{dateText(row.created_at)} · بواسطة {window.nargisSafeUiText?.(row.actor_name,'مسؤول الإدارة')||'مسؤول الإدارة'}</small>
+          <strong>{window.nargisSafeUiText?.(row.actor_name,'مسؤول الإدارة')||'مسؤول الإدارة'} غيّر حالة ظهور قسم {window.nargisSafeUiText?.(sections.find(section=>section.id===row.section_id)?.name,'قسم محذوف')||'قسم محذوف'}</strong>
+          <span>من {row.previous_enabled?'ظاهر':'مخفي'} إلى {row.new_enabled?'ظاهر':'مخفي'}</span>
+          <small>{dateText(row.created_at)}</small>
         </article>):<p className="muted">لا توجد تغييرات مسجلة حتى الآن.</p>}
       </section>
     </>:null}
