@@ -1,5 +1,6 @@
 -- Read-only category and specialty review. No data is modified.
 -- Suggestions are heuristic and require an administrator's confirmation.
+-- Target specialty names are hints only; validate category/specialty mapping before applying.
 
 WITH source AS (
  SELECT b.id,b.name,b.status,b.category_id,c.name AS category_name,
@@ -12,14 +13,29 @@ WITH source AS (
 ), suggested AS (
  SELECT *,
  CASE
-   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|مفروشات|احذية|أحذية|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'shops'
+   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|مفروشات|احذيه|أحذية|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'shops'
    WHEN haystack ~* '(مكتبه|مكتبة|ادوات مدرسيه|أدوات مدرسية|كتب خارجيه|كتب خارجية)' THEN 'shops'
-   WHEN haystack ~* '(ميك.?اب|مكياج|مستحضرات تجميل|عنايه بالبشره|عناية بالبشرة)' THEN 'beauty'
    WHEN haystack ~* '(فاست.?فود|وجبات سريعه|وجبات سريعة|مطعم|كافيه|كافيهات)' THEN 'food'
    WHEN haystack ~* '(ماركت|مجمدات|لحوم|دواجن|فراخ|عطاره|عطارة|جبنه|جبنة|البان|ألبان|خضار وفاكهه|خضار وفاكهة)' THEN 'grocery'
    WHEN haystack ~* '(طباعه|طباعة|تصوير مستندات|خدمات فوري|ماكينه فوري|ماكينة فوري)' THEN 'services'
+   -- Beauty is suggested only when the activity itself is clearly a beauty business,
+   -- not when beauty products appear among a broad mixed-product catalogue.
+   WHEN name ~* '^(ميك.?اب|مكياج|masah beauty)$' THEN 'beauty'
    ELSE NULL
- END AS suggested_category_id
+ END AS suggested_category_id,
+ CASE
+   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'ملابس'
+   WHEN haystack ~* '(مكتبه|مكتبة|ادوات مدرسيه|أدوات مدرسية|كتب خارجيه|كتب خارجية)' THEN 'مكتبات وأدوات مدرسية'
+   WHEN haystack ~* '(فاست.?فود|وجبات سريعه|وجبات سريعة|مطعم)' THEN 'مطاعم'
+   WHEN haystack ~* '(كافيه|كافيهات)' THEN 'كافيهات'
+   WHEN haystack ~* '(لحوم|مجمدات|دواجن|فراخ)' THEN 'جزارة ولحوم'
+   WHEN haystack ~* '(عطاره|عطارة)' THEN 'عطارة وتوابل'
+   WHEN haystack ~* '(جبنه|جبنة|البان|ألبان)' THEN 'ألبان وجبن'
+   WHEN haystack ~* '(ماركت)' THEN 'سوبر ماركت وبقالة'
+   WHEN haystack ~* '(طباعه|طباعة|تصوير مستندات)' THEN 'تصميم جرافيك وطباعة وإعلانات'
+   WHEN name ~* '^(ميك.?اب|مكياج|masah beauty)$' THEN 'مكياج ومستحضرات تجميل'
+   ELSE NULL
+ END AS suggested_specialty_name
  FROM source
 )
 SELECT id,name,status,category_name,specialty_name,suggested_category_id,
@@ -30,6 +46,7 @@ SELECT id,name,status,category_name,specialty_name,suggested_category_id,
          WHEN 'grocery' THEN 'بقالة وأكل'
          WHEN 'services' THEN 'صنايعية وصيانة'
        END AS suggested_category_name,
+       suggested_specialty_name,
        left(haystack,220) AS evidence
 FROM suggested
 WHERE suggested_category_id IS NOT NULL
