@@ -251,6 +251,10 @@ test('admin can reach request moderation and campaign approval/rejection from th
   assert.match(smartAds,/review\(r,'approved'\)/);
   assert.match(smartAds,/review\(r,'rejected'\)/);
   assert.match(smartAds,/approval_status:decision/);
+  assert.match(growthAdmin,/فتح صفحة التفاصيل/);
+  assert.match(growthAdmin,/selectedRequestId/);
+  assert.match(growthAdmin,/تفاصيل طلب الإعلان/);
+  assert.match(growthAdmin,/تفاصيل الباقة/);
   assert.match(smartAds,/data-stage="price"/);
   assert.match(smartAds,/data-stage="payment"/);
   assert.match(smartAds,/data-stage="activate"/);
