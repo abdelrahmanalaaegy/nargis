@@ -96,7 +96,7 @@ export default function TaxonomyReview({ready}){
       <div className="taxonomy-review-workspace">
         <section className="taxonomy-review-list" aria-label="الأنشطة المطلوب مراجعتها">
           <div className="taxonomy-review-list-head"><b>{queue==='missing_specialty'?'التخصصات غير المحددة':'التصنيفات المقترحة'}</b><span>{number(rows.length)} نتيجة</span></div>
-          {rows.map(item=><button type="button" key={item.review_id} className={'taxonomy-review-row'+(selected?.review_id===item.review_id?' selected':'')} onClick={()=>{setSelected(item);setReason('');setDecision('approve');}}>
+          {rows.map(item=><button type="button" key={item.review_id} className={'taxonomy-review-row'+(selected?.review_id===item.review_id?' selected':'')} onClick={()=>{setSelected(item);setReason('');setDecision(item.is_stale?'refresh':'approve');}}>
             <span className="taxonomy-review-row-title">{item.business_name}</span>
             <span className="taxonomy-review-row-meta">{item.current_category_name||'بدون تصنيف'} · {item.current_specialty_name||'بدون تخصص'}</span>
             <span className="taxonomy-review-row-suggestion">المقترح: {item.suggested_category_name||'—'} / {item.suggested_specialty_name||'—'}</span>
@@ -114,9 +114,9 @@ export default function TaxonomyReview({ready}){
             <div className="taxonomy-review-evidence"><b>سبب الاقتراح</b><p>{selected.rationale||'لا توجد ملاحظة إضافية.'}</p><small>درجة الثقة: {selected.confidence_label||'غير محددة'}</small></div>
             {selected.is_stale&&<div className="taxonomy-review-state" role="alert">بيانات النشاط اتغيرت بعد إنشاء الاقتراح. حدّث القائمة قبل تسجيل أي قرار.</div>}
             {!selected.suggested_category_id&&!selected.suggested_specialty_id&&<div className="taxonomy-review-state">لا يوجد اقتراح تصنيف آمن لهذا النشاط حاليًا. استخدم التأجيل أو طلب معلومات إضافية، ولا تعتمد تغييرًا غير مدعوم.</div>}
-            <label className="taxonomy-review-field"><span>الإجراء</span><select value={decision} onChange={e=>setDecision(e.target.value)}><option value="approve">اعتماد الاقتراح</option><option value="reject">رفض الاقتراح</option><option value="defer">تأجيل المراجعة</option><option value="request_info">طلب معلومات إضافية</option></select></label>
+            <label className="taxonomy-review-field"><span>الإجراء</span><select value={decision} onChange={e=>setDecision(e.target.value)}>{selected.is_stale&&<option value="refresh">إعادة فحص الاقتراح بعد تحديث البيانات</option>}<option value="approve">اعتماد الاقتراح</option><option value="reject">رفض الاقتراح</option><option value="defer">تأجيل المراجعة</option><option value="request_info">طلب معلومات إضافية</option></select></label>
             <label className="taxonomy-review-field"><span>سبب القرار — مطلوب للتوثيق</span><textarea value={reason} onChange={e=>setReason(e.target.value)} rows={3} maxLength={500} placeholder="اكتب سبب القرار أو المعلومة المطلوبة…" /></label>
-            <button className="btn taxonomy-review-submit" type="button" disabled={busy||!reason.trim()||selected.is_stale||(decision==='approve'&&!selected.suggested_category_id&&!selected.suggested_specialty_id)} onClick={submit}>{busy?'جارٍ تسجيل القرار…':'تسجيل القرار'}</button>
+            <button className="btn taxonomy-review-submit" type="button" disabled={busy||!reason.trim()||(selected.is_stale&&decision!=='refresh')||(decision==='approve'&&!selected.suggested_category_id&&!selected.suggested_specialty_id)} onClick={submit}>{busy?'جارٍ تسجيل القرار…':'تسجيل القرار'}</button>
           </>}
           <p className="taxonomy-review-notice" role="status" aria-live="polite">{notice}</p>
         </section>
