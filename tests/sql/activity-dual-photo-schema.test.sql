@@ -15,6 +15,8 @@ as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
+create table public.admin_members (user_id uuid primary key);
+
 create table public.businesses (
   id uuid primary key,
   owner_id uuid not null,
@@ -96,9 +98,72 @@ create policy nargis_business_not_deleted_auth_v1
     )
   );
 
+-- Mirror the current production owner UPDATE policy before migration.
+create policy nargis_deep_select_auth
+  on public.entity_photos
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = entity_photos.business_id
+        and b.owner_id = (select auth.uid())
+    )
+  );
+
+create policy nargis_deep_update_auth
+  on public.entity_photos
+  for update
+  to authenticated
+  using (
+    exists (select 1 from public.admin_members a where a.user_id = (select auth.uid()))
+    or (
+      status <> 'suspended'
+      and (
+        exists (
+          select 1 from public.businesses b
+          where b.id = entity_photos.business_id
+            and b.owner_id = (select auth.uid())
+            and b.status <> 'suspended'
+        )
+        or exists (
+          select 1 from public.community_posts p
+          where p.id = entity_photos.post_id
+            and p.author_id = (select auth.uid())
+            and p.status <> 'suspended'
+            and not p.closed
+            and p.expires_at > now()
+        )
+      )
+    )
+  )
+  with check (
+    exists (select 1 from public.admin_members a where a.user_id = (select auth.uid()))
+    or (
+      status in ('pending', 'approved')
+      and (
+        exists (
+          select 1 from public.businesses b
+          where b.id = entity_photos.business_id
+            and b.owner_id = (select auth.uid())
+            and b.status <> 'suspended'
+        )
+        or exists (
+          select 1 from public.community_posts p
+          where p.id = entity_photos.post_id
+            and p.author_id = (select auth.uid())
+            and p.status <> 'suspended'
+            and not p.closed
+            and p.expires_at > now()
+        )
+      )
+    )
+  );
+
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select on public.businesses, public.entity_photos to authenticated;
+grant update (status) on public.entity_photos to authenticated;
 grant insert (business_id, post_id, image_b64) on public.entity_photos to authenticated;
 grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
@@ -126,6 +191,23 @@ begin
   end;
 end
 $$;
+
+-- An owner must not be able to promote their pending photo through UPDATE.
+do $
+declare
+  changed integer;
+begin
+  update public.entity_photos
+  set status = 'approved'
+  where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and photo_kind = 'card'
+    and status = 'pending';
+  get diagnostics changed = row_count;
+  if changed <> 0 then
+    raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
+  end if;
+end
+$;
 
 -- A different owner's business must remain inaccessible to this upload policy.
 do $$
