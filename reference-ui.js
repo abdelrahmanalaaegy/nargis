@@ -292,7 +292,10 @@ window.nargisAdminSectionsFeed=async function({signal}={}){
  const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});ensureActive();if(!admins.length)return {state:'unauthorized'};
  const [sections,audit]=await Promise.all([api.rest('app_sections',{select:'id,name,description,sort_order,is_enabled,revision,updated_at',order:'sort_order.asc,id.asc',limit:'100'},{signal}),api.rest('app_section_audit',{select:'id,section_id,actor_id,previous_enabled,new_enabled,created_at',order:'created_at.desc,id.desc',limit:'20'},{signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return [];})]);
  ensureActive();
- return {state:'ready',sections,audit};
+ const actorIds=[...new Set(audit.map(row=>row.actor_id).filter(validId))],actorNames=new Map();
+ if(actorIds.length)try{const profiles=await api.rest('profiles',{select:'id,display_name',id:'in.('+actorIds.join(',')+')',limit:String(actorIds.length)},{signal});for(const profile of profiles||[])if(profile.display_name)actorNames.set(profile.id,String(profile.display_name));}catch(error){if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;}
+ const namedAudit=audit.map(row=>({...row,actor_name:actorNames.get(row.actor_id)||'مسؤول الإدارة'}));
+ return {state:'ready',sections,audit:namedAudit};
 };
 window.nargisSetSectionVisibility=async function(id,enabled,revision){
  if(!/^[a-z][a-z0-9_]{1,39}$/.test(String(id||''))||typeof enabled!=='boolean'||!Number.isSafeInteger(Number(revision)))throw Error('بيانات القسم غير صالحة.');
