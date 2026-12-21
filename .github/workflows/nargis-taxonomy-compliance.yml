@@ -57,7 +57,9 @@ jobs:
           persist-credentials: false
       - name: Install PostgreSQL client
         run: |
-          sudo apt-get update
+          # The hosted runner may have a blocked third-party Microsoft apt source.
+          # Restrict package index refresh to Ubuntu's official source file.
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y postgresql-client
       - name: Build disposable taxonomy fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-fixture.sql

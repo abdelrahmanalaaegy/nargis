@@ -103,7 +103,7 @@ async function businessForm(v,id){
     status('biz-status','تم حفظ النشاط، لكن تعذر تحديث أدلته. ارجع لأنشطتي ولا تعِد الإرسال.');
     return;
    }
-   status('biz-status',error?.message||'تعذر إرسال النشاط. راجع البيانات وحاول مرة أخرى.');
+   status('biz-status',error?.code==='NARGIS_INVALID_TEXT'&&typeof error?.message==='string'?error.message:window.nargisRequestErrorMessage?.(error)||'تعذر إرسال النشاط. راجع البيانات وحاول مرة أخرى.');
    btn.disabled=false;
   }
  };

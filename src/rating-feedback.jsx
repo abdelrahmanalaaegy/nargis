@@ -32,7 +32,7 @@ export function RatingFeedback({role,ready,routeHash}){
    setNotice(key.startsWith('reply-')?'تم حفظ ردك بنجاح.':'تم حفظ قرار المراجعة بنجاح.');
    if(key.startsWith('reply-'))setDrafts(value=>({...value,[key.slice(6)]:''}));
    setRetry(value=>value+1);
-  }catch(error){setNotice(error?.message||'تعذر تنفيذ الإجراء. حاول مرة أخرى.')}
+  }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ الإجراء. حاول مرة أخرى.')||'تعذر تنفيذ الإجراء. حاول مرة أخرى.')}
   finally{setBusy('')}
  };
  const metricRows=metrics.rows||[];

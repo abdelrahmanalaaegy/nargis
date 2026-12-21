@@ -11,16 +11,34 @@ function controlPager18(base,page,more){
  return '<div class="actions">'+(page?'<a class="btn secondary" href="#'+base+'/'+(page-1)+'">السابق</a>':'')+(more?'<a class="btn secondary" href="#'+base+'/'+(page+1)+'">التالي</a>':'')+'</div>';
 }
 function controlAuditStateLabel18(value){
- if(value==null)return 'غير متاح';
- if(typeof value==='object'){
-  if(value.status!=null)return String(value.status);
-  if(typeof value.suspended==='boolean')return value.suspended?'موقوف':'نشط';
-  if('deleted_at' in value)return value.deleted_at?'مؤرشف':'غير مؤرشف';
-  if(typeof value.is_admin==='boolean')return value.is_admin?'مدير':'مستخدم';
-  return 'تفاصيل';
+ if(value==null||value==='')return '';
+ const roleLabels={admin:'مدير',administrator:'مدير',super_admin:'مدير عام',user:'مستخدم عادي',resident:'مستخدم عادي',business:'صاحب نشاط',owner:'مالك'};
+ const statusLabels={pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف',active:'نشط',archived:'مؤرشف',deleted:'محذوف',paused:'متوقف'};
+ if(typeof value==='string'){
+  const raw=value.trim();if(!raw)return '';
+  if((raw.startsWith('{')&&raw.endsWith('}'))||(raw.startsWith('[')&&raw.endsWith(']'))){try{return controlAuditStateLabel18(JSON.parse(raw));}catch{return '';}}
+  const key=raw.toLowerCase();
+  if(roleLabels[key])return roleLabels[key];
+  if(statusLabels[key])return statusLabels[key];
+  if(['true','false'].includes(key))return key==='true'?'مفعّل':'غير مفعّل';
+  if(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(raw)||/^(before|after|legacy_action|admin_role)$/i.test(raw))return '';
+  return '';
  }
  if(typeof value==='boolean')return value?'مفعّل':'غير مفعّل';
- return String(value);
+ if(typeof value==='object'){
+  if(typeof value.is_admin==='boolean')return value.is_admin?'مدير':'مستخدم عادي';
+  if(typeof value.is_super_admin==='boolean')return value.is_super_admin?'مدير عام':'مستخدم عادي';
+  if(typeof value.role==='string')return controlAuditStateLabel18(value.role);
+  if(typeof value.admin_role==='string')return controlAuditStateLabel18(value.admin_role);
+  if(typeof value.status==='string')return controlAuditStateLabel18(value.status);
+  if(typeof value.suspended==='boolean')return value.suspended?'موقوف':'نشط';
+  if(typeof value.deleted_at==='string'||value.deleted_at===null)return value.deleted_at?'مؤرشف':'غير مؤرشف';
+ }
+ return '';
+}
+function controlAuditValue18(value){
+ const label=controlAuditStateLabel18(value);
+ return label&&label!=='تفاصيل'?label:'';
 }
 async function adminAccountsControl18(v,raw='0',query=''){
  if(!await needAdmin(v))return;
@@ -29,11 +47,11 @@ async function adminAccountsControl18(v,raw='0',query=''){
  const rows=await api.rpc('admin_accounts_control_v2',{p_query:query,p_offset:page*25});
  if(!Array.isArray(rows))throw Error('تعذر تحميل الحسابات');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الحسابات</h1>'+
- '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم أو معرف الحساب<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
- '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
+ '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
+ '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب تسجيل الدخول نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
-  const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('en-GB'))+'</bdi>':'';
+  const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('ar-EG'))+'</bdi>':'';
   const controlLocked=r.protected||r.is_super_admin||r.is_admin;
   const suspensionForm=r.deleted_at||controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
@@ -51,7 +69,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const syncForm=r.auth_sync_pending?(
    '<form class="account-action18 panel" data-action="sync" data-user="'+r.user_id+'" data-revision="'+r.revision+'">'+
    '<input type="hidden" name="reason" value="'+esc((r.reason||'استكمال مزامنة الحظر').slice(0,500))+'">'+
-   '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة Auth وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
+   '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة تسجيل الدخول وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
    '<button class="btn">إعادة مزامنة الحظر والجلسات</button><p role="status"></p></form>'):'';
   const accountStateForms=suspensionForm+deleteForm;
   const actionForms=(accountStateForms?'<section class="account-action-group18"><h4>حالة الحساب</h4>'+accountStateForms+'</section>':'')+
@@ -123,13 +141,13 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  const rows=await api.rpc('admin_businesses_control_v1',{p_query:query,p_offset:page*25});
  if(!Array.isArray(rows))throw Error('تعذر تحميل الأنشطة');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الأنشطة</h1>'+
- '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد أو المعرف<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
+ '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا، والحذف هنا أرشفة تحفظ البيانات وتسمح بالاستعادة.</p>'+
  rows.slice(0,25).map(r=>{
   const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
   const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
   return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+(deleted?'is-archived':paused?'is-paused':'is-active')+'">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
-   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('en-GB'))+'</bdi></p>':'')+
+   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
    (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
    '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-paused="'+paused+'" data-revision="'+r.review_revision+'">'+
    (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
@@ -170,15 +188,58 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   }
  });
 }
+async function controlAuditTargetNames18(rows){
+ const businessIds=[...new Set(rows.filter(r=>r.target_type==='business'&&validId(r.target_id)).map(r=>r.target_id))],accountIds=[...new Set(rows.filter(r=>['account','admin_role'].includes(r.target_type)&&validId(r.target_id)).map(r=>r.target_id))],names=new Map();
+ const jobs=[];
+ if(businessIds.length)jobs.push(api.rest('businesses',{select:'id,name',id:'in.('+businessIds.join(',')+')',limit:String(businessIds.length)}).then(found=>{for(const r of found||[])if(r.name)names.set('business:'+r.id,String(r.name));}).catch(()=>{}));
+ if(accountIds.length)jobs.push(api.rest('profiles',{select:'id,display_name',id:'in.('+accountIds.join(',')+')',limit:String(accountIds.length)}).then(found=>{for(const r of found||[])if(r.display_name)names.set('account:'+r.id,String(r.display_name));}).catch(()=>{}));
+ await Promise.all(jobs);return names;
+}
+const controlTargetLabels18={account:'حساب',business:'نشاط',admin_role:'صلاحيات'};
+const controlAuditPhrases18={
+ account_suspend:'أوقف حسابًا',account_unsuspend:'أعاد تفعيل حساب',account_auth_suspend:'أوقف تسجيل الدخول لحساب',account_auth_unsuspend:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_archive:'أرشف حسابًا',account_auth_restore:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_sync:'أعاد مزامنة تسجيل الدخول لحساب',account_soft_delete:'أرشف حسابًا',account_restore:'استعاد حسابًا',
+ admin_grant:'منح صلاحية مدير لـ',admin_revoke:'سحب صلاحية مدير من',admin_request:'طلب صلاحية مدير لـ',admin_reject:'رفض طلب صلاحية مدير لـ',
+ business_pause:'أوقف نشاطًا',business_resume:'أعاد تشغيل نشاط',business_soft_delete:'أرشف نشاطًا',business_restore:'استعاد نشاطًا'
+};
+function controlAuditActor18(row){
+ const value=window.nargisSafeUiText?.(row.actor_name||row.actor_email||'','')||String(row.actor_name||row.actor_email||'');
+ return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)?value:'المنفذ غير مسجل';
+}
+function controlAuditAction18(row){
+ const action=String(row.action||'');
+ if(/legacy|old_role|admin_role_legacy|قرار صلاحيات قديم/i.test(action)||String(row.legacy_action||'').length)return 'سجل قديم، تفاصيله غير كاملة';
+ return controlAuditPhrases18[action]||'إجراء إداري';
+}
+function controlAuditTransition18(row){
+ const before=controlAuditValue18(row.before_state),after=controlAuditValue18(row.after_state),parts=[];
+ if(before)parts.push('<span>من: '+esc(before)+'</span>');
+ if(after)parts.push('<span>إلى: '+esc(after)+'</span>');
+ return parts.length?'<div class="control-audit-row18__transition">'+parts.join('')+'</div>':'';
+}
+
+
 async function adminControlAudit18(v,raw='0',type='',id=''){
  if(!await needAdmin(v))return;
  const page=page12(raw),targetType=['account','business','admin_role'].includes(type)?type:null,targetId=validId(id)?id:null;
  const rows=await api.rpc('admin_control_audit_v1',{p_offset:page*50,p_target_type:targetType,p_target_id:targetId});
  if(!Array.isArray(rows))throw Error('تعذر تحميل سجل القرارات');
- const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_auth_suspend:'حظر Auth وإلغاء الجلسات',account_auth_unsuspend:'مزامنة فك حظر Auth',account_auth_archive:'أرشفة مع إلغاء الجلسات',account_auth_restore:'استعادة مع مزامنة Auth',account_auth_sync:'إعادة مزامنة Auth',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',admin_request:'طلب صلاحية مدير',admin_reject:'رفض طلب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
+ const lookupRows=rows.slice(0,50);
+ if(targetType&&targetId&&!lookupRows.some(r=>r.target_id===targetId))lookupRows.push({target_type:targetType,target_id:targetId});
+ const targetNames=await controlAuditTargetNames18(lookupRows);
+ const selectedName=targetId?(targetNames.get((targetType==='business'?'business':'account')+':'+targetId)||(targetType==='business'?'نشاط محذوف':'حساب محذوف')):'';
+ const cards=rows.slice(0,50).map(r=>{
+  const kind=controlTargetLabels18[r.target_type]||'إجراء إداري';
+  const name=targetNames.get((r.target_type==='business'?'business':'account')+':'+r.target_id)||(r.target_type==='business'?'نشاط محذوف':r.target_type==='admin_role'?'حساب محذوف':'حساب محذوف');
+  const actor=controlAuditActor18(r),date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
+  const action=controlAuditAction18(r),legacy=action==='سجل قديم، تفاصيله غير كاملة';
+  const phrase=legacy?legacy:action==='إجراء إداري'?'إجراء إداري بشأن '+kind+' «'+name+'»':action+' «'+name+'»';
+  const reason=window.nargisSafeUiText?.(r.reason,'')||'';
+  const reasonBlock=reason&&!/[{}\\[\\]]/.test(reason)?'<details><summary>السبب</summary><p>'+esc(reason)+'</p></details>':'';
+  return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(phrase)+'، بواسطة '+esc(actor)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div>'+controlAuditTransition18(r)+'<time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time>'+reasonBlock+'</article>';
+ }).join('');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>سجل التحكم الشامل</h1>'+
- (targetId?'<p class="notice">السجل مفلتر على '+esc(targetType||'العنصر')+' · '+esc(targetId)+'</p>':'')+
- rows.slice(0,50).map(r=>'<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(labels[r.action]||r.action)+'</h2><span class="account-role-badge18 is-user">'+esc(r.target_type)+'</span></div><p>'+esc(r.actor_email||'مسؤول غير متاح')+' · <b dir="ltr">'+esc(r.target_id)+'</b></p><div class="control-audit-row18__transition"><span>من: '+esc(controlAuditStateLabel18(r.before_state))+'</span><span>إلى: '+esc(controlAuditStateLabel18(r.after_state))+'</span></div><time dir="ltr" datetime="'+esc(r.created_at)+'">'+esc(new Date(r.created_at).toLocaleString('en-GB'))+'</time><details><summary>السبب وتفاصيل العملية</summary><p>'+esc(r.reason||'لا يوجد سبب مسجل')+'</p><pre>'+esc(JSON.stringify({before:r.before_state,after:r.after_state},null,2))+'</pre></details></article>').join('')||empty('لا توجد قرارات مسجلة','')+
+ (targetId?'<p class="notice">السجل مفلتر على '+esc(controlTargetLabels18[targetType]||'إجراء إداري')+' «'+esc(selectedName)+'» · <a href="#admin-control-audit">عرض الكل</a></p>':'')+
+ (cards||empty('لا توجد قرارات مسجلة',''))+
  controlPager18('admin-control-audit',page,rows.length>50);
  setView(v,html);
 }
@@ -194,5 +255,5 @@ route=function(){
  };
  if(!Object.hasOwn(jobs,p))return route17();
  const v=++viewVersion;main.hidden=false;main.innerHTML='<p role="status">جاري تحميل أدوات التحكم…</p>';
- Promise.resolve().then(()=>jobs[p](v)).catch(()=>{if(current(v))setView(v,empty('هذه الصلاحية متاحة للسوبر أدمن فقط','تأكد من تسجيل الدخول بحساب المالك.'));});
+ Promise.resolve().then(()=>jobs[p](v)).catch(()=>{if(!current(v))return;setView(v,'<section class="panel" role="alert"><h2>تعذر تحميل البيانات</h2><p>حدثت مشكلة مؤقتة أثناء تحميل الصفحة. حاول مرة أخرى، أو ارجع إلى لوحة الإدارة.</p><div class="actions"><button type="button" class="btn" id="control-audit-retry18">إعادة المحاولة</button><a class="btn secondary" href="#admin-center">العودة للإدارة</a></div></section>');const retry=main.querySelector('#control-audit-retry18');if(retry)retry.onclick=()=>route();});
 };

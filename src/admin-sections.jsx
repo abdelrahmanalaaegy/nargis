@@ -38,7 +38,7 @@ export default function AdminSections({ready}){
     try{
       saved=await window.nargisSetSectionVisibility(section.id,nextEnabled,section.revision);
     }catch(error){
-      setNotice(error?.message||'لم يتم حفظ التغيير. لم تتغير حالة القسم.');
+      setNotice(window.nargisSafeUiErrorMessage?.(error,'لم يتم حفظ التغيير. لم تتغير حالة القسم.')||'لم يتم حفظ التغيير. لم تتغير حالة القسم.');
       setAttempt(value=>value+1);
       setBusy('');
       return;
@@ -78,8 +78,8 @@ export default function AdminSections({ready}){
         {sections.map(section=><article className="panel admin-section-card" key={section.id}>
           <div className="admin-section-copy">
             <span className={section.is_enabled?'tag':'tag muted'}>{section.is_enabled?'ظاهر في التطبيقات':'مخفي مؤقتًا'}</span>
-            <h2>{section.name}</h2>
-            <p>{section.description||'قسم من أقسام النرجس.'}</p>
+            <h2>{window.nargisSafeUiText?.(section.name)||section.name}</h2>
+            <p>{window.nargisSafeUiText?.(section.description,'قسم من أقسام النرجس.')||'قسم من أقسام النرجس.'}</p>
           </div>
           <div className="admin-section-actions">
             <button type="button" className={section.is_enabled?'btn secondary':'btn'} aria-pressed={section.is_enabled} aria-busy={busy===section.id} aria-describedby={busy===section.id?'admin-section-save-status':undefined} disabled={!!busy||refreshRequired} onClick={()=>toggle(section)}>
@@ -94,9 +94,9 @@ export default function AdminSections({ready}){
       <section className="panel admin-section-audit">
         <div className="role-home-section-title"><div><small>التغييرات المسجلة</small><h2>سجل ظهور الأقسام</h2></div></div>
         {audit.length?audit.map(row=><article className="admin-section-audit-row" key={row.id}>
-          <strong>{sections.find(section=>section.id===row.section_id)?.name||row.section_id}</strong>
-          <span>{row.previous_enabled?'ظاهر':'مخفي'} ← {row.new_enabled?'ظاهر':'مخفي'}</span>
-          <small>{dateText(row.created_at)} · بواسطة حساب الأدمن {String(row.actor_id||'').slice(0,8)||'غير محدد'}</small>
+          <strong>{window.nargisSafeUiText?.(row.actor_name,'مسؤول الإدارة')||'مسؤول الإدارة'} غيّر حالة ظهور قسم {window.nargisSafeUiText?.(sections.find(section=>section.id===row.section_id)?.name,'قسم محذوف')||'قسم محذوف'}</strong>
+          <span>من {row.previous_enabled?'ظاهر':'مخفي'} إلى {row.new_enabled?'ظاهر':'مخفي'}</span>
+          <small>{dateText(row.created_at)}</small>
         </article>):<p className="muted">لا توجد تغييرات مسجلة حتى الآن.</p>}
       </section>
     </>:null}

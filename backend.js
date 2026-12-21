@@ -55,15 +55,37 @@ function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt
 }
 function nargisRequestErrorMessage(error){
  const code=String(error?.code||'').toUpperCase(),status=Number(error?.status)||0;
- if(code==='NARGIS_NETWORK')return 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
- if(code==='PGRST003')return 'الخادم مشغول ولا تتوفر وصلة قاعدة بيانات الآن. أعد المحاولة بعد لحظات؛ هذا لا يعني بالضرورة أن الإنترنت مفصول.';
- if(code==='NARGIS_TIMEOUT'||code==='57014')return 'استغرق الخادم وقتًا أطول من المسموح لتنفيذ الاستعلام. حاول مرة أخرى، وإذا تكرر الخطأ فالمشكلة من معالجة البيانات على الخادم وليست بالضرورة من الإنترنت.';
- if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تم رفض الوصول إلى البيانات بسبب الجلسة أو الصلاحيات. سجّل الدخول مجددًا أو اطلب مراجعة صلاحية الحساب.';
- if(code.startsWith('PGRST'))return 'رفضت واجهة البيانات الطلب ('+code+'). حدّث الصفحة، وإذا استمر الخطأ أرسل رمز الخطأ للدعم.';
- if(status>=500)return 'الخادم واجه خطأ مؤقتًا (HTTP '+status+'). حاول مرة أخرى بعد قليل.';
- if(status>=400)return 'رفض الخادم الطلب (HTTP '+status+'). راجع البيانات أو صلاحية الوصول.';
- if(code==='NARGIS_BAD_RESPONSE')return 'وصلت استجابة غير صالحة من الخادم. حاول مرة أخرى.';
- return 'تعذر تحميل البيانات لسبب غير معروف. حاول مرة أخرى.';
+ if(code==='NARGIS_NETWORK')return 'تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+ if(code==='PGRST003')return 'الخدمة مشغولة مؤقتًا؛ تعذر الاتصال بقاعدة البيانات. انتظر قليلًا ثم أعد المحاولة.';
+ if(code==='NARGIS_TIMEOUT'||code==='57014')return 'استغرق الخادم وقتًا أطول من المتوقع. أعد المحاولة بعد قليل.';
+ if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تعذر الوصول إلى هذه البيانات بسبب الصلاحيات أو الجلسة. سجّل الدخول مجددًا أو تواصل مع الإدارة.';
+ if(status>=500)return 'الخدمة تواجه مشكلة مؤقتة. أعد المحاولة بعد قليل.';
+ if(status>=400)return 'تعذر تنفيذ الطلب. راجع البيانات وحاول مرة أخرى.';
+ if(code==='NARGIS_BAD_RESPONSE')return 'تعذر قراءة البيانات بشكل صحيح. أعد المحاولة.';
+ return 'حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.';
+}
+function nargisSafeUiErrorMessage(error,fallback='حدثت مشكلة. حاول مرة أخرى.'){
+ const code=String(error?.code||'').toUpperCase();
+ const custom={
+  NARGIS_DUPLICATE_BUSINESS_NAME:'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.',
+  NARGIS_NAME_GUARD_NOT_READY:'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.',
+  NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED:'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.'
+ };
+ if(custom[code])return custom[code];
+ if(['NARGIS_INVALID_TEXT','NARGIS_INVALID_PRICE'].includes(code)){
+  const message=String(error?.message||'').trim();
+  if(message&&!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|PGRST\d+|HTTP\s+\d{3}/i.test(message))return message;
+ }
+ const safe=nargisRequestErrorMessage(error);
+ return safe==='حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.'?fallback:safe;
+}
+function nargisSafeUiText(value,fallback=''){
+ let text=String(value??'');
+ text=text.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'');
+ text=text.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'');
+ text=text.replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC|SQL|Auth)\b/gi,'');
+ text=text.replace(/\s{2,}/g,' ').trim();
+ return text||fallback;
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
@@ -424,7 +446,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
 
  async function mfaEnroll(){return mfaRequest('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'Nargis Admin',issuer:'Nargis'}});}
  async function mfaChallenge(factorId){
-  if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
+  if(!validMfaFactorId(factorId))throw Error('بيانات وسيلة التحقق غير صالحة');
   return mfaRequest('/auth/v1/factors/'+encodeURIComponent(factorId)+'/challenge',{method:'POST',body:{}});
  }
  async function mfaVerify(factorId,challengeId,code){
@@ -436,7 +458,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   return true;
  }
  async function mfaRemovePending(factorId){
-  if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
+  if(!validMfaFactorId(factorId))throw Error('بيانات وسيلة التحقق غير صالحة');
   const token=await access();if(!token)throw Error('تسجيل الدخول مطلوب');const epoch=sessionEpoch,identity=identityEpoch;
   const all=await mfaFactors();
   if(epoch!==sessionEpoch||identity!==identityEpoch||token!==session?.access_token)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');
@@ -510,6 +532,8 @@ if(typeof window!=='undefined'){
  try{queueStartupDiagnostics((window.nargisGetStartupDiagnostics?.()||[]).slice(-15))}catch{}
  window.nargisIdentityKey=()=>api.identityKey();
  window.nargisRequestErrorMessage=nargisRequestErrorMessage;
+ window.nargisSafeUiErrorMessage=nargisSafeUiErrorMessage;
+ window.nargisSafeUiText=nargisSafeUiText;
  window.nargisAdminMfaState=()=>api.mfaAdminState();
  window.nargisAdminMfaChallenge=id=>api.mfaChallenge(id);
  window.nargisAdminMfaVerify=(id,challengeId,code)=>api.mfaVerify(id,challengeId,code);

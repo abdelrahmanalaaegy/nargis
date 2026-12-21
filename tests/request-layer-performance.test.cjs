@@ -85,10 +85,10 @@ test('data error messages distinguish network, timeout, permissions and PostgRES
  assert.match(message({code:'NARGIS_NETWORK'}),/اتصال الإنترنت/);
  assert.match(message({code:'NARGIS_TIMEOUT'}),/وقتًا أطول/);
  assert.match(message({code:'57014'}),/الخادم/);
- assert.match(message({code:'PGRST003'}),/وصلة قاعدة بيانات/);
+ assert.match(message({code:'PGRST003'}),/قاعدة البيانات/);
  assert.match(message({code:'42501',status:500}),/الصلاحيات/);
- assert.match(message({code:'PGRST204',status:400}),/PGRST204/);
- assert.match(message({status:503}),/HTTP 503/);
+ assert.match(message({code:'PGRST204',status:400}),/تعذر تنفيذ الطلب/);
+ assert.match(message({status:503}),/الخدمة تواجه مشكلة مؤقتة/);
 });
 
 test('identical concurrent GETs share one in-flight promise, while identity differs',async()=>{

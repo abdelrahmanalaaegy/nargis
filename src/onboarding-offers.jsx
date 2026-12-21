@@ -100,7 +100,7 @@ export function PushOffer({role,ready,routeHash,Icon}){
   }catch(e){
    if(epoch!==generation.current)return;
    if(typeof Notification!=='undefined'&&Notification.permission==='denied'){remember(String(Date.now()+7*86400000));setError('الإشعارات محظورة. يمكنك السماح بها لاحقًا من إعدادات المتصفح أو الهاتف.')}
-   else setError(e?.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
+   else setError(window.nargisSafeUiErrorMessage?.(e,'تعذر تفعيل الإشعارات. حاول مرة أخرى.')||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
   }finally{inFlight.current=false;setBusy(false)}
  };
  if(!['resident','business'].includes(role)||!ready)return null;

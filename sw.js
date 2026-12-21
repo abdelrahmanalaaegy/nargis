@@ -74,12 +74,18 @@ self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.
 });
 
 // External web-push receiver. Server delivery is independent of the in-app inbox.
+function safeNoticeText(value,fallback=''){
+ const raw=String(value??'');if(/\b(?:PGRST\d+|HTTP\s+\d{3}|SQLSTATE|TypeError|ReferenceError|NetworkError|Error:)\b/i.test(raw))return fallback;
+ let text=raw.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'').replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'').replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC)\b/gi,'').replace(/\s{2,}/g,' ').trim();
+ return text||fallback;
+}
 self.addEventListener('push',event=>{event.waitUntil((async()=>{
  let data;try{data=event.data?.json()}catch{return}if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
+ const title=safeNoticeText(data.title,'تحديث من النرجس').slice(0,80),body=safeNoticeText(data.body,'افتح التطبيق لمعرفة التفاصيل.').slice(0,240);
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
  const destination=safeNoticeDestination(data.destination,role);
- await self.registration.showNotification(data.title.slice(0,80),{body:data.body.slice(0,240),icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
+ await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
 })())});
 // Open the canonical role origin, not a .html alias that Pages may redirect.
 // Navigation can return a different WindowClient, null, or reject on Android.
