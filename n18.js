@@ -62,7 +62,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<form class="account-action18 panel" data-action="archive" data-user="'+r.user_id+'" data-deleted="'+(!r.deleted_at)+'" data-revision="'+r.revision+'">'+
    '<label class="field">سبب '+(r.deleted_at?'الاستعادة':'الأرشفة')+'<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary">'+(r.deleted_at?'استعادة الحساب':'أرشفة الحساب')+'</button><p role="status"></p></form>');
-  const roleForm=r.is_super_admin||r.auth_sync_pending?'':(
+  const roleForm=r.protected||r.is_super_admin||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="role" data-user="'+r.user_id+'" data-granted="'+(!r.is_admin)+'">'+
    '<label class="field">سبب '+(r.is_admin?'سحب':'منح')+' صلاحية الإدارة<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary" '+(!r.is_admin&&r.deleted_at?'disabled':'')+'>'+(r.is_admin?'سحب صلاحية المدير':'ترقية إلى مدير')+'</button><p role="status"></p></form>');
@@ -98,6 +98,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const btn=form.querySelector('button'),status=form.querySelector('[role=status]');
   const reason=form.elements.reason.value.trim(),user=form.dataset.user;
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
+  if(form.dataset.action==='role'&&form.dataset.granted!=='true'&&!confirm('تأكيد سحب صلاحية المدير من هذا الحساب؟ لن يتمكن من دخول لوحة الإدارة بعد تنفيذ القرار.'))return;
   btn.disabled=true;btn.setAttribute('aria-busy','true');
   try{
    let result;
@@ -188,26 +189,33 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   }
  });
 }
+function controlAuditSafeName18(value){
+ const raw=String(value||'').trim();
+ if(!raw||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(raw)||/[{}\[\]]/.test(raw)||raw==='admin_role')return '';
+ return raw.replace(/\badmin_role\b/gi,'الصلاحيات');
+}
 async function controlAuditTargetNames18(rows){
  const businessIds=[...new Set(rows.filter(r=>r.target_type==='business'&&validId(r.target_id)).map(r=>r.target_id))],accountIds=[...new Set(rows.filter(r=>['account','admin_role'].includes(r.target_type)&&validId(r.target_id)).map(r=>r.target_id))],names=new Map();
  const jobs=[];
- if(businessIds.length)jobs.push(api.rest('businesses',{select:'id,name',id:'in.('+businessIds.join(',')+')',limit:String(businessIds.length)}).then(found=>{for(const r of found||[])if(r.name)names.set('business:'+r.id,String(r.name));}).catch(()=>{}));
- if(accountIds.length)jobs.push(api.rest('profiles',{select:'id,display_name',id:'in.('+accountIds.join(',')+')',limit:String(accountIds.length)}).then(found=>{for(const r of found||[])if(r.display_name)names.set('account:'+r.id,String(r.display_name));}).catch(()=>{}));
+ if(businessIds.length)jobs.push(api.rest('businesses',{select:'id,name',id:'in.('+businessIds.join(',')+')',limit:String(businessIds.length)}).then(found=>{for(const r of found||[]){const name=controlAuditSafeName18(r.name);if(name)names.set('business:'+r.id,name);}}).catch(()=>{}));
+ if(accountIds.length)jobs.push(api.rest('profiles',{select:'id,display_name',id:'in.('+accountIds.join(',')+')',limit:String(accountIds.length)}).then(found=>{for(const r of found||[]){const name=controlAuditSafeName18(r.display_name);if(name)names.set('account:'+r.id,name);}}).catch(()=>{}));
  await Promise.all(jobs);return names;
 }
 const controlTargetLabels18={account:'حساب',business:'نشاط',admin_role:'صلاحيات'};
 const controlAuditPhrases18={
  account_suspend:'أوقف حسابًا',account_unsuspend:'أعاد تفعيل حساب',account_auth_suspend:'أوقف تسجيل الدخول لحساب',account_auth_unsuspend:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_archive:'أرشف حسابًا',account_auth_restore:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_sync:'أعاد مزامنة تسجيل الدخول لحساب',account_soft_delete:'أرشف حسابًا',account_restore:'استعاد حسابًا',
- admin_grant:'منح صلاحية مدير لـ',admin_revoke:'سحب صلاحية مدير من',admin_request:'طلب صلاحية مدير لـ',admin_reject:'رفض طلب صلاحية مدير لـ',
+ admin_grant:'منح صلاحية مدير لـ',admin_approve:'وافق على منح صلاحية مدير لـ',admin_revoke:'سحب صلاحية مدير من',admin_request:'طلب صلاحية مدير لـ',admin_reject:'رفض طلب صلاحية مدير لـ',
  business_pause:'أوقف نشاطًا',business_resume:'أعاد تشغيل نشاط',business_soft_delete:'أرشف نشاطًا',business_restore:'استعاد نشاطًا'
 };
 function controlAuditActor18(row){
- const value=window.nargisSafeUiText?.(row.actor_name||row.actor_email||'','')||String(row.actor_name||row.actor_email||'');
- return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)?value:'المنفذ غير مسجل';
+ const raw=String(row.actor_name||'');
+ const value=window.nargisSafeUiText?.(raw,'')||raw;
+ return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)&&!/[{}\[\]]/.test(value)&&!/^\S+@\S+\.\S+$/.test(value)?value:'المنفذ غير مسجل';
 }
 function controlAuditAction18(row){
  const action=String(row.action||'');
  if(/legacy|old_role|admin_role_legacy|قرار صلاحيات قديم/i.test(action)||String(row.legacy_action||'').length)return 'سجل قديم، تفاصيله غير كاملة';
+ if(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(action)||action==='admin_role')return 'إجراء إداري بشأن الصلاحيات';
  return controlAuditPhrases18[action]||'إجراء إداري';
 }
 function controlAuditTransition18(row){
@@ -233,7 +241,8 @@ async function adminControlAudit18(v,raw='0',type='',id=''){
   const actor=controlAuditActor18(r),date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
   const action=controlAuditAction18(r),legacy=action==='سجل قديم، تفاصيله غير كاملة';
   const phrase=legacy?legacy:action==='إجراء إداري'?'إجراء إداري بشأن '+kind+' «'+name+'»':action+' «'+name+'»';
-  const reason=window.nargisSafeUiText?.(r.reason,'')||'';
+  const reasonRaw=window.nargisSafeUiText?.(r.reason,'')||'';
+  const reason=reasonRaw.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi,'').replace(/\badmin_role\b/gi,'الصلاحيات').trim();
   const reasonBlock=reason&&!/[{}\\[\\]]/.test(reason)?'<details><summary>السبب</summary><p>'+esc(reason)+'</p></details>':'';
   return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(phrase)+'، بواسطة '+esc(actor)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div>'+controlAuditTransition18(r)+'<time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time>'+reasonBlock+'</article>';
  }).join('');
