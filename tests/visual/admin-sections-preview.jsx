@@ -6,6 +6,7 @@ import '../../src/styles.css';
 import '../../src/role-experiences-v2.css';
 import '../../src/visual-lock.css';
 import '../../src/visual-lock-inner.css';
+import '../../src/control-experiences-v2.css';
 
 const names=[
  ['shops','المحلات والمتاجر','دليل المحلات والمطاعم والخدمات التجارية.'],
@@ -24,7 +25,8 @@ const names=[
  ['food','الأطعمة','المطاعم والمأكولات.'],
  ['beauty','الجمال والعناية','صالونات ومراكز العناية.'],
  ['sports','الرياضة','الأندية والأنشطة الرياضية.'],
- ['transport','النقل','خدمات النقل والتنقل.']
+ ['transport','النقل','خدمات النقل والتنقل.'],
+ ['long_text','خدمات الأنشطة والمراكز المجتمعية المتخصصة داخل نطاق النرجس','وصف تجريبي طويل للتأكد من التفاف النص العربي وعدم اختفاء الحروف الأولى أو الأخيرة داخل بطاقات الإدارة على الشاشات الصغيرة.']
 ];
 let sections=names.map(([id,name,description],index)=>({id,name,description,is_enabled:true,revision:1,sort_order:index}));
 let audit=[];

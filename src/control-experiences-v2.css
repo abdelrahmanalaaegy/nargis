@@ -702,3 +702,75 @@ body[data-app-role="control"] .control-shortcut:active{transform:scale(.985)}
   body[data-app-role="control"] .control-queue:active,
   body[data-app-role="control"] .control-shortcut:active{transform:none}
 }
+
+
+/* Admin RTL text safety: prevent first/last glyph clipping and crowded wrapping. */
+body[data-app-role="control"] #main :is(.panel,.feature,.tile,article,section,details,form),
+body[data-app-role="control"] #main :is(h1,h2,h3,h4,p,li,dt,dd,label,legend,summary,.notice,.muted){
+  min-width:0;
+  max-width:100%;
+}
+body[data-app-role="control"] #main :is(h1,h2,h3,h4,p,li,dt,dd,label,legend,summary,.notice,.muted){
+  text-indent:0;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+  padding-inline:2px;
+}
+body[data-app-role="control"] #main :is(.btn,button,a){
+  min-width:0;
+  max-width:100%;
+  text-indent:0;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+
+/* Keep the action column bounded so tablet flex rows leave real room for Arabic copy. */
+body[data-app-role="control"] #main .admin-section-actions{
+  flex:0 0 190px;
+  width:190px;
+  min-width:160px;
+}
+@media(max-width:560px){
+  body[data-app-role="control"] #main .admin-section-actions{
+    flex:0 0 auto;
+    width:100%;
+  }
+}
+
+/* Keep Admin modal sheets inside the viewport even when the app shell establishes a containing block. */
+@media(min-width:760px){
+  body[data-app-role="control"] dialog.moderation-reason-sheet07,
+  body[data-app-role="control"] dialog.account-action-sheet18{
+    position:fixed;
+    left:16px;
+    right:16px;
+    width:auto;
+    max-width:620px;
+    box-sizing:border-box;
+    margin:0 auto;
+    transform:none;
+  }
+}
+
+/* Long decision reasons must use the full sheet width, not a narrow intrinsic label width. */
+body[data-app-role="control"] dialog.moderation-reason-sheet07 .reason14{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+}
+body[data-app-role="control"] dialog.moderation-reason-sheet07 .reason14 textarea,
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .field textarea{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .field{
+  width:100%;
+  min-width:0;
+}
