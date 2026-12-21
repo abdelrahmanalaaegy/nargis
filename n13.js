@@ -6,13 +6,16 @@ async function resolveNoticeEntities13(rows){
  const result=new Map(),groups=new Map();
  for(const row of rows){if(!validId(row.entity_id))continue;const type=row.entity_type;
   if(['businesses','community_posts','reply_received','business_verifications','reports'].includes(type)){
-   result.set(type+':'+row.entity_id,{destination:type==='businesses'?'#manage/'+row.entity_id:['community_posts','reply_received'].includes(type)?'#post/'+row.entity_id:type==='business_verifications'?'#verification-details/'+row.entity_id:'#my-reports',title:''});continue;
+   const destination=type==='businesses'?'#manage/'+row.entity_id:['community_posts','reply_received'].includes(type)?'#post/'+row.entity_id:type==='business_verifications'?'#verification-details/'+row.entity_id:'#my-reports';
+   result.set(type+':'+row.entity_id,{destination,title:''});
+   if(['businesses','community_posts'].includes(type)){if(!groups.has(type))groups.set(type,new Set());groups.get(type).add(row.entity_id);}
+   else continue;
   }
   if(!['catalog_items','offers','request_replies','loyalty_programs','group_campaigns','entity_photos'].includes(type))continue;
   if(!groups.has(type))groups.set(type,new Set());groups.get(type).add(row.entity_id);
  }
  const specs={
-  businesses:{table:'businesses',select:'id,name',title:'name'},
+  businesses:{table:'businesses',select:'id,name',title:'name'},business_verifications:{table:'businesses',select:'id,name',title:'name'},
   catalog_items:{table:'catalog_items',select:'id,business_id,name',title:'name'},
   offers:{table:'offers',select:'id,business_id,title',title:'title'},
   community_posts:{table:'community_posts',select:'id,title',title:'title'},
