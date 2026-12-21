@@ -8,10 +8,10 @@ async function resolveNoticeEntities13(rows){
   if(['businesses','community_posts','reply_received','business_verifications','reports'].includes(type)){
    const destination=type==='businesses'?'#manage/'+row.entity_id:['community_posts','reply_received'].includes(type)?'#post/'+row.entity_id:type==='business_verifications'?'#verification-details/'+row.entity_id:'#my-reports';
    result.set(type+':'+row.entity_id,{destination,title:''});
-   if(['businesses','community_posts'].includes(type)){if(!groups.has(type))groups.set(type,new Set());groups.get(type).add(row.entity_id);}
+   if(['businesses','community_posts','business_verifications'].includes(type)){if(!groups.has(type))groups.set(type,new Set());groups.get(type).add(row.entity_id);}
    else continue;
   }
-  if(!['catalog_items','offers','request_replies','loyalty_programs','group_campaigns','entity_photos'].includes(type))continue;
+  if(!['businesses','community_posts','business_verifications','catalog_items','offers','request_replies','loyalty_programs','group_campaigns','entity_photos'].includes(type))continue;
   if(!groups.has(type))groups.set(type,new Set());groups.get(type).add(row.entity_id);
  }
  const specs={
