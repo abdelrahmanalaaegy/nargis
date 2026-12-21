@@ -56,6 +56,8 @@ test('taxonomy review uses admin-only revision-safe RPCs and never approves stal
   assert.match(migration,/nargis_private\.require_active_session\(\)/);
   assert.match(migration,/public\.admin_members/);
   assert.match(migration,/FOR UPDATE/);
+  assert.match(migration,/p_decision='refresh'/);
+  assert.match(legacy,/request_info','refresh/);
   assert.match(migration,/review_revision/);
   assert.match(migration,/REVOKE ALL ON FUNCTION public\.admin_taxonomy_review_decision_v1/);
   assert.match(ui,/selected\.is_stale/);
