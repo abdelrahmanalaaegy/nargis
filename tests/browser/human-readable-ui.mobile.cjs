@@ -59,7 +59,7 @@ async function waitForServer(origin) {
         if (version === 'after') {
           assert.ok(metrics.documentWidth <= metrics.viewportWidth + 1, role + ' mobile page must not overflow horizontally');
           assert.doesNotMatch(metrics.visibleText, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, role + ' must not show UUIDs');
-          assert.doesNotMatch(metrics.visibleText, /معرّف العنصر|معرف العنصر|معرّف الحساب|المنفذ:|Web Push|PGRST\\d+|HTTP\\s+\\d{3}/i, role + ' must not show internal terminology');
+          assert.doesNotMatch(metrics.visibleText, /معرّف العنصر|معرف العنصر|معرّف الحساب|المنفذ:|Web Push|PGRST\d+|HTTP\\s+\\d{3}/i, role + ' must not show internal terminology');
         }
         const file = path.join(screenshots, role + '-' + version + '-390x844.png');
         await page.screenshot({ path: file });
