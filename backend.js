@@ -56,8 +56,10 @@ function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt
 function nargisRequestErrorMessage(error){
  const code=String(error?.code||'').toUpperCase(),status=Number(error?.status)||0;
  if(code==='NARGIS_NETWORK')return 'تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
- if(code==='PGRST003'||code==='NARGIS_TIMEOUT'||code==='57014'||status>=500)return 'الخدمة مشغولة مؤقتًا. انتظر قليلًا ثم أعد المحاولة.';
- if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تعذر الوصول إلى هذه البيانات. سجّل الدخول مجددًا أو تواصل مع الإدارة.';
+ if(code==='PGRST003')return 'الخدمة مشغولة مؤقتًا؛ تعذر الاتصال بقاعدة البيانات. انتظر قليلًا ثم أعد المحاولة.';
+ if(code==='NARGIS_TIMEOUT'||code==='57014')return 'استغرق الخادم وقتًا أطول من المتوقع. أعد المحاولة بعد قليل.';
+ if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تعذر الوصول إلى هذه البيانات بسبب الصلاحيات أو الجلسة. سجّل الدخول مجددًا أو تواصل مع الإدارة.';
+ if(status>=500)return 'الخدمة تواجه مشكلة مؤقتة. أعد المحاولة بعد قليل.';
  if(status>=400)return 'تعذر تنفيذ الطلب. راجع البيانات وحاول مرة أخرى.';
  if(code==='NARGIS_BAD_RESPONSE')return 'تعذر قراءة البيانات بشكل صحيح. أعد المحاولة.';
  return 'حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.';
