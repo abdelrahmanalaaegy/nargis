@@ -7,10 +7,26 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     env:
-      PRODUCTION_API: https://bgvexegmjzzwjnovikqx.supabase.co
-      PUBLIC_KEY: sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh
+      NARGIS_SUPABASE_URL: \${{ vars.NARGIS_SUPABASE_URL }}
+      NARGIS_SUPABASE_PUBLISHABLE_KEY: \${{ secrets.NARGIS_SUPABASE_PUBLISHABLE_KEY }}
     timeout-minutes: 5
     steps:
+      - name: Validate approved NARGIS Auth target
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import urllib.parse
+
+          value = os.environ.get("NARGIS_SUPABASE_URL", "")
+          parsed = urllib.parse.urlparse(value)
+          expected = "tvjghotcgsdzafnkeudn.supabase.co"
+          if parsed.scheme != "https" or parsed.hostname != expected or parsed.path or parsed.query or parsed.fragment:
+              raise SystemExit("NARGIS_SUPABASE_URL must target the approved NARGIS Auth project.")
+          if not os.environ.get("NARGIS_SUPABASE_PUBLISHABLE_KEY", "").startswith("sb_publishable_"):
+              raise SystemExit("Configure the NARGIS_SUPABASE_PUBLISHABLE_KEY repository secret.")
+          PY
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -22,6 +38,7 @@ jobs:
           /tmp/nargis-browser/node_modules/.bin/playwright install chromium
           node <<'NODE'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const api=process.env.NARGIS_SUPABASE_URL;
           (async()=>{const browser=await chromium.launch();
           try{
            for(const [role,base] of Object.entries({resident:'https://elnargis.pages.dev',business:'https://nargis-business.pages.dev',control:'https://nargis-admin.pages.dev'})){
@@ -50,7 +67,7 @@ jobs:
 
              assert.equal(await page.locator('body').getAttribute('data-app-role'),role);
              assert.deepEqual(errors,[]);
-             const authorization=page.waitForResponse(r=>r.url().startsWith('https://bgvexegmjzzwjnovikqx.supabase.co/auth/v1/authorize?'),{timeout:20000});
+             const authorization=page.waitForResponse(r=>r.url().startsWith(api+'/auth/v1/authorize?'),{timeout:20000});
              // Do not visit a Google user's account or collect their credentials.
              await ctx.route('https://accounts.google.com/**',route=>route.abort());
              await page.locator('#google-signin').click({noWaitAfter:true});
@@ -62,8 +79,8 @@ jobs:
              assert.equal(response.status(),302);
              const destination=new URL(response.headers().location);
              assert.equal(destination.hostname,'accounts.google.com');
-             assert.equal(destination.searchParams.get('redirect_uri'),'https://bgvexegmjzzwjnovikqx.supabase.co/auth/v1/callback');
-             console.log('PASS '+role+' live Google-only UI, active service worker and correct Google authorization redirect');
+             assert.equal(destination.searchParams.get('redirect_uri'),api+'/auth/v1/callback');
+             console.log('PASS '+role+' live Google-only UI, active service worker and approved Google authorization redirect');
             }finally{await ctx.close();}
            }
           }finally{await browser.close();}
