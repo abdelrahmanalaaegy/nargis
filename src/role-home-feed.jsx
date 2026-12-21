@@ -81,7 +81,7 @@ function useRoleHomeFeed(role,active,ready) {
       if(role!=='business'||event.detail?.identity!==currentKey)return;
       setFeed(current=>{
         if(current.state!=='ready')return current;
-        const updated={...current,complianceIssues:Array.isArray(event.detail.complianceIssues)?event.detail.complianceIssues:[],compliancePending:false};
+        const updated={...current,complianceIssues:Array.isArray(event.detail.complianceIssues)?event.detail.complianceIssues:[],compliancePending:false,complianceError:!!event.detail.complianceError};
         roleHomeCache.set(currentKey,{at:Date.now(),value:updated});
         writeRoleHomePersistentCache(currentKey,updated);
         return updated;
