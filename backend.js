@@ -74,7 +74,7 @@ function nargisSafeUiErrorMessage(error,fallback='حدثت مشكلة. حاول 
  if(custom[code])return custom[code];
  if(['NARGIS_INVALID_TEXT','NARGIS_INVALID_PRICE'].includes(code)){
   const message=String(error?.message||'').trim();
-  if(message&&!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|PGRST\\d+|HTTP\\s+\\d{3}/i.test(message))return message;
+  if(message&&!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|PGRST\d+|HTTP\s+\d{3}/i.test(message))return message;
  }
  const safe=nargisRequestErrorMessage(error);
  return safe==='حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.'?fallback:safe;
