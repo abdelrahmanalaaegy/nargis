@@ -1,0 +1,59 @@
+name: NARGIS global business-name guard — isolated PostgreSQL 17
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql'
+      - 'tests/sql/business-name-uniqueness-v1-fixture.sql'
+      - 'tests/sql/business-name-uniqueness-v1-assertions.sql'
+      - '.github/workflows/nargis-business-name-guard.yml'
+  push:
+    branches: [work/nargis-merchant-quality-and-growth-v1]
+    paths:
+      - 'supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql'
+      - 'tests/sql/business-name-uniqueness-v1-fixture.sql'
+      - 'tests/sql/business-name-uniqueness-v1-assertions.sql'
+      - '.github/workflows/nargis-business-name-guard.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-postgres-17:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_name_guard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_name_guard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_name_guard
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable Supabase-like schema
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-name-uniqueness-v1-fixture.sql
+      - name: Apply global name guard migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql
+      - name: Verify Arabic normalization and cross-account uniqueness
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-name-uniqueness-v1-assertions.sql

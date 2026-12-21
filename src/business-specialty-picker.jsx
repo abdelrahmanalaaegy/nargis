@@ -19,3 +19,42 @@ export default function SpecialtyPicker({Icon,items,value,onChange,disabled=fals
       </div>
     </dialog></div>;
 }
+
+
+const businessCategoryGuidance={
+  beauty:{description:'صالون أو مركز تجميل أو منتجات عناية شخصية.',examples:'حلاقة رجالي · كوافير · عناية بالبشرة · مستحضرات'},
+  grocery:{description:'محل أغذية أو بقالة أو منتجات طازجة.',examples:'سوبر ماركت · خضار وفاكهة · جزارة · دواجن · أسماك'},
+  home_services:{description:'خدمة منزلية عامة، مش حرفة صيانة متخصصة.',examples:'تنظيف · مغاسل · مكافحة حشرات · تصوير · خدمات منزلية'},
+  shops:{description:'بتبيع منتجات غير الأكل من محل أو مكان ثابت.',examples:'ملابس · أحذية · أدوات منزلية · إكسسوارات · زهور'},
+  food:{description:'بتبيع أكل أو مشروبات جاهزة أو منزلية.',examples:'مطعم · كافيه · مخبوزات · حلويات · وجبات'},
+  services:{description:'صنايعي أو فني بيصلّح أو ينفّذ شغل عند العميل.',examples:'سباكة · كهرباء · نجارة · تكييف · دهانات'},
+  homebiz:{description:'بتصنع أو تجهز منتجات من البيت.',examples:'خياطة · هدايا · تطريز · مشغولات يدوية'},
+  delivery:{description:'بتوصل طلبات أو بتنقل أشخاص وأغراض.',examples:'توصيل طلبات · نقل أغراض · مشاوير'},
+  health:{description:'نشاط طبي أو صحي له تخصص واضح.',examples:'صيدلية · عيادة · تحاليل · علاج طبيعي'},
+  education:{description:'بتقدم تعليم أو رعاية أو تدريب.',examples:'حضانة · دروس · تحفيظ · لغات · تدريب'},
+  games:{description:'نشاط رياضي أو ترفيهي.',examples:'جيم · أكاديمية رياضية · ألعاب وترفيه'},
+  car_services:{description:'بتبيع أو تصلح أو تخدم السيارات.',examples:'قطع غيار · ميكانيكا · كهرباء · غسيل سيارات'}
+};
+const businessCategoryOrder=['shops','grocery','food','beauty','services','home_services','homebiz','delivery','car_services','health','education','games'];
+
+export function BusinessCategoryGuide({items=[],value,onChange}) {
+  const ordered=[...items].sort((a,b)=>{
+    const ai=businessCategoryOrder.indexOf(a[0]),bi=businessCategoryOrder.indexOf(b[0]);
+    return (ai<0?99:ai)-(bi<0?99:bi);
+  });
+  return <section className="business-category-guide" aria-labelledby="business-category-title">
+    <div className="business-category-guide-heading">
+      <h2 id="business-category-title">طبيعة نشاطك إيه؟</h2>
+      <p>اختار الوصف الأقرب لشغلك، مش مجرد اسم القسم.</p>
+    </div>
+    <div className="business-category-guide-grid" role="group" aria-label="اختيار نوع النشاط">
+      {ordered.map(([id,label])=>{
+        const guidance=businessCategoryGuidance[id]||{description:'اختار هذا القسم لوصف نشاطك الأقرب.',examples:'اختار التخصص الدقيق بعد ذلك'};
+        return <button type="button" key={id} className="business-category-choice" aria-pressed={value===id} onClick={()=>onChange(id)}>
+          <span className="business-category-choice-copy"><b>{label}</b><small>{guidance.description}</small><em>{guidance.examples}</em></span>
+          <span className="business-category-choice-check" aria-hidden="true">{value===id?'✓':'+'}</span>
+        </button>;
+      })}
+    </div>
+  </section>;
+}

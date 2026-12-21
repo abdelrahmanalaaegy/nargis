@@ -67,10 +67,11 @@ test('legacy merchant pages remain in normal document flow beside the persistent
   assert.match(styles,/body\[data-app-role="business"\] #main\{min-height:0\}/);
 });
 
-test('merchant navigation has three destinations and uses a full-width mobile bottom bar',()=>{
+test('merchant navigation keeps dashboard, promotion, notices and account in the bottom bar',()=>{
   assert.match(shell,/merchant-sidebar-nav/);
   assert.match(shell,/document\.querySelectorAll\('#nav a,\.merchant-sidebar-nav a'\)/);
-  assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','chart-line'\],\['#account','الحساب','user'\]\]/);
+  assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','megaphone'\],\['#notices','الإشعارات','bell'\],\['#account','الحساب','user'\]\]/);
+  assert.match(shell,/if\(role==='business'\)return null/);
   assert.doesNotMatch(shell,/business: \{[^\n]*nav: \[[^\n]*#business\/new/);
   assert.match(shell,/role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business\/new"/);
   assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.merchant-sidebar \{ display:none; \}/);
@@ -111,8 +112,8 @@ test('merchant guest state is verified before merchant actions are exposed',()=>
 
 test('guest deep links and app prompts are gated behind in-app authentication',()=>{
   assert.match(shell,/location\.replace\('#account'\)/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&<InstallOffer/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&<PushOffer/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&role!=='control'&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&<NotificationBell/);
   assert.match(shell,/role==='business'&&!merchantGuest&&<main className=\{\x60merchant-main/);
   assert.match(shell,/href="#account"/);
@@ -173,13 +174,63 @@ test('merchant image uploads accept supported image formats and persist compact 
 
 
 
-test('merchant directory sections are searchable chips with a bounded selected count',()=>{
-  assert.match(business,/directorySearch/);
-  assert.match(business,/visibleDirectorySections/);
-  assert.match(business,/business-directory-chip/);
-  assert.match(business,/مختار/);
-  assert.match(styles,/business-directory-search/);
-  assert.match(styles,/business-directory-chip\[data-selected="true"\]/);
+test('merchant activity category and directory placement are guided by specialty mappings',()=>{
+  assert.match(business,/BusinessCategoryGuide/);
+  assert.match(business,/directoryMap/);
+  const picker=read('src/business-specialty-picker.jsx');
+  for(const category of ['beauty','grocery','home_services'])assert.match(picker,new RegExp(category));
+  assert.match(merchantListings,/const businessCategories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
+  assert.match(reference,/const allowed=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
+  assert.match(reference,/const categories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
+  assert.match(business,/assignedDirectorySections/);
+  assert.match(business,/التخصص مطلوب/);
+  assert.match(business,/\['duplicate','checking','unknown'\]\.includes\(nameCheck\.status\)/);
+  assert.doesNotMatch(business,/directorySearch|visibleDirectorySections/);
+  assert.match(styles,/business-category-guide-grid/);
+  assert.match(styles,/business-directory-auto/);
+});
+
+test('legacy activity form cannot bypass the guarded business save path',()=>{
+  assert.match(merchantListings,/window\.nargisSaveBusiness\(b\.id\|\|'',d\)/);
+  assert.match(merchantListings,/d\.original_name=b\.name\|\|''/);
+  assert.match(merchantListings,/d\.social_links=b\.social_links\|\|\{\}/);
+  assert.doesNotMatch(merchantListings,/api\.rest\('businesses',b\.id\?/);
+  assert.match(merchantListings,/name="subcategory_id" required/);
+});
+
+test('business names are checked globally and enforced atomically by the database migration',()=>{
+  const migration=read('supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql');
+  assert.match(reference,/check_business_name_available_v1/);
+  assert.match(reference,/NARGIS_DUPLICATE_BUSINESS_NAME/);
+  assert.match(reference,/error\?\.code==='PGRST202'\|\|error\?\.code==='42883'\)return null/);
+  assert.match(reference,/if\(nameAvailable===null\).*NARGIS_NAME_GUARD_NOT_READY/);
+  assert.match(reference,/if\(nameAvailable===false\)/);
+  assert.match(business,/available===true\?'available':available===false\?'duplicate':'unknown'/);
+  assert.match(migration,/pg_advisory_xact_lock/);
+  assert.match(migration,/businesses_name_unique_global/);
+  assert.match(migration,/CREATE TRIGGER businesses_global_name_unique_v1/);
+  assert.match(migration,/RETURNS boolean/);
+  assert.match(migration,/REVOKE ALL ON FUNCTION public\.check_business_name_available_v1/);
+});
+
+test('existing duplicate activities have a read-only reconciliation report',()=>{
+  const audit=read('supabase/diagnostics/business-name-duplicates-audit.sql');
+  assert.match(audit,/normalize_business_name_v1/);
+  assert.match(audit,/GROUP BY n\.normalized_name/);
+  assert.match(audit,/HAVING count\(\*\) > 1/);
+  assert.doesNotMatch(audit,/^\s*(?:INSERT|UPDATE|DELETE|TRUNCATE)\b/im);
+});
+
+test('merchant ad copy stays concise and does not promise unverified outcomes',()=>{
+  assert.match(growth,/maxLength=\{180\}/);
+  assert.match(growth,/titleSuggestions/);
+  assert.match(growth,/ليست وعدًا بمبيعات أو عدد مشاهدات/);
+  assert.match(growth,/merchant-growth-benefits/);
+  assert.match(growth,/merchant-ad-summary/);
+  assert.match(growth,/الإدارة هتأكد السعر النهائي قبل أي تحصيل/);
+  assert.match(growth,/data-step="2"/);
+  assert.match(growth,/formRef\.current\?\.querySelectorAll/);
+  assert.match(styles,/merchant-ad-summary/);
 });
 
 test('merchant promotion requests use a guided three-step flow and WebP image preparation',()=>{

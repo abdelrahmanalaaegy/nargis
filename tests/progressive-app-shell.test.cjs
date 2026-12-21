@@ -81,7 +81,7 @@ test('business specialty picker is excluded from the common React entry',()=>{
   const main=read('src/main.jsx'),workspace=read('src/business-workspace.jsx'),picker=read('src/business-specialty-picker.jsx');
   assert.equal(main.includes('function SpecialtyPicker'),false);
   assert.equal(main.includes('SpecialtyPicker'),false);
-  assert.match(workspace,/import SpecialtyPicker from '\.\/business-specialty-picker\.jsx'/);
+  assert.match(workspace,/import SpecialtyPicker(?:, \{BusinessCategoryGuide\})? from '\.\/business-specialty-picker\.jsx'/);
   assert.match(picker,/export default function SpecialtyPicker\(\{Icon,/);
 });
 
@@ -94,4 +94,24 @@ test('business and control feed helpers are isolated from the shared shell',()=>
   assert.match(control,/const controlLinks=/);
   assert.match(business,/const businessState=/);
   assert.match(feed,/export \{useRoleHomeFeed\}/);
+});
+test('legacy resident, merchant and admin route handlers are split out of the shared runtime',()=>{
+  const split=read('scripts/legacy-role-split.mjs');
+  assert.ok(split.includes("['async function favorites(v){','route=function(){',['favorites']]"));
+  assert.ok(split.includes("['async function businessForm(v,id){','async function admin(v){',['businessForm','mine']]"));
+  assert.ok(split.includes("['async function admin(v){','async function favorites(v){',['admin']]"));
+});
+
+
+test('install and push onboarding are deferred until the role shell is ready',()=>{
+  const main=read('src/main.jsx'),onboarding=read('src/onboarding-offers.jsx');
+  assert.match(main,/React\.lazy\(\(\)=>import\('\.\/onboarding-offers\.jsx'\)/);
+  assert.doesNotMatch(main,/function InstallOffer|function PushOffer|createPortal/);
+  assert.match(main,/&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
+  assert.ok(main.indexOf("window.addEventListener('beforeinstallprompt'")<main.indexOf("React.lazy(()=>import('./onboarding-offers.jsx')"),'PWA prompt must be captured before lazy UI loads');
+  assert.match(main,/nativePromptRef=\{deferredInstallPrompt\}/);
+  assert.match(onboarding,/nativePromptRef\.current/);
+  assert.match(main,/role!=='control'&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
+  assert.match(onboarding,/export function InstallOffer/);
+  assert.match(onboarding,/export function PushOffer/);
 });

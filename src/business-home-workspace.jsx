@@ -54,7 +54,6 @@ export function createBusinessHome(shared) {
           {b.status==='rejected'&&!b.deletedAt?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}
         </article>)}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
         </>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
-        <div className="role-home-shortcuts"><a href="#growth"><Icon name="chart-line" size={18}/> روّج لنشاطك</a><a href="#account"><Icon name="user" size={18}/> الحساب والإعدادات</a><a href="#notices"><Icon name="bell" size={18}/> الإشعارات</a></div>
       </>:null}
     </div>;
   };

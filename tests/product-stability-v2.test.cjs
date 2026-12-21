@@ -22,7 +22,7 @@ test('role-aware return routes',()=>{
 });
 test('merchant input and asynchronous saves use the correct route',()=>{
  assert.match(business,/value=\{\(type==='offers'\?item.title:item.name\)\?\?''\}/);
- assert.match(business,/await window.nargisSaveBusiness\(editId,form\);if\(location.hash===routeHash\)/);
+ assert.match(business,/await window.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName\}\);if\(location.hash===routeHash\)/);
  assert.match(business,/await window.nargisSaveBusinessItem\(type,businessId,itemId,item\);if\(location.hash===routeHash\)/);
 });
 test('admin ad refresh keeps unrelated editor keys stable',()=>{
