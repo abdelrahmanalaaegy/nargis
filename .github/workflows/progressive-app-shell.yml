@@ -86,6 +86,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null || { cat /tmp/nargis-admin-vite.log; exit 1; }
           node scripts/admin-rtl-visual.cjs
+          node scripts/admin-records-visual.cjs
       - name: Upload Admin RTL visual evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
