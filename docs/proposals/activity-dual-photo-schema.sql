@@ -80,7 +80,8 @@ create policy photos_owner_insert_pending_dual_v1
 
 -- The live owner UPDATE policy also accepted status='approved'. Without
 -- tightening it, owners could bypass moderation after a pending INSERT.
--- Admin updates remain intact; owners may update pending rows only.
+-- Admin updates remain intact. Owners may edit an existing non-suspended row,
+-- but WITH CHECK forces the resulting row back to pending for moderation.
 drop policy if exists nargis_deep_update_auth on public.entity_photos;
 
 create policy nargis_deep_update_auth
@@ -90,7 +91,7 @@ create policy nargis_deep_update_auth
   using (
     exists (select 1 from public.admin_members a where a.user_id = (select auth.uid()))
     or (
-      status = 'pending'
+      status <> 'suspended'
       and (
         exists (
           select 1 from public.businesses b
