@@ -4,7 +4,7 @@ CREATE SCHEMA IF NOT EXISTS nargis_private;
 
 CREATE TABLE IF NOT EXISTS nargis_private.business_taxonomy_review_queue (
   review_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
+  business_id uuid NOT NULL,
   issue_type text NOT NULL CHECK (issue_type IN ('missing_specialty','category_mismatch')),
   suggested_category_id text NULL REFERENCES public.categories(id),
   suggested_subcategory_id uuid NULL REFERENCES public.business_subcategories(id),
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS nargis_private.business_taxonomy_review_queue (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   reviewed_at timestamptz NULL,
-  reviewed_by uuid NULL REFERENCES auth.users(id),
+  reviewed_by uuid NULL,
   UNIQUE (business_id, issue_type),
   CHECK (suggested_subcategory_id IS NULL OR suggested_category_id IS NOT NULL)
 );
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS nargis_private.business_taxonomy_review_audit (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   review_id uuid NOT NULL REFERENCES nargis_private.business_taxonomy_review_queue(review_id) ON DELETE RESTRICT,
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
-  reviewer_id uuid NOT NULL REFERENCES auth.users(id),
+  reviewer_id uuid NOT NULL,
   decision text NOT NULL CHECK (decision IN ('approve','reject','defer','request_info')),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 5 AND 500),
   previous_category_id text NOT NULL,
