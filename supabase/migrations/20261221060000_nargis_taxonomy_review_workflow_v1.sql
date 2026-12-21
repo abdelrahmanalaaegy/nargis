@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS nargis_private.business_taxonomy_review_audit (
   review_id uuid NOT NULL REFERENCES nargis_private.business_taxonomy_review_queue(review_id) ON DELETE RESTRICT,
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
   reviewer_id uuid NOT NULL,
-  decision text NOT NULL CHECK (decision IN ('approve','reject','defer','request_info')),
+  decision text NOT NULL CHECK (decision IN ('approve','reject','defer','request_info','refresh')),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 5 AND 500),
   previous_category_id text NOT NULL,
   previous_subcategory_id uuid NULL,
@@ -160,7 +160,7 @@ BEGIN
   FROM (
     SELECT a.id,a.business_id,b.name AS business_name,a.decision,a.reason,a.created_at,a.reviewer_id,
       CASE a.decision WHEN 'approve' THEN 'اعتماد' WHEN 'reject' THEN 'رفض'
-        WHEN 'defer' THEN 'تأجيل' ELSE 'طلب معلومات' END AS decision_label
+        WHEN 'defer' THEN 'تأجيل' WHEN 'refresh' THEN 'إعادة فحص' ELSE 'طلب معلومات' END AS decision_label
     FROM nargis_private.business_taxonomy_review_audit a
     LEFT JOIN public.businesses b ON b.id=a.business_id
     ORDER BY a.created_at DESC,a.id DESC
@@ -206,7 +206,7 @@ BEGIN
     RAISE EXCEPTION 'admin access required' USING errcode='42501';
   END IF;
   IF p_review_id IS NULL OR p_business_id IS NULL
-    OR p_decision IS NULL OR p_decision NOT IN ('approve','reject','defer','request_info')
+    OR p_decision IS NULL OR p_decision NOT IN ('approve','reject','defer','request_info','refresh')
     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 5 AND 500
     OR p_expected_revision IS NULL THEN
     RAISE EXCEPTION 'invalid taxonomy review decision' USING errcode='22023';
@@ -228,7 +228,7 @@ BEGIN
     RAISE EXCEPTION 'business is no longer active and approved' USING errcode='P0002';
   END IF;
   IF v_business.review_revision<>p_expected_revision
-    OR v_queue.snapshot_revision<>p_expected_revision THEN
+    OR (v_queue.snapshot_revision<>p_expected_revision AND p_decision<>'refresh') THEN
     RAISE EXCEPTION 'business changed; refresh before deciding' USING errcode='40001';
   END IF;
 
@@ -238,7 +238,13 @@ BEGIN
   v_previous_subcategory := v_business.subcategory_id;
   v_previous_revision := v_business.review_revision;
 
-  IF p_decision='approve' THEN
+  IF p_decision='refresh' THEN
+    UPDATE nargis_private.business_taxonomy_review_queue
+      SET snapshot_revision=v_business.review_revision,confidence='low',
+        rationale=left(rationale || ' — تمت إعادة الفحص بعد تغير بيانات النشاط؛ راجع الاقتراح من جديد.',1000),
+        state='pending',updated_at=now(),reviewed_at=NULL,reviewed_by=NULL
+      WHERE review_id=v_queue.review_id;
+  ELSIF p_decision='approve' THEN
     IF v_queue.suggested_category_id IS NULL AND v_queue.suggested_subcategory_id IS NULL THEN
       RAISE EXCEPTION 'no safe taxonomy proposal exists; defer or request information' USING errcode='22023';
     END IF;
@@ -271,7 +277,7 @@ BEGIN
 
   UPDATE nargis_private.business_taxonomy_review_queue
     SET state=CASE p_decision WHEN 'approve' THEN 'approved' WHEN 'reject' THEN 'rejected'
-      WHEN 'defer' THEN 'deferred' ELSE 'info_requested' END,
+      WHEN 'defer' THEN 'deferred' WHEN 'refresh' THEN 'pending' ELSE 'info_requested' END,
       snapshot_revision=v_business.review_revision,updated_at=now(),
       reviewed_at=CASE WHEN p_decision IN ('approve','reject') THEN now() ELSE NULL END,
       reviewed_by=CASE WHEN p_decision IN ('approve','reject') THEN v_actor ELSE NULL END
