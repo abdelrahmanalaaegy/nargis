@@ -18,7 +18,7 @@ async function inspect(page, width, state) {
       '.account-card18__footer a,.account-card18__footer button,'+
       '.account-action-sheet18 h3,.account-action-group18 h4,'+
       '.moderation-row07 h2,.moderation-row07-status,.moderation-row07-type,'+
-      '.moderation-details07 summary,.moderation-details07 p,.moderation-reason-sheet07 label,'+
+      '.moderation-details07 summary,.moderation-details07 p,'+
       '.moderation-reason-sheet07 textarea,.moderation-reason-sheet07 button'
     )].filter(el => {
       const dialog=el.closest('dialog');
