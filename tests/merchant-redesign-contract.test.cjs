@@ -251,6 +251,12 @@ test('admin can reach request moderation and campaign approval/rejection from th
   assert.match(smartAds,/review\(r,'approved'\)/);
   assert.match(smartAds,/review\(r,'rejected'\)/);
   assert.match(smartAds,/approval_status:decision/);
+  assert.match(smartAds,/data-stage="price"/);
+  assert.match(smartAds,/data-stage="payment"/);
+  assert.match(smartAds,/data-stage="activate"/);
+  assert.match(smartAds,/تأكيد الدفع اليدوي/);
+  assert.match(growth,/status==='quoted'/);
+  assert.match(growth,/window\.nargisGrowthAccept/);
   assert.match(smartAds,/بانتظار قرار الإدارة/);
   assert.match(smartAds,/aria-label="حالة الحملات"/);
   assert.match(smartAds,/\['pending','بانتظار القرار'\]/);

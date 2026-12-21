@@ -624,3 +624,7 @@ body[data-app-role="control"] dialog.account-action-sheet18 .account-action-grou
 .growth-request-details__body,.growth-campaign-details__body{padding-top:10px;border-top:1px solid #E2E8F0}
 .growth-request-details__body>.actions,.growth-campaign-details__body>.studio-card-actions{display:flex;flex-wrap:wrap;gap:7px}
 @media(max-width:560px){.growth-package-details>summary,.growth-request-details>summary,.growth-campaign-details>summary{align-items:flex-start;flex-direction:column}}
+
+.studio-stage-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.studio-stage-actions>.btn{flex:1 1 150px;min-height:42px}
+.studio-stage-actions>.btn:disabled{opacity:.45;cursor:not-allowed}

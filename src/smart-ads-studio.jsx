@@ -84,7 +84,7 @@ function CampaignEditor({initial,renewal,onCancel,onSaved}){
    <label className="field">موافقة الإدارة<select aria-label="موافقة الإدارة" value={row.approval_status} onChange={e=>update('approval_status',e.target.value)}><option value="draft">مسودة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option></select></label>
    <label className="ad-enable"><span><b>تفعيل الحملة</b><small>لن تظهر إلا بعد الاعتماد والتحصيل وخلال فترة الحجز</small></span><input aria-label="تفعيل الحملة" type="checkbox" checked={row.enabled} onChange={e=>update('enabled',e.target.checked)}/></label>
   </section>
-  {error&&<p role="alert" className="studio-error">{error}</p>}<button className="btn" type="submit" disabled={busy}>{busy?'جاري الحفظ…':'حفظ الحملة'}</button>
+  {error&&<p role="alert" className="studio-error">{error}</p>}<div className="studio-stage-actions" aria-label="مراحل تنفيذ الحملة"><button className="btn secondary" type="submit" data-stage="price" disabled={busy}>حفظ السعر وإرسال العرض</button><button className="btn secondary" type="submit" data-stage="payment" disabled={busy||booking!=='confirmed'}>تأكيد الدفع اليدوي</button><button className="btn" type="submit" data-stage="activate" disabled={busy||!row.enabled||row.approval_status!=='approved'||booking!=='confirmed'}>تفعيل الحملة</button></div>
  </form>
 }
 export function SmartAdsStudio({ready,onLegacy}){
