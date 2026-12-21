@@ -1,6 +1,11 @@
 name: Nargis hosted Google authorization redirects
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend.js'
+      - '.github/workflows/nargis-google-provider-check.yml'
   push:
     branches: [main]
     paths:
