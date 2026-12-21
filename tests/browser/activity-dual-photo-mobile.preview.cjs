@@ -50,10 +50,11 @@ async function interceptSupabase(page){
   if(url.hostname!==supabaseHost)return route.abort();
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'*'}});
   if(request.method()!=='GET')return route.fulfill({status:405,contentType:'application/json',body:JSON.stringify({message:'All writes are blocked in this local preview test.'})});
-  if(url.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:userId})});
-  if(url.pathname==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{display_name:'معاينة محلية',contact_phone:'01000000000',area_id:'n1',building_number:'1'}])});
-  if(url.pathname==='/rest/v1/businesses')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:businessId,name:'نشاط معاينة الصور',status:'approved',category_id:'shops',area_id:'n1',paused:false}])});
-  return route.fulfill({status:200,contentType:'application/json',body:'[]'});
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'*'};
+  if(url.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({id:userId})});
+  if(url.pathname==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{display_name:'معاينة محلية',contact_phone:'01000000000',area_id:'n1',building_number:'1'}])});
+  if(url.pathname==='/rest/v1/businesses')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{id:businessId,name:'نشاط معاينة الصور',status:'approved',category_id:'shops',area_id:'n1',paused:false}])});
+  return route.fulfill({status:200,contentType:'application/json',headers,body:'[]'});
  });
  return blocked;
 }
