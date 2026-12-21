@@ -110,6 +110,8 @@ async function interceptSupabase(page){
   const saved=await page.evaluate(()=>window.__savedActivityPhotos);
   assert.deepEqual(saved.map(x=>x.kind),['card','cover']);
   for(const row of saved){assert.ok(row.image_b64.startsWith('UklGR'),'uploads must be WebP');assert.ok(row.image_b64.length<=128000,'compressed WebP must fit the current database limit');}
+  const dimensions=await page.evaluate(async rows=>Promise.all(rows.map(async row=>{const bytes=Uint8Array.from(atob(row.image_b64),ch=>ch.charCodeAt(0));const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));const size={kind:row.kind,width:bitmap.width,height:bitmap.height};bitmap.close();return size;})),saved);
+  assert.deepEqual(dimensions,[{kind:'card',width:800,height:800},{kind:'cover',width:1200,height:900}],'the two WebP outputs must use the exact target dimensions');
   assert.equal(await page.locator('.activity-photo-current-grid em').count(),2,'the previous approved image must remain visible while both new images are pending');
   assertNoPhotoWrites(blocked);
   process.stdout.write('ACTIVITY PHOTO CROP '+JSON.stringify({mobileViewport:'390x844',cardRatio:stages[0].ratio,coverRatio:stages[1].ratio,webpUploads:saved.length,retryRecovered:true,legacyApprovedImageRetained:true,supabasePhotoWritesBlocked:true})+'\n');
