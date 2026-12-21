@@ -33,7 +33,7 @@ async function installMocks(context,role){
    window.__savedActivityPhotos.push({kind,image_b64});
    return {id:'pending-'+kind,status:'pending',photo_kind:kind};
   };
-  let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites;
+  let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites,realMerchantCheck;
   const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
   defineMock('nargisBusinessPhotoData',()=>window.__mockBusinessPhotoData||realBusinessData,fn=>{realBusinessData=fn;});
   defineMock('nargisSaveBusinessPhoto',()=>window.__mockSaveBusinessPhoto||realBusinessSave,fn=>{realBusinessSave=fn;});
@@ -49,6 +49,7 @@ async function installMocks(context,role){
   defineMock('nargisApprovedBusinessPhoto',()=>window.__mockApprovedPhoto||realApprovedPhoto,fn=>{realApprovedPhoto=fn;});
   defineMock('nargisRatingSummaries',()=>window.__mockRatings||realRatings,fn=>{realRatings=fn;});
   defineMock('nargisFavoriteBusinessIds',()=>window.__mockFavorites||realFavorites,fn=>{realFavorites=fn;});
+  defineMock('nargisMerchantSessionCheck',()=>async()=>true,fn=>{realMerchantCheck=fn;});
  },{role,userId,businessId,pngUrl});
 }
 function assertNoPhotoWrites(attempts){assert.ok(attempts.every(item=>!item.path.includes('/rest/v1/entity_photos')),'activity photo uploads must stay mocked and never reach Supabase');}
