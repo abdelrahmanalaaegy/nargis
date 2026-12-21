@@ -487,6 +487,7 @@ body[data-app-role="control"] .account-role-badge18.is-rejected{color:#B91C1C;ba
 body[data-app-role="control"] .account-role-badge18.is-pending{color:#92400E;background:#FFFBEB}
 .account-duplicate-group18{border:1px solid #CBD5E1;background:#F8FAFC}
 .account-duplicate-group18>p{margin:10px 0;color:#475569;font-size:13px;line-height:1.65}
+.account-duplicate-summary18{margin:8px 0!important;color:#1E40AF!important;font-size:13px!important;font-weight:900}
 .account-duplicate-group18>details>summary{cursor:pointer;min-height:40px;padding:9px 12px;border-radius:12px;background:#EAF2FB;color:#174A82;font-size:13px;font-weight:800}
 .account-duplicate-records18{display:grid;gap:8px;margin-top:10px}
 .account-duplicate-records18>.account-card18{margin:0}
