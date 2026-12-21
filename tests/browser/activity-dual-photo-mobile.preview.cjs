@@ -10,7 +10,7 @@ const origin='http://127.0.0.1:4175';
 const supabaseHost='tvjghotcgsdzafnkeudn.supabase.co';
 const userId='00000000-0000-4000-8000-000000000091';
 const businessId='00000000-0000-4000-8000-000000000092';
-const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/wX8AAAAASUVORK5CYII=';
+const png='iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAIAAAC2BqGFAAAB1UlEQVR42u3duVEDQRAFUOgaC5tIsFEixIFBEMRBIigm2STAylDtHN3zvgsl/X60RkeVlue3168n6Z9AABq0gAYNWkBXSjv6we87nEdyudpoRwdoAQ1aQIMGLaBBC2jQoAU0aAE9Ly1Fy5fvn/u/cPv8AN1F9v7vL+jeshPfuZGluFsl36PbXEG8lSRecMGjvPKU+1poo6eMPXG1Yx/lufceuynP6hAbKk9pEnsqj+8T2yoPbhU7K4/sFpsrD2sYlMf0DMpj2vrgP/+rjlzr3LtzUB7T3NGR+ejIu879+tvocm/BQTs3Rkxho3NudI117jGLjfZkCFpA7wFd6Znw9IlstKMDtIAGDRoBaNACGjTo87L+tyonTmSjHR2gBfQ20JWeD8+dxUanPTpqLPXpU9hoT4agy58ePfrb6ORHR96l7tQ80jXOqOzoqPKqI9dSd20bqdsn6hkFZkjRMMpMsni3KDbPsq2i5FQL9onCsy3VJMpPuEiH2GTO6ffe5k47+NsYE//Asc9DeO7DaP5ljQestutH/2NxorgrondfcNf4f1DKf63Y+u17plcd+wQ0aNACGjRoBKBBC2jQoAU0aAG9ag4/j75c4dho0AIaNGgBDVoO8gdpp5aPD1MPGgAAAABJRU5ErkJggg==';
 const pngUrl='data:image/png;base64,'+png;
 const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4175','--strictPort'],{stdio:'ignore',env:process.env});
 const output=path.join(process.cwd(),'artifacts','mobile');
@@ -83,6 +83,8 @@ async function interceptSupabase(page){
   await page.waitForSelector('.business-photo-page',{timeout:20000});
   await page.locator('.activity-photo-single input').setInputFiles({name:'activity.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>document.querySelectorAll('.activity-photo-stage').length===2,null,{timeout:10000});
+  await page.waitForFunction(()=>{const images=[...document.querySelectorAll('.activity-photo-source')];return images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0);},null,{timeout:10000});
+  assert.equal(await page.locator('.activity-photo-single input').evaluate(el=>el.files?.[0]?.name),'activity.png','the selected image should remain in the one-image picker');
   const stages=await page.locator('.activity-photo-stage').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,ratio:r.width/r.height};}));
   assert.ok(Math.abs(stages[0].ratio-1)<.03,'card crop preview must be square');
   assert.ok(Math.abs(stages[1].ratio-4/3)<.03,'cover crop preview must be 4:3');
