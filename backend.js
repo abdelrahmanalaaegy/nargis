@@ -55,15 +55,12 @@ function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt
 }
 function nargisRequestErrorMessage(error){
  const code=String(error?.code||'').toUpperCase(),status=Number(error?.status)||0;
- if(code==='NARGIS_NETWORK')return 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
- if(code==='PGRST003')return 'الخادم مشغول ولا تتوفر وصلة قاعدة بيانات الآن. أعد المحاولة بعد لحظات؛ هذا لا يعني بالضرورة أن الإنترنت مفصول.';
- if(code==='NARGIS_TIMEOUT'||code==='57014')return 'استغرق الخادم وقتًا أطول من المسموح لتنفيذ الاستعلام. حاول مرة أخرى، وإذا تكرر الخطأ فالمشكلة من معالجة البيانات على الخادم وليست بالضرورة من الإنترنت.';
- if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تم رفض الوصول إلى البيانات بسبب الجلسة أو الصلاحيات. سجّل الدخول مجددًا أو اطلب مراجعة صلاحية الحساب.';
- if(code.startsWith('PGRST'))return 'رفضت واجهة البيانات الطلب ('+code+'). حدّث الصفحة، وإذا استمر الخطأ أرسل رمز الخطأ للدعم.';
- if(status>=500)return 'الخادم واجه خطأ مؤقتًا (HTTP '+status+'). حاول مرة أخرى بعد قليل.';
- if(status>=400)return 'رفض الخادم الطلب (HTTP '+status+'). راجع البيانات أو صلاحية الوصول.';
- if(code==='NARGIS_BAD_RESPONSE')return 'وصلت استجابة غير صالحة من الخادم. حاول مرة أخرى.';
- return 'تعذر تحميل البيانات لسبب غير معروف. حاول مرة أخرى.';
+ if(code==='NARGIS_NETWORK')return 'تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+ if(code==='PGRST003'||code==='NARGIS_TIMEOUT'||code==='57014'||status>=500)return 'الخدمة مشغولة مؤقتًا. انتظر قليلًا ثم أعد المحاولة.';
+ if(code==='42501'||status===401||status===403||code==='PGRST301')return 'تعذر الوصول إلى هذه البيانات. سجّل الدخول مجددًا أو تواصل مع الإدارة.';
+ if(status>=400)return 'تعذر تنفيذ الطلب. راجع البيانات وحاول مرة أخرى.';
+ if(code==='NARGIS_BAD_RESPONSE')return 'تعذر قراءة البيانات بشكل صحيح. أعد المحاولة.';
+ return 'حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.';
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
