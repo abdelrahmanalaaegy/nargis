@@ -4,6 +4,7 @@ import './taxonomy-review.css';
 const dateText=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('ar-EG');};
 const number=value=>new Intl.NumberFormat('ar-EG').format(Number(value)||0);
 const decisionLabels={approve:'اعتماد',reject:'رفض',defer:'تأجيل',request_info:'طلب معلومات إضافية',refresh:'إعادة فحص'};
+const decisionVerbs={approve:'اعتمد',reject:'رفض',defer:'أجّل',request_info:'طلب معلومات إضافية عن',refresh:'أعاد فحص'};
 const statusText={loading:'جاري تحميل قوائم المراجعة…',signedOut:'سجّل الدخول بحساب الإدارة للمتابعة.',unauthorized:'حسابك لا يملك صلاحية مراجعة التصنيفات.',error:'تعذر تحميل بيانات المراجعة. حاول مرة أخرى.'};
 
 export default function TaxonomyReview({ready}){
@@ -123,7 +124,7 @@ export default function TaxonomyReview({ready}){
         </section>
       </div>
       <section className="taxonomy-review-audit"><div><small>سجل القرارات</small><h2>آخر القرارات المسجلة</h2></div>
-        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{window.nargisSafeUiText?.(row.business_name,'نشاط محذوف')||'نشاط محذوف'}</b><span>{row.decision_label||decisionLabels[row.decision]||'قرار إداري'}</span><small>{row.reviewer_label||'مراجع الإدارة'} · {dateText(row.created_at)}</small><p>{window.nargisSafeUiText?.(row.reason)||row.reason}</p></article>):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
+        {feed.audit.length?feed.audit.map(row=>{const name=window.nargisSafeUiText?.(row.business_name,'نشاط محذوف')||'نشاط محذوف',reviewer=window.nargisSafeUiText?.(row.reviewer_label,'مراجع الإدارة')||'مراجع الإدارة',verb=decisionVerbs[row.decision]||'اتخذ قرارًا بشأن';return <article key={row.id}><b>{reviewer} {verb} نشاط {name}</b><small>{dateText(row.created_at)}</small><p>السبب: {window.nargisSafeUiText?.(row.reason)||row.reason||'لا يوجد سبب مسجل'}</p></article>}):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
       </section>
     </>}
   </main>;
