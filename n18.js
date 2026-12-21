@@ -199,16 +199,18 @@ async function controlAuditTargetNames18(rows){
 const controlTargetLabels18={account:'حساب',business:'نشاط',admin_role:'صلاحيات'};
 const controlAuditPhrases18={
  account_suspend:'أوقف حسابًا',account_unsuspend:'أعاد تفعيل حساب',account_auth_suspend:'أوقف تسجيل الدخول لحساب',account_auth_unsuspend:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_archive:'أرشف حسابًا',account_auth_restore:'أعاد إتاحة تسجيل الدخول لحساب',account_auth_sync:'أعاد مزامنة تسجيل الدخول لحساب',account_soft_delete:'أرشف حسابًا',account_restore:'استعاد حسابًا',
- admin_grant:'منح صلاحية مدير لـ',admin_revoke:'سحب صلاحية مدير من',admin_request:'طلب صلاحية مدير لـ',admin_reject:'رفض طلب صلاحية مدير لـ',
+ admin_grant:'منح صلاحية مدير لـ',admin_approve:'وافق على منح صلاحية مدير لـ',admin_revoke:'سحب صلاحية مدير من',admin_request:'طلب صلاحية مدير لـ',admin_reject:'رفض طلب صلاحية مدير لـ',
  business_pause:'أوقف نشاطًا',business_resume:'أعاد تشغيل نشاط',business_soft_delete:'أرشف نشاطًا',business_restore:'استعاد نشاطًا'
 };
 function controlAuditActor18(row){
- const value=window.nargisSafeUiText?.(row.actor_name||row.actor_email||'','')||String(row.actor_name||row.actor_email||'');
- return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)?value:'المنفذ غير مسجل';
+ const raw=String(row.actor_name||row.actor_email||'');
+ const value=window.nargisSafeUiText?.(raw,'')||raw;
+ return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)&&!/[{}\[\]]/.test(value)?value:'المنفذ غير مسجل';
 }
 function controlAuditAction18(row){
  const action=String(row.action||'');
  if(/legacy|old_role|admin_role_legacy|قرار صلاحيات قديم/i.test(action)||String(row.legacy_action||'').length)return 'سجل قديم، تفاصيله غير كاملة';
+ if(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(action)||action==='admin_role')return 'إجراء إداري بشأن الصلاحيات';
  return controlAuditPhrases18[action]||'إجراء إداري';
 }
 function controlAuditTransition18(row){
