@@ -26,6 +26,7 @@ test('resident, business, and admin labels use real content types', () => {
   const taxonomy = read('src/taxonomy-review.jsx');
   const ads = read('src/smart-ads-studio.jsx');
   const serviceWorker = read('sw.js');
+  const controlAudit = read('n18.js');
 
   assert.doesNotMatch(notices, /العنصر غير متاح حاليًا|تحديث ['"]\s*\+\s*items\.length\s*\+\s*['"] عنصر/);
   assert.match(notices, /noticeLabels13\[r\.entity_type\]/);
