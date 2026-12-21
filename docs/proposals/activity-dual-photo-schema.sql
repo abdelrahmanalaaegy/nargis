@@ -32,6 +32,27 @@ alter table public.entity_photos
 grant insert (business_id, post_id, image_b64, photo_kind)
   on table public.entity_photos to authenticated;
 
+-- The current permissive owner INSERT policy accepts approved rows only.
+-- Add a narrow pending-only policy for business owners; existing restrictive
+-- session and not-deleted guards remain in force.
+create policy photos_owner_insert_pending_dual_v1
+  on public.entity_photos
+  for insert
+  to authenticated
+  with check (
+    status = 'pending'
+    and business_id is not null
+    and post_id is null
+    and exists (
+      select 1
+      from public.businesses b
+      where b.id = entity_photos.business_id
+        and b.owner_id = (select auth.uid())
+        and b.status <> 'suspended'
+        and b.deleted_at is null
+    )
+  );
+
 create index if not exists entity_photos_business_photo_review_idx
   on public.entity_photos (business_id, photo_kind, status, created_at desc)
   where business_id is not null;
