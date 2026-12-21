@@ -103,7 +103,7 @@ export default function TaxonomyReview({ready}){
             <span className="taxonomy-review-row-suggestion">المقترح: {item.suggested_category_name||'—'} / {item.suggested_specialty_name||'—'}</span>
             <span className={'taxonomy-confidence confidence-'+(item.confidence||'low')}>{item.confidence_label||'يحتاج مراجعة'}</span>
           </button>)}
-          {!rows.length&&<p className="taxonomy-review-empty">لا توجد عناصر في هذه القائمة حسب البيانات الحالية.</p>}
+          {!rows.length&&<p className="taxonomy-review-empty">لا توجد أنشطة في هذه القائمة حسب البيانات الحالية.</p>}
         </section>
         <section className="taxonomy-review-detail">
           {!selected?<div className="taxonomy-review-empty">اختر نشاطًا لعرض الأدلة والقرار المقترح.</div>:<>
