@@ -71,13 +71,13 @@ export function createResidentHome(shared) {
       </a>:null}
       <section className="resident-section">
         <div className="resident-section-head"><h2>الأقسام</h2><a href="#directory-ui">عرض الكل <span aria-hidden="true">‹</span></a></div>
-        {sectionsError&&<p className="resident-load-error" role="alert">تعذر تحميل الأقسام. البيانات السابقة محفوظة إن وُجدت. <button type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
+        {sectionsError&&<p className="resident-load-error" role="alert">تعذر تحميل الأقسام. البيانات السابقة محفوظة إن وُجدت. <button className="btn secondary" type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
         {!visibleSections&&!sectionsError&&<p className="resident-load-status" role="status">جاري تحميل الأقسام…</p>}
         <div className="resident-category-grid">{visibleSections?visibleHomeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CommerceCategoryArt id={id}/></span><b>{label}</b></button>):Array.from({length:8},(_,i)=><div key={`section-skeleton-${i}`} className="resident-category resident-category-skeleton" aria-hidden="true"><span className="resident-category-art"/><b/></div>)}</div>
         {sectionsSlow&&!visibleSections&&<p className="resident-load-status" role="status">الاتصال بطيء، ما زلنا نحمّل…</p>}
       </section>
       <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
-      {ratingFeed.error&&<p className="resident-rating-error" role="alert">تعذر تحميل التقييمات حاليًا. <button type="button" onClick={ratingFeed.retry}>إعادة المحاولة</button></p>}
+      {ratingFeed.error&&<p className="resident-rating-error" role="alert">تعذر تحميل التقييمات حاليًا. <button className="btn secondary" type="button" onClick={ratingFeed.retry}>إعادة المحاولة</button></p>}
       {feed.error&&<p className="resident-load-error" role="alert">تعذر تحديث المحلات. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
       {feed.state==='ready'&&!feed.demo&&(feed.rows.length>0?<section className="resident-section resident-featured">
         <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
