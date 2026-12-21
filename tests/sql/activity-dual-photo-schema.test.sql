@@ -15,6 +15,14 @@ as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
+create table public.community_posts (
+  id uuid primary key,
+  author_id uuid not null,
+  status text not null,
+  closed boolean not null default false,
+  expires_at timestamptz not null
+);
+
 create table public.admin_members (user_id uuid primary key);
 
 create table public.businesses (
