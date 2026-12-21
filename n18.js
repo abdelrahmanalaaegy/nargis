@@ -30,7 +30,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  if(!Array.isArray(rows))throw Error('تعذر تحميل الحسابات');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الحسابات</h1>'+
  '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
- '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
+ '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب تسجيل الدخول نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
   const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('ar-EG'))+'</bdi>':'';
@@ -51,7 +51,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const syncForm=r.auth_sync_pending?(
    '<form class="account-action18 panel" data-action="sync" data-user="'+r.user_id+'" data-revision="'+r.revision+'">'+
    '<input type="hidden" name="reason" value="'+esc((r.reason||'استكمال مزامنة الحظر').slice(0,500))+'">'+
-   '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة Auth وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
+   '<p class="notice">تم إغلاق الوصول احتياطيًا. أعد محاولة مزامنة تسجيل الدخول وإلغاء الجلسات قبل إتاحة الحساب.</p>'+
    '<button class="btn">إعادة مزامنة الحظر والجلسات</button><p role="status"></p></form>'):'';
   const accountStateForms=suspensionForm+deleteForm;
   const actionForms=(accountStateForms?'<section class="account-action-group18"><h4>حالة الحساب</h4>'+accountStateForms+'</section>':'')+
@@ -129,7 +129,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
   const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
   return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+(deleted?'is-archived':paused?'is-paused':'is-active')+'">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
-   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('en-GB'))+'</bdi></p>':'')+
+   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
    (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
    '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-paused="'+paused+'" data-revision="'+r.review_revision+'">'+
    (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
@@ -185,7 +185,7 @@ async function adminControlAudit18(v,raw='0',type='',id=''){
  if(!Array.isArray(rows))throw Error('تعذر تحميل سجل القرارات');
  const targetNames=await controlAuditTargetNames18(rows.slice(0,50));
  const targetName=targetId?(targetNames.get((targetType==='business'?'business':'account')+':'+targetId)||(targetType==='business'?'نشاط محذوف':'حساب محذوف')):'';
- const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_auth_suspend:'إيقاف تسجيل الدخول وإنهاء الجلسات',account_auth_unsuspend:'إعادة إتاحة تسجيل الدخول',account_auth_archive:'أرشفة مع إلغاء الجلسات',account_auth_restore:'استعادة مع مزامنة Auth',account_auth_sync:'إعادة مزامنة Auth',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',admin_request:'طلب صلاحية مدير',admin_reject:'رفض طلب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
+ const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_auth_suspend:'إيقاف تسجيل الدخول وإنهاء الجلسات',account_auth_unsuspend:'إعادة إتاحة تسجيل الدخول',account_auth_archive:'أرشفة مع إلغاء الجلسات',account_auth_restore:'استعادة مع مزامنة تسجيل الدخول',account_auth_sync:'إعادة مزامنة تسجيل الدخول',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',admin_request:'طلب صلاحية مدير',admin_reject:'رفض طلب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>سجل التحكم الشامل</h1>'+
  (targetId?'<p class="notice">السجل مفلتر على '+esc(controlTargetLabels18[targetType]||'الحساب')+': '+esc(targetName)+' <a class="btn secondary" href="#admin-control-audit/0">عرض الكل</a></p>':'')+
  rows.slice(0,50).map(r=>{const kind=controlTargetLabels18[r.target_type]||'حساب',name=targetNames.get((r.target_type==='business'?'business':'account')+':'+r.target_id)||(kind==='نشاط'?'نشاط محذوف':'حساب محذوف'),date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(labels[r.action]||'تحديث حالة')+' · '+esc(kind)+' '+esc(name)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div><p>بواسطة: '+esc(r.actor_email||'مسؤول الإدارة')+'</p><div class="control-audit-row18__transition"><span>من: '+esc(controlAuditStateLabel18(r.before_state))+'</span><span>إلى: '+esc(controlAuditStateLabel18(r.after_state))+'</span></div><time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time><details><summary>السبب</summary><p>'+esc(r.reason||'لا يوجد سبب مسجل')+'</p></details></article>';}).join('')||empty('لا توجد قرارات مسجلة','')+
