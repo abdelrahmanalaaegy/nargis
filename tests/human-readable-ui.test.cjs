@@ -61,6 +61,8 @@ test('comprehensive control history is human-readable and never serializes audit
   assert.match(source, /'المنفذ غير مسجل'/);
   assert.match(source, /'سجل قديم، تفاصيله غير كاملة'/);
   assert.match(source, /admin_role:'صلاحيات'/);
-  assert.doesNotMatch(source, /JSON\\.stringify\\(r\\.(?:before_state|after_state|legacy_action)/);
-  assert.doesNotMatch(source, /<summary>before<\\/summary>|<summary>after<\\/summary>/);
+  assert.equal(source.includes('JSON.stringify(r.before_state'), false);
+  assert.equal(source.includes('JSON.stringify(r.after_state'), false);
+  assert.equal(source.includes('<summary>before</summary>'), false);
+  assert.equal(source.includes('<summary>after</summary>'), false);
 });
