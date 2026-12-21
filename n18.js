@@ -135,6 +135,36 @@ async function adminAccountsControl18(v,raw='0',query=''){
   }
  });
 }
+function businessControlCard18(r){
+ const deleted=!!r.deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
+ const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
+ const publication=deleted?'مخفي من الدليل':r.status!=='approved'?'غير منشور':r.paused?'متوقف من صاحب النشاط':adminPaused?'متوقف إداريًا':'متاح للجمهور';
+ const badgeClass=deleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':'is-pending';
+ return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div><p class="account-state18">حالة النشر: '+publication+'</p>'+
+  (adminPaused?'<p class="account-state-detail18">الإيقاف الإداري: مفعّل</p>':'')+(r.paused?'<p class="account-state-detail18">الإيقاف من صاحب النشاط: مفعّل</p>':'')+
+  (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
+  (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
+  '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-paused="'+adminPaused+'" data-revision="'+r.review_revision+'">'+
+  (!deleted&&!adminPaused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
+  '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
+  '<div class="actions"><button class="btn '+(deleted||adminPaused?'secondary':'')+'">'+(deleted?'استعادة النشاط':adminPaused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
+  (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
+  '</div><p role="status"></p></form></dialog></article>';
+}
+function businessControlRows18(rows){
+ const groups=new Map();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s\-_.،,]+/g,'').toLowerCase();
+ for(const row of rows){
+  const email=String(row.owner_email||'').trim().toLowerCase(),name=normalize(row.name);
+  const key=email&&name?email+'|'+name:'single:'+row.business_id;
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);
+ }
+ return [...groups.values()].map(group=>{
+  if(group.length===1)return businessControlCard18(group[0]);
+  const first=group[0];
+  return '<section class="panel account-duplicate-group18"><div class="account-card18__identity"><div><h2>'+esc(first.name)+'</h2><p class="account-email18">'+esc(first.owner_email||'')+'</p></div><span class="account-duplicate-count18">'+group.length+' سجلات منفصلة</span></div><p>هذه سجلات مستقلة بالاسم والبريد نفسيهما. لكل سجل حالة وقرار منفصل؛ لم يتم حذف أو دمج أي سجل.</p><details><summary>عرض السجلات والإجراءات</summary><div class="account-duplicate-records18">'+group.map(businessControlCard18).join('')+'</div></details></section>';
+ }).join('');
+}
 async function adminBusinessesControl18(v,raw='0',query=''){
  if(!await needAdmin(v))return;
  const page=page12(raw);
@@ -144,19 +174,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الأنشطة</h1>'+
  '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا، والحذف هنا أرشفة تحفظ البيانات وتسمح بالاستعادة.</p>'+
- rows.slice(0,25).map(r=>{
-  const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
-  const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
-  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+(deleted?'is-archived':paused?'is-paused':'is-active')+'">'+(deleted?'مؤرشف':paused?'موقوف إداري':'نشط')+'</span></div><p class="account-state18">'+state+' · '+(r.paused?'إيقاف صاحب النشاط':paused?'إيقاف إداري':'متاح')+'</p>'+
-   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
-   (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
-   '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':'pause')+'" data-paused="'+paused+'" data-revision="'+r.review_revision+'">'+
-   (!deleted&& !paused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
-   '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
-   '<div class="actions"><button class="btn '+(deleted||paused?'secondary':'')+'">'+(deleted?'استعادة النشاط':paused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
-   (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
-   '</div><p role="status"></p></form></dialog></article>';
- }).join('')||empty('لا توجد أنشطة مطابقة','')+
+ businessControlRows18(rows.slice(0,25))||empty('لا توجد أنشطة مطابقة','')+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
  main.querySelectorAll('.business-action-sheet18').forEach(dialog=>{
