@@ -76,9 +76,21 @@ function useRoleHomeFeed(role,active,ready) {
     const key=roleHomeKey(role);
     const invalidate=()=>{roleHomeCache.delete(key);setReload(x=>x+1)};
     const authChanged=()=>{if(roleHomeKey(role)!==key){roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setFeed({state:'loading'});}setReload(x=>x+1);};
+    const complianceReady=event=>{
+      const currentKey=roleHomeKey(role);
+      if(role!=='business'||event.detail?.identity!==currentKey)return;
+      setFeed(current=>{
+        if(current.state!=='ready')return current;
+        const updated={...current,complianceIssues:Array.isArray(event.detail.complianceIssues)?event.detail.complianceIssues:[],compliancePending:false,complianceError:!!event.detail.complianceError};
+        roleHomeCache.set(currentKey,{at:Date.now(),value:updated});
+        writeRoleHomePersistentCache(currentKey,updated);
+        return updated;
+      });
+    };
     window.addEventListener('nargis-data-cache-invalidated',invalidate);
     window.addEventListener('nargis-auth-changed',authChanged);
-    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',authChanged)};
+    window.addEventListener('nargis-business-compliance-ready',complianceReady);
+    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',authChanged);window.removeEventListener('nargis-business-compliance-ready',complianceReady)};
   },[role]);
   useEffect(()=>{
     if(!active||!ready)return;

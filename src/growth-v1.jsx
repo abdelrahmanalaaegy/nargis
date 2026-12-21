@@ -77,7 +77,7 @@ export function MerchantGrowth({ready}){
  const [busy,setBusy]=useState('');
  const data=useLoad(ready,signal=>window.nargisGrowthRead(false,{signal}),version);
  const refresh=()=>setVersion(value=>value+1);
- const canRequest=data.state==='ready'&&data.businesses.length>0&&data.packages.some(item=>item.enabled);
+ const canRequest=data.state==='ready'&&!data.errors?.includes('businesses')&&!data.errors?.includes('packages')&&data.businesses.length>0&&data.packages.some(item=>item.enabled);
  const startRequest=()=>{setMessage('');setView('request');};
  const finishRequest=()=>{setView('overview');setActiveTab('requests');setMessage('تم إرسال طلبك للإدارة بنجاح.');refresh();};
  if(data.state!=='ready')return <Frame back="#mine" title="الترويج" description="تابع طلباتك وحملاتك ونتائجها."><Gate data={data} retry={refresh}/></Frame>;
@@ -89,9 +89,10 @@ export function MerchantGrowth({ready}){
    </div>
   </div>;
  return <Frame back="#mine" title="الترويج" description="تابع طلبات الإعلان والحملات التي وصلت للجيران.">
+  {data.errors?.length>0&&<section className="panel" role="status"><b>بعض بيانات الترويج لم تكتمل</b><p>تعذر تحميل: {data.errors.map(key=>({packages:'الباقات',requests:'طلبات الإعلان',businesses:'أنشطتك',campaigns:'الحملات',trialPolicy:'سياسة التجربة'}[key]||key)).join('، ')}. الأقسام الأخرى ما زالت متاحة.</p><button type="button" className="btn secondary" onClick={refresh}>إعادة تحميل البيانات</button></section>}
   <section className="panel growth-pitch">
    <div><small>مساحة إعلانية محلية</small><h2>قدّم منتجك أو خدمتك لسكان النرجس بإعلان واضح</h2><p>اختار الهدف والمدة والميزانية، اعرض منتجًا أو خدمة حقيقية، وشوف شكل الإعلان قبل المراجعة. وبعد تشغيل الحملة تابع المشاهدات والضغطات.</p><div className="merchant-growth-benefits"><span>ظهور محلي داخل النرجس</span><span>ميزانية ومدة واضحتان</span><span>معاينة قبل الإرسال</span><span>متابعة النتائج الفعلية</span></div></div>
-   {canRequest?<button className="btn" type="button" onClick={startRequest}>ابدأ إعلانك</button>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
+   {canRequest?<button className="btn" type="button" onClick={startRequest}>ابدأ إعلانك</button>:data.errors?.includes('businesses')?<p role="status">تعذر تحميل أنشطتك؛ باقي بيانات الترويج متاحة.</p>:data.businesses.length===0?<a className="btn" href="#business/new">أضف نشاطك أولًا</a>:data.errors?.includes('packages')?<p role="status">تعذر تحميل الباقات. أعد المحاولة قبل بدء طلب جديد.</p>:<p role="status">لا توجد باقات مفعّلة حاليًا. تقدر ترجع لاحقًا لبدء إعلانك.</p>}
   </section>
   {message&&<div className="merchant-growth-toast" role="status" aria-live="polite">{message}</div>}
   <div className="merchant-growth-tabs" role="tablist" aria-label="أقسام الترويج">
@@ -99,14 +100,14 @@ export function MerchantGrowth({ready}){
    <button type="button" role="tab" aria-selected={activeTab==='requests'} className={activeTab==='requests'?'active':''} onClick={()=>setActiveTab('requests')}>طلبات الإعلان <span>{data.requests.length.toLocaleString('ar-EG')}</span></button>
   </div>
   {activeTab==='campaigns'&&<section className="merchant-growth-list" role="tabpanel">
-   {data.campaigns.length?data.campaigns.map(c=><article className="panel studio-campaign-card merchant-growth-card" key={c.campaign_id}>
+   {data.errors?.includes('campaigns')?<section className="panel" role="status">تعذر تحميل الحملات ونتائجها. باقي بيانات الترويج ما زالت متاحة.</section>:data.campaigns.length?data.campaigns.map(c=><article className="panel studio-campaign-card merchant-growth-card" key={c.campaign_id}>
     <div className="merchant-growth-card-heading"><div><small>حملة إعلانية</small><h3>{c.title}</h3></div><span className={c.enabled&&c.approval_status==='approved'&&c.payment_status==='confirmed'&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now()?'merchant-campaign-active':''}>{c.enabled&&c.approval_status==='approved'&&c.payment_status==='confirmed'&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now()?'نشطة':Date.parse(c.ends_at)<=Date.now()?'منتهية':'غير نشطة أو مجدولة'}</span></div>
     <small className="merchant-growth-dates">{day(c.starts_at)} — {day(c.ends_at)}</small>
     <div className="studio-card-metrics"><span>مشاهدات <b className="merchant-number">{Number(c.impressions||0).toLocaleString('ar-EG')}</b></span><span>ضغطات <b className="merchant-number">{Number(c.clicks||0).toLocaleString('ar-EG')}</b></span></div>
    </article>):<section className="panel merchant-growth-empty"><span aria-hidden="true">↗</span><h3>لسه مفيش حملات إعلانية</h3><p>ابدأ أول حملة، وتابع المشاهدات والضغطات بعد اعتمادها وتشغيلها.</p><button className="btn" type="button" disabled={!canRequest} onClick={startRequest}>طلب إعلان جديد</button></section>}
   </section>}
   {activeTab==='requests'&&<section className="merchant-growth-list" role="tabpanel">
-   {data.requests.length?data.requests.map(r=><article className="panel studio-campaign-card merchant-growth-card" key={r.id}>
+   {data.errors?.includes('requests')?<section className="panel" role="status">تعذر تحميل طلبات الإعلان. باقي بيانات الترويج ما زالت متاحة.</section>:data.requests.length?data.requests.map(r=><article className="panel studio-campaign-card merchant-growth-card" key={r.id}>
     <div className="merchant-growth-card-heading"><div><small>طلب إعلان</small><h3>{r.title}</h3></div><span className={'merchant-request-status merchant-request-'+r.status}>{status[r.status]||'قيد المتابعة'}</span></div>
     {r.admin_message&&<p className="merchant-admin-message">{r.admin_message}</p>}
     {r.quoted_price!=null&&<p className="merchant-quoted-price">السعر المقترح: <b className="merchant-number">{fmt(r.quoted_price)}</b></p>}
