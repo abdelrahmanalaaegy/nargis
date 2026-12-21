@@ -5,7 +5,7 @@ const ratingFeedbackCache=new Map(),ratingMetricsCache=new Map();
 const RATING_FEEDBACK_CACHE_TTL_MS=20000,RATING_METRICS_CACHE_TTL_MS=60000;
 function cachedRatingRead(cache,key,ttl){const entry=cache.get(key);return entry&&Date.now()-entry.at<ttl?entry.value:null;}
 function saveRatingRead(cache,key,value){cache.set(key,{at:Date.now(),value});}
-if(typeof window!=='undefined')window.addEventListener('nargis-data-cache-invalidated',()=>{ratingFeedbackCache.clear();ratingMetricsCache.clear();});
+if(typeof window!=='undefined'){const clearRatingCaches=()=>{ratingFeedbackCache.clear();ratingMetricsCache.clear();};window.addEventListener('nargis-data-cache-invalidated',clearRatingCaches);window.addEventListener('nargis-auth-changed',clearRatingCaches);}
 
 function Metric({label,value}){return <article className="quality-metric"><small>{label}</small><strong>{value??'—'}</strong></article>}
 function reviewDate(value){if(!value)return '—';const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleDateString('ar-EG'):'—'}
