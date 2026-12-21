@@ -92,7 +92,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nargis-admin-rtl-visual
-          path: admin-rtl-evidence/
+          path: |
+            admin-rtl-evidence/
+            admin-records-evidence/
           retention-days: 7
           if-no-files-found: warn
       - name: Verify merchant activity photo failures and manual retry on Cloudflare Preview (Supabase reads mocked; writes blocked)
