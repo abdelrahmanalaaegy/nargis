@@ -38,7 +38,12 @@ alter table public.entity_photos
 grant insert (business_id, post_id, image_b64, photo_kind)
   on table public.entity_photos to authenticated;
 
--- The current permissive owner INSERT policy accepts approved rows only.
+-- The legacy permissive owner policy allowed business owners to insert
+-- status='approved' rows, bypassing admin moderation. Remove that business
+-- upload path; the replacement below permits pending rows only. This policy
+-- is business-scoped (business_id IS NOT NULL), so post-photo policies remain.
+drop policy if exists photos_owner_insert on public.entity_photos;
+
 -- Add a narrow pending-only policy for business owners; existing restrictive
 -- session and not-deleted guards remain in force.
 create policy photos_owner_insert_pending_dual_v1
