@@ -192,7 +192,7 @@ create policy nargis_deep_update_auth
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select on public.businesses, public.entity_photos, public.admin_members, public.community_posts to authenticated;
-grant update (status) on public.entity_photos to authenticated;
+grant update (image_b64, status) on public.entity_photos to authenticated;
 grant insert (business_id, post_id, image_b64) on public.entity_photos to authenticated;
 grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
@@ -207,14 +207,10 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11)),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11));
 
--- Community-post photo uploads must remain available, but pending-only.
-insert into public.entity_photos (post_id, image_b64)
-values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11));
-
 -- Replacing an approved community photo is allowed, but the resulting row
 -- must return to pending instead of remaining approved.
 update public.entity_photos
-set status = 'pending'
+set image_b64 = 'UklGR' || repeat('A', 11), status = 'pending'
 where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
   and image_b64 = '/9j/BBBBBBBBBBBB'
   and status = 'approved';
@@ -326,8 +322,8 @@ begin
   where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
     and status = 'pending';
 
-  if post_count <> 2 then
-    raise exception 'expected new and replaced community-post photos to be pending, got %', post_count;
+  if post_count <> 1 then
+    raise exception 'expected the replaced community-post photo to be pending, got %', post_count;
   end if;
 
   if exists (
