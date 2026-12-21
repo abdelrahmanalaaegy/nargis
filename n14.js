@@ -49,7 +49,7 @@ async function exportAccount14(v){
    section('طلبات الحساب',data.account_requests,row=>'الطلب: '+({export:'نسخة بيانات',closure:'إغلاق الحساب',restriction_review:'مراجعة إيقاف الحساب'})[row.kind]+' | التفاصيل: '+clean(row.message)+' | الحالة: '+state(row.status)+' | رد الإدارة: '+clean(row.response||'لا يوجد')+' | التاريخ: '+date(row.created_at));
    section('الإشعارات',data.account_notices,row=>'النوع: '+(entityLabels[row.entity_type]||'تحديث')+' | الحالة: '+state(row.new_status)+' | القراءة: '+(row.is_read?'مقروء':'جديد')+' | التاريخ: '+date(row.created_at));
    const verified=await api.user();if(!current(v)||verified?.id!==u.id)throw Error();
-   const blob=new Blob([lines.join('\\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='بياناتي-النرجس.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('export-status14','تم تجهيز نسخة القراءة للتنزيل. احتفظ بها في مكان آمن.');
+   const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='بياناتي-النرجس.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('export-status14','تم تجهيز نسخة القراءة للتنزيل. احتفظ بها في مكان آمن.');
   }catch{if(current(v))status('export-status14','تعذر تجهيز نسخة البيانات المحددة. أعد المحاولة أو تواصل مع الإدارة.');}
   finally{btn.disabled=false;}
  };
