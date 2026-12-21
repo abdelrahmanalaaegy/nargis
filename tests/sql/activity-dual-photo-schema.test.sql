@@ -209,15 +209,26 @@ begin
     insert into public.entity_photos (business_id, photo_kind, image_b64, status)
     values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'approved');
     raise exception 'approved business photo insert unexpectedly succeeded';
-    -- The same owner must not bypass moderation for community-post photos either.
-    insert into public.entity_photos (post_id, image_b64, status)
-    values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11), 'approved');
   exception
     when insufficient_privilege then
       null;
   end;
 end
-$$;
+$;
+
+-- Community-post owners must not bypass moderation either.
+do $
+begin
+  begin
+    insert into public.entity_photos (post_id, image_b64, status)
+    values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11), 'approved');
+    raise exception 'approved community photo insert unexpectedly succeeded';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end
+$;
 
 -- An owner must not be able to promote their pending photo through UPDATE.
 -- RLS WITH CHECK rejects the statement with insufficient_privilege; catch it
@@ -270,6 +281,7 @@ do $$
 declare
   old_photo record;
   new_count integer;
+  post_count integer;
 begin
   select photo_kind, status, image_b64 into old_photo
   from public.entity_photos
@@ -290,6 +302,15 @@ begin
 
   if new_count <> 2 then
     raise exception 'expected two pending photo roles, got %', new_count;
+  end if;
+
+  select count(*) into post_count
+  from public.entity_photos
+  where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+    and status = 'pending';
+
+  if post_count <> 1 then
+    raise exception 'expected one pending community-post photo, got %', post_count;
   end if;
 
   if exists (
