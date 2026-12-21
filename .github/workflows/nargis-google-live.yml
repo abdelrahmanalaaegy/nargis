@@ -7,8 +7,8 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     env:
-      NARGIS_SUPABASE_URL: \${{ vars.NARGIS_SUPABASE_URL }}
-      NARGIS_SUPABASE_PUBLISHABLE_KEY: \${{ secrets.NARGIS_SUPABASE_PUBLISHABLE_KEY }}
+      NARGIS_SUPABASE_URL: ${{ vars.NARGIS_SUPABASE_URL }}
+      NARGIS_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NARGIS_SUPABASE_PUBLISHABLE_KEY }}
     timeout-minutes: 5
     steps:
       - name: Validate approved NARGIS Auth target
