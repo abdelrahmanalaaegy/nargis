@@ -1,28 +1,40 @@
 import React,{useEffect,useState} from 'react';
 import {RatingStars} from './ratings.jsx';
 
+const ratingFeedbackCache=new Map(),ratingMetricsCache=new Map();
+const RATING_FEEDBACK_CACHE_TTL_MS=20000,RATING_METRICS_CACHE_TTL_MS=60000;
+function cachedRatingRead(cache,key,ttl){const entry=cache.get(key);return entry&&Date.now()-entry.at<ttl?entry.value:null;}
+function saveRatingRead(cache,key,value){cache.set(key,{at:Date.now(),value});}
+if(typeof window!=='undefined')window.addEventListener('nargis-data-cache-invalidated',()=>{ratingFeedbackCache.clear();ratingMetricsCache.clear();});
+
 function Metric({label,value}){return <article className="quality-metric"><small>{label}</small><strong>{value??'—'}</strong></article>}
 function reviewDate(value){if(!value)return '—';const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleDateString('ar-EG'):'—'}
 export function RatingFeedback({role,ready,routeHash}){
  const id=decodeURIComponent(routeHash.split('/')[1]||'')||null;
  const [page,setPage]=useState(0),[retry,setRetry]=useState(0),[result,setResult]=useState({state:'loading',rows:[]});
  const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[signIn,setSignIn]=useState(false);
- const load=()=>setRetry(v=>v+1);
+ const feedbackCacheKey=role+'|'+(id||'all')+'|'+page,metricsCacheKey=role+'|'+(id||'all');
+ const load=()=>{ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);setRetry(v=>v+1)};
  useEffect(()=>{setPage(0);setDrafts({});setNotice('');setSignIn(false)},[id]);
  useEffect(()=>{
   if(!ready)return;
-  const controller=new AbortController();setResult({state:'loading',rows:[]});setMetrics({state:'loading',rows:[]});
+  const controller=new AbortController();
+  const cachedFeedback=cachedRatingRead(ratingFeedbackCache,feedbackCacheKey,RATING_FEEDBACK_CACHE_TTL_MS);
+  const cachedMetrics=cachedRatingRead(ratingMetricsCache,metricsCacheKey,RATING_METRICS_CACHE_TTL_MS);
+  setResult(cachedFeedback||{state:'loading',rows:[]});setMetrics(cachedMetrics||{state:'loading',rows:[]});
   const settle=promise=>Promise.resolve(promise).then(value=>({value}),error=>({error}));
   settle(window.nargisRatingFeedback(id,page*25,{signal:controller.signal})).then(feedback=>{
    if(controller.signal.aborted)return;
-   setResult(feedback.error?{state:'error',rows:[]}:feedback.value);
+   if(feedback.error){if(!cachedFeedback)setResult({state:'error',rows:[]});return;}
+   saveRatingRead(ratingFeedbackCache,feedbackCacheKey,feedback.value);setResult(feedback.value);
   });
   settle(window.nargisRatingQualityMetrics(id,{signal:controller.signal})).then(quality=>{
    if(controller.signal.aborted)return;
-   setMetrics(quality.error?{state:'error',rows:[]}:quality.value);
+   if(quality.error){if(!cachedMetrics)setMetrics({state:'error',rows:[]});return;}
+   saveRatingRead(ratingMetricsCache,metricsCacheKey,quality.value);setMetrics(quality.value);
   });
   return()=>controller.abort();
- },[id,page,retry,ready]);
+ },[id,page,retry,ready,feedbackCacheKey,metricsCacheKey]);
  const act=async(key,fn)=>{
   if(busy)return;setBusy(key);setNotice('');setSignIn(false);
   try{
@@ -31,6 +43,7 @@ export function RatingFeedback({role,ready,routeHash}){
    if(response!=='saved')throw Error('لم نتلقَّ تأكيدًا بحفظ الإجراء. لم نعرضه كإجراء ناجح. حاول مرة أخرى.');
    setNotice(key.startsWith('reply-')?'تم حفظ ردك بنجاح.':'تم حفظ قرار المراجعة بنجاح.');
    if(key.startsWith('reply-'))setDrafts(value=>({...value,[key.slice(6)]:''}));
+   ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);
    setRetry(value=>value+1);
   }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ الإجراء. حاول مرة أخرى.')||'تعذر تنفيذ الإجراء. حاول مرة أخرى.')}
   finally{setBusy('')}
