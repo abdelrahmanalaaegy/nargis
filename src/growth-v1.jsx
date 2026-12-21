@@ -35,7 +35,7 @@ function RequestForm({data,onSaved}){
    }
    await window.nargisGrowthRequest({business_id:business,package_id:pkg.id,goal,title:title.trim(),notes,preferred_days:Number(trial?data.trialPolicy.duration_days:days),trial_requested:trial,budget:trial||budget===''?null:Number(budget),needs_design:design,creative_type:creativeType,creative_b64:encoded});
    onSaved();
-  }catch(error){setMsg(error?.message||'تعذر إرسال الطلب. راجع البيانات وحاول مرة تانية.')}finally{setBusy(false)}
+  }catch(error){setMsg(window.nargisSafeUiErrorMessage?.(error,'تعذر إرسال الطلب. راجع البيانات وحاول مرة أخرى.')||'تعذر إرسال الطلب. راجع البيانات وحاول مرة أخرى.')}finally{setBusy(false)}
  }
  return <form ref={formRef} className="panel smart-campaign-editor merchant-ad-wizard" onSubmit={submit}>
   <div className="merchant-ad-wizard-head"><div><small>إعلان داخل النرجس</small><h2>إعلانك يوصل فكرته من غير كلام كتير</h2></div><span>{step===1?'النشاط والهدف':step===2?'الباقة والمدة':'المحتوى والمعاينة'} · {step} من 3</span></div>
@@ -110,7 +110,7 @@ export function MerchantGrowth({ready}){
     <div className="merchant-growth-card-heading"><div><small>طلب إعلان</small><h3>{r.title}</h3></div><span className={'merchant-request-status merchant-request-'+r.status}>{status[r.status]||'قيد المتابعة'}</span></div>
     {r.admin_message&&<p className="merchant-admin-message">{r.admin_message}</p>}
     {r.quoted_price!=null&&<p className="merchant-quoted-price">السعر المقترح: <b className="merchant-number">{fmt(r.quoted_price)}</b></p>}
-    {r.status==='quoted'&&<button className="btn" disabled={busy===r.id} onClick={async()=>{if(!confirm('توافق على سعر الحملة '+fmt(r.quoted_price)+'؟ لا يتم الدفع إلكترونيًا.'))return;setBusy(r.id);try{await window.nargisGrowthAccept(r.id,Number(r.quoted_price));setMessage('تم قبول السعر. الإدارة تتواصل معك للتحصيل.');refresh()}catch(e){setMessage(e.message||'تعذر قبول السعر. حاول مرة أخرى.')}finally{setBusy('')}}}>{busy===r.id?'جارٍ تأكيد الموافقة…':'موافقة على السعر'}</button>}
+    {r.status==='quoted'&&<button className="btn" disabled={busy===r.id} onClick={async()=>{if(!confirm('توافق على سعر الحملة '+fmt(r.quoted_price)+'؟ لا يتم الدفع إلكترونيًا.'))return;setBusy(r.id);try{await window.nargisGrowthAccept(r.id,Number(r.quoted_price));setMessage('تم قبول السعر. الإدارة تتواصل معك للتحصيل.');refresh()}catch(e){setMessage(window.nargisSafeUiErrorMessage?.(e,'تعذر قبول السعر. حاول مرة أخرى.')||'تعذر قبول السعر. حاول مرة أخرى.')}finally{setBusy('')}}}>{busy===r.id?'جارٍ تأكيد الموافقة…':'موافقة على السعر'}</button>}
    </article>):<section className="panel merchant-growth-empty"><span aria-hidden="true">✦</span><h3>مفيش طلبات إعلان لسه</h3><p>لما ترسل طلب إعلان جديد، هتتابع حالته ورسائل الإدارة من هنا.</p><button className="btn" type="button" disabled={!canRequest} onClick={startRequest}>إنشاء أول طلب إعلان</button></section>}
   </section>}
  </Frame>;
