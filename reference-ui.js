@@ -460,7 +460,7 @@ window.nargisSaveBusiness=async function(id,form){
  if(!categories.has(form.category_id)||!['n1','n2'].includes(form.area_id)||!Object.hasOwn(serviceModes12,form.service_mode))throw Error('اختر تصنيفًا ومنطقة وطريقة خدمة صحيحة.');
  const payload={name:String(form.name||'').trim(),category_id:form.category_id,subcategory_id:form.subcategory_id||null,area_id:form.area_id,description:String(form.description||'').trim(),public_location:String(form.public_location||'').trim()||null,hours_text:String(form.hours_text||'').trim()||null,service_mode:Object.hasOwn(serviceModes12,form.service_mode)?form.service_mode:'contact',public_phone:phone,social_links:normalizeBusinessSocialLinks(form.social_links),contact_consent:true};
  if(payload.name.length<2||payload.name.length>40||payload.description.length<5||payload.description.length>500)throw Error('راجع اسم النشاط والوصف.');
- const editing=Boolean(id);if(editing&&!validId(id))throw Error('معرّف النشاط غير صالح.');
+ const editing=Boolean(id);if(editing&&!validId(id))throw Error('بيانات النشاط غير مكتملة. أعد فتح النشاط وحاول مرة أخرى.');
  if(!payload.subcategory_id)throw Error('اختار التخصص الدقيق قبل إرسال النشاط.');
  const unchangedName=editing&&String(form.original_name||'').trim()===payload.name;
  if(unchangedName&&Array.isArray(form.compliance_issues)&&form.compliance_issues.includes('duplicate_name')){const duplicate=new Error('اسم النشاط ده مكرر. لازم تختار اسمًا مختلفًا قبل حفظ التعديلات.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}
@@ -478,14 +478,14 @@ window.nargisSaveBusiness=async function(id,form){
  return savedBusiness;
 };
 window.nargisSoftDeleteBusiness=async function(id){
- if(!validId(id))throw Error('معرّف النشاط غير صالح.');
+ if(!validId(id))throw Error('بيانات النشاط غير مكتملة. أعد فتح النشاط وحاول مرة أخرى.');
  const user=await api.user();if(!user)throw Error('سجّل الدخول أولًا.');
  const result=await api.rpc('merchant_soft_delete_business',{p_business_id:id});
  if(result!==true&&result?.success!==true)throw Error('تعذر إخفاء النشاط. تأكد من ملكيته وحاول مرة أخرى.');
  window.dispatchEvent(new Event('nargis-data-cache-invalidated'));return true;
 };
 window.nargisRestoreBusiness=async function(id){
- if(!validId(id))throw Error('معرّف النشاط غير صالح.');
+ if(!validId(id))throw Error('بيانات النشاط غير مكتملة. أعد فتح النشاط وحاول مرة أخرى.');
  const user=await api.user();if(!user)throw Error('سجّل الدخول أولًا.');
  const result=await api.rpc('merchant_restore_business',{p_business_id:id});
  if(result!==true&&result?.success!==true)throw Error('تعذر إعادة النشاط. تأكد من ملكيته وحاول مرة أخرى.');
