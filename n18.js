@@ -13,14 +13,14 @@ function controlPager18(base,page,more){
 function controlAuditStateLabel18(value){
  if(value==null)return 'غير متاح';
  if(typeof value==='object'){
-  if(value.status!=null)return String(value.status);
+  if(value.status!=null)return n05Status(value.status);
   if(typeof value.suspended==='boolean')return value.suspended?'موقوف':'نشط';
   if('deleted_at' in value)return value.deleted_at?'مؤرشف':'غير مؤرشف';
   if(typeof value.is_admin==='boolean')return value.is_admin?'مدير':'مستخدم';
   return 'تفاصيل';
  }
  if(typeof value==='boolean')return value?'مفعّل':'غير مفعّل';
- return String(value);
+ return n05Status(value);
 }
 async function adminAccountsControl18(v,raw='0',query=''){
  if(!await needAdmin(v))return;
@@ -33,7 +33,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
-  const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('en-GB'))+'</bdi>':'';
+  const until=r.suspended_until?' · حتى <bdi dir="ltr">'+esc(new Date(r.suspended_until).toLocaleString('ar-EG'))+'</bdi>':'';
   const controlLocked=r.protected||r.is_super_admin||r.is_admin;
   const suspensionForm=r.deleted_at||controlLocked||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="suspension" data-user="'+r.user_id+'" data-suspended="'+(!r.suspended)+'" data-revision="'+r.revision+'">'+
