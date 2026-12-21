@@ -21,6 +21,7 @@ const controlLinks=[
   const loadHome=()=>homePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
   const ControlHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
+  const TaxonomyReview=React.lazy(()=>import('./taxonomy-review.jsx'));
   const AdminAds=React.lazy(()=>import('./ads-admin.jsx').then(m=>({default:m.AdminAds})));
   const GrowthAdmin=React.lazy(()=>import('./growth-admin.jsx').then(m=>({default:m.GrowthAdmin})));
   const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
@@ -28,6 +29,7 @@ const controlLinks=[
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
+      {routeHash==='#taxonomy'&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady}/></LazyRoute>}
       {routeHash==='#ads-admin'&&<LazyRoute key={routeHash}><AdminAds ready={legacyReady}/></LazyRoute>}
       {routeHash==='#growth-admin'&&<LazyRoute key={routeHash}><GrowthAdmin ready={legacyReady}/></LazyRoute>}
       {routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
