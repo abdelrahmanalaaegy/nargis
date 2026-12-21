@@ -48,6 +48,9 @@ test('admin review distinguishes card and cover photos while preserving existing
  assert.match(admin,/photo_kind,status,review_revision/);
  assert.match(admin,/data-photo-review/);
  assert.match(admin,/review_revision/);
+ assert.match(admin,/startsWith\\('UklGR'\\)/);
+ assert.match(admin,/approved=\\(rows\\|\\|\\[\\]\\)\\.filter\\(row=>row\\.status==='approved'\\)/);
+ assert.match(admin,/pending=\\(rows\\|\\|\\[\\]\\)\\.find\\(row=>row\\.status==='pending'\\)/);
 });
 
 test('production schema proposal is additive, explicitly approval-gated, and does not change Storage',()=>{
