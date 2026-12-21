@@ -71,6 +71,20 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Run isolated Admin RTL visual regression
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/nargis-admin-vite.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null
+          node scripts/admin-rtl-visual.cjs
+      - name: Upload Admin RTL visual evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-admin-rtl-visual
+          path: admin-rtl-evidence/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Verify merchant activity photo failures and manual retry on Cloudflare Preview (Supabase reads mocked; writes blocked)
         env:
           NARGIS_BUSINESS_PREVIEW_URL: https://work-nargis-business-home-ph.nargis-business.pages.dev
