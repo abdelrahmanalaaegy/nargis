@@ -203,7 +203,8 @@ async function flushApprovedBusinessPhotos(){
  }
  if(approvedBusinessPhotoQueue.size&&!approvedBusinessPhotoTimer)approvedBusinessPhotoTimer=setTimeout(flushApprovedBusinessPhotos,30);
 }
-if(typeof window!=='undefined')window.addEventListener('nargis-auth-changed',()=>{
+if(typeof window!=='undefined'){
+ window.addEventListener('nargis-auth-changed',()=>{
  approvedBusinessPhotoEpoch++;approvedBusinessPhotoCache.clear();
  if(approvedBusinessPhotoTimer)clearTimeout(approvedBusinessPhotoTimer);approvedBusinessPhotoTimer=null;
  for(const entry of approvedBusinessPhotoQueue.values())for(const consumer of [...entry.consumers])settleApprovedBusinessPhotoConsumer(consumer,'');
@@ -212,7 +213,9 @@ if(typeof window!=='undefined')window.addEventListener('nargis-auth-changed',()=
  for(const batch of batches)batch.controller.abort();
  for(const entry of approvedBusinessPhotoInFlight.values())for(const consumer of [...entry.consumers])settleApprovedBusinessPhotoConsumer(consumer,'');
  approvedBusinessPhotoInFlight.clear();
-});
+ });
+ window.addEventListener('nargis-data-cache-invalidated',event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(!endpoint||endpoint==='/rest/v1/entity_photos'){approvedBusinessPhotoEpoch++;approvedBusinessPhotoCache.clear();}});
+}
 window.nargisApprovedBusinessPhoto=async function(id,{signal}={}){
  if(demoOn()||!validId(id)||signal?.aborted)return '';
  if(approvedBusinessPhotoCache.has(id)){const value=approvedBusinessPhotoCache.get(id);approvedBusinessPhotoCache.delete(id);approvedBusinessPhotoCache.set(id,value);return value;}
