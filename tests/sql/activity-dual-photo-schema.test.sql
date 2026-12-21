@@ -197,15 +197,16 @@ grant insert (business_id, post_id, image_b64) on public.entity_photos to authen
 grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
 \ir ../../docs/proposals/activity-dual-photo-schema.sql
+\ir ../../supabase/migrations/20261221223000_business_activity_photos_direct_publish.sql
 
 set role authenticated;
 set request.jwt.claim.sub = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
--- Both photo roles can be inserted for one activity as pending rows.
-insert into public.entity_photos (business_id, photo_kind, image_b64)
+-- Both activity photo roles are published immediately for their owner.
+insert into public.entity_photos (business_id, photo_kind, image_b64, status)
 values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11)),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11));
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'approved'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11), 'approved');
 
 -- Replacing an approved community photo is allowed, but the resulting row
 -- must return to pending instead of remaining approved.
@@ -215,13 +216,13 @@ where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
   and image_b64 = '/9j/BBBBBBBBBBBB'
   and status = 'approved';
 
--- Owners must not be able to bypass moderation by inserting approved rows.
+-- Business owners cannot insert a pending activity photo.
 do $$
 begin
   begin
     insert into public.entity_photos (business_id, photo_kind, image_b64, status)
-    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'approved');
-    raise exception 'approved business photo insert unexpectedly succeeded';
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'pending');
+    raise exception 'pending business photo insert unexpectedly succeeded';
   exception
     when insufficient_privilege then
       null;
@@ -243,36 +244,11 @@ begin
 end
 $$;
 
--- An owner must not be able to promote their pending photo through UPDATE.
--- RLS WITH CHECK rejects the statement with insufficient_privilege; catch it
--- and verify the pending row remains unchanged.
-do $$
-declare
-  approved_count integer;
-begin
-  begin
-    update public.entity_photos
-    set status = 'approved'
-    where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      and photo_kind = 'card'
-      and status = 'pending';
-    raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
-  exception
-    when insufficient_privilege then
-      null;
-  end;
-
-  select count(*) into approved_count
-  from public.entity_photos
-  where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-    and photo_kind = 'card'
-    and status = 'approved';
-
-  if approved_count <> 0 then
-    raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
-  end if;
-end
-$$;
+update public.entity_photos
+set image_b64 = 'UklGR' || repeat('B', 11)
+where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  and photo_kind = 'card'
+  and status = 'approved';
 
 -- A different owner's business must remain inaccessible to this upload policy.
 do $$
@@ -311,10 +287,10 @@ begin
   from public.entity_photos
   where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     and photo_kind in ('card', 'cover')
-    and status = 'pending';
+    and status = 'approved';
 
   if new_count <> 2 then
-    raise exception 'expected two pending photo roles, got %', new_count;
+    raise exception 'expected two approved photo roles, got %', new_count;
   end if;
 
   select count(*) into post_count
@@ -339,9 +315,9 @@ begin
     select 1 from pg_policies
     where schemaname = 'public'
       and tablename = 'entity_photos'
-      and policyname = 'photos_owner_insert_pending_dual_v1'
+      and policyname = 'photos_owner_insert_direct_business_v2'
   ) then
-    raise exception 'pending owner insert policy was not created';
+    raise exception 'direct business photo policy was not created';
   end if;
 end
 $$;
