@@ -69,7 +69,7 @@ async function main(){
    assert.deepEqual(result.outside,[],'account dialog text/control overflow at '+width+': '+JSON.stringify(result.outside));
    for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'account dialog outside viewport at '+width+': '+JSON.stringify(d));
    for(const b of result.buttons) assert.ok(b.left>=-1&&b.right<=width+1,'account dialog action outside viewport at '+width+': '+JSON.stringify(b));
-   await page.locator('.account-action-sheet18 [data-close-account-actions]').click();
+   await page.locator('.account-action-sheet18 [data-close-account-actions]').first().click();
    await page.locator('.account-action-sheet18[open]').waitFor({state:'hidden'});
    await page.locator('.moderation-row07 [data-open-reason]').first().click();
    await page.locator('.moderation-reason-sheet07[open]').waitFor();
