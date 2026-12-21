@@ -41,10 +41,16 @@ test('admin UI routes are included in the staging build and protected shell',()=
  assert.match(main+fs.readFileSync('src/control-home-workspace.jsx','utf8'),/#admin-control-audit\/0/);
  assert.match(ui,/admin_accounts_control_v2/);
  assert.match(ui,/const controlLocked=r\.protected\|\|r\.is_super_admin\|\|r\.is_admin/);
+ assert.match(ui,/const roleForm=r\.protected\|\|r\.is_super_admin\|\|r\.auth_sync_pending/);
+ assert.match(ui,/تأكيد سحب صلاحية المدير من هذا الحساب/);
  assert.doesNotMatch(ui,/api\.rpc\('set_account_control_v2'/);
  assert.doesNotMatch(ui,/api\.rpc\('set_account_deleted_v1'/);
  assert.match(ui,/set_admin_role_v1/);
  assert.match(ui,/admin_businesses_control_v1/);
  assert.match(ui,/admin_control_audit_v1/);
+ const roleGate=fs.readFileSync('n05.js','utf8');
+ assert.match(roleGate,/api\.rpc\('v5_admin_access_status',\{\}\)/);
+ assert.doesNotMatch(roleGate,/async function needAdmin\(v\).*admin_members/s);
+ assert.match(fs.readFileSync('n02.js','utf8'),/adminAccess=await api\.rpc\('v5_admin_access_status'/);
  assert.match(ui,/data-action="delete"/);
 });

@@ -62,7 +62,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
    '<form class="account-action18 panel" data-action="archive" data-user="'+r.user_id+'" data-deleted="'+(!r.deleted_at)+'" data-revision="'+r.revision+'">'+
    '<label class="field">سبب '+(r.deleted_at?'الاستعادة':'الأرشفة')+'<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary">'+(r.deleted_at?'استعادة الحساب':'أرشفة الحساب')+'</button><p role="status"></p></form>');
-  const roleForm=r.is_super_admin||r.auth_sync_pending?'':(
+  const roleForm=r.protected||r.is_super_admin||r.auth_sync_pending?'':(
    '<form class="account-action18 panel" data-action="role" data-user="'+r.user_id+'" data-granted="'+(!r.is_admin)+'">'+
    '<label class="field">سبب '+(r.is_admin?'سحب':'منح')+' صلاحية الإدارة<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
    '<button class="btn secondary" '+(!r.is_admin&&r.deleted_at?'disabled':'')+'>'+(r.is_admin?'سحب صلاحية المدير':'ترقية إلى مدير')+'</button><p role="status"></p></form>');
@@ -98,6 +98,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
   const btn=form.querySelector('button'),status=form.querySelector('[role=status]');
   const reason=form.elements.reason.value.trim(),user=form.dataset.user;
   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
+  if(form.dataset.action==='role'&&form.dataset.granted!=='true'&&!confirm('تأكيد سحب صلاحية المدير من هذا الحساب؟ لن يتمكن من دخول لوحة الإدارة بعد تنفيذ القرار.'))return;
   btn.disabled=true;btn.setAttribute('aria-busy','true');
   try{
    let result;
