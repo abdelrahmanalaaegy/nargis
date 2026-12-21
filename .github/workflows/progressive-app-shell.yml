@@ -97,6 +97,8 @@ jobs:
             admin-records-evidence/
           retention-days: 7
           if-no-files-found: warn
+      - name: Verify dual activity photo crop, WebP retry, and detail page at mobile width with Supabase fully mocked
+        run: node tests/browser/activity-dual-photo-mobile.preview.cjs
       - name: Verify merchant activity photo failures and manual retry on Cloudflare Preview (Supabase reads mocked; writes blocked)
         env:
           NARGIS_BUSINESS_PREVIEW_URL: https://work-nargis-business-home-ph.nargis-business.pages.dev
