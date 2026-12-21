@@ -50,5 +50,6 @@ test('shared display sanitizer removes UUIDs and preserves normal Arabic text', 
   const fn = source.slice(start, end);
   const safeText = vm.runInNewContext(fn + '; nargisSafeUiText');
   assert.equal(safeText('account · 6637a4e1-1234-4abc-9abc-123456789abc'), '');
+  assert.equal(safeText('UUID'), '');
   assert.equal(safeText('نشاط النرجس 1'), 'نشاط النرجس 1');
 });
