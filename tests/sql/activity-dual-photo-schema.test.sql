@@ -100,6 +100,7 @@ grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select on public.businesses, public.entity_photos to authenticated;
 grant insert (business_id, post_id, image_b64) on public.entity_photos to authenticated;
+grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
 \ir ../../docs/proposals/activity-dual-photo-schema.sql
 
