@@ -207,7 +207,7 @@ function controlAuditActor18(row){
 }
 function controlAuditAction18(row){
  const action=String(row.action||'');
- if(/legacy|old_role|admin_role_legacy/i.test(action)||String(row.legacy_action||'').length)return 'سجل قديم، تفاصيله غير كاملة';
+ if(/legacy|old_role|admin_role_legacy|قرار صلاحيات قديم/i.test(action)||String(row.legacy_action||'').length)return 'سجل قديم، تفاصيله غير كاملة';
  return controlAuditPhrases18[action]||'إجراء إداري';
 }
 function controlAuditTransition18(row){
@@ -235,7 +235,7 @@ async function adminControlAudit18(v,raw='0',type='',id=''){
   const name=targetNames.get((r.target_type==='business'?'business':'account')+':'+r.target_id)||(r.target_type==='business'?'نشاط محذوف':r.target_type==='admin_role'?'حساب محذوف':'حساب محذوف');
   const actor=controlAuditActor18(r),date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
   const action=controlAuditAction18(r),legacy=action==='سجل قديم، تفاصيله غير كاملة';
-  const phrase=legacy?legacy:action==='إجراء إداري'?'إجراء إداري بشأن '+kind+' '+name:action+' '+name;
+  const phrase=legacy?legacy:action==='إجراء إداري'?'إجراء إداري بشأن '+kind+' «'+name+'»':action+' «'+name+'»';
   const reason=window.nargisSafeUiText?.(r.reason,'')||'';
   const reasonBlock=reason&&!/[{}\[\]]/.test(reason)?'<details><summary>السبب</summary><p>'+esc(reason)+'</p></details>':'';
   return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(phrase)+'، بواسطة '+esc(actor)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div>'+controlAuditTransition18(r)+'<time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time>'+reasonBlock+'</article>';
