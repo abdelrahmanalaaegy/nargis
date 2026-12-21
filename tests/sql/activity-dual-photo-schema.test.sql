@@ -133,6 +133,11 @@ create policy nargis_deep_select_auth
       where b.id = entity_photos.business_id
         and b.owner_id = (select auth.uid())
     )
+    or exists (
+      select 1 from public.community_posts p
+      where p.id = entity_photos.post_id
+        and p.author_id = (select auth.uid())
+    )
   );
 
 create policy nargis_deep_update_auth
