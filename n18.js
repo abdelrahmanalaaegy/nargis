@@ -139,7 +139,7 @@ function businessControlCard18(r){
  const deleted=!!r.deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
  const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
  const publication=deleted?'مخفي من الدليل':r.status!=='approved'?'غير منشور':r.paused?'متوقف من صاحب النشاط':adminPaused?'متوقف إداريًا':'متاح للجمهور';
- const badgeClass=deleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':'is-pending';
+ const badgeClass=deleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':r.status==='pending'?'is-pending':'is-paused';
  return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div><p class="account-state18">حالة النشر: '+publication+'</p>'+
   (adminPaused?'<p class="account-state-detail18">الإيقاف الإداري: مفعّل</p>':'')+(r.paused?'<p class="account-state-detail18">الإيقاف من صاحب النشاط: مفعّل</p>':'')+
   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
@@ -174,7 +174,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الأنشطة</h1>'+
  '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا، والحذف هنا أرشفة تحفظ البيانات وتسمح بالاستعادة.</p>'+
- businessControlRows18(rows.slice(0,25))||empty('لا توجد أنشطة مطابقة','')+
+ (businessControlRows18(rows.slice(0,25))||empty('لا توجد أنشطة مطابقة',''))+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
  main.querySelectorAll('.business-action-sheet18').forEach(dialog=>{
