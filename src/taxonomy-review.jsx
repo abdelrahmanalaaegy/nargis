@@ -78,10 +78,10 @@ export default function TaxonomyReview({ready}){
 
     <section className="taxonomy-review-metrics" aria-label="ملخص قوائم المراجعة">
       <button type="button" className={queue==='missing_specialty'?'active':''} onClick={()=>{setQueue('missing_specialty');setSelected(null);}}>
-        <span>أنشطة بلا تخصص</span><strong>{number(feed.counts.missing_specialty)}</strong>
+        <span>أنشطة بلا تخصص</span><strong>{state==='ready'?number(feed.counts.missing_specialty):'—'}</strong>
       </button>
       <button type="button" className={queue==='category_mismatch'?'active':''} onClick={()=>{setQueue('category_mismatch');setSelected(null);}}>
-        <span>تصنيف يحتاج مراجعة</span><strong>{number(feed.counts.category_mismatch)}</strong>
+        <span>تصنيف يحتاج مراجعة</span><strong>{state==='ready'?number(feed.counts.category_mismatch):'—'}</strong>
       </button>
     </section>
 
