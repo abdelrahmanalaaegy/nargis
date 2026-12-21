@@ -476,7 +476,7 @@ async function businessStartup(browser) {
         building_number: null
       }]);
     }
-    if (path === '/rest/v1/businesses' && url.searchParams.get('limit') === '25') {
+    if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
       timing.businessesStartedAt ||= Date.now();
       await sleep(350);
       timing.businessesRespondedAt = Date.now();

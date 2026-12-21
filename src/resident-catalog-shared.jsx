@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 
 export const homeCategories=[
-  ['restaurants','مطاعم','coffee'],['market','سوبر ماركت','basket'],['pharmacy','صيدليات','store'],['fitness','جيم','tools'],['services','خدمات منزلية','tools'],['men-salon','كوافير رجالي','store'],['women-salon','كوافير حريمي','store'],['nursery','حضانة','request'],['games','الألعاب','store'],['car_services','خدمات السيارات','tools']
+  ['food','مطاعم وأكل','food'],['grocery','بقالة وأكل','grocery'],['health','دكاترة وصيدليات','health'],['beauty','كوافير وتجميل','beauty'],['services','صنايعية وصيانة','services'],['home_services','خدمات للبيت','home_services'],['shops','محلات ومنتجات','shops'],['homebiz','شغل من البيت','homebiz'],['delivery','توصيل ونقل','delivery'],['car_services','خدمات العربيات','car_services'],['education','تعليم وحضانات','education'],['games','رياضة وخروجات','games']
 ];
-export const homeCategorySections={restaurants:'shops',market:'shops',pharmacy:'shops',fitness:'services',services:'services','men-salon':'services','women-salon':'services',nursery:'education',games:'games',car_services:'car_services'};
+export const homeCategorySections=Object.fromEntries(homeCategories.map(([id])=>[id,id]));
 
-const commerceArtIds=['restaurants','market','pharmacy','fitness','services','men-salon','women-salon','nursery'];
-export function CommerceCategoryArt({id}){if(id==='games')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🎮</span>;if(id==='car_services')return <span aria-hidden="true" className="commerce-art commerce-art-emoji">🚗</span>;return <span aria-hidden="true" className="commerce-art" data-art={commerceArtIds.indexOf(id)}><img src="assets/hd/commerce-v4-icons.svg" alt="" width="320" height="128" decoding="async"/></span>;}
+const commerceCategoryIcons={food:'🍽️',grocery:'🛒',health:'💊',beauty:'💇',services:'🛠️',home_services:'🧹',shops:'🛍️',homebiz:'🧵',delivery:'🛵',car_services:'🚗',education:'📚',games:'⚽'};
+export function CommerceCategoryArt({id}){return <span aria-hidden="true" className="commerce-art commerce-art-emoji" data-category={id}>{commerceCategoryIcons[id]||'📍'}</span>;}
 
 export function useResidentFavoriteState(rows,active,ready,demo) {
  const [snapshot,setSnapshot]=useState({key:'',ids:new Set(),status:'idle'});

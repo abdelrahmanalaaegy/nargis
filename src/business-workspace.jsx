@@ -14,13 +14,14 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [attempt,setAttempt]=useState(0);
   const [step,setStep]=useState(1);
   const [originalName,setOriginalName]=useState('');
+  const [nameIssue,setNameIssue]=useState([]);
   const [nameCheck,setNameCheck]=useState({status:'idle'});
   const formRef=useRef(null);
   const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'instant'});formRef.current?.querySelector('[data-step="'+n+'"] input')?.focus({preventScroll:true})});};
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
-    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes});setForm(data.business);setOriginalName(data.business.name||'');setState('ready');})
+    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes});setForm(data.business);setOriginalName(data.business.name||'');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,editId,attempt]);
@@ -28,7 +29,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   useEffect(()=>{
     const name=String(form.name||'').trim();
     if(name.length<2){setNameCheck({status:'idle'});return;}
-    if(editId&&normalizeBusinessName(name)===normalizeBusinessName(originalName)){setNameCheck({status:'unchanged'});return;}
+    if(editId&&normalizeBusinessName(name)===normalizeBusinessName(originalName)&&!nameIssue.includes('duplicate_name')){setNameCheck({status:'unchanged'});return;}
     let cancelled=false;
     setNameCheck({status:'checking'});
     const timer=setTimeout(()=>{
@@ -36,7 +37,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       window.nargisBusinessNameAvailable(name,editId).then(available=>{if(!cancelled)setNameCheck({status:available===true?'available':available===false?'duplicate':'unknown'});}).catch(()=>{if(!cancelled)setNameCheck({status:'unknown'});});
     },400);
     return()=>{cancelled=true;clearTimeout(timer);};
-  },[form.name,editId,originalName]);
+  },[form.name,editId,originalName,nameIssue]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
@@ -44,7 +45,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const chooseSpecialty=id=>setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});
   const allowedDirectoryIds=new Set([form.category_id,...config.directoryMap.filter(x=>x.subcategory_id===form.subcategory_id).map(x=>x.section_id)]);
   const assignedDirectorySections=config.directorySections.filter(section=>allowedDirectoryIds.has(section.id));
-  const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;if(['duplicate','checking','unknown'].includes(nameCheck.status)){setNotice(nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا قبل الإرسال.':nameCheck.status==='checking'?'استنى لحظة لحد ما نتحقق من اسم النشاط.':'مش قادرين نأكد إن الاسم غير مكرر دلوقتي. جرّب تاني قبل الإرسال.');setStep(1);return;}setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName});if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_DUPLICATE_BUSINESS_NAME'){setNameCheck({status:'duplicate'});setStep(1);setNotice(error.message||'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا.');}else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){setNameCheck({status:'unknown'});setStep(1);setNotice(error.message||'منع تكرار الأسماء يحتاج تفعيل حماية قاعدة البيانات أولًا.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(error.message||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;if(['duplicate','checking','unknown'].includes(nameCheck.status)){setNotice(nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا قبل الإرسال.':nameCheck.status==='checking'?'استنى لحظة لحد ما نتحقق من اسم النشاط.':'مش قادرين نأكد إن الاسم غير مكرر دلوقتي. جرّب تاني قبل الإرسال.');setStep(1);return;}setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue});if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_DUPLICATE_BUSINESS_NAME'){setNameCheck({status:'duplicate'});setStep(1);setNotice(error.message||'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا.');}else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){setNameCheck({status:'unknown'});setStep(1);setNotice(error.message||'منع تكرار الأسماء يحتاج تفعيل حماية قاعدة البيانات أولًا.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(error.message||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else setNotice(error?.message||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
@@ -56,7 +57,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       <div className="business-step-indicator" aria-label={"الخطوة "+step+" من 2"}><span className={step===1?"active":""}>1. بيانات النشاط</span><span className={step===2?"active":""}>2. التواصل والمراجعة</span></div>
       <div className="business-form-step" data-step="1" hidden={step!==1}>
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
-      <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="40" value={form.name} onChange={e=>{set('name',e.target.value);setNotice('');}}/><small className={`business-name-check business-name-${nameCheck.status}`} role="status" aria-live="polite">{nameCheck.status==='checking'?'بنتأكد إن الاسم مش مسجل…':nameCheck.status==='duplicate'?'الاسم ده مسجل بالفعل. لو ده نشاطك، اطلب مراجعة ملكيته بدل إنشاء نسخة ثانية؛ ولو فرع مختلف أضف اسم الفرع أو المنطقة.':nameCheck.status==='available'?'الاسم متاح مبدئيًا. هنعمل فحص نهائي وقت الحفظ.':nameCheck.status==='unknown'?'فحص الأسماء غير مفعّل حاليًا؛ لن نرسل نشاطًا جديدًا قبل تفعيل الحماية.':'اكتب الاسم الحقيقي للنشاط كما يعرفه الجيران.'}</small></label>
+      <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="40" value={form.name} onChange={e=>{set('name',e.target.value.slice(0,40));setNotice('');}}/><small className={`business-name-check business-name-${nameCheck.status}`} role="status" aria-live="polite">{nameIssue.includes('name_too_long')&&form.name===originalName?'اسم النشاط الحالي أطول من 40 حرف؛ اختصره قبل الحفظ. ':''}{nameCheck.status==='checking'?'بنتأكد إن الاسم مش مسجل…':nameCheck.status==='duplicate'?'الاسم ده مسجل بالفعل. اختار اسمًا مختلفًا قبل الحفظ.':nameCheck.status==='available'?'الاسم متاح مبدئيًا. هنعمل فحص نهائي وقت الحفظ.':nameCheck.status==='unknown'?'فحص الأسماء غير متاح حاليًا؛ لن نرسل النشاط قبل التأكد من عدم تكراره.':'اكتب الاسم الحقيقي للنشاط كما يعرفه الجيران. الحد الأقصى 40 حرف.'}</small></label>
       <BusinessCategoryGuide items={config.categories} value={form.category_id} onChange={chooseCategory}/>
       <div className="business-specialty-guide"><SpecialtyPicker Icon={Icon} items={specialties} value={form.subcategory_id||''} label="التخصص الدقيق" placeholder="اختار التخصص الأقرب لشغلك" emptyLabel="مسح الاختيار" onChange={chooseSpecialty}/><small>التخصص مطلوب عشان نشاطك يظهر في الدليل الصحيح، مش في أقسام عشوائية.</small></div>
       {config.directorySections.length?<fieldset className="business-directory-sections"><legend>الأدلة التي يظهر فيها نشاطك</legend><p className="muted">هنحدد الأدلة تلقائيًا حسب نوع النشاط وتخصصه. ملف نشاطك واحد ولن يتكرر في قاعدة البيانات.</p><div className="business-directory-options business-directory-auto">{assignedDirectorySections.map(section=><span className="business-directory-chip" key={section.id}>{section.name}</span>)}{!assignedDirectorySections.length?<p className="muted" role="status">اختار نوع النشاط والتخصص عشان نحدد الدليل المناسب.</p>:null}</div></fieldset>:null}

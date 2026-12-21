@@ -139,3 +139,21 @@ body[data-app-role=business] .app-header-business .app-full-logo,body[data-app-r
 .resident-empty-state p{margin:0 0 9px;color:#716b79;font-size:13px;line-height:1.7}
 .resident-empty-state a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;background:#7100ca;color:#fff;text-decoration:none;font-size:12px;font-weight:850}
 @media(max-width:520px){.resident-empty-state{align-items:flex-start;padding:15px}.resident-empty-state>span{flex-basis:42px;width:42px;height:42px}}
+
+/* Resident category tiles: a single icon box and predictable tap target across every sector. */
+.resident-category{min-height:112px;padding:10px 7px;gap:7px;}
+.resident-category>span.resident-category-art{width:62px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;}
+.resident-category .commerce-art{display:grid;width:100%;height:100%;place-items:center;font-size:31px;line-height:1;}
+.resident-category b{display:grid;min-height:2.4em;align-content:center;font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere;}
+@media(max-width:520px){.resident-category{min-height:104px;padding:8px 5px}.resident-category>span.resident-category-art{width:54px;height:52px;flex-basis:52px}.resident-category .commerce-art{font-size:28px}.resident-category b{font-size:11px}}
+
+/* Final resident category grid: consistent icon boxes, centered labels and usable mobile targets. */
+.resident-category{align-items:center;justify-content:center;gap:7px;min-height:108px;padding:10px 7px;text-align:center;}
+.resident-category-grid{gap:9px;}
+.resident-category>span.resident-category-art{width:60px;height:56px;flex:0 0 56px;}
+.resident-category .commerce-art{width:100%;height:100%;font-size:30px;}
+.resident-category b{min-height:2.5em;align-content:center;font-size:12px;line-height:1.3;text-align:center;}
+.resident-section{margin:23px 0 28px;}
+.resident-search button{width:42px;height:42px;}
+@media(max-width:760px){.resident-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.resident-category{min-height:102px;padding:8px 5px}.resident-category>span.resident-category-art{width:54px;height:50px;flex-basis:50px}.resident-category .commerce-art{font-size:27px}.resident-category b{font-size:11px}}
+@media(max-width:420px){.resident-category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.resident-category{min-height:98px}.resident-category>span.resident-category-art{width:50px;height:47px;flex-basis:47px}.resident-category .commerce-art{font-size:25px}}

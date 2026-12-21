@@ -28,3 +28,15 @@ body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4
 
 @media(max-width:520px){body[data-app-role=business] .business-form-heading,body[data-app-role=business] .business-manage-heading{padding:17px 15px}body[data-app-role=business] .business-form-heading h1,body[data-app-role=business] .business-manage-heading h1{font-size:25px}}
 @media(max-width:560px){.business-directory-options{grid-template-columns:1fr}}
+
+/* Owner correction queue: clear, compact and easy to act on. */
+.merchant-compliance{display:grid;gap:10px;margin:0 0 18px;padding:15px;border:1px solid #f0d6c1;border-radius:17px;background:#fff9f3;}
+.merchant-compliance>div:first-child>b{display:block;color:#713800;font-size:15px;font-weight:900;}
+.merchant-compliance>div:first-child>p{margin:4px 0 0;color:#77665a;font-size:12px;line-height:1.6;}
+.merchant-compliance-list{display:grid;gap:8px;}
+.merchant-compliance-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #f1e3d8;border-radius:12px;background:#fff;}
+.merchant-compliance-item>div{display:grid;min-width:0;gap:4px;}
+.merchant-compliance-item>div>b{overflow:hidden;color:#302b37;font-size:13px;text-overflow:ellipsis;white-space:nowrap;}
+.merchant-compliance-item>div>small{color:#716b79;font-size:11px;line-height:1.6;}
+.merchant-compliance-item>a{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border-radius:10px;background:#a64a00;color:#fff;font-size:11px;font-weight:900;text-decoration:none;}
+@media(max-width:520px){.merchant-compliance{padding:12px}.merchant-compliance-item{align-items:stretch;flex-direction:column;gap:8px}.merchant-compliance-item>a{width:100%;min-height:40px}}
