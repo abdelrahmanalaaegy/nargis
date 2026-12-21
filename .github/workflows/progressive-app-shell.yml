@@ -73,9 +73,14 @@ jobs:
         run: npx playwright install chromium
       - name: Run isolated Admin RTL visual regression
         run: |
-          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/nargis-admin-vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 4173 --strictPort >/tmp/nargis-admin-vite.log 2>&1 &
+          VITE_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null; then break; fi
+            if ! kill -0 "$VITE_PID" 2>/dev/null; then cat /tmp/nargis-admin-vite.log; exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null || { cat /tmp/nargis-admin-vite.log; exit 1; }
           node scripts/admin-rtl-visual.cjs
       - name: Upload Admin RTL visual evidence
         if: always()
