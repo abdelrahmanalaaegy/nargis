@@ -280,7 +280,7 @@ window.nargisSaveBusinessPhoto=async function(id,kind,image_b64){
  const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول وحاول مرة أخرى.');
  const [business]=await api.rest('businesses',{select:'id,status',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
  if(!business||business.status==='suspended')throw Error('لا يمكن تعديل صور هذا النشاط حاليًا.');
- const rows=await api.rest('entity_photos',{}, {method:'POST',body:{business_id:id,photo_kind:kind,image_b64,status:'pending'},prefer:'return=representation'});
+ const rows=await api.rest('entity_photos',{}, {method:'POST',body:{business_id:id,photo_kind:kind,image_b64},prefer:'return=representation'});
  if(!rows?.length||rows[0].status!=='pending')throw Error('تعذر إرسال الصورة للمراجعة. حاول مرة أخرى.');
  return {id:rows[0].id,status:rows[0].status,photo_kind:kind};
 };
