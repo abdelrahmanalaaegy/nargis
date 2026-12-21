@@ -11,8 +11,9 @@ const policyPath='src/admin-mfa-policy.js';
 const main=fs.readFileSync('src/main.jsx','utf8');
 const adminLegacy=fs.readFileSync('n05.js','utf8');
 
-test('administrator authorization is based on authenticated membership, not MFA state',()=>{
- assert.match(adminLegacy,/async function needAdmin\(v\)[\s\S]*?admin_members[\s\S]*?if\(!Array\.isArray\(membership\)\|\|!membership\.length\)/);
+test('administrator authorization uses the shared role status and is independent of MFA state',()=>{
+ assert.match(adminLegacy,/api\.rpc\('v5_admin_access_status',\{\}\)/);
+ assert.match(backend,/admin_members/);
  assert.doesNotMatch(adminLegacy,/mfaAdminState|aal2|mfaFactors|تطبيق المصادقة/);
 });
 

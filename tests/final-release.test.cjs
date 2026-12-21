@@ -13,7 +13,7 @@ test('official domains always show real data even when an old demo preference ex
  assert.match(legacy,/demoAllowed\(\)\?'<button[^\n]*id="video-toggle-demo"/);
 });
 test('admin onboarding is explicit, does not request a new claim for existing members',()=>{
- assert.match(account,/data-admin-member="\$\{admin.length\?'yes':'no'\}"/);
+ assert.match(account,/data-admin-member="\$\{isAdmin\?'yes':'no'\}"/);
  assert.match(roles,/role==='control'.*pageOf\(location.hash\)==='account'/);
  assert.match(roles,/await api.rpc\('v5_admin_access_status',\{\}\)/);
  assert.match(roles,/if\(state==='owner_invited'\)button\([^\n]*claim_first_admin/);

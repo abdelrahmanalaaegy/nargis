@@ -252,7 +252,8 @@ test('admin can reach request moderation and campaign approval/rejection from th
   assert.match(smartAds,/review\(r,'rejected'\)/);
   assert.match(smartAds,/approval_status:decision/);
   assert.match(smartAds,/بانتظار قرار الإدارة/);
-  assert.match(smartAds,/value="pending"/);
+  assert.match(smartAds,/aria-label="حالة الحملات"/);
+  assert.match(smartAds,/\['pending','بانتظار القرار'\]/);
   assert.match(reference,/window\.nargisSmartAdSave=async function/);
   assert.match(growthAdmin,/خدمة الترويج غير مفعّلة حاليًا/);
   assert.match(growthAdmin,/open=\{!d\.packages\.some\(p=>p\.enabled\)\}/);

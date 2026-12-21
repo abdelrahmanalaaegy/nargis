@@ -10,8 +10,9 @@ const main = fs.readFileSync('src/main.jsx', 'utf8');
 const adminLegacy = fs.readFileSync('n05.js', 'utf8');
 const controlHome = fs.readFileSync('src/control-home-workspace.jsx', 'utf8');
 
-test('administrator access remains restricted by authenticated admin membership', () => {
-  assert.match(adminLegacy, /async function needAdmin\(v\)[\s\S]*?needUser\(v\)[\s\S]*?admin_members[\s\S]*?if\(!Array\.isArray\(membership\)\|\|!membership\.length\)/);
+test('administrator access uses the shared verified role status backed by membership', () => {
+  assert.match(adminLegacy, /api\.rpc\('v5_admin_access_status',\{\}\)/);
+  assert.match(backend, /admin_members/);
   assert.doesNotMatch(adminLegacy, /mfaAdminState|aal2|تطبيق المصادقة|التحقق من حماية الإدارة/);
   assert.match(backend, /admin_members/);
 });
@@ -27,7 +28,7 @@ test('React admin routing does not mount an MFA gate', () => {
 });
 
 test('Google-only sign-in does not bypass administrator authorization', () => {
-  assert.match(adminLegacy, /admin_members/);
+  assert.match(adminLegacy, /v5_admin_access_status/);
   assert.match(backend, /signInGoogle/);
   assert.match(backend, /admin_members/);
 });

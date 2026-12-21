@@ -53,7 +53,7 @@ test('admin UI routes are included in the staging build and protected shell',()=
  assert.match(ui,/إجراء إداري بشأن الصلاحيات/);
  const roleGate=fs.readFileSync('n05.js','utf8');
  assert.match(roleGate,/api\.rpc\('v5_admin_access_status',\{\}\)/);
- assert.doesNotMatch(roleGate,/async function needAdmin\(v\).*admin_members/s);
+ assert.match(roleGate,/async function needAdmin\(v\)\{const u=await needUser\(v\);if\(!u\)return null;let access='unverified';try\{access=await api\.rpc\('v5_admin_access_status',\{\}\);/);
  assert.match(fs.readFileSync('n02.js','utf8'),/adminAccess=await api\.rpc\('v5_admin_access_status'/);
  assert.match(ui,/data-action="delete"/);
 });
