@@ -31,6 +31,7 @@ function CropEditor({kind,file,value,onChange}){
  </section>;
 }
 async function encodePhoto(file,kind,crop){
+ if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة بصيغة مدعومة ولا يزيد حجمها على 8 ميجابايت.');
  const spec=LIMITS[kind],url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
@@ -69,8 +70,9 @@ export function BusinessPhotoWorkspace({active,routeHash}){
  const inputCard=useRef(null),inputCover=useRef(null),inputBoth=useRef(null);
  const load=async()=>{setData({state:'loading'});try{const result=await window.nargisBusinessPhotoData(id);setData(result);}catch{setData({state:'error'});}};
  useEffect(()=>{if(active&&id)load();},[active,id,attempt]);
- const setFile=(kind,file)=>{setFiles(current=>({...current,[kind]:file||null}));setMessage('');};
- const useBoth=file=>{if(!file)return;setFiles({card:file,cover:file});setCrops({card:{zoom:1,panX:0,panY:0,full:false},cover:{zoom:1,panX:0,panY:0,full:false}});setMessage('تم اختيار الصورة للمكانين. اضبط قص كل صورة بشكل مستقل.');};
+ const validFile=file=>!!file&&String(file.type||'').startsWith('image/')&&file.size<=8*1024*1024;
+ const setFile=(kind,file)=>{if(!file)return;if(!validFile(file)){setFiles(current=>({...current,[kind]:null}));setMessage('اختر صورة بصيغة مدعومة ولا يزيد حجمها على 8 ميجابايت.');return;}setFiles(current=>({...current,[kind]:file}));setMessage('');};
+ const useBoth=file=>{if(!file)return;if(!validFile(file)){setFiles({card:null,cover:null});setMessage('اختر صورة بصيغة مدعومة ولا يزيد حجمها على 8 ميجابايت.');return;}setFiles({card:file,cover:file});setCrops({card:{zoom:1,panX:0,panY:0,full:false},cover:{zoom:1,panX:0,panY:0,full:false}});setMessage('تم اختيار الصورة للمكانين. اضبط قص كل صورة بشكل مستقل.');};
  const save=async()=>{if(busy||(!files.card&&!files.cover))return;setBusy(true);setMessage('');setFailed([]);const errors=[],succeeded=[];
   for(const kind of ['card','cover']){const file=files[kind];if(!file)continue;try{const image_b64=await encodePhoto(file,kind,crops[kind]);await window.nargisSaveBusinessPhoto(id,kind,image_b64);succeeded.push(kind);}catch(error){errors.push(kind);setMessage(error?.message||'تعذر رفع الصورة.');}}
   setFailed(errors);if(succeeded.length)setFiles(current=>({...current,...Object.fromEntries(succeeded.map(kind=>[kind,null]))}));if(!errors.length){setFiles({card:null,cover:null});setMessage('تم إرسال الصور للمراجعة. ستظل الصور المعتمدة ظاهرة حتى اعتماد الصور الجديدة.');await load();}
