@@ -183,7 +183,7 @@ async function inspectRole(browser, role, path) {
       assert.equal(cachedFeedState.refreshResolvedAt, null, 'cached activity must render before the background refresh completes');
       assert.ok(cachedFeedState.cardText.includes('نشاط تجريبي للاختبار'), 'cached activity content must remain unchanged');
       await page.waitForFunction(() => typeof window.__businessFeedResolvedAt === 'number', null, { timeout: 10000 });
-      process.stdout.write('PERF BUSINESS STALE CACHE ' + JSON.stringify({ visibleBeforeRefresh: true, ttlMs: 300000, backgroundRefreshDelayMs: 3000 }) + '\\\\n');
+      process.stdout.write('PERF BUSINESS STALE CACHE ' + JSON.stringify({ visibleBeforeRefresh: true, ttlMs: 300000, backgroundRefreshDelayMs: 3000 }) + '\\n');
       businessHomeChunkLoaded = requested.some(url => url.includes('business-home-workspace') && url.endsWith('.js'));
       controlHomeChunkLoaded = requested.some(url => url.includes('control-home-workspace') && url.endsWith('.js'));
       assert.equal(businessHomeChunkLoaded, true, 'business home workspace must load for the business application');
