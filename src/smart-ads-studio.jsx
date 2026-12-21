@@ -58,7 +58,7 @@ function CampaignEditor({initial,renewal,onCancel,onSaved}){
    const data=payload();if(data.keywords.length>30||data.keywords.join(' ').length>2000)throw Error('حد الكلمات المفتاحية 30 كلمة أو عبارة.');
    const id=await window.nargisSmartAdSave(initial.id,data,creative,finance);
    await onSaved(id);
-  }catch(e){setError(e.message||'تعذر حفظ الحملة.');}finally{setBusy(false)}
+  }catch(e){setError(window.nargisSafeUiErrorMessage?.(e,'تعذر حفظ الحملة.')||'تعذر حفظ الحملة.');}finally{setBusy(false)}
  }
  return <form className="panel smart-campaign-editor" onSubmit={save}>
   <div className="studio-editor-head"><h2>{renewal?'تجديد الحملة':initial.id?'تعديل الحملة':'حملة جديدة'}</h2><button type="button" className="btn secondary" onClick={onCancel} disabled={busy}>رجوع</button></div>
@@ -97,7 +97,7 @@ export function SmartAdsStudio({ready,onLegacy}){
  const renew=r=>{const start=Math.max(Date.now(),Date.parse(r.ends_at)),duration=Math.max(86400000,Date.parse(r.ends_at)-Date.parse(r.starts_at));setEditor({key:'renew-'+r.id,renewal:r.id,initial:{...r,id:null,enabled:false,approval_status:'draft',payment_status:'pending',starts_at:new Date(start).toISOString(),ends_at:new Date(start+duration).toISOString()}})};
  const saved=async id=>{setEditor(null);setNotice('تم حفظ الحملة بنجاح');window.nargisSuccessV51?.('تم حفظ الحملة');setRevision(x=>x+1)};
  const review=(r,decision)=>{setNotice('');setEditor({key:'review-'+r.id+'-'+decision,initial:{...r,approval_status:decision,enabled:false},renewal:null})};
- async function pause(r){if(pauseBusy||!confirm('إيقاف الحملة؟ لن تظهر للسكان حتى إعادة تفعيلها.'))return;setPauseBusy(r.id);try{await window.nargisSmartAdPause(r.id);setNotice('تم إيقاف الحملة');setRevision(x=>x+1)}catch(e){setNotice(e.message||'تعذر الإيقاف')}finally{setPauseBusy(null)}}
+ async function pause(r){if(pauseBusy||!confirm('إيقاف الحملة؟ لن تظهر للسكان حتى إعادة تفعيلها.'))return;setPauseBusy(r.id);try{await window.nargisSmartAdPause(r.id);setNotice('تم إيقاف الحملة');setRevision(x=>x+1)}catch(e){setNotice(window.nargisSafeUiErrorMessage?.(e,'تعذر الإيقاف')||'تعذر الإيقاف')}finally{setPauseBusy(null)}}
  return <main className="smart-page ad-center smart-ads-studio"><a className="form-back" href="#admin-center">‹ رجوع</a><div className="ad-center-intro"><small>مركز الإعلانات الذكية</small><h1>إعلانات النرجس</h1><p>10 مساحات · حملات سياقية · تحصيل يدوي</p>{data.state==='ready'&&!editor&&<button className="btn" type="button" onClick={start}>+ حملة إعلانية جديدة</button>}</div>
  <p role="status">{notice}</p>
  {data.state!=='ready'?<section className="resident-empty">{data.state==='signed-out'?<a href="#account">سجّل الدخول</a>:data.state==='unauthorized'?'الإدارة فقط':data.state==='error'?<><p>تعذر تحميل مركز الإعلانات</p><button className="btn secondary" onClick={()=>setRevision(x=>x+1)}>حاول مرة تانية</button></>:'جاري تحميل الحملات…'}</section>:editor?<CampaignEditor key={editor.key} initial={editor.initial} renewal={editor.renewal} onCancel={()=>setEditor(null)} onSaved={saved}/>:<>
