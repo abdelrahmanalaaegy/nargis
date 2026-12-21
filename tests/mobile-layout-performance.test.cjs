@@ -68,7 +68,10 @@ test('critical business and admin feeds avoid auth and membership waterfalls and
  const end=feed.indexOf('window.nargisAdminSectionsFeed=',start);
  const roleFeed=feed.slice(start,end);
  assert.doesNotMatch(roleFeed,/api\.rest\('admin_members'/);
- assert.match(roleFeed,/const \[profile,rows\]=await Promise\.all\(\[\s*api\.rest\('profiles'/);\n assert.match(roleFeed,/requestIdleCallback\(loadCompliance/);\n assert.match(roleFeed,/nargis-business-compliance-ready/);\n assert.doesNotMatch(roleFeed,/Promise\.all\(\[[\s\S]*?get_my_business_compliance_v1/);
+ assert.match(roleFeed,/const \[profile,rows\]=await Promise\.all\(\[\s*api\.rest\('profiles'/);
+ assert.match(roleFeed,/requestIdleCallback\(loadCompliance/);
+ assert.match(roleFeed,/nargis-business-compliance-ready/);
+ assert.doesNotMatch(roleFeed,/Promise\.all\(\[[\s\S]*?get_my_business_compliance_v1/);
  assert.match(hook,/ADMIN_REVIEW_TIMEOUT_MS = 10000/);
  assert.match(hook,/setFeed\(\{state:'error'\}\)/);
  assert.match(backend,/\[NARGIS_REQUEST\]/);
