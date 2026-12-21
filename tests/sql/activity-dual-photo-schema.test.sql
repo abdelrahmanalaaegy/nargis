@@ -113,8 +113,22 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11)),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11));
 
+-- Owners must not be able to bypass moderation by inserting approved rows.
+do $
+begin
+  begin
+    insert into public.entity_photos (business_id, photo_kind, image_b64, status)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'approved');
+    raise exception 'approved business photo insert unexpectedly succeeded';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end
+$;
+
 -- A different owner's business must remain inaccessible to this upload policy.
-do $$
+do $
 begin
   begin
     insert into public.entity_photos (business_id, photo_kind, image_b64)
@@ -153,6 +167,15 @@ begin
 
   if new_count <> 2 then
     raise exception 'expected two pending photo roles, got %', new_count;
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'entity_photos'
+      and policyname = 'photos_owner_insert'
+  ) then
+    raise exception 'legacy approved business upload policy still exists';
   end if;
 
   if not exists (
