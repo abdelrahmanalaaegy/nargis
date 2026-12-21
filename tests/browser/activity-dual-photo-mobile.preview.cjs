@@ -1,0 +1,113 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const {mkdirSync}=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+const origin='http://127.0.0.1:4175';
+const supabaseHost='tvjghotcgsdzafnkeudn.supabase.co';
+const userId='00000000-0000-4000-8000-000000000091';
+const businessId='00000000-0000-4000-8000-000000000092';
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/wX8AAAAASUVORK5CYII=';
+const pngUrl='data:image/png;base64,'+png;
+const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4175','--strictPort'],{stdio:'ignore',env:process.env});
+const output=path.join(process.cwd(),'artifacts','mobile');
+mkdirSync(output,{recursive:true});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(origin+'/business.html');if(r.ok)return;}catch{}await sleep(250);}throw new Error('Local NARGIS preview did not start.');}
+async function installMocks(context,role){
+ await context.addInitScript(({role,userId,businessId,pngUrl})=>{
+  localStorage.setItem('nargis-demo','false');
+  if(role==='business')localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:userId}}));
+  window.__savedActivityPhotos=[];
+  window.__failCoverOnce=false;
+  window.__mockBusinessPhotoData=async()=>{
+   const pending={};
+   for(const row of window.__savedActivityPhotos)pending[row.kind]={id:'pending-'+row.kind,src:pngUrl,legacy:false,status:'pending'};
+   return {state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved'},approved:{legacy:{id:'legacy-photo',src:pngUrl,legacy:true,status:'approved'}},pending};
+  };
+  window.__mockSaveBusinessPhoto=async(id,kind,image_b64)=>{
+   if(kind==='cover'&&!window.__failCoverOnce){window.__failCoverOnce=true;throw new Error('تعذر رفع صورة الغلاف — فشل تجريبي للاختبار');}
+   window.__savedActivityPhotos.push({kind,image_b64});
+   return {id:'pending-'+kind,status:'pending',photo_kind:kind};
+  };
+  let realBusinessData,realBusinessSave,realStoreData;
+  Object.defineProperty(window,'nargisBusinessPhotoData',{configurable:true,get(){return window.__mockBusinessPhotoData||realBusinessData;},set(fn){realBusinessData=fn;}});
+  Object.defineProperty(window,'nargisSaveBusinessPhoto',{configurable:true,get(){return window.__mockSaveBusinessPhoto||realBusinessSave;},set(fn){realBusinessSave=fn;}});
+  window.__mockResidentStoreData=async()=>({state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved',paused:false,category_id:'shops',area_id:'n1',description:'وصف النشاط يظهر هنا بشكل طبيعي.',public_location:'',hours_text:'',social_links:[]},photoCover:pngUrl,photoCoverLegacy:false,availabilityText:'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0});
+  Object.defineProperty(window,'nargisResidentStoreData',{configurable:true,get(){return window.__mockResidentStoreData||realStoreData;},set(fn){realStoreData=fn;}});
+ },{role,userId,businessId,pngUrl});
+}
+async function interceptSupabase(page){
+ const blocked=[];
+ page.on('request',request=>{const url=new URL(request.url());if(url.hostname===supabaseHost&&!['GET','OPTIONS'].includes(request.method()))blocked.push({method:request.method(),path:url.pathname});});
+ await page.route('**/*',async route=>{
+  const request=route.request(),url=new URL(request.url());
+  if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.abort();
+  if(!url.hostname.endsWith('.supabase.co'))return route.continue();
+  if(url.hostname!==supabaseHost)return route.abort();
+  if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'*'}});
+  if(request.method()!=='GET')return route.fulfill({status:405,contentType:'application/json',body:JSON.stringify({message:'All writes are blocked in this local preview test.'})});
+  if(url.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:userId})});
+  if(url.pathname==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{display_name:'معاينة محلية',contact_phone:'01000000000',area_id:'n1',building_number:'1'}])});
+  if(url.pathname==='/rest/v1/businesses')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:businessId,name:'نشاط معاينة الصور',status:'approved',category_id:'shops',area_id:'n1',paused:false}])});
+  return route.fulfill({status:200,contentType:'application/json',body:'[]'});
+ });
+ return blocked;
+}
+(async()=>{
+ let browser;
+ try{
+  await waitForServer();
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  await installMocks(context,'business');
+  const page=await context.newPage(),blocked=await interceptSupabase(page);
+  await page.goto(origin+'/business.html#photo/business/'+businessId,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await page.waitForSelector('.business-photo-page',{timeout:20000});
+  await page.locator('.activity-photo-single input').setInputFiles({name:'activity.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>document.querySelectorAll('.activity-photo-stage').length===2,null,{timeout:10000});
+  const stages=await page.locator('.activity-photo-stage').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,ratio:r.width/r.height};}));
+  assert.ok(Math.abs(stages[0].ratio-1)<.03,'card crop preview must be square');
+  assert.ok(Math.abs(stages[1].ratio-4/3)<.03,'cover crop preview must be 4:3');
+  await page.screenshot({path:path.join(output,'activity-photo-crop-390x844.png'),fullPage:true});
+  await page.locator('.activity-photo-slot').nth(0).screenshot({path:path.join(output,'activity-photo-card-square-390x844.png')});
+  await page.locator('.activity-photo-slot').nth(1).screenshot({path:path.join(output,'activity-photo-cover-4x3-390x844.png')});
+  await page.locator('.activity-photo-slot').nth(0).getByRole('button',{name:'إظهار الصورة كاملة'}).click();
+  await page.waitForSelector('.activity-photo-stage.is-full');
+  await page.screenshot({path:path.join(output,'activity-photo-full-image-blur-390x844.png'),fullPage:true});
+  await page.locator('.activity-photo-upload .business-submit').click();
+  await page.getByRole('button',{name:'إعادة محاولة رفع الصور المتعثرة'}).waitFor({timeout:10000});
+  assert.deepEqual(await page.evaluate(()=>window.__savedActivityPhotos.map(x=>x.kind)),['card'],'card should succeed while the simulated cover failure remains retryable');
+  await page.locator('.activity-photo-upload .business-submit').click();
+  await page.waitForFunction(()=>window.__savedActivityPhotos.length===2,null,{timeout:10000});
+  const saved=await page.evaluate(()=>window.__savedActivityPhotos);
+  assert.deepEqual(saved.map(x=>x.kind),['card','cover']);
+  for(const row of saved){assert.ok(row.image_b64.startsWith('UklGR'),'uploads must be WebP');assert.ok(row.image_b64.length<=128000,'compressed WebP must fit the current database limit');}
+  assert.equal(await page.locator('.activity-photo-current-grid em').count(),2,'the previous approved image must remain visible while both new images are pending');
+  assert.deepEqual(blocked,[],'no Supabase write may leave this local mocked test');
+  process.stdout.write('ACTIVITY PHOTO CROP '+JSON.stringify({mobileViewport:'390x844',cardRatio:stages[0].ratio,coverRatio:stages[1].ratio,webpUploads:saved.length,retryRecovered:true,legacyApprovedImageRetained:true,supabaseWritesBlocked:true})+'\n');
+  await context.close();
+
+  const resident=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  await installMocks(resident,'resident');
+  const residentPage=await resident.newPage(),residentBlocked=await interceptSupabase(residentPage);
+  await residentPage.goto(origin+'/index.html#store/'+businessId,{waitUntil:'domcontentloaded',timeout:60000});
+  await residentPage.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await residentPage.waitForSelector('.resident-store-hero .resident-store-photo',{timeout:20000});
+  const cover=await residentPage.locator('.resident-store-hero .resident-store-photo').boundingBox();
+  assert.ok(Math.abs(cover.width/cover.height-4/3)<.04,'activity detail cover must render at 4:3');
+  assert.equal(await residentPage.locator('.resident-store-meta').count(),0,'empty purple metadata strip must not render');
+  assert.equal(await residentPage.locator('.resident-section-head span').count(),0,'unexplained item count must not render');
+  await residentPage.screenshot({path:path.join(output,'activity-detail-page-390x844.png'),fullPage:true});
+  assert.deepEqual(residentBlocked,[],'resident page must not write to Supabase');
+  process.stdout.write('ACTIVITY DETAIL MOBILE '+JSON.stringify({mobileViewport:'390x844',coverRatio:cover.width/cover.height,emptyMetadataHidden:true,itemCountHidden:true,supabaseWritesBlocked:true})+'\n');
+  await resident.close();
+ }finally{
+  if(browser)await browser.close();
+  server.kill('SIGTERM');
+ }
+})().catch(error=>{process.stderr.write(String(error.stack||error)+'\n');process.exitCode=1;});
