@@ -309,6 +309,11 @@ body[data-app-role="control"] .moderation-details07>summary{
   cursor:pointer;
 }
 body[data-app-role="control"] .moderation-details07[open]{padding-bottom:4px}
+body[data-app-role="control"] #main .moderation-row07{gap:7px;margin:7px 0;padding:11px}
+body[data-app-role="control"] #main .moderation-row07-head h2{font-size:14px;line-height:1.4}
+body[data-app-role="control"] #main .moderation-actions07>summary{min-height:34px}
+body[data-app-role="control"] #main .moderation-actions07 .actions{display:flex;flex-wrap:wrap;gap:6px}
+body[data-app-role="control"] #main .moderation-actions07 .btn{flex:1 1 92px;min-height:36px;padding:7px 10px;font-size:12px}
 body[data-app-role="control"] .moderation-row07>.actions{margin-top:0;gap:7px}
 body[data-app-role="control"] .moderation-row07>.actions .btn{flex:1 1 92px;min-width:0}
 body[data-app-role="control"] .moderation-row07 .reason14{margin:8px 0}
