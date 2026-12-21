@@ -203,7 +203,7 @@ $$;
 -- An owner must not be able to promote their pending photo through UPDATE.
 -- RLS WITH CHECK rejects the statement with insufficient_privilege; catch it
 -- and verify the pending row remains unchanged.
-do $
+do $$
 declare
   approved_count integer;
 begin
@@ -229,7 +229,7 @@ begin
     raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
   end if;
 end
-$;
+$$;
 
 -- A different owner's business must remain inaccessible to this upload policy.
 do $$
