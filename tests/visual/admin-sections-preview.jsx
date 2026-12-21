@@ -6,6 +6,7 @@ import '../../src/styles.css';
 import '../../src/role-experiences-v2.css';
 import '../../src/visual-lock.css';
 import '../../src/visual-lock-inner.css';
+import '../../src/control-experiences-v2.css';
 
 const names=[
  ['shops','المحلات والمتاجر','دليل المحلات والمطاعم والخدمات التجارية.'],
