@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const migration=fs.readFileSync('supabase/migrations/20261220210000_nargis_activity_taxonomy_and_compliance_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql','utf8');
 const home=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
 const legacyCategories=fs.readFileSync('app.js','utf8');
 const residentHome=fs.readFileSync('src/resident-home-workspace.jsx','utf8');
