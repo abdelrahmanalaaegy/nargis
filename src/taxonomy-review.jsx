@@ -42,7 +42,7 @@ export default function TaxonomyReview({ready}){
 
   const rows=useMemo(()=>feed.items.filter(item=>
     item.issue_type===queue &&
-    (!query.trim()||[item.business_name,item.description,item.current_category_name,item.current_specialty_name,item.suggested_category_name,item.suggested_specialty_name].some(v=>String(v||'').toLocaleLowerCase('ar').includes(query.trim().toLocaleLowerCase('ar')))
+    (!query.trim()||[item.business_name,item.description,item.current_category_name,item.current_specialty_name,item.suggested_category_name,item.suggested_specialty_name].some(v=>String(v||'').toLocaleLowerCase('ar').includes(query.trim().toLocaleLowerCase('ar'))))
   ),[feed.items,queue,query]);
 
   const submit=async()=>{
