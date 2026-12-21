@@ -38,7 +38,7 @@ export default function AdminSections({ready}){
     try{
       saved=await window.nargisSetSectionVisibility(section.id,nextEnabled,section.revision);
     }catch(error){
-      setNotice(error?.message||'لم يتم حفظ التغيير. لم تتغير حالة القسم.');
+      setNotice(window.nargisSafeUiErrorMessage?.(error,'لم يتم حفظ التغيير. لم تتغير حالة القسم.')||'لم يتم حفظ التغيير. لم تتغير حالة القسم.');
       setAttempt(value=>value+1);
       setBusy('');
       return;
@@ -94,9 +94,9 @@ export default function AdminSections({ready}){
       <section className="panel admin-section-audit">
         <div className="role-home-section-title"><div><small>التغييرات المسجلة</small><h2>سجل ظهور الأقسام</h2></div></div>
         {audit.length?audit.map(row=><article className="admin-section-audit-row" key={row.id}>
-          <strong>{sections.find(section=>section.id===row.section_id)?.name||row.section_id}</strong>
+          <strong>{sections.find(section=>section.id===row.section_id)?.name||'قسم محذوف'}</strong>
           <span>{row.previous_enabled?'ظاهر':'مخفي'} ← {row.new_enabled?'ظاهر':'مخفي'}</span>
-          <small>{dateText(row.created_at)} · بواسطة حساب الأدمن {String(row.actor_id||'').slice(0,8)||'غير محدد'}</small>
+          <small>{dateText(row.created_at)} · بواسطة {row.actor_name||'مسؤول الإدارة'}</small>
         </article>):<p className="muted">لا توجد تغييرات مسجلة حتى الآن.</p>}
       </section>
     </>:null}
