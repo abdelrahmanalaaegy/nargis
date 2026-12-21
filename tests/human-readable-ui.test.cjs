@@ -1,9 +1,10 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 test('moderation and account audit screens never render internal UUID fields', () => {
   const moderation = read('n06.js');
