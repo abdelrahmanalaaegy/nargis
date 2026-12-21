@@ -199,7 +199,7 @@ test('legacy activity form cannot bypass the guarded business save path',()=>{
 });
 
 test('business names are checked globally and enforced atomically by the database migration',()=>{
-  const migration=read('supabase/migrations/20261220195500_nargis_global_business_name_uniqueness_v1.sql');
+  const migration=read('supabase/migrations/20261221005711_nargis_global_business_name_uniqueness_v1.sql');
   assert.match(reference,/check_business_name_available_v1/);
   assert.match(reference,/NARGIS_DUPLICATE_BUSINESS_NAME/);
   assert.match(reference,/error\?\.code==='PGRST202'\|\|error\?\.code==='42883'\)return null/);
