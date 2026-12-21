@@ -53,10 +53,13 @@ async function main() {
           cardCount: cards.length,
           overflowing,
           overlappingCards,
+          cardLayout: cards.slice(0, 2).map(card => ({card: rect(card), copy: rect(card.querySelector('.admin-section-copy')), actions: rect(card.querySelector('.admin-section-actions'))})),
           buttons: [...document.querySelectorAll('.admin-section-card button')].map(rect)
         };
       });
 
+      await page.screenshot({ path: 'admin-rtl-evidence/admin-sections-' + width + 'px.png', fullPage: true, animations: 'disabled' });
+      console.log('LAYOUT ' + width + 'px ' + JSON.stringify(result.cardLayout));
       assert.equal(result.documentWidth, width, 'page must not overflow horizontally at ' + width + 'px');
       assert.equal(result.cardCount, 18);
       assert.equal(result.overflowing.length, 0,
