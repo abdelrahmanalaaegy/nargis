@@ -201,7 +201,7 @@ end
 $$;
 
 -- An owner must not be able to promote their pending photo through UPDATE.
-do $
+do $$
 declare
   changed integer;
 begin
@@ -215,7 +215,7 @@ begin
     raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
   end if;
 end
-$;
+$$;
 
 -- A different owner's business must remain inaccessible to this upload policy.
 do $$
