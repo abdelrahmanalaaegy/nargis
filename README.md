@@ -23,3 +23,20 @@ Current V2 progress, verification evidence, and remaining release blockers are t
 ## Cleanup V4 distribution
 
 Classic modules remain source files and are concatenated in their existing order into `legacy-runtime.js`. The V4 static build no longer publishes the 19 duplicate standalone JavaScript files. `scripts/cleanup-v4-build-size.cjs` verifies the distribution contract. The three React entry points, offline cache and isolated backend remain unchanged.
+
+
+## Admin taxonomy review workspace (staging)
+
+The admin route `#taxonomy` provides a human-reviewed queue for missing specialties and high-confidence category mismatches. It is intentionally not an automatic bulk-correction job: each decision requires an authenticated active admin session and a reason, and approved changes are guarded by a business revision check and written to the audit trail.
+
+The review workflow migration is `supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql`. Apply it only to the isolated Nargis staging project while validating this PR. The migration creates the review queue and audit infrastructure; it does not bulk-update business taxonomy. Do not apply it to production as part of preview testing.
+
+For a safe staging walkthrough:
+1. Sign in with an authorized staging admin account.
+2. Open the Admin shortcuts and choose “التصنيفات والتخصصات” (route `#taxonomy`).
+3. Confirm the missing-specialty and category-mismatch queues load from the admin RPC.
+4. Inspect a proposal without making a decision; verify current/proposed category and specialty, rationale, confidence, and revision state.
+5. Exercise approve/reject/defer/request-info only against disposable staging records, and confirm the audit trail records reviewer, reason, and before/after values.
+6. Verify stale proposals cannot be approved and that non-admin/anonymous requests are rejected.
+
+A green CI run or successful static build is not a substitute for this authenticated browser walkthrough. Keep the PR in draft until the staging UI and RPC flow have been exercised end to end.
