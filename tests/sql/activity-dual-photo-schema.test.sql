@@ -201,21 +201,35 @@ end
 $$;
 
 -- An owner must not be able to promote their pending photo through UPDATE.
-do $$
+-- RLS WITH CHECK rejects the statement with insufficient_privilege; catch it
+-- and verify the pending row remains unchanged.
+do $
 declare
-  changed integer;
+  approved_count integer;
 begin
-  update public.entity_photos
-  set status = 'approved'
+  begin
+    update public.entity_photos
+    set status = 'approved'
+    where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      and photo_kind = 'card'
+      and status = 'pending';
+    raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
+  select count(*) into approved_count
+  from public.entity_photos
   where business_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     and photo_kind = 'card'
-    and status = 'pending';
-  get diagnostics changed = row_count;
-  if changed <> 0 then
+    and status = 'approved';
+
+  if approved_count <> 0 then
     raise exception 'owner unexpectedly promoted a pending photo through UPDATE';
   end if;
 end
-$$;
+$;
 
 -- A different owner's business must remain inaccessible to this upload policy.
 do $$
