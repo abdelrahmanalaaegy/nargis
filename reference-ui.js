@@ -255,6 +255,32 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
  return true;
 };
+window.nargisBusinessPhotoData=async function(id){
+ if(!validId(id)||demoOn())return {state:'unavailable'};
+ const user=await api.user();if(!user)return {state:'signed-out'};
+ const [business]=await api.rest('businesses',{select:'id,name,status,owner_id',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
+ if(!business||business.status==='suspended')return {state:'unavailable'};
+ const rows=await api.rest('entity_photos',{select:'id,business_id,image_b64,photo_kind,status,review_revision,review_reason,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'30'});
+ const approved={},pending={};
+ for(const row of rows||[]){
+  const kind=row.photo_kind||'legacy',target=row.status==='approved'?approved:row.status==='pending'?pending:null;
+  if(!target)continue;
+  const src=photoDataURL(row.image_b64);if(!src)continue;
+  if(kind==='legacy'){if(!target.legacy)target.legacy={id:row.id,src,legacy:true,status:row.status};}
+  else if(['card','cover'].includes(kind)&&!target[kind])target[kind]={id:row.id,src,legacy:false,status:row.status,reviewReason:row.review_reason||''};
+ }
+ return {state:'ready',business,approved,pending};
+};
+window.nargisSaveBusinessPhoto=async function(id,kind,image_b64){
+ if(!validId(id)||!['card','cover'].includes(kind)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
+ if(!photoDataURL(image_b64))throw Error('صيغة الصورة غير صالحة أو حجمها أكبر من المسموح.');
+ const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول وحاول مرة أخرى.');
+ const [business]=await api.rest('businesses',{select:'id,status',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
+ if(!business||business.status==='suspended')throw Error('لا يمكن تعديل صور هذا النشاط حاليًا.');
+ const rows=await api.rest('entity_photos',{}, {method:'POST',body:{business_id:id,photo_kind:kind,image_b64,status:'pending'},prefer:'return=representation'});
+ if(!rows?.length||rows[0].status!=='pending')throw Error('تعذر إرسال الصورة للمراجعة. حاول مرة أخرى.');
+ return {id:rows[0].id,status:rows[0].status,photo_kind:kind};
+};
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
 window.nargisSaveFavorite=async function(id){
  if(!validId(id)||demoOn())return 'invalid';
