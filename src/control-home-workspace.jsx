@@ -31,7 +31,7 @@ export function createControlHome(shared) {
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
       {feed.state==='ready'?<>
-        <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>عنصر ينتظر المراجعة حسب قوائم الإدارة</span></section>
+        <section className="control-live-total"><b>{new Intl.NumberFormat('ar-EG').format(feed.total||0)}</b><span>سجل يحتاج إلى مراجعة حسب قوائم الإدارة</span></section>
         <div className="role-home-section-title"><div><small>أعداد فعلية من قاعدة البيانات</small><h2>مراجعة وإشراف</h2></div><a href="#audit-log">سجل القرارات</a></div>
         <div className="control-queue-grid">{controlLinks.map(([href,label,icon,keys],i)=>{const count=keys.reduce((sum,key)=>sum+Number(feed.queue?.[key]||0),0);return <a href={href} key={href} className={`control-queue tone-${i%6+1}`}><span className="control-queue-icon"><Icon name={icon} size={22}/></span><b>{label}</b><strong>{new Intl.NumberFormat('ar-EG').format(count)}</strong><small className="control-queue-state">{count?'بانتظار المراجعة':'لا توجد عناصر معلّقة'}</small><span className="control-queue-open">فتح القائمة</span></a>;})}</div>
         <div className="control-shortcut-groups" aria-label="أدوات الإدارة">
