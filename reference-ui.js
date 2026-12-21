@@ -287,8 +287,8 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
    api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'role-home-compliance'}).then(complianceRows=>{
     const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
     const complianceIssues=rows.filter(row=>complianceById.has(String(row.id))).map(row=>({businessId:String(row.id),name:String(row.name||''),issues:complianceById.get(String(row.id))}));
-    window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues}}));
-   }).catch(()=>window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[]}})));
+    window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues,complianceError:false}}));
+   }).catch(()=>window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[],complianceError:true}})));
   };
   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadCompliance,{timeout:1200});else setTimeout(loadCompliance,180);
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
