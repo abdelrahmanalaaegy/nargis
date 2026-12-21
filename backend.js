@@ -81,9 +81,9 @@ function nargisSafeUiErrorMessage(error,fallback='حدثت مشكلة. حاول 
 }
 function nargisSafeUiText(value,fallback=''){
  let text=String(value??'');
- text=text.replace(/\\b(?:account|item|entity|user|business|product)\\s*[·:]\\s*[0-9a-f-]{8,}(?:…|\\.\\.\\.)?/gi,'');
- text=text.replace(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b/gi,'');
- text=text.replace(/\\s{2,}/g,' ').trim();
+ text=text.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'');
+ text=text.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'');
+ text=text.replace(/\s{2,}/g,' ').trim();
  return text||fallback;
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
