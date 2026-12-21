@@ -34,7 +34,7 @@ async function installMocks(context,role){
    window.__savedActivityPhotos.push({kind,image_b64});
    return {id:'pending-'+kind,status:'pending',photo_kind:kind};
   };
-  let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites,realMerchantCheck;
+  let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites,realMerchantCheck,realPublicComments;
   const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
   defineMock('nargisBusinessPhotoData',()=>window.__mockBusinessPhotoData||realBusinessData,fn=>{realBusinessData=fn;});
   defineMock('nargisSaveBusinessPhoto',()=>window.__mockSaveBusinessPhoto||realBusinessSave,fn=>{realBusinessSave=fn;});
@@ -51,6 +51,8 @@ async function installMocks(context,role){
   defineMock('nargisRatingSummaries',()=>window.__mockRatings||realRatings,fn=>{realRatings=fn;});
   defineMock('nargisFavoriteBusinessIds',()=>window.__mockFavorites||realFavorites,fn=>{realFavorites=fn;});
   defineMock('nargisMerchantSessionCheck',()=>async()=>true,fn=>{realMerchantCheck=fn;});
+  window.__mockPublicRatingComments=async()=>[];
+  defineMock('nargisPublicRatingComments',()=>window.__mockPublicRatingComments||realPublicComments,fn=>{realPublicComments=fn;});
  },{role,userId,businessId,pngUrl});
 }
 function assertNoPhotoWrites(attempts){assert.ok(attempts.every(item=>!item.path.includes('/rest/v1/entity_photos')),'activity photo uploads must stay mocked and never reach Supabase');}
@@ -138,7 +140,8 @@ async function interceptSupabase(page){
   assert.ok(Math.abs(cover.width/cover.height-4/3)<.04,'activity detail cover must render at 4:3');
   assert.equal(await residentPage.locator('.resident-store-meta').count(),0,'empty purple metadata strip must not render');
   assert.equal(await residentPage.locator('.resident-section-head span').count(),0,'unexplained item count must not render');
-  await residentPage.screenshot({path:path.join(output,'activity-detail-page-390x844.png'),fullPage:true});
+  await residentPage.screenshot({path:path.join(output,'activity-detail-page-390x844.png')});
+  await residentPage.screenshot({path:path.join(output,'activity-detail-page-full-390x844.png'),fullPage:true});
   assertNoPhotoWrites(residentBlocked);
   process.stdout.write('ACTIVITY DETAIL MOBILE '+JSON.stringify({mobileViewport:'390x844',coverRatio:cover.width/cover.height,emptyMetadataHidden:true,itemCountHidden:true,supabaseWritesBlocked:true})+'\n');
   await resident.close();
