@@ -429,7 +429,8 @@ window.nargisJoinStoreLoyalty=async function(id){
 window.nargisRecordStoreInteraction=(id,event)=>record05(id,event);
 const businessSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be']};
 const BUSINESS_FORM_REFERENCE_TTL_MS=5*60*1000;
-let businessFormReferenceCache=null,businessFormReferencePromise=null;
+let businessFormReferenceCache=null;
+let businessFormReferencePromise=null;
 async function loadBusinessFormReferences(){
  if(businessFormReferenceCache&&Date.now()-businessFormReferenceCache.at<BUSINESS_FORM_REFERENCE_TTL_MS)return businessFormReferenceCache.value;
  if(!businessFormReferencePromise){
@@ -446,7 +447,8 @@ async function loadBusinessFormReferences(){
  return businessFormReferencePromise;
 }
 window.addEventListener('nargis-data-cache-invalidated',()=>{businessFormReferenceCache=null;});
-const merchantMetricsCache=new Map(),businessManageFeedCache=new Map();
+const merchantMetricsCache=new Map();
+const businessManageFeedCache=new Map();
 window.addEventListener('nargis-data-cache-invalidated',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
 window.addEventListener('nargis-auth-changed',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
 function normalizeBusinessSocialLinks(value){
