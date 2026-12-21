@@ -282,7 +282,7 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
    api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
   ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
-  const identity='business|'+(window.nargisIdentityKey?.()||'anon');
+  let identityValue='anon';try{identityValue=window.nargisIdentityKey?.()||identityValue;}catch{}const identity='business|'+identityValue;
   const loadCompliance=()=>{
    api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'role-home-compliance'}).then(complianceRows=>{
     const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
@@ -448,6 +448,7 @@ async function loadBusinessFormReferences(){
 window.addEventListener('nargis-data-cache-invalidated',()=>{businessFormReferenceCache=null;});
 const merchantMetricsCache=new Map(),businessManageFeedCache=new Map();
 window.addEventListener('nargis-data-cache-invalidated',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
+window.addEventListener('nargis-auth-changed',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
 function normalizeBusinessSocialLinks(value){
  const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{},result={};
  for(const key of ['facebook','instagram','tiktok','youtube','website']){
