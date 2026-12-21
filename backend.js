@@ -64,6 +64,21 @@ function nargisRequestErrorMessage(error){
  if(code==='NARGIS_BAD_RESPONSE')return 'تعذر قراءة البيانات بشكل صحيح. أعد المحاولة.';
  return 'حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.';
 }
+function nargisSafeUiErrorMessage(error,fallback='حدثت مشكلة. حاول مرة أخرى.'){
+ const code=String(error?.code||'').toUpperCase();
+ const custom={
+  NARGIS_DUPLICATE_BUSINESS_NAME:'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.',
+  NARGIS_NAME_GUARD_NOT_READY:'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.',
+  NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED:'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.'
+ };
+ if(custom[code])return custom[code];
+ if(['NARGIS_INVALID_TEXT','NARGIS_INVALID_PRICE'].includes(code)){
+  const message=String(error?.message||'').trim();
+  if(message&&!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|PGRST\\d+|HTTP\\s+\\d{3}/i.test(message))return message;
+ }
+ const safe=nargisRequestErrorMessage(error);
+ return safe==='حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.'?fallback:safe;
+}
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
 function nargisShouldInvalidateRequestCaches(path){const target=String(path||'').split('?')[0];return !['/rest/v1/smart_notice_inbox_v1','/rest/v1/rpc/record_smart_ad_v1','/rest/v1/rpc/record_search_interest_v2','/rest/v1/rpc/submit_business_rating','/rest/v1/rpc/reply_business_rating','/rest/v1/rpc/moderate_business_rating'].includes(target);}
@@ -509,6 +524,7 @@ if(typeof window!=='undefined'){
  try{queueStartupDiagnostics((window.nargisGetStartupDiagnostics?.()||[]).slice(-15))}catch{}
  window.nargisIdentityKey=()=>api.identityKey();
  window.nargisRequestErrorMessage=nargisRequestErrorMessage;
+ window.nargisSafeUiErrorMessage=nargisSafeUiErrorMessage;
  window.nargisAdminMfaState=()=>api.mfaAdminState();
  window.nargisAdminMfaChallenge=id=>api.mfaChallenge(id);
  window.nargisAdminMfaVerify=(id,challengeId,code)=>api.mfaVerify(id,challengeId,code);
