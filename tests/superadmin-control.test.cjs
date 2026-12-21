@@ -49,7 +49,7 @@ test('admin UI routes are included in the staging build and protected shell',()=
  assert.match(ui,/admin_businesses_control_v1/);
  assert.match(ui,/admin_control_audit_v1/);
  assert.match(ui,/المنفذ غير مسجل/);
- assert.match(ui,/admin_approve:'وافق على منح صلاحية مدير/;
+ assert.match(ui,/admin_approve:'وافق على منح صلاحية مدير/);
  assert.match(ui,/إجراء إداري بشأن الصلاحيات/);
  const roleGate=fs.readFileSync('n05.js','utf8');
  assert.match(roleGate,/api\.rpc\('v5_admin_access_status',\{\}\)/);
