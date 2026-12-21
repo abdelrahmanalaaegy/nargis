@@ -33,11 +33,22 @@ async function installMocks(context,role){
    window.__savedActivityPhotos.push({kind,image_b64});
    return {id:'pending-'+kind,status:'pending',photo_kind:kind};
   };
-  let realBusinessData,realBusinessSave,realStoreData;
-  Object.defineProperty(window,'nargisBusinessPhotoData',{configurable:true,get(){return window.__mockBusinessPhotoData||realBusinessData;},set(fn){realBusinessData=fn;}});
-  Object.defineProperty(window,'nargisSaveBusinessPhoto',{configurable:true,get(){return window.__mockSaveBusinessPhoto||realBusinessSave;},set(fn){realBusinessSave=fn;}});
+  let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites;
+  const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
+  defineMock('nargisBusinessPhotoData',()=>window.__mockBusinessPhotoData||realBusinessData,fn=>{realBusinessData=fn;});
+  defineMock('nargisSaveBusinessPhoto',()=>window.__mockSaveBusinessPhoto||realBusinessSave,fn=>{realBusinessSave=fn;});
   window.__mockResidentStoreData=async()=>({state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved',paused:false,category_id:'shops',area_id:'n1',description:'وصف النشاط يظهر هنا بشكل طبيعي.',public_location:'',hours_text:'',social_links:[]},photoCover:pngUrl,photoCoverLegacy:false,availabilityText:'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0});
-  Object.defineProperty(window,'nargisResidentStoreData',{configurable:true,get(){return window.__mockResidentStoreData||realStoreData;},set(fn){realStoreData=fn;}});
+  defineMock('nargisResidentStoreData',()=>window.__mockResidentStoreData||realStoreData,fn=>{realStoreData=fn;});
+  window.__mockDirectoryPage=async()=>({items:[{id:businessId,name:'نشاط معاينة الصور',area:'النرجس',category:'متاجر',demo:false,publicPhone:null}],listings:[],posts:[],hasMore:false,demo:false});
+  window.__mockDirectoryFilters=async()=>[];window.__mockDirectorySpecialties=async()=>[];window.__mockDirectorySelection=()=>null;
+  window.__mockApprovedPhoto=async()=>({src:pngUrl,legacy:false});window.__mockRatings=async()=>({});window.__mockFavorites=async()=>({ids:[],signedOut:true});
+  defineMock('nargisDirectoryPage',()=>window.__mockDirectoryPage||realDirectoryPage,fn=>{realDirectoryPage=fn;});
+  defineMock('nargisDirectoryFilters',()=>window.__mockDirectoryFilters||realDirectoryFilters,fn=>{realDirectoryFilters=fn;});
+  defineMock('nargisDirectorySpecialties',()=>window.__mockDirectorySpecialties||realDirectorySpecialties,fn=>{realDirectorySpecialties=fn;});
+  defineMock('nargisDirectorySelection',()=>window.__mockDirectorySelection||realDirectorySelection,fn=>{realDirectorySelection=fn;});
+  defineMock('nargisApprovedBusinessPhoto',()=>window.__mockApprovedPhoto||realApprovedPhoto,fn=>{realApprovedPhoto=fn;});
+  defineMock('nargisRatingSummaries',()=>window.__mockRatings||realRatings,fn=>{realRatings=fn;});
+  defineMock('nargisFavoriteBusinessIds',()=>window.__mockFavorites||realFavorites,fn=>{realFavorites=fn;});
  },{role,userId,businessId,pngUrl});
 }
 async function interceptSupabase(page){
@@ -92,6 +103,19 @@ async function interceptSupabase(page){
   assert.deepEqual(blocked,[],'no Supabase write may leave this local mocked test');
   process.stdout.write('ACTIVITY PHOTO CROP '+JSON.stringify({mobileViewport:'390x844',cardRatio:stages[0].ratio,coverRatio:stages[1].ratio,webpUploads:saved.length,retryRecovered:true,legacyApprovedImageRetained:true,supabaseWritesBlocked:true})+'\n');
   await context.close();
+
+  const cardContext=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  await installMocks(cardContext,'resident');
+  const cardPage=await cardContext.newPage(),cardBlocked=await interceptSupabase(cardPage);
+  await cardPage.goto(origin+'/index.html#directory-ui',{waitUntil:'domcontentloaded',timeout:60000});
+  await cardPage.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await cardPage.waitForSelector('.resident-business-card .resident-business-photo',{timeout:20000});
+  const cardBox=await cardPage.locator('.lock-card-cover').first().boundingBox();
+  assert.ok(Math.abs(cardBox.width/cardBox.height-1)<.03,'resident listing card photo must be square');
+  await cardPage.screenshot({path:path.join(output,'activity-photo-card-live-390x844.png'),fullPage:true});
+  assert.deepEqual(cardBlocked,[],'directory card preview must not write to Supabase');
+  process.stdout.write('ACTIVITY CARD MOBILE '+JSON.stringify({mobileViewport:'390x844',cardRatio:cardBox.width/cardBox.height,supabaseWritesBlocked:true})+'\\n');
+  await cardContext.close();
 
   const resident=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   await installMocks(resident,'resident');
