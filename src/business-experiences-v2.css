@@ -30,6 +30,9 @@ body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4
 @media(max-width:560px){.business-directory-options{grid-template-columns:1fr}}
 
 /* Owner correction queue: clear, compact and easy to act on. */
+.merchant-compliance-pending{margin:6px 0;padding:8px 12px;color:#64748B;font-size:12px;line-height:1.5}
+.merchant-compliance-warning{border-color:#F59E0B;background:#FFFBEB}
+.merchant-compliance-warning p{margin:6px 0 10px;color:#92400E;font-size:13px;line-height:1.65}
 .merchant-compliance{display:grid;gap:10px;margin:0 0 18px;padding:15px;border:1px solid #f0d6c1;border-radius:17px;background:#fff9f3;}
 .merchant-compliance>div:first-child>b{display:block;color:#713800;font-size:15px;font-weight:900;}
 .merchant-compliance>div:first-child>p{margin:4px 0 0;color:#77665a;font-size:12px;line-height:1.6;}
