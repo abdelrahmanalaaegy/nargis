@@ -313,7 +313,7 @@ window.nargisTaxonomyReviewFeed=async function({signal}={}) {
  return data;
 };
 window.nargisTaxonomyReviewDecision=async function({review_id,business_id,decision,reason,expected_revision}={}) {
- if(!validId(review_id)||!validId(business_id)||!['approve','reject','defer','request_info'].includes(decision)
+ if(!validId(review_id)||!validId(business_id)||!['approve','reject','defer','request_info','refresh'].includes(decision)
    ||typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500
    ||!Number.isSafeInteger(Number(expected_revision)))throw Error('بيانات قرار المراجعة غير صالحة.');
  if(!api.hasSession())throw Object.assign(new Error('انتهت جلسة الإدارة. سجّل الدخول مجددًا.'),{status:401});
