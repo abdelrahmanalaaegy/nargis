@@ -446,11 +446,12 @@ async function loadBusinessFormReferences(){
  }
  return businessFormReferencePromise;
 }
-window.addEventListener('nargis-data-cache-invalidated',()=>{businessFormReferenceCache=null;});
 const merchantMetricsCache=new Map();
 const businessManageFeedCache=new Map();
-window.addEventListener('nargis-data-cache-invalidated',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
-window.addEventListener('nargis-auth-changed',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
+(()=>{
+ window.addEventListener('nargis-data-cache-invalidated',()=>{businessFormReferenceCache=null;merchantMetricsCache.clear();businessManageFeedCache.clear();});
+ window.addEventListener('nargis-auth-changed',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
+})();
 function normalizeBusinessSocialLinks(value){
  const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{},result={};
  for(const key of ['facebook','instagram','tiktok','youtube','website']){
