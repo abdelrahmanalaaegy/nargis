@@ -56,6 +56,9 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'approved'),
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'approved');
 
+insert into public.community_posts (id, author_id, status, closed, expires_at)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'bbbbbbbb-bbbb-4bbb-8bbb-4bbb-8bbb-4bbb-8bbb', 'approved', false, now() + interval '1 day');
+
 insert into public.entity_photos (business_id, image_b64, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '/9j/AAAAAAAAAAAA', 'approved');
 
@@ -68,11 +71,20 @@ create policy photos_owner_insert
   to authenticated
   with check (
     status = 'approved'
-    and business_id is not null
-    and exists (
-      select 1 from public.businesses b
-      where b.id = entity_photos.business_id
-        and b.owner_id = (select auth.uid())
+    and (
+      exists (
+        select 1 from public.businesses b
+        where b.id = entity_photos.business_id
+          and b.owner_id = (select auth.uid())
+      )
+      or exists (
+        select 1 from public.community_posts p
+        where p.id = entity_photos.post_id
+          and p.author_id = (select auth.uid())
+          and p.status <> 'suspended'
+          and not p.closed
+          and p.expires_at > now()
+      )
     )
   );
 
@@ -186,6 +198,10 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11)),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11));
 
+-- Community-post photo uploads must remain available, but pending-only.
+insert into public.entity_photos (post_id, image_b64)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11));
+
 -- Owners must not be able to bypass moderation by inserting approved rows.
 do $$
 begin
@@ -193,6 +209,9 @@ begin
     insert into public.entity_photos (business_id, photo_kind, image_b64, status)
     values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'card', 'UklGR' || repeat('A', 11), 'approved');
     raise exception 'approved business photo insert unexpectedly succeeded';
+    -- The same owner must not bypass moderation for community-post photos either.
+    insert into public.entity_photos (post_id, image_b64, status)
+    values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11), 'approved');
   exception
     when insufficient_privilege then
       null;
