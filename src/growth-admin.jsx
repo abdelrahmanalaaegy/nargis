@@ -31,18 +31,19 @@ export function GrowthAdmin({ready}){
  if(d.state==='ready'&&selectedRequest)return <Frame back="#admin-center" title="تفاصيل طلب الإعلان" description="راجع بيانات الطلب، أرسل السعر، وتابع موافقة التاجر وربط الحملة."><button type="button" className="btn secondary" onClick={()=>setSelectedRequestId(null)}>رجوع إلى الطلبات</button><RequestReview fullPage r={selectedRequest} campaigns={d.campaigns} refresh={refresh} trialPolicy={d.trialPolicy} onOpen={()=>setSelectedRequestId(selectedRequest.id)}/></Frame>;
  return <Frame back="#admin-center" title="طلبات الإعلانات والباقات" description="تابع مراحل الطلب من التسعير إلى موافقة التاجر وربط الحملة والتحصيل اليدوي.">
   {d.state!=='ready'?<Gate data={d} retry={refresh}/>:<>
-   {!d.packages.some(p=>p.enabled)&&<section className="panel" role="status"><b>خدمة الترويج غير مفعّلة حاليًا</b><p>لا توجد باقات متاحة للتجار. افتح إدارة الباقات وفعّل باقة واحدة على الأقل حتى يظهر طلب الإعلان للتاجر.</p></section>}
+   {d.errors?.length>0&&<section className="panel" role="status"><b>بعض بيانات الترويج لم تكتمل</b><p>تعذر تحميل: {d.errors.map(key=>({packages:'الباقات',requests:'طلبات الترويج',businesses:'الأنشطة',campaigns:'الحملات',trialPolicy:'سياسة التجربة'}[key]||key)).join('، ')}. البيانات الأخرى ما زالت متاحة.</p></section>}
+   {!d.errors?.includes('packages')&&!d.packages.some(p=>p.enabled)&&<section className="panel" role="status"><b>خدمة الترويج غير مفعّلة حاليًا</b><p>لا توجد باقات متاحة للتجار. افتح إدارة الباقات وفعّل باقة واحدة على الأقل حتى يظهر طلب الإعلان للتاجر.</p></section>}
    <details className="panel growth-package-section" open={!d.packages.some(p=>p.enabled)}>
     <summary>إدارة الباقات والأسعار ({d.packages.length})</summary>
     <div className="growth-status-tabs" aria-label="تصفية الباقات">{[['all','كل الباقات'],['enabled','متاحة'],['disabled','متوقفة']].map(([key,label])=><button type="button" key={key} aria-pressed={packageFilter===key} onClick={()=>setPackageFilter(key)}>{label}</button>)}</div>
     {packages.map(p=><article className="panel growth-package-details" key={p.id}><div><strong>{p.title}</strong><span>{p.enabled?'متاحة للتجار':'متوقفة'}</span></div><button type="button" className="btn secondary" onClick={()=>setSelectedPackageId(p.id)}>تفاصيل الباقة</button></article>)}
-    {!packages.length&&<p>لا توجد باقات في الحالة دي.</p>}
+    {!packages.length&&<p>{d.errors?.includes('packages')?'تعذر تحميل الباقات.':'لا توجد باقات في الحالة دي.'}</p>}
     <TrialPolicyEditor policy={d.trialPolicy} refresh={refresh}/>
    </details>
    <h2>طلبات التجار ({d.requests.length})</h2>
    <div className="growth-status-tabs" aria-label="حالة طلبات الترويج">{requestStates.map(([key,label])=><button type="button" key={key} aria-pressed={requestFilter===key} onClick={()=>setRequestFilter(key)}>{label} ({key==='all'?d.requests.length:d.requests.filter(r=>r.status===key).length})</button>)}</div>
    {requests.map(r=><RequestReview key={r.id+':'+r.status} r={r} campaigns={d.campaigns} refresh={refresh} trialPolicy={d.trialPolicy} onOpen={()=>setSelectedRequestId(r.id)}/>)}
-   {!requests.length&&<p>لا توجد طلبات في الحالة المختارة.</p>}
+   {!requests.length&&<p>{d.errors?.includes('requests')?'تعذر تحميل طلبات الترويج. حدّث الصفحة لإعادة المحاولة.':'لا توجد طلبات في الحالة المختارة.'}</p>}
   </>}
  </Frame>;
 }
