@@ -67,7 +67,7 @@ async function waitForServer(origin) {
         await context.close();
       }
     }
-    for (const result of results) process.stdout.write('MOBILE UI ' + JSON.stringify(result) + '\\n');
+    for (const result of results) process.stdout.write('MOBILE UI ' + JSON.stringify(result) + String.fromCharCode(10));
   } finally {
     if (browser) await browser.close();
     currentServer.kill('SIGTERM');
