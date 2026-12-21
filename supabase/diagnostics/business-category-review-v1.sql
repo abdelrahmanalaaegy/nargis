@@ -13,8 +13,8 @@ WITH source AS (
 ), suggested AS (
  SELECT *,
  CASE
-   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|مفروشات|احذيه|أحذية|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'shops'
    WHEN haystack ~* '(مكتبه|مكتبة|ادوات مدرسيه|أدوات مدرسية|كتب خارجيه|كتب خارجية)' THEN 'shops'
+   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|مفروشات|احذيه|أحذية|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'shops'
    WHEN haystack ~* '(فاست.?فود|وجبات سريعه|وجبات سريعة|مطعم|كافيه|كافيهات)' THEN 'food'
    WHEN haystack ~* '(ماركت|مجمدات|لحوم|دواجن|فراخ|عطاره|عطارة|جبنه|جبنة|البان|ألبان|خضار وفاكهه|خضار وفاكهة)' THEN 'grocery'
    WHEN haystack ~* '(طباعه|طباعة|تصوير مستندات|خدمات فوري|ماكينه فوري|ماكينة فوري)' THEN 'services'
@@ -24,14 +24,15 @@ WITH source AS (
    ELSE NULL
  END AS suggested_category_id,
  CASE
-   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'ملابس'
    WHEN haystack ~* '(مكتبه|مكتبة|ادوات مدرسيه|أدوات مدرسية|كتب خارجيه|كتب خارجية)' THEN 'مكتبات وأدوات مدرسية'
+   WHEN haystack ~* '(مفروشات)' THEN 'أدوات منزلية'
+   WHEN haystack ~* '(بيجامات|لانجيري|ملابس|شرابات|يونيفورم|uniform|hoodie|t.?shirt)' THEN 'ملابس'
    WHEN haystack ~* '(فاست.?فود|وجبات سريعه|وجبات سريعة|مطعم)' THEN 'مطاعم'
    WHEN haystack ~* '(كافيه|كافيهات)' THEN 'كافيهات'
-   WHEN haystack ~* '(لحوم|مجمدات|دواجن|فراخ)' THEN 'جزارة ولحوم'
+   WHEN haystack ~* '(ماركت)' THEN 'سوبر ماركت وبقالة'
    WHEN haystack ~* '(عطاره|عطارة)' THEN 'عطارة وتوابل'
    WHEN haystack ~* '(جبنه|جبنة|البان|ألبان)' THEN 'ألبان وجبن'
-   WHEN haystack ~* '(ماركت)' THEN 'سوبر ماركت وبقالة'
+   WHEN haystack ~* '(لحوم|مجمدات|دواجن|فراخ)' THEN 'جزارة ولحوم'
    WHEN haystack ~* '(طباعه|طباعة|تصوير مستندات)' THEN 'تصميم جرافيك وطباعة وإعلانات'
    WHEN name ~* '^(ميك.?اب|مكياج|masah beauty)$' THEN 'مكياج ومستحضرات تجميل'
    ELSE NULL
