@@ -91,3 +91,128 @@
   #main .btn,#main .chip,.growth-status-tabs>button,#main .panel{transition:none}
   #main .btn:hover:not(:disabled),#main .btn:active:not(:disabled),#main .chip:active,.growth-status-tabs>button:active{transform:none}
 }
+
+/* NARGIS motion + centered action layout — shared across resident, business and control apps. */
+#main .actions,
+#main .studio-card-actions,
+#main .admin-section-actions,
+#main .studio-stage-actions,
+#main .growth-request-details__body>.actions,
+#main .growth-campaign-details__body>.studio-card-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+}
+#main .actions>.btn,
+#main .studio-card-actions>.btn,
+#main .admin-section-actions>.btn {
+  flex:0 1 220px;
+  max-width:100%;
+  text-align:center;
+}
+#main .admin-section-actions { width:100%; }
+#main .admin-section-actions>.btn { margin-inline:auto; }
+#main .studio-card-actions,
+#main .account-card18__footer { justify-content:center; }
+#main .auth-flow .google-signin,
+#main .auth-flow form>.btn,
+#main form>button.btn[type="submit"],
+#main form>.btn[type="submit"] { margin-inline:auto; }
+#main button,
+#main a.btn,
+#main .account-links16>a,
+#main .growth-status-tabs>button,
+#main .studio-topic-chips>button,
+#main details>summary {
+  -webkit-tap-highlight-color:transparent;
+}
+#main .btn,
+#main button,
+#main a.btn {
+  transition:
+    transform .18s cubic-bezier(.2,.8,.2,1),
+    box-shadow .18s ease,
+    filter .18s ease,
+    background-color .18s ease,
+    border-color .18s ease,
+    color .18s ease;
+}
+#main button:hover:not(:disabled),
+#main a.btn:hover {
+  filter:saturate(1.06);
+}
+#main button:active:not(:disabled),
+#main a.btn:active {
+  transform:translateY(1px) scale(.975);
+}
+#main button:focus-visible,
+#main a:focus-visible,
+#main summary:focus-visible {
+  outline:3px solid rgba(59,130,246,.45);
+  outline-offset:3px;
+}
+#main .panel,
+#main .control-queue,
+#main .control-shortcut,
+#main .studio-campaign-card,
+#main .growth-package-details,
+#main .growth-request-details {
+  animation:nargis-surface-enter .28s cubic-bezier(.16,1,.3,1) both;
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease;
+}
+#main .panel:hover,
+#main .studio-campaign-card:hover {
+  box-shadow:0 8px 22px rgba(15,23,42,.055);
+}
+#main details[open]>summary { margin-bottom:8px; }
+#main details>summary { transition:color .16s ease; }
+#main .growth-status-tabs>button[aria-pressed="true"] {
+  box-shadow:0 4px 12px rgba(29,78,216,.18);
+}
+#main .studio-topic-chips>button[aria-pressed="true"] {
+  transform:translateY(-1px);
+}
+#main dialog[open] {
+  animation:nargis-dialog-enter .22s cubic-bezier(.16,1,.3,1) both;
+}
+#main dialog[open]::backdrop {
+  animation:nargis-backdrop-enter .18s ease-out both;
+}
+@keyframes nargis-surface-enter {
+  from { opacity:0; transform:translateY(7px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes nargis-dialog-enter {
+  from { opacity:0; transform:translateY(14px) scale(.99); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes nargis-backdrop-enter {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@media(max-width:560px) {
+  #main .actions>.btn,
+  #main .studio-card-actions>.btn,
+  #main .admin-section-actions>.btn { flex:1 1 100%; width:100%; }
+  #main .auth-flow .google-signin { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #main .panel,
+  #main .control-queue,
+  #main .control-shortcut,
+  #main .studio-campaign-card,
+  #main .growth-package-details,
+  #main .growth-request-details,
+  #main dialog[open] { animation:none; transition:none; }
+  #main button,
+  #main a.btn,
+  #main .account-links16>a,
+  #main .growth-status-tabs>button,
+  #main .studio-topic-chips>button,
+  #main details>summary { transition:none; }
+  #main button:active:not(:disabled),
+  #main a.btn:active,
+  #main .studio-topic-chips>button[aria-pressed="true"] { transform:none; }
+}
