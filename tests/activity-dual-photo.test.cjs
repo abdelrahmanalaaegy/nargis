@@ -45,7 +45,7 @@ test('legacy activity photos remain available as uncropped fallback for both vie
 
 test('admin review distinguishes card and cover photos while preserving existing review flow',()=>{
  assert.match(admin,/photo_kind:'card'\?'صورة الكارت':'صورة الغلاف'/);
- assert.match(admin,/photo_kind, status/);
+ assert.match(admin,/photo_kind,status,review_revision/);
  assert.match(admin,/data-photo-review/);
  assert.match(admin,/review_revision/);
 });
