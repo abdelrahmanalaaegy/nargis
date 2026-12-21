@@ -726,3 +726,16 @@ body[data-app-role="control"] #main :is(.btn,button,a){
   overflow-wrap:anywhere;
   white-space:normal;
 }
+
+/* Keep the action column bounded so tablet flex rows leave real room for Arabic copy. */
+body[data-app-role="control"] #main .admin-section-actions{
+  flex:0 0 190px;
+  width:190px;
+  min-width:160px;
+}
+@media(max-width:560px){
+  body[data-app-role="control"] #main .admin-section-actions{
+    flex:0 0 auto;
+    width:100%;
+  }
+}
