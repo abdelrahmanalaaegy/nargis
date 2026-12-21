@@ -15,7 +15,8 @@ export default function AdminSections({ready}){
   const [attempt,setAttempt]=useState(0);
 
   useEffect(()=>{
-    if(!ready||typeof window.nargisAdminSectionsFeed!=='function')return;
+    if(!ready)return;
+    if(typeof window.nargisAdminSectionsFeed!=='function'){setState('error');return;}
     const controller=new AbortController();
     let timer;
     setState('loading');
@@ -28,7 +29,7 @@ export default function AdminSections({ready}){
       setAudit(Array.isArray(data.audit)?data.audit:[]);
       setRefreshRequired(false);
       setState('ready');
-    }).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>clearTimeout(timer));
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>clearTimeout(timer));
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
 
