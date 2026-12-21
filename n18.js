@@ -162,7 +162,8 @@ function businessControlRows18(rows){
  return [...groups.values()].map(group=>{
   if(group.length===1)return businessControlCard18(group[0]);
   const first=group[0];
-  return '<section class="panel account-duplicate-group18"><div class="account-card18__identity"><div><h2>'+esc(first.name)+'</h2><p class="account-email18">'+esc(first.owner_email||'')+'</p></div><span class="account-duplicate-count18">'+group.length+' سجلات منفصلة</span></div><p>هذه سجلات مستقلة بالاسم والبريد نفسيهما. لكل سجل حالة وقرار منفصل؛ لم يتم حذف أو دمج أي سجل.</p><details><summary>عرض السجلات والإجراءات</summary><div class="account-duplicate-records18">'+group.map(businessControlCard18).join('')+'</div></details></section>';
+  const stateSummary=[['approved','معتمد'],['rejected','مرفوض'],['pending','قيد المراجعة']].map(([status,label])=>{const count=group.filter(row=>row.status===status).length;return count?count+' '+label:null;}).filter(Boolean).join(' · ');
+  return '<section class="panel account-duplicate-group18"><div class="account-card18__identity"><div><h2>'+esc(first.name)+'</h2><p class="account-email18">'+esc(first.owner_email||'')+'</p></div><span class="account-duplicate-count18">'+group.length+' سجلات منفصلة</span></div><p class="account-duplicate-summary18">'+stateSummary+'</p><p>هذه سجلات مستقلة بالاسم والبريد نفسيهما. لكل سجل حالة وقرار منفصل؛ لم يتم حذف أو دمج أي سجل.</p><details><summary>عرض السجلات والإجراءات</summary><div class="account-duplicate-records18">'+group.map(businessControlCard18).join('')+'</div></details></section>';
  }).join('');
 }
 async function adminBusinessesControl18(v,raw='0',query=''){
