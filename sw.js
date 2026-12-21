@@ -75,7 +75,7 @@ self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.
 
 // External web-push receiver. Server delivery is independent of the in-app inbox.
 function safeNoticeText(value,fallback=''){
- let text=String(value??'').replace(/\\b(?:account|item|entity|user|business|product)\\s*[·:]\\s*[0-9a-f-]{8,}(?:…|\\.\\.\\.)?/gi,'').replace(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b/gi,'').replace(/\\b(?:UUID|PGRST\\d+|HTTP\\s+\\d{3}|SQLSTATE|JSON|RPC)\\b/gi,'').replace(/\\s{2,}/g,' ').trim();
+ let text=String(value??'').replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'').replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'').replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC)\b/gi,'').replace(/\s{2,}/g,' ').trim();
  return text||fallback;
 }
 self.addEventListener('push',event=>{event.waitUntil((async()=>{
