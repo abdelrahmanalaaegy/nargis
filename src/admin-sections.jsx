@@ -78,8 +78,8 @@ export default function AdminSections({ready}){
         {sections.map(section=><article className="panel admin-section-card" key={section.id}>
           <div className="admin-section-copy">
             <span className={section.is_enabled?'tag':'tag muted'}>{section.is_enabled?'ظاهر في التطبيقات':'مخفي مؤقتًا'}</span>
-            <h2>{section.name}</h2>
-            <p>{section.description||'قسم من أقسام النرجس.'}</p>
+            <h2>{window.nargisSafeUiText?.(section.name)||section.name}</h2>
+            <p>{window.nargisSafeUiText?.(section.description,'قسم من أقسام النرجس.')||'قسم من أقسام النرجس.'}</p>
           </div>
           <div className="admin-section-actions">
             <button type="button" className={section.is_enabled?'btn secondary':'btn'} aria-pressed={section.is_enabled} aria-busy={busy===section.id} aria-describedby={busy===section.id?'admin-section-save-status':undefined} disabled={!!busy||refreshRequired} onClick={()=>toggle(section)}>
@@ -96,7 +96,7 @@ export default function AdminSections({ready}){
         {audit.length?audit.map(row=><article className="admin-section-audit-row" key={row.id}>
           <strong>{sections.find(section=>section.id===row.section_id)?.name||'قسم محذوف'}</strong>
           <span>{row.previous_enabled?'ظاهر':'مخفي'} ← {row.new_enabled?'ظاهر':'مخفي'}</span>
-          <small>{dateText(row.created_at)} · بواسطة {row.actor_name||'مسؤول الإدارة'}</small>
+          <small>{dateText(row.created_at)} · بواسطة {window.nargisSafeUiText?.(row.actor_name,'مسؤول الإدارة')||'مسؤول الإدارة'}</small>
         </article>):<p className="muted">لا توجد تغييرات مسجلة حتى الآن.</p>}
       </section>
     </>:null}
