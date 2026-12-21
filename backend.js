@@ -421,7 +421,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
 
  async function mfaEnroll(){return mfaRequest('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'Nargis Admin',issuer:'Nargis'}});}
  async function mfaChallenge(factorId){
-  if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
+  if(!validMfaFactorId(factorId))throw Error('بيانات وسيلة التحقق غير صالحة');
   return mfaRequest('/auth/v1/factors/'+encodeURIComponent(factorId)+'/challenge',{method:'POST',body:{}});
  }
  async function mfaVerify(factorId,challengeId,code){
@@ -433,7 +433,7 @@ try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
   return true;
  }
  async function mfaRemovePending(factorId){
-  if(!validMfaFactorId(factorId))throw Error('معرّف عامل المصادقة غير صالح');
+  if(!validMfaFactorId(factorId))throw Error('بيانات وسيلة التحقق غير صالحة');
   const token=await access();if(!token)throw Error('تسجيل الدخول مطلوب');const epoch=sessionEpoch,identity=identityEpoch;
   const all=await mfaFactors();
   if(epoch!==sessionEpoch||identity!==identityEpoch||token!==session?.access_token)throw Error('تغيرت جلسة الدخول. أعد المحاولة.');
