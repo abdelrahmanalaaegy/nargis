@@ -75,6 +75,10 @@ jobs:
         run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql
       - name: Verify review counts, approvals, stale refresh, audit, and RPC grants
         run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f tests/sql/taxonomy-review-assertions.sql
+      - name: Verify dual activity photo schema and owner-only pending uploads in isolated PostgreSQL
+        run: |
+          createdb nargis_activity_photos
+          PGDATABASE=nargis_activity_photos psql -v ON_ERROR_STOP=1 -f tests/sql/activity-dual-photo-schema.test.sql
 
   node-quality:
     if: github.repository == 'abdelrahmanalaaegy/nargis'
