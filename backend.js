@@ -83,6 +83,7 @@ function nargisSafeUiText(value,fallback=''){
  let text=String(value??'');
  text=text.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'');
  text=text.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'');
+ text=text.replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC|SQL|Auth)\b/gi,'');
  text=text.replace(/\s{2,}/g,' ').trim();
  return text||fallback;
 }
