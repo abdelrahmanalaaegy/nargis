@@ -29,7 +29,7 @@ async function adminAccountsControl18(v,raw='0',query=''){
  const rows=await api.rpc('admin_accounts_control_v2',{p_query:query,p_offset:page*25});
  if(!Array.isArray(rows))throw Error('تعذر تحميل الحسابات');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الحسابات</h1>'+
- '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم أو معرف الحساب<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
+ '<form id="account-search18" class="panel"><label class="field">البريد أو الاسم<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف المؤقت ينتهي تلقائيًا. الأرشفة قابلة للاستعادة ولا تحذف حساب Auth نهائيًا أو تمحو محتواه. لا يمكن تعديل حساب المالك أو استهدافه.</p><p class="muted account-scope-note18">هذه الصفحة لإدارة حسابات المستخدمين وصلاحيات المديرين. بيانات حسابك الشخصي وإعداداته في قسم «حسابي».</p>'+
  rows.slice(0,25).map(r=>{
   const state=r.auth_sync_pending?'مزامنة الحظر والجلسات قيد التنفيذ · الوصول مغلق احتياطيًا':r.is_super_admin?'السوبر أدمن · محمي':r.deleted_at?'مؤرشف':r.suspended?'موقوف':'نشط';
@@ -123,7 +123,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  const rows=await api.rpc('admin_businesses_control_v1',{p_query:query,p_offset:page*25});
  if(!Array.isArray(rows))throw Error('تعذر تحميل الأنشطة');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الأنشطة</h1>'+
- '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد أو المعرف<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
+ '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
  '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا، والحذف هنا أرشفة تحفظ البيانات وتسمح بالاستعادة.</p>'+
  rows.slice(0,25).map(r=>{
   const deleted=!!r.deleted_at,paused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
@@ -170,15 +170,24 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   }
  });
 }
+async function controlAuditTargetName18(type,id){
+ if(!validId(id))return type==='business'?'نشاط محذوف':'حساب محذوف';
+ try{
+  if(type==='business'){const rows=await api.rest('businesses',{select:'id,name',id:'eq.'+id,limit:'1'});return rows[0]?.name||'نشاط محذوف';}
+  const rows=await api.rest('profiles',{select:'id,display_name',id:'eq.'+id,limit:'1'});return rows[0]?.display_name||'حساب محذوف';
+ }catch{return type==='business'?'نشاط محذوف':'حساب محذوف';}
+}
+const controlTargetLabels18={account:'حساب',business:'نشاط',admin_role:'حساب إداري'};
 async function adminControlAudit18(v,raw='0',type='',id=''){
  if(!await needAdmin(v))return;
  const page=page12(raw),targetType=['account','business','admin_role'].includes(type)?type:null,targetId=validId(id)?id:null;
  const rows=await api.rpc('admin_control_audit_v1',{p_offset:page*50,p_target_type:targetType,p_target_id:targetId});
  if(!Array.isArray(rows))throw Error('تعذر تحميل سجل القرارات');
+ const targetName=targetId?await controlAuditTargetName18(targetType,targetId):'';
  const labels={account_suspend:'إيقاف حساب',account_unsuspend:'فك إيقاف حساب',account_auth_suspend:'حظر Auth وإلغاء الجلسات',account_auth_unsuspend:'مزامنة فك حظر Auth',account_auth_archive:'أرشفة مع إلغاء الجلسات',account_auth_restore:'استعادة مع مزامنة Auth',account_auth_sync:'إعادة مزامنة Auth',account_soft_delete:'أرشفة حساب',account_restore:'استعادة حساب',admin_grant:'منح صلاحية مدير',admin_revoke:'سحب صلاحية مدير',admin_request:'طلب صلاحية مدير',admin_reject:'رفض طلب صلاحية مدير',business_pause:'إيقاف نشاط',business_resume:'إعادة تشغيل نشاط',business_soft_delete:'أرشفة نشاط',business_restore:'استعادة نشاط'};
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>سجل التحكم الشامل</h1>'+
- (targetId?'<p class="notice">السجل مفلتر على '+esc(targetType||'العنصر')+' · '+esc(targetId)+'</p>':'')+
- rows.slice(0,50).map(r=>'<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(labels[r.action]||r.action)+'</h2><span class="account-role-badge18 is-user">'+esc(r.target_type)+'</span></div><p>'+esc(r.actor_email||'مسؤول غير متاح')+' · <b dir="ltr">'+esc(r.target_id)+'</b></p><div class="control-audit-row18__transition"><span>من: '+esc(controlAuditStateLabel18(r.before_state))+'</span><span>إلى: '+esc(controlAuditStateLabel18(r.after_state))+'</span></div><time dir="ltr" datetime="'+esc(r.created_at)+'">'+esc(new Date(r.created_at).toLocaleString('en-GB'))+'</time><details><summary>السبب وتفاصيل العملية</summary><p>'+esc(r.reason||'لا يوجد سبب مسجل')+'</p><pre>'+esc(JSON.stringify({before:r.before_state,after:r.after_state},null,2))+'</pre></details></article>').join('')||empty('لا توجد قرارات مسجلة','')+
+ (targetId?'<p class="notice">السجل مفلتر على '+esc(controlTargetLabels18[targetType]||'الحساب')+': '+esc(targetName)+' <a class="btn secondary" href="#admin-control-audit/0">عرض الكل</a></p>':'')+
+ rows.slice(0,50).map(r=>{const kind=controlTargetLabels18[r.target_type]||'حساب',name=r.target_id===targetId&&targetName?targetName:kind==='نشاط'?'نشاط محذوف':'حساب محذوف',date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(labels[r.action]||'تحديث حالة')+' · '+esc(kind)+' '+esc(name)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div><p>بواسطة: '+esc(r.actor_email||'مسؤول الإدارة')+'</p><div class="control-audit-row18__transition"><span>من: '+esc(controlAuditStateLabel18(r.before_state))+'</span><span>إلى: '+esc(controlAuditStateLabel18(r.after_state))+'</span></div><time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time><details><summary>السبب</summary><p>'+esc(r.reason||'لا يوجد سبب مسجل')+'</p></details></article>';}).join('')||empty('لا توجد قرارات مسجلة','')+
  controlPager18('admin-control-audit',page,rows.length>50);
  setView(v,html);
 }
