@@ -20,7 +20,7 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
 async function installMocks(context,role){
  await context.addInitScript(({role,userId,businessId,pngUrl})=>{
   localStorage.setItem('nargis-demo','false');
-  if(role==='business')localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:userId}}));
+  if(role==='business')localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Date.now()+3600000,user:{id:userId}}));
   window.__savedActivityPhotos=[];
   window.__failCoverOnce=false;
   window.__mockBusinessPhotoData=async()=>{
