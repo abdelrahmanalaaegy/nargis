@@ -54,3 +54,13 @@ test('shared display sanitizer removes UUIDs and preserves normal Arabic text', 
   assert.equal(safeText('UUID'), '');
   assert.equal(safeText('نشاط النرجس 1'), 'نشاط النرجس 1');
 });
+
+test('comprehensive control history is human-readable and never serializes audit payloads', () => {
+  const source = read('n18.js');
+  assert.match(source, /admin_grant:'منح صلاحية مدير لـ'/);
+  assert.match(source, /'المنفذ غير مسجل'/);
+  assert.match(source, /'سجل قديم، تفاصيله غير كاملة'/);
+  assert.match(source, /admin_role:'صلاحيات'/);
+  assert.doesNotMatch(source, /JSON\\.stringify\\(r\\.(?:before_state|after_state|legacy_action)/);
+  assert.doesNotMatch(source, /<summary>before<\\/summary>|<summary>after<\\/summary>/);
+});
