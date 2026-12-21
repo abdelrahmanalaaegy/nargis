@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import './business-photo-workspace.css';
 
 const PHOTO_LIMIT=128000;
 const LIMITS={card:{width:800,height:800,label:'صورة الكارت',ratio:'1:1',hint:'تظهر في الرئيسية والاستكشاف والمفضلة ونتائج البحث.'},cover:{width:1200,height:900,label:'صورة الغلاف',ratio:'4:3',hint:'تظهر داخل صفحة النشاط.'}};
@@ -70,9 +71,9 @@ export function BusinessPhotoWorkspace({active,routeHash}){
  useEffect(()=>{if(active&&id)load();},[active,id,attempt]);
  const setFile=(kind,file)=>{setFiles(current=>({...current,[kind]:file||null}));setMessage('');};
  const useBoth=file=>{if(!file)return;setFiles({card:file,cover:file});setCrops({card:{zoom:1,panX:0,panY:0,full:false},cover:{zoom:1,panX:0,panY:0,full:false}});setMessage('تم اختيار الصورة للمكانين. اضبط قص كل صورة بشكل مستقل.');};
- const save=async()=>{if(busy||(!files.card&&!files.cover))return;setBusy(true);setMessage('');setFailed([]);const errors=[];
-  for(const kind of ['card','cover']){const file=files[kind];if(!file)continue;try{const image_b64=await encodePhoto(file,kind,crops[kind]);await window.nargisSaveBusinessPhoto(id,kind,image_b64);}catch(error){errors.push(kind);setMessage(error?.message||'تعذر رفع الصورة.');}}
-  setFailed(errors);if(!errors.length){setFiles({card:null,cover:null});setMessage('تم إرسال الصور للمراجعة. ستظل الصور المعتمدة ظاهرة حتى اعتماد الصور الجديدة.');await load();}
+ const save=async()=>{if(busy||(!files.card&&!files.cover))return;setBusy(true);setMessage('');setFailed([]);const errors=[],succeeded=[];
+  for(const kind of ['card','cover']){const file=files[kind];if(!file)continue;try{const image_b64=await encodePhoto(file,kind,crops[kind]);await window.nargisSaveBusinessPhoto(id,kind,image_b64);succeeded.push(kind);}catch(error){errors.push(kind);setMessage(error?.message||'تعذر رفع الصورة.');}}
+  setFailed(errors);if(succeeded.length)setFiles(current=>({...current,...Object.fromEntries(succeeded.map(kind=>[kind,null]))}));if(!errors.length){setFiles({card:null,cover:null});setMessage('تم إرسال الصور للمراجعة. ستظل الصور المعتمدة ظاهرة حتى اعتماد الصور الجديدة.');await load();}
   setBusy(false);
  };
  if(!active)return null;
