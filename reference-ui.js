@@ -446,8 +446,8 @@ async function loadBusinessFormReferences(){
  return businessFormReferencePromise;
 }
 window.addEventListener('nargis-data-cache-invalidated',()=>{businessFormReferenceCache=null;});
-const merchantMetricsCache=new Map();
-window.addEventListener('nargis-data-cache-invalidated',()=>merchantMetricsCache.clear());
+const merchantMetricsCache=new Map(),businessManageFeedCache=new Map();
+window.addEventListener('nargis-data-cache-invalidated',()=>{merchantMetricsCache.clear();businessManageFeedCache.clear();});
 function normalizeBusinessSocialLinks(value){
  const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{},result={};
  for(const key of ['facebook','instagram','tiktok','youtube','website']){
@@ -535,10 +535,12 @@ window.nargisBusinessManageFeed=async function(id,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
  ensureActive();
  const user=await api.user();ensureActive();if(!user)return {state:'signed-out'};if(!validId(id))return {state:'unavailable'};
+ const cacheKey=user.id+'|'+id,cached=businessManageFeedCache.get(cacheKey);
+ if(cached&&Date.now()-cached.at<20000)return cached.value;
  const businesses=await api.rest('businesses',{select:'id,name,description,status,category_id,area_id,paused,deleted_at,social_links',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureActive();if(!businesses.length)return {state:'unavailable'};
  const [items,offers]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal})]);
  ensureActive();
- return {state:'ready',business:businesses[0],items,offers};
+ const value={state:'ready',business:businesses[0],items,offers};businessManageFeedCache.set(cacheKey,{at:Date.now(),value});return value;
 };
 window.nargisBusinessMetrics=async function(id,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
