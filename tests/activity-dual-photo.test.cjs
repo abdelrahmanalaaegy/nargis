@@ -48,9 +48,9 @@ test('admin review distinguishes card and cover photos while preserving existing
  assert.match(admin,/photo_kind,status,review_revision/);
  assert.match(admin,/data-photo-review/);
  assert.match(admin,/review_revision/);
- assert.match(admin,/startsWith\\('UklGR'\\)/);
- assert.match(admin,/approved=\\(rows\\|\\|\\[\\]\\)\\.filter\\(row=>row\\.status==='approved'\\)/);
- assert.match(admin,/pending=\\(rows\\|\\|\\[\\]\\)\\.find\\(row=>row\\.status==='pending'\\)/);
+ assert.match(admin,/startsWith\('UklGR'\)/);
+ assert.match(admin,/approved=\(rows\|\|\[\]\)\.filter\(row=>row\.status==='approved'\)/);
+ assert.match(admin,/pending=\(rows\|\|\[\]\)\.find\(row=>row\.status==='pending'\)/);
 });
 
 test('production schema proposal is additive, explicitly approval-gated, and does not change Storage',()=>{
@@ -60,6 +60,7 @@ test('production schema proposal is additive, explicitly approval-gated, and doe
  assert.match(proposal,/photos_owner_insert_pending_dual_v1/);
  assert.match(proposal,/grant insert \(business_id, post_id, image_b64, photo_kind\)/);
  assert.doesNotMatch(proposal,/storage\.buckets|storage\.objects|create bucket/i);
+ assert.doesNotMatch(proposal,/update public\.entity_photos|delete from public\.entity_photos/i);
 });
 
 test('activity detail does not render empty purple metadata or an unexplained item count',()=>{
