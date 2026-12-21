@@ -114,7 +114,7 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cover', 'UklGR' || repeat('A', 11));
 
 -- Owners must not be able to bypass moderation by inserting approved rows.
-do $
+do $$
 begin
   begin
     insert into public.entity_photos (business_id, photo_kind, image_b64, status)
@@ -125,10 +125,10 @@ begin
       null;
   end;
 end
-$;
+$$;
 
 -- A different owner's business must remain inaccessible to this upload policy.
-do $
+do $$
 begin
   begin
     insert into public.entity_photos (business_id, photo_kind, image_b64)
