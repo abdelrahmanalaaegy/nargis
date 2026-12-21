@@ -48,8 +48,8 @@ test('admin review distinguishes card and cover photos while preserving existing
  assert.match(admin,/photo_kind,status,review_revision/);
  assert.match(admin,/data-photo-review/);
  assert.match(admin,/review-photo-card/);
- assert.match(css,/review-photo-card\\{aspect-ratio:1\\/1/);
- assert.match(css,/review-photo-cover\\{aspect-ratio:4\\/3/);
+ assert.match(css,/review-photo-card\{aspect-ratio:1\/1/);
+ assert.match(css,/review-photo-cover\{aspect-ratio:4\/3/);
  assert.match(admin,/review_revision/);
  assert.match(admin,/startsWith\('UklGR'\)/);
  assert.match(admin,/approved=\(rows\|\|\[\]\)\.filter\(row=>row\.status==='approved'\)/);
