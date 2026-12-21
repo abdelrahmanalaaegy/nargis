@@ -277,9 +277,22 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
 window.nargisRoleHomeFeed=async function(role,{signal}={}){
  const user=await api.sessionUser({timeoutMs:10000,diagnosticScope:role==='control'?'admin-review':'role-home'});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
  if(role==='business'){
-  const [profile,rows,complianceRows]=await Promise.all([api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal}),api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return [];})]);if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
-  const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
-  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null})),complianceIssues:rows.filter(row=>complianceById.has(String(row.id))).map(row=>({businessId:String(row.id),name:String(row.name||''),issues:complianceById.get(String(row.id))}))};
+  const [profile,rows]=await Promise.all([
+   api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),
+   api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
+  ]);
+  if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
+  const identity='business|'+(window.nargisIdentityKey?.()||'anon');
+  const loadCompliance=()=>{
+   api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'role-home-compliance'}).then(complianceRows=>{
+    const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
+    const complianceIssues=rows.filter(row=>complianceById.has(String(row.id))).map(row=>({businessId:String(row.id),name:String(row.name||''),issues:complianceById.get(String(row.id))}));
+    window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues}}));
+   }).catch(()=>window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[]}})));
+  };
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadCompliance,{timeout:1200});else setTimeout(loadCompliance,180);
+  if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
+  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null})),complianceIssues:[],compliancePending:true};
  }
  const rows=await api.rpc('admin_queue_counts',{}, {timeoutMs:5000,diagnosticScope:'admin-review',signal});if(!Array.isArray(rows)||!rows.length)return {state:'unauthorized'};const queue=Object.fromEntries((rows||[]).map(row=>[String(row.entity_type),Math.max(0,Number(row.total)||0)]));const total=Object.values(queue).reduce((sum,count)=>sum+count,0);
  return {state:'ready',queue,total};
