@@ -17,6 +17,7 @@ const output=path.join(process.cwd(),'artifacts','mobile');
 mkdirSync(output,{recursive:true});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(origin+'/business.html');if(r.ok)return;}catch{}await sleep(250);}throw new Error('Local NARGIS preview did not start.');}
+async function signalBootReady(page){await page.evaluate(()=>window.dispatchEvent(new Event('nargis-boot-ready')));await page.waitForFunction(()=>!document.body.hasAttribute('data-booting'),null,{timeout:10000});}
 async function installMocks(context,role){
  await context.addInitScript(({role,userId,businessId,pngUrl})=>{
   localStorage.setItem('nargis-demo','false');
@@ -81,6 +82,7 @@ async function interceptSupabase(page){
   const page=await context.newPage(),blocked=await interceptSupabase(page);
   await page.goto(origin+'/business.html#photo/business/'+businessId,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await signalBootReady(page);
   await page.waitForSelector('.business-photo-page',{timeout:20000});
   await page.locator('.activity-photo-single input').setInputFiles({name:'activity.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>document.querySelectorAll('.activity-photo-stage').length===2,null,{timeout:10000});
@@ -113,6 +115,7 @@ async function interceptSupabase(page){
   const cardPage=await cardContext.newPage(),cardBlocked=await interceptSupabase(cardPage);
   await cardPage.goto(origin+'/index.html#directory-ui',{waitUntil:'domcontentloaded',timeout:60000});
   await cardPage.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await signalBootReady(cardPage);
   await cardPage.waitForSelector('.resident-business-card .resident-business-photo',{timeout:20000});
   const cardBox=await cardPage.locator('.lock-card-cover').first().boundingBox();
   assert.ok(Math.abs(cardBox.width/cardBox.height-1)<.03,'resident listing card photo must be square');
@@ -126,6 +129,7 @@ async function interceptSupabase(page){
   const residentPage=await resident.newPage(),residentBlocked=await interceptSupabase(residentPage);
   await residentPage.goto(origin+'/index.html#store/'+businessId,{waitUntil:'domcontentloaded',timeout:60000});
   await residentPage.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
+  await signalBootReady(residentPage);
   await residentPage.waitForSelector('.resident-store-hero .resident-store-photo',{timeout:20000});
   const cover=await residentPage.locator('.resident-store-hero .resident-store-photo').boundingBox();
   assert.ok(Math.abs(cover.width/cover.height-4/3)<.04,'activity detail cover must render at 4:3');
