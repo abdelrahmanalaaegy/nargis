@@ -184,8 +184,8 @@ async function flushApprovedBusinessPhotos(){
  try{
   const rows=await api.rest('entity_photos',{select:'business_id,image_b64,photo_kind,created_at',business_id:'in.('+activeIds.join(',')+')',status:'eq.approved',order:'created_at.desc,id.desc'},{signal:batch.controller.signal});
   const grouped=new Map();
-  for(const row of Array.isArray(rows)?rows:[]){const src=approvedBusinessPhotoData(row.image_b64);if(!src)continue;const kind=row.photo_kind||'cover',current=grouped.get(row.business_id)||{};if(kind==='card'&&!current.card)current.card=src;if(kind==='cover'&&!current.cover)current.cover=src;grouped.set(row.business_id,current);}
-  const byId=new Map([...grouped].map(([id,value])=>[id,value.card?{src:value.card,legacy:false}:value.cover?{src:value.cover,legacy:true}:null]));
+  for(const row of Array.isArray(rows)?rows:[]){const src=approvedBusinessPhotoData(row.image_b64);if(!src)continue;const kind=row.photo_kind||'legacy',current=grouped.get(row.business_id)||{};if(kind==='card'&&!current.card)current.card=src;if(kind==='cover'&&!current.cover)current.cover=src;if(kind==='legacy'&&!current.legacy)current.legacy=src;grouped.set(row.business_id,current);}
+  const byId=new Map([...grouped].map(([id,value])=>[id,value.card?{src:value.card,legacy:false}:value.cover?{src:value.cover,legacy:false}:value.legacy?{src:value.legacy,legacy:true}:null]));
   for(const [id,entry] of batch.entries){
    if(approvedBusinessPhotoInFlight.get(id)===entry)approvedBusinessPhotoInFlight.delete(id);
    if(batch.epoch===approvedBusinessPhotoEpoch&&entry.consumers.size){
