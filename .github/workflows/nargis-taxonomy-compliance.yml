@@ -1,0 +1,88 @@
+name: NARGIS taxonomy and activity compliance — isolated PostgreSQL 17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'tests/sql/business-compliance-taxonomy-fixture.sql'
+      - 'tests/sql/business-compliance-taxonomy-assertions.sql'
+      - '.github/workflows/nargis-taxonomy-compliance.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'app.js'
+      - 'reference-ui.js'
+  push:
+    branches: [work/nargis-resident-directory-ux-v1]
+    paths:
+      - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'tests/sql/business-compliance-taxonomy-fixture.sql'
+      - 'tests/sql/business-compliance-taxonomy-assertions.sql'
+      - '.github/workflows/nargis-taxonomy-compliance.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'app.js'
+      - 'reference-ui.js'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres-17:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_taxonomy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_taxonomy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_taxonomy
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable taxonomy fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-fixture.sql
+      - name: Apply taxonomy and compliance migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql
+      - name: Verify labels, add-only assignments, oldest duplicate, and owner-only issues
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-assertions.sql
+
+  node-quality:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Node and npm
+        run: |
+          node --version
+          npm --version
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run repository test suite
+        run: npm test
+      - name: Build all application entries against isolated staging configuration
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
+          # Compile-only placeholder; no build step calls Supabase or publishes this bundle.
+          NARGIS_PHONE_STAGING_KEY: 'sb_publishable_build_only_000000000000'
+        run: npm run build
