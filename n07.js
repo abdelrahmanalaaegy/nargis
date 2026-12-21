@@ -64,7 +64,7 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
  });
  main.querySelectorAll('[data-mod-id]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.modId,next=btn.dataset.modStatus,row=rows.find(r=>r[meta.key]===id),article=btn.closest('article'),dialog=article?.querySelector('.moderation-reason-sheet07');if(!row||!Number.isSafeInteger(row.review_revision)||!validId(id)||!states.includes(next)||next==='pending')return;
-  if(!btn.dataset.confirmed){if(!await confirmDecisionV5('تأكيد تغيير حالة العنصر؟')||!current(v))return;btn.dataset.confirmed='true';}
+  if(!btn.dataset.confirmed){if(!await confirmDecisionV5('تأكيد تغيير حالة '+meta.label+'؟')||!current(v))return;btn.dataset.confirmed='true';}
   if(['rejected','suspended','dismissed'].includes(next)&&dialog&&!dialog.dataset.reasonReady){
    dialog.dataset.pendingStatus=next;
    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
