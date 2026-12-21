@@ -64,6 +64,60 @@ create policy photos_owner_insert_pending_dual_v1
     )
   );
 
+-- The live owner UPDATE policy also accepted status='approved'. Without
+-- tightening it, owners could bypass moderation after a pending INSERT.
+-- Admin updates remain intact; owners may update pending rows only.
+drop policy if exists nargis_deep_update_auth on public.entity_photos;
+
+create policy nargis_deep_update_auth
+  on public.entity_photos
+  for update
+  to authenticated
+  using (
+    exists (select 1 from public.admin_members a where a.user_id = (select auth.uid()))
+    or (
+      status = 'pending'
+      and (
+        exists (
+          select 1 from public.businesses b
+          where b.id = entity_photos.business_id
+            and b.owner_id = (select auth.uid())
+            and b.status <> 'suspended'
+        )
+        or exists (
+          select 1 from public.community_posts p
+          where p.id = entity_photos.post_id
+            and p.author_id = (select auth.uid())
+            and p.status <> 'suspended'
+            and not p.closed
+            and p.expires_at > now()
+        )
+      )
+    )
+  )
+  with check (
+    exists (select 1 from public.admin_members a where a.user_id = (select auth.uid()))
+    or (
+      status = 'pending'
+      and (
+        exists (
+          select 1 from public.businesses b
+          where b.id = entity_photos.business_id
+            and b.owner_id = (select auth.uid())
+            and b.status <> 'suspended'
+        )
+        or exists (
+          select 1 from public.community_posts p
+          where p.id = entity_photos.post_id
+            and p.author_id = (select auth.uid())
+            and p.status <> 'suspended'
+            and not p.closed
+            and p.expires_at > now()
+        )
+      )
+    )
+  );
+
 create index if not exists entity_photos_business_photo_review_idx
   on public.entity_photos (business_id, photo_kind, status, created_at desc)
   where business_id is not null;
