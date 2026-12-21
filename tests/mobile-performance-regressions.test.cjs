@@ -63,6 +63,8 @@ test('business and admin home feeds retain cached content and have bounded read 
  const home=read('src/role-home-feed.jsx');
  assert.match(home,/ROLE_HOME_TIMEOUT_MS = 22000/);
  assert.match(home,/ADMIN_REVIEW_TIMEOUT_MS = 10000/);
- assert.match(home,/if\(cached\)setFeed\(cached\.value\)/);
+ assert.match(home,/if\(cached\)\{roleHomeCache\.set\(key,cached\);setFeed\(cached\.value\);\}/);
+ assert.match(home,/readRoleHomePersistentCache\(key\)/);
+ assert.match(home,/writeRoleHomePersistentCache\(key,result\)/);
  assert.match(home,/role==='control'\|\|role==='business'/);
 });
