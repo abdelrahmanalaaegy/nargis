@@ -79,6 +79,13 @@ function nargisSafeUiErrorMessage(error,fallback='حدثت مشكلة. حاول 
  const safe=nargisRequestErrorMessage(error);
  return safe==='حدثت مشكلة غير متوقعة. أعد المحاولة، وإذا استمرت تواصل مع الدعم.'?fallback:safe;
 }
+function nargisSafeUiText(value,fallback=''){
+ let text=String(value??'');
+ text=text.replace(/\\b(?:account|item|entity|user|business|product)\\s*[·:]\\s*[0-9a-f-]{8,}(?:…|\\.\\.\\.)?/gi,'');
+ text=text.replace(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b/gi,'');
+ text=text.replace(/\\s{2,}/g,' ').trim();
+ return text||fallback;
+}
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
 function nargisShouldInvalidateRequestCaches(path){const target=String(path||'').split('?')[0];return !['/rest/v1/smart_notice_inbox_v1','/rest/v1/rpc/record_smart_ad_v1','/rest/v1/rpc/record_search_interest_v2','/rest/v1/rpc/submit_business_rating','/rest/v1/rpc/reply_business_rating','/rest/v1/rpc/moderate_business_rating'].includes(target);}
@@ -525,6 +532,7 @@ if(typeof window!=='undefined'){
  window.nargisIdentityKey=()=>api.identityKey();
  window.nargisRequestErrorMessage=nargisRequestErrorMessage;
  window.nargisSafeUiErrorMessage=nargisSafeUiErrorMessage;
+ window.nargisSafeUiText=nargisSafeUiText;
  window.nargisAdminMfaState=()=>api.mfaAdminState();
  window.nargisAdminMfaChallenge=id=>api.mfaChallenge(id);
  window.nargisAdminMfaVerify=(id,challengeId,code)=>api.mfaVerify(id,challengeId,code);
