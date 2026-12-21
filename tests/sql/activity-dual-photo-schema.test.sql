@@ -214,10 +214,10 @@ begin
       null;
   end;
 end
-$;
+$$;
 
 -- Community-post owners must not bypass moderation either.
-do $
+do $$
 begin
   begin
     insert into public.entity_photos (post_id, image_b64, status)
@@ -228,7 +228,7 @@ begin
       null;
   end;
 end
-$;
+$$;
 
 -- An owner must not be able to promote their pending photo through UPDATE.
 -- RLS WITH CHECK rejects the statement with insufficient_privilege; catch it
