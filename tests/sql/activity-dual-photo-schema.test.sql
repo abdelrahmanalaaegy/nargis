@@ -57,7 +57,7 @@ values
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'approved');
 
 insert into public.community_posts (id, author_id, status, closed, expires_at)
-values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'bbbbbbbb-bbbb-4bbb-8bbb-4bbb-8bbb-4bbb-8bbb', 'approved', false, now() + interval '1 day');
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'approved', false, now() + interval '1 day');
 
 insert into public.entity_photos (business_id, image_b64, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '/9j/AAAAAAAAAAAA', 'approved');
