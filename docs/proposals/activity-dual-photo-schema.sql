@@ -4,6 +4,9 @@
 
 begin;
 
+set local lock_timeout = '3s';
+set local statement_timeout = '30s';
+
 alter table public.entity_photos
   add column if not exists photo_kind text not null default 'legacy';
 
