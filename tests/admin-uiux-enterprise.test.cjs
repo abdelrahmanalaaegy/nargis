@@ -74,3 +74,17 @@ test('Account action buttons use compact scoped sizing while preserving usable t
   assert.match(css,/dialog\.account-action-sheet18 \.account-action18 \.btn[\s\S]*?min-height:40px/);
   assert.match(css,/@media\(max-width:420px\)[\s\S]*?account-card18__footer[\s\S]*?flex-direction:row/);
 });
+
+test('Business duplicates stay intact while moderation, counters, filters, and photo actions remain clear',()=>{
+  const photos=fs.readFileSync('n09.js','utf8');
+  const exactPhoto=fs.readFileSync('n15.js','utf8');
+  assert.match(accounts,/businessControlRows18\(rows\.slice\(0,25\)\)/);
+  assert.match(accounts,/account-duplicate-group18/);
+  assert.match(accounts,/سجلات مستقلة بالاسم والبريد نفسيهما/);
+  assert.match(accounts,/حالة النشر:/);
+  assert.match(accounts,/adminPaused\?'resume':'pause'/);
+  assert.match(css,/control-queue>strong\{[^}]*font-size:26px/);
+  assert.match(css,/position:static!important;top:auto!important/);
+  assert.match(photos,/approved:'اعتماد',rejected:'رفض',suspended:'إيقاف'/);
+  assert.match(exactPhoto,/t==='entity_photos'\?\(\{approved:'اعتماد',rejected:'رفض',suspended:'إيقاف'\}/);
+});
