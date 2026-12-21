@@ -36,7 +36,8 @@ async function inspect(page, width, state) {
     }
     const buttons=[...document.querySelectorAll('.account-card18 button,.account-action-sheet18 button,.moderation-row07 button,.moderation-reason-sheet07 button')]
       .filter(el=>{const d=el.closest('dialog');return !d||d.open;}).map(rect);
-    const dialogs=[...document.querySelectorAll('dialog')].filter(d=>d.open).map(rect);\n    const textareas=[...document.querySelectorAll('dialog[open] textarea')].map(el=>rect(el));
+    const dialogs=[...document.querySelectorAll('dialog')].filter(d=>d.open).map(rect);
+    const textareas=[...document.querySelectorAll('dialog[open] textarea')].map(el=>rect(el));
     return {documentWidth:document.documentElement.scrollWidth,rootCount:roots.length,outside,overlaps,buttons,dialogs,textareas};
   },{width,state});
 }
