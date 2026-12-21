@@ -11,16 +11,18 @@ async function compressPhoto(file){
   if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>40000000)throw Error('أبعاد الصورة كبيرة جدًا.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   if(!ctx)throw Error('تعذر تجهيز الصورة.');
-  for(const max of [1200,900,700,500,360,280]){
-   const ratio=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
-   canvas.width=Math.max(1,Math.round(im.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(im.naturalHeight*ratio));
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);
-   for(const q of [.82,.7,.58,.46,.34,.25]){
-    const encoded=canvas.toDataURL('image/webp',q);
-    if(!encoded.startsWith('data:image/webp;base64,'))throw Error('متصفحك لا يدعم تجهيز هذه الصورة. جرّب صيغة أخرى.');
-    const data=encoded.slice('data:image/webp;base64,'.length);
-    if(photoDataURL(data))return data;
-   }
+  const targetWidth=1200,targetHeight=900;
+  canvas.width=targetWidth;canvas.height=targetHeight;
+  const scale=Math.max(targetWidth/im.naturalWidth,targetHeight/im.naturalHeight);
+  const cropWidth=targetWidth/scale,cropHeight=targetHeight/scale;
+  const sx=(im.naturalWidth-cropWidth)/2,sy=(im.naturalHeight-cropHeight)/2;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,targetWidth,targetHeight);
+  ctx.drawImage(im,sx,sy,cropWidth,cropHeight,0,0,targetWidth,targetHeight);
+  for(const q of [.82,.7,.58,.46,.34,.25]){
+   const encoded=canvas.toDataURL('image/webp',q);
+   if(!encoded.startsWith('data:image/webp;base64,'))throw Error('متصفحك لا يدعم تجهيز هذه الصورة. جرّب صيغة أخرى.');
+   const data=encoded.slice('data:image/webp;base64,'.length);
+   if(photoDataURL(data))return data;
   }
   throw Error('تعذر ضغط الصورة إلى أقل من 128 كيلوبايت. جرّب صورة أبسط.');
  }catch(error){
