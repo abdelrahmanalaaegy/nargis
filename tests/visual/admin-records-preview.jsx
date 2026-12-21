@@ -16,8 +16,8 @@ function AccountCard({id,role='مدير',name=longName}){
   <p className="account-reason18">{longDescription}</p>
   <div className="account-card18__footer"><a className="btn secondary" href="#admin-control-audit/0/account/fixture">سجل قرارات الحساب</a><button type="button" className="btn account-actions-open18" data-open-account-actions={id}>إجراءات الحساب</button></div>
   <dialog className="account-action-sheet18" aria-label="إجراءات الحساب"><div className="account-action-sheet18__head"><h3>إجراءات الحساب والصلاحيات الإدارية</h3><button type="button" className="btn secondary" data-close-account-actions>إغلاق</button></div>
-   <section className="account-action-group18"><h4>حالة الحساب</h4><form className="account-action18 panel"><label>سبب القرار<textarea name="reason" rows="3">{longDescription}</textarea></label><button className="btn">إيقاف إجراءات الحساب</button><p role="status"></p></form></section>
-   <section className="account-action-group18"><h4>صلاحيات الإدارة</h4><form className="account-action18 panel"><label>سبب تغيير صلاحيات الإدارة<textarea name="reason" rows="3">{longDescription}</textarea></label><button className="btn secondary">سحب صلاحية المدير</button><p role="status"></p></form></section>
+   <section className="account-action-group18"><h4>حالة الحساب</h4><form className="account-action18 panel"><label className="field">سبب القرار<textarea name="reason" rows="3">{longDescription}</textarea></label><button className="btn">إيقاف إجراءات الحساب</button><p role="status"></p></form></section>
+   <section className="account-action-group18"><h4>صلاحيات الإدارة</h4><form className="account-action18 panel"><label className="field">سبب تغيير صلاحيات الإدارة<textarea name="reason" rows="3">{longDescription}</textarea></label><button className="btn secondary">سحب صلاحية المدير</button><p role="status"></p></form></section>
   </dialog>
  </article>
 }
