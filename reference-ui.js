@@ -299,6 +299,32 @@ window.nargisSetSectionVisibility=async function(id,enabled,revision){
  const rows=await api.rpc('admin_set_app_section_visibility',{p_section_id:id,p_enabled:enabled,p_expected_revision:Number(revision)});
  if(!Array.isArray(rows)||!rows.length)throw Error('تعذر حفظ حالة القسم.');return rows[0];
 };
+window.nargisTaxonomyReviewFeed=async function({signal}={}) {
+ const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
+ ensureActive();
+ if(!api.hasSession())return {state:'signed-out'};
+ const user=await api.user();ensureActive();if(!user)return {state:'signed-out'};
+ const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
+ ensureActive();if(!admins.length)return {state:'unauthorized'};
+ const result=await api.rpc('admin_taxonomy_review_feed_v1',{}, {timeoutMs:12000,diagnosticScope:'admin-review',signal});
+ ensureActive();
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||data.state!=='ready'||!Array.isArray(data.items)||!Array.isArray(data.audit))throw Error('تعذر تحميل بيانات مراجعة التصنيفات.');
+ return data;
+};
+window.nargisTaxonomyReviewDecision=async function({review_id,business_id,decision,reason,expected_revision}={}) {
+ if(!validId(review_id)||!validId(business_id)||!['approve','reject','defer','request_info','refresh'].includes(decision)
+   ||typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500
+   ||!Number.isSafeInteger(Number(expected_revision)))throw Error('بيانات قرار المراجعة غير صالحة.');
+ if(!api.hasSession())throw Object.assign(new Error('انتهت جلسة الإدارة. سجّل الدخول مجددًا.'),{status:401});
+ const result=await api.rpc('admin_taxonomy_review_decision_v1',{
+   p_review_id:review_id,p_business_id:business_id,p_decision:decision,
+   p_reason:reason.trim(),p_expected_revision:Number(expected_revision)
+ },{timeoutMs:12000,diagnosticScope:'admin-review'});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||data.state!=='saved')throw Error('لم يؤكد الخادم تسجيل القرار.');
+ return data;
+};
 window.nargisCachedVisibleSectionIds=()=>{const rows=api.cached('/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100');return Array.isArray(rows)?rows.map(x=>x.id):null;};
 window.nargisVisibleSectionIds=async function(forceRefresh=false,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};

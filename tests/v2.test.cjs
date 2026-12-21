@@ -40,13 +40,29 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/role==='business'.*<BusinessHome/s);
   assert.match(app,/role==='control'.*<ControlHome/s);assert.match(read('src/business-home-workspace.jsx'),/إدارة نشاطك/);assert.match(read('src/control-home-workspace.jsx'),/لوحة المراجعة/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
-  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\)\)/);
+  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#taxonomy'\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\)\)/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
   assert.match(roles,/\+\+viewVersion;main\.hidden=true;if\(main\.childNodes\.length\)main\.replaceChildren\(\);return/);
   assert.match(app,/state==='unauthorized'/);
 });
 
+test('taxonomy review uses admin-only revision-safe RPCs and never approves stale or unsupported proposals',()=>{
+  const legacy=read('reference-ui.js'),ui=read('src/taxonomy-review.jsx');
+  const migration=read('supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql');
+  assert.match(legacy,/window\.nargisTaxonomyReviewFeed=async function/);
+  assert.match(legacy,/admin_taxonomy_review_feed_v1/);
+  assert.match(legacy,/admin_taxonomy_review_decision_v1/);
+  assert.match(migration,/nargis_private\.require_active_session\(\)/);
+  assert.match(migration,/public\.admin_members/);
+  assert.match(migration,/FOR UPDATE/);
+  assert.match(migration,/p_decision='refresh'/);
+  assert.match(legacy,/request_info','refresh/);
+  assert.match(migration,/review_revision/);
+  assert.match(migration,/REVOKE ALL ON FUNCTION public\.admin_taxonomy_review_decision_v1/);
+  assert.match(ui,/selected\.is_stale/);
+  assert.match(ui,/decision==='approve'&&!selected\.suggested_category_id&&!selected\.suggested_specialty_id/);
+});
 test('business submission is React owned, consent gated and owner scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);

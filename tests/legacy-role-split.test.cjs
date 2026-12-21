@@ -60,6 +60,8 @@ test('legacy role split extracts control and merchant APIs from the shared runti
   for (const api of [
     'nargisAdminSectionsFeed',
     'nargisSetSectionVisibility',
+    'nargisTaxonomyReviewFeed',
+    'nargisTaxonomyReviewDecision',
     'nargisBroadcastRead',
     'nargisNoticeTargets',
     'nargisBroadcast',
