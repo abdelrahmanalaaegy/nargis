@@ -62,14 +62,14 @@ async function encodePhoto(file,kind,crop){
   throw Error('تعذر ضغط الصورة إلى أقل من 128 كيلوبايت. اختر صورة أبسط.');
  }finally{URL.revokeObjectURL(url);}
 }
-export function BusinessPhotoWorkspace({active,routeHash}){
+export function BusinessPhotoWorkspace({active,ready,routeHash}){
  const id=(()=>{try{return decodeURIComponent(routeHash.split('/')[2]||'')}catch{return ''}})();
  const [data,setData]=useState({state:'loading'}),[attempt,setAttempt]=useState(0);
  const [files,setFiles]=useState({card:null,cover:null}),[crops,setCrops]=useState({card:{zoom:1,panX:0,panY:0,full:false},cover:{zoom:1,panX:0,panY:0,full:false}});
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[failed,setFailed]=useState([]);
  const inputCard=useRef(null),inputCover=useRef(null),inputBoth=useRef(null);
  const load=async()=>{setData({state:'loading'});try{const result=await window.nargisBusinessPhotoData(id);setData(result);}catch{setData({state:'error'});}};
- useEffect(()=>{if(active&&id)load();},[active,id,attempt]);
+ useEffect(()=>{if(active&&ready&&id)load();},[active,ready,id,attempt]);
  const validFile=file=>!!file&&String(file.type||'').startsWith('image/')&&file.size<=8*1024*1024;
  const setFile=(kind,file)=>{if(!file)return;if(!validFile(file)){if(kind==='card'&&inputCard.current)inputCard.current.value='';if(kind==='cover'&&inputCover.current)inputCover.current.value='';setFiles(current=>({...current,[kind]:null}));setMessage('اختر صورة بصيغة مدعومة ولا يزيد حجمها على 8 ميجابايت.');return;}setFiles(current=>({...current,[kind]:file}));setMessage('');};
  const useBoth=file=>{if(!file)return;if(!validFile(file)){if(inputBoth.current)inputBoth.current.value='';setFiles({card:null,cover:null});setMessage('اختر صورة بصيغة مدعومة ولا يزيد حجمها على 8 ميجابايت.');return;}setFiles({card:file,cover:file});setCrops({card:{zoom:1,panX:0,panY:0,full:false},cover:{zoom:1,panX:0,panY:0,full:false}});setMessage('تم اختيار الصورة للمكانين. اضبط قص كل صورة بشكل مستقل.');};
