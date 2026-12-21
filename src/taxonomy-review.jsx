@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import './taxonomy-review.css';
 
 const dateText=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('ar-EG');};
-const number=value=>new Intl.NumberFormat('ar-EG').format(Number(value)||0);
+const number=value=>new Intl.NumberFormat('ar-EG').format(Number(value)||0);\nconst decisionLabels={approve:'اعتماد',reject:'رفض',defer:'تأجيل',request_info:'طلب معلومات إضافية',refresh:'إعادة فحص'};
 const statusText={loading:'جاري تحميل قوائم المراجعة…',signedOut:'سجّل الدخول بحساب الإدارة للمتابعة.',unauthorized:'حسابك لا يملك صلاحية مراجعة التصنيفات.',error:'تعذر تحميل بيانات المراجعة. حاول مرة أخرى.'};
 
 export default function TaxonomyReview({ready}){
@@ -60,11 +60,11 @@ export default function TaxonomyReview({ready}){
         reason:reason.trim(),
         expected_revision:selected.review_revision
       });
-      if(result?.state!=='saved')throw new Error(result?.message||'لم يؤكد الخادم حفظ القرار.');
+      if(result?.state!=='saved')throw new Error('لم يتم تأكيد حفظ القرار. لم يتم تغيير أي بيانات.');
       setNotice('تم تسجيل القرار وتحديث بيانات المراجعة.');
       setReason('');setSelected(null);
       await load();
-    }catch(error){setNotice(error?.message||'تعذر حفظ القرار. لم يتم تأكيد أي تغيير.');}
+    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ القرار. لم يتم تأكيد أي تغيير.')||'تعذر حفظ القرار. لم يتم تأكيد أي تغيير.');}
     finally{setBusy(false);}
   };
 
@@ -122,7 +122,7 @@ export default function TaxonomyReview({ready}){
         </section>
       </div>
       <section className="taxonomy-review-audit"><div><small>سجل القرارات</small><h2>آخر القرارات المسجلة</h2></div>
-        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{row.business_name||row.business_id}</b><span>{row.decision_label||row.decision}</span><small>{row.reviewer_label||'مراجع الإدارة'} · {dateText(row.created_at)}</small><p>{row.reason}</p></article>):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
+        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{row.business_name||'نشاط محذوف'}</b><span>{row.decision_label||decisionLabels[row.decision]||'قرار إداري'}</span><small>{row.reviewer_label||'مراجع الإدارة'} · {dateText(row.created_at)}</small><p>{row.reason}</p></article>):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
       </section>
     </>}
   </main>;
