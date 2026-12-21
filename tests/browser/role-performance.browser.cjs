@@ -45,14 +45,17 @@ async function inspectRole(browser, role, path) {
     // Intercept the real role-feed function at assignment time. This keeps the
     // React rendering measurement deterministic without contacting any backend.
     let feed;
+    let businessFeedCalls = Number(sessionStorage.getItem('__nargisBusinessFeedCalls') || '0');
     Object.defineProperty(window, 'nargisRoleHomeFeed', {
       configurable: true,
       get() { return feed; },
       set(value) {
         feed = async roleName => {
           if (roleName === 'business') {
+            businessFeedCalls += 1;
+            sessionStorage.setItem('__nargisBusinessFeedCalls', String(businessFeedCalls));
             window.__businessFeedStartedAt = performance.now();
-            await new Promise(resolve => setTimeout(resolve, 350));
+            await new Promise(resolve => setTimeout(resolve, businessFeedCalls > 1 ? 3000 : 350));
             const result = { state: 'ready', businesses: [{ id: '11111111-1111-4111-8111-111111111111', name: 'نشاط تجريبي للاختبار', status: 'approved', paused: false, area: 'الحي الأول', category: 'مطاعم' }] };
             window.__businessFeedResolvedAt = performance.now();
             return result;
@@ -168,6 +171,19 @@ async function inspectRole(browser, role, path) {
       assert.ok(businessData.scrollWidth <= businessData.viewportWidth + 2, 'business page must not overflow horizontally at 360px');
       assert.ok(businessData.pageLoadToDataVisibleMs < 3000, 'business primary data must render within 3 seconds on simulated 4G: ' + businessData.pageLoadToDataVisibleMs);
       process.stdout.write('PERF BUSINESS DATA ' + JSON.stringify(businessData) + '\\n');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.owned-business', { timeout: 10000 });
+      await page.waitForFunction(() => typeof window.__businessFeedStartedAt === 'number', null, { timeout: 10000 });
+      const cachedFeedState = await page.evaluate(() => ({
+        visible: Boolean(document.querySelector('.owned-business')),
+        cardText: document.querySelector('.owned-business')?.textContent?.trim() || '',
+        refreshResolvedAt: window.__businessFeedResolvedAt ?? null
+      }));
+      assert.equal(cachedFeedState.visible, true, 'last business activity feed must render from local cache after reload');
+      assert.equal(cachedFeedState.refreshResolvedAt, null, 'cached activity must render before the background refresh completes');
+      assert.ok(cachedFeedState.cardText.includes('نشاط تجريبي للاختبار'), 'cached activity content must remain unchanged');
+      await page.waitForFunction(() => typeof window.__businessFeedResolvedAt === 'number', null, { timeout: 10000 });
+      process.stdout.write('PERF BUSINESS STALE CACHE ' + JSON.stringify({ visibleBeforeRefresh: true, ttlMs: 300000, backgroundRefreshDelayMs: 3000 }) + '\\\\n');
       businessHomeChunkLoaded = requested.some(url => url.includes('business-home-workspace') && url.endsWith('.js'));
       controlHomeChunkLoaded = requested.some(url => url.includes('control-home-workspace') && url.endsWith('.js'));
       assert.equal(businessHomeChunkLoaded, true, 'business home workspace must load for the business application');
