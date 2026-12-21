@@ -40,7 +40,7 @@ async function installMocks(context,role){
   defineMock('nargisSaveBusinessPhoto',()=>window.__mockSaveBusinessPhoto||realBusinessSave,fn=>{realBusinessSave=fn;});
   window.__mockResidentStoreData=async()=>({state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved',paused:false,category_id:'shops',area_id:'n1',description:'وصف النشاط يظهر هنا بشكل طبيعي.',public_location:'',hours_text:'',social_links:[]},photoCover:pngUrl,photoCoverLegacy:false,availabilityText:'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0});
   defineMock('nargisResidentStoreData',()=>window.__mockResidentStoreData||realStoreData,fn=>{realStoreData=fn;});
-  window.__mockDirectoryPage=async()=>({items:[{id:businessId,name:'نشاط معاينة الصور',area:'النرجس',category:'متاجر',demo:false,publicPhone:null}],listings:[],posts:[],hasMore:false,demo:false});
+  window.__mockDirectoryPage=async()=>({state:'ready',items:[{id:businessId,name:'نشاط معاينة الصور',area:'النرجس',category:'متاجر',demo:false,publicPhone:null}],listings:[],posts:[],hasMore:false,demo:false});
   window.__mockDirectoryFilters=async()=>[];window.__mockDirectorySpecialties=async()=>[];window.__mockDirectorySelection=()=>null;
   window.__mockApprovedPhoto=async()=>({src:pngUrl,legacy:false});window.__mockRatings=async()=>({});window.__mockFavorites=async()=>({ids:[],signedOut:true});
   defineMock('nargisDirectoryPage',()=>window.__mockDirectoryPage||realDirectoryPage,fn=>{realDirectoryPage=fn;});
