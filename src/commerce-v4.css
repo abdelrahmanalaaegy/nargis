@@ -336,3 +336,6 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .shell .resident-store-hero .resident-store-photo,.shell .resident-store-hero .resident-store-photo-fallback{height:auto!important;aspect-ratio:4/3;object-fit:cover}
 
 .activity-cover img.activity-photo-legacy{object-fit:contain!important;background:#f8edf9}
+
+.activity-cover.review-photo-card{aspect-ratio:1/1;height:auto;max-height:320px}
+.activity-cover.review-photo-cover{aspect-ratio:4/3;height:auto;max-height:320px}
