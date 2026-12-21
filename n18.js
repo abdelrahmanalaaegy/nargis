@@ -255,5 +255,5 @@ route=function(){
  };
  if(!Object.hasOwn(jobs,p))return route17();
  const v=++viewVersion;main.hidden=false;main.innerHTML='<p role="status">جاري تحميل أدوات التحكم…</p>';
- Promise.resolve().then(()=>jobs[p](v)).catch(()=>{if(current(v))setView(v,empty('هذه الصلاحية متاحة للسوبر أدمن فقط','تأكد من تسجيل الدخول بحساب المالك.'));});
+ Promise.resolve().then(()=>jobs[p](v)).catch(()=>{if(!current(v))return;setView(v,'<section class="panel" role="alert"><h2>تعذر تحميل البيانات</h2><p>حدثت مشكلة مؤقتة أثناء تحميل الصفحة. حاول مرة أخرى، أو ارجع إلى لوحة الإدارة.</p><div class="actions"><button type="button" class="btn" id="control-audit-retry18">إعادة المحاولة</button><a class="btn secondary" href="#admin-center">العودة للإدارة</a></div></section>');const retry=main.querySelector('#control-audit-retry18');if(retry)retry.onclick=()=>route();});
 };
