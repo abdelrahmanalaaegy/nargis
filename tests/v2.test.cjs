@@ -47,6 +47,20 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/state==='unauthorized'/);
 });
 
+test('taxonomy review uses admin-only revision-safe RPCs and never approves stale or unsupported proposals',()=>{
+  const legacy=read('reference-ui.js'),ui=read('src/taxonomy-review.jsx');
+  const migration=read('supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql');
+  assert.match(legacy,/window\.nargisTaxonomyReviewFeed=async function/);
+  assert.match(legacy,/admin_taxonomy_review_feed_v1/);
+  assert.match(legacy,/admin_taxonomy_review_decision_v1/);
+  assert.match(migration,/nargis_private\.require_active_session\(\)/);
+  assert.match(migration,/public\.admin_members/);
+  assert.match(migration,/FOR UPDATE/);
+  assert.match(migration,/review_revision/);
+  assert.match(migration,/REVOKE ALL ON FUNCTION public\.admin_taxonomy_review_decision_v1/);
+  assert.match(ui,/selected\.is_stale/);
+  assert.match(ui,/decision==='approve'&&!selected\.suggested_category_id&&!selected\.suggested_specialty_id/);
+});
 test('business submission is React owned, consent gated and owner scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
