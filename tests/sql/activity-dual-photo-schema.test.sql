@@ -62,6 +62,10 @@ values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbb
 insert into public.entity_photos (business_id, image_b64, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '/9j/AAAAAAAAAAAA', 'approved');
 
+-- An existing approved community photo must remain replaceable by its owner.
+insert into public.entity_photos (post_id, image_b64, status)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '/9j/BBBBBBBBBBBB', 'approved');
+
 alter table public.entity_photos enable row level security;
 
 create policy photos_owner_insert
@@ -202,6 +206,14 @@ values
 insert into public.entity_photos (post_id, image_b64)
 values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'UklGR' || repeat('A', 11));
 
+-- Replacing an approved community photo is allowed, but the resulting row
+-- must return to pending instead of remaining approved.
+update public.entity_photos
+set status = 'pending'
+where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  and image_b64 = '/9j/BBBBBBBBBBBB'
+  and status = 'approved';
+
 -- Owners must not be able to bypass moderation by inserting approved rows.
 do $$
 begin
@@ -309,8 +321,8 @@ begin
   where post_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
     and status = 'pending';
 
-  if post_count <> 1 then
-    raise exception 'expected one pending community-post photo, got %', post_count;
+  if post_count <> 2 then
+    raise exception 'expected new and replaced community-post photos to be pending, got %', post_count;
   end if;
 
   if exists (
