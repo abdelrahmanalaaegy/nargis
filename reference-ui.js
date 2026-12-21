@@ -261,7 +261,7 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
 window.nargisBusinessPhotoData=async function(id){
  if(!validId(id)||demoOn())return {state:'unavailable'};
  const user=await api.user();if(!user)return {state:'signed-out'};
- const [business]=await api.rest('businesses',{select:'id,name,status,owner_id',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
+ const [business]=await api.rest('businesses',{select:'id,name,status',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
  if(!business||business.status==='suspended')return {state:'unavailable'};
  const rows=await api.rest('entity_photos',{select:'id,business_id,image_b64,photo_kind,status,review_revision,review_reason,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'30'});
  const approved={},pending={};
