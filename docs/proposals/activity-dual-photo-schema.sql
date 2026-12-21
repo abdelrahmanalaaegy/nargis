@@ -38,29 +38,43 @@ alter table public.entity_photos
 grant insert (business_id, post_id, image_b64, photo_kind)
   on table public.entity_photos to authenticated;
 
--- The legacy permissive owner policy allowed business owners to insert
--- status='approved' rows, bypassing admin moderation. Remove that business
--- upload path; the replacement below permits pending rows only. This policy
--- is business-scoped (business_id IS NOT NULL), so post-photo policies remain.
+-- The legacy permissive owner policy covered BOTH business photos and
+-- community-post photos, and allowed status='approved' (moderation bypass).
+-- Replace it with a pending-only policy that preserves both ownership paths.
 drop policy if exists photos_owner_insert on public.entity_photos;
 
--- Add a narrow pending-only policy for business owners; existing restrictive
--- session and not-deleted guards remain in force.
 create policy photos_owner_insert_pending_dual_v1
   on public.entity_photos
   for insert
   to authenticated
   with check (
     status = 'pending'
-    and business_id is not null
-    and post_id is null
-    and exists (
-      select 1
-      from public.businesses b
-      where b.id = entity_photos.business_id
-        and b.owner_id = (select auth.uid())
-        and b.status <> 'suspended'
-        and b.deleted_at is null
+    and (
+      (
+        business_id is not null
+        and post_id is null
+        and exists (
+          select 1
+          from public.businesses b
+          where b.id = entity_photos.business_id
+            and b.owner_id = (select auth.uid())
+            and b.status <> 'suspended'
+            and b.deleted_at is null
+        )
+      )
+      or (
+        business_id is null
+        and post_id is not null
+        and exists (
+          select 1
+          from public.community_posts p
+          where p.id = entity_photos.post_id
+            and p.author_id = (select auth.uid())
+            and p.status <> 'suspended'
+            and not p.closed
+            and p.expires_at > now()
+        )
+      )
     )
   );
 
