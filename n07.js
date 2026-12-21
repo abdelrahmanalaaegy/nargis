@@ -5,7 +5,7 @@ async function reportTargetNames17(rows){
  await Promise.all([...groups].map(async([field,ids])=>{const spec=specs[field];try{const found=await api.rest(spec[0],{select:'id,'+spec[1],id:'in.('+[...ids].join(',')+')',limit:String(ids.size)});for(const row of found||[])if(row[spec[1]])names.set(field+':'+row.id,String(row[spec[1]]));}catch{}}));
  return names;
 }
-function reportTargetLink17(r,names){const keys={business_id:'businesses',post_id:'community_posts',offer_id:'offers',catalog_id:'catalog_items'};const found=Object.entries(keys).find(([k])=>validId(r[k]));if(!found)return '<p class="muted">المحتوى غير متاح.</p>';const name=names.get(found[0]+':'+r[found[0]])||({business_id:'نشاط محذوف',post_id:'منشور محذوف',offer_id:'عرض محذوف',catalog_id:'منتج محذوف'})[found[0]];return `<a class="btn secondary" href="#exact-review/${found[1]}/${esc(r[found[0]])}">فتح ${esc(name)} للمراجعة</a>`;}
+function reportTargetLink17(r,names){const keys={business_id:'businesses',post_id:'community_posts',offer_id:'offers',catalog_id:'catalog_items'};const found=Object.entries(keys).find(([k])=>validId(r[k]));if(!found)return '<p class="muted">المحتوى غير متاح.</p>';const name=names.get(found[0]+':'+r[found[0]])||({business_id:'نشاط محذوف',post_id:'منشور محذوف',offer_id:'عرض محذوف',catalog_id:'منتج محذوف'})[found[0]];return `<a class="btn secondary" href="#exact-review/${found[1]}/${esc(r[found[0]])}">فتح ${esc(window.nargisSafeUiText?.(name)||name)} للمراجعة</a>`;}
 
 const moderationTables={
  businesses:{label:'الأنشطة',key:'id',fields:'id,name,description,status,created_at,public_location,hours_text,service_mode,public_phone,area_id,category_id,business_subcategories(name)'},
