@@ -189,11 +189,16 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   }
  });
 }
+function controlAuditSafeName18(value){
+ const raw=String(value||'').trim();
+ if(!raw||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(raw)||/[{}\[\]]/.test(raw)||raw==='admin_role')return '';
+ return raw.replace(/\badmin_role\b/gi,'الصلاحيات');
+}
 async function controlAuditTargetNames18(rows){
  const businessIds=[...new Set(rows.filter(r=>r.target_type==='business'&&validId(r.target_id)).map(r=>r.target_id))],accountIds=[...new Set(rows.filter(r=>['account','admin_role'].includes(r.target_type)&&validId(r.target_id)).map(r=>r.target_id))],names=new Map();
  const jobs=[];
- if(businessIds.length)jobs.push(api.rest('businesses',{select:'id,name',id:'in.('+businessIds.join(',')+')',limit:String(businessIds.length)}).then(found=>{for(const r of found||[])if(r.name)names.set('business:'+r.id,String(r.name));}).catch(()=>{}));
- if(accountIds.length)jobs.push(api.rest('profiles',{select:'id,display_name',id:'in.('+accountIds.join(',')+')',limit:String(accountIds.length)}).then(found=>{for(const r of found||[])if(r.display_name)names.set('account:'+r.id,String(r.display_name));}).catch(()=>{}));
+ if(businessIds.length)jobs.push(api.rest('businesses',{select:'id,name',id:'in.('+businessIds.join(',')+')',limit:String(businessIds.length)}).then(found=>{for(const r of found||[]){const name=controlAuditSafeName18(r.name);if(name)names.set('business:'+r.id,name);}}).catch(()=>{}));
+ if(accountIds.length)jobs.push(api.rest('profiles',{select:'id,display_name',id:'in.('+accountIds.join(',')+')',limit:String(accountIds.length)}).then(found=>{for(const r of found||[]){const name=controlAuditSafeName18(r.display_name);if(name)names.set('account:'+r.id,name);}}).catch(()=>{}));
  await Promise.all(jobs);return names;
 }
 const controlTargetLabels18={account:'حساب',business:'نشاط',admin_role:'صلاحيات'};
@@ -203,9 +208,9 @@ const controlAuditPhrases18={
  business_pause:'أوقف نشاطًا',business_resume:'أعاد تشغيل نشاط',business_soft_delete:'أرشف نشاطًا',business_restore:'استعاد نشاطًا'
 };
 function controlAuditActor18(row){
- const raw=String(row.actor_name||row.actor_email||'');
+ const raw=String(row.actor_name||'');
  const value=window.nargisSafeUiText?.(raw,'')||raw;
- return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)&&!/[{}\[\]]/.test(value)?value:'المنفذ غير مسجل';
+ return value&&!/[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(value)&&!/[{}\[\]]/.test(value)&&!/^\S+@\S+\.\S+$/.test(value)?value:'المنفذ غير مسجل';
 }
 function controlAuditAction18(row){
  const action=String(row.action||'');
@@ -236,7 +241,8 @@ async function adminControlAudit18(v,raw='0',type='',id=''){
   const actor=controlAuditActor18(r),date=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
   const action=controlAuditAction18(r),legacy=action==='سجل قديم، تفاصيله غير كاملة';
   const phrase=legacy?legacy:action==='إجراء إداري'?'إجراء إداري بشأن '+kind+' «'+name+'»':action+' «'+name+'»';
-  const reason=window.nargisSafeUiText?.(r.reason,'')||'';
+  const reasonRaw=window.nargisSafeUiText?.(r.reason,'')||'';
+  const reason=reasonRaw.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi,'').replace(/\badmin_role\b/gi,'الصلاحيات').trim();
   const reasonBlock=reason&&!/[{}\\[\\]]/.test(reason)?'<details><summary>السبب</summary><p>'+esc(reason)+'</p></details>':'';
   return '<article class="panel control-audit-row18"><div class="control-audit-row18__head"><h2>'+esc(phrase)+'، بواسطة '+esc(actor)+'</h2><span class="account-role-badge18 is-user">'+esc(kind)+'</span></div>'+controlAuditTransition18(r)+'<time datetime="'+esc(r.created_at)+'">'+esc(date)+'</time>'+reasonBlock+'</article>';
  }).join('');
