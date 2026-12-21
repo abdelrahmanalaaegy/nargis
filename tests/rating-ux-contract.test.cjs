@@ -51,8 +51,8 @@ test('rating feedback and quality metrics load in parallel with independent erro
  assert.doesNotMatch(feedback,/•/);
  assert.match(feedback,/settle\(window\.nargisRatingFeedback\(id,page\*25,\{signal:controller\.signal\}\)\)/);
  assert.match(feedback,/settle\(window\.nargisRatingQualityMetrics\(id,\{signal:controller\.signal\}\)\)/);
- assert.match(feedback,/setResult\(feedback\.error\?\{state:'error',rows:\[\]\}:feedback\.value\)/);
- assert.match(feedback,/setMetrics\(quality\.error\?\{state:'error',rows:\[\]\}:quality\.value\)/);
+ assert.match(feedback,/cachedRatingRead\(ratingFeedbackCache,feedbackCacheKey,RATING_FEEDBACK_CACHE_TTL_MS\)/);\n assert.match(feedback,/setResult\(cachedFeedback\|\|\{state:'loading',rows:\[\]\}\)/);\n assert.match(feedback,/if\(feedback\.error\)\{if\(!cachedFeedback\)setResult\(\{state:'error',rows:\[\]\}\);return;\}/);\n assert.match(feedback,/saveRatingRead\(ratingFeedbackCache,feedbackCacheKey,feedback\.value\)/);
+ assert.match(feedback,/cachedRatingRead\(ratingMetricsCache,metricsCacheKey,RATING_METRICS_CACHE_TTL_MS\)/);\n assert.match(feedback,/setMetrics\(cachedMetrics\|\|\{state:'loading',rows:\[\]\}\)/);\n assert.match(feedback,/if\(quality\.error\)\{if\(!cachedMetrics\)setMetrics\(\{state:'error',rows:\[\]\}\);return;\}/);\n assert.match(feedback,/saveRatingRead\(ratingMetricsCache,metricsCacheKey,quality\.value\)/);
  assert.match(feedback,/return\(\)=>controller\.abort\(\)/);
  assert.match(feedback,/response!=='saved'/);
  assert.match(feedback,/response==='signed-out'/);
