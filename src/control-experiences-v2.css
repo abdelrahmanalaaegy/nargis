@@ -739,3 +739,18 @@ body[data-app-role="control"] #main .admin-section-actions{
     width:100%;
   }
 }
+
+/* Keep Admin modal sheets inside the viewport even when the app shell establishes a containing block. */
+@media(min-width:760px){
+  body[data-app-role="control"] dialog.moderation-reason-sheet07,
+  body[data-app-role="control"] dialog.account-action-sheet18{
+    position:fixed;
+    left:16px;
+    right:16px;
+    width:auto;
+    max-width:620px;
+    box-sizing:border-box;
+    margin:0 auto;
+    transform:none;
+  }
+}
