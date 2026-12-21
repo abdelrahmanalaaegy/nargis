@@ -57,12 +57,12 @@ WITH recommendations(business_id, suggested_category_id, suggested_subcategory_i
   ('e1eb9178-3834-4ad1-96bb-e4ec57d7ce99'::uuid,'shops','603f4fe1-cf7e-4187-b434-d408ab254a8e'::uuid,'high','الوصف يركز على بيع ألعاب الأطفال؛ تخصص محلات ألعاب أطفال مناسب.'),
   ('034a1c01-584a-42a7-ac05-d137d2deb535'::uuid,'homebiz','1fdd08ea-c5db-4a54-956a-5a854026f137'::uuid,'medium','النشاط يجمع الطباعة وخدمات فوري؛ الطباعة تخصص مناسب لكن يلزم التأكد من النشاط الأساسي.'),
   ('3d556896-c3fb-4377-b19e-ddcb63deb481'::uuid,'grocery','b6b8c8e1-5a72-4f21-9d5c-6b6d9c110005'::uuid,'high','الوصف يركز على المكسرات والكاندي والمقرمشات والتسالي.'),
-  ('d7191a85-effb-4d00-a5e8-34215f2e8e23'::uuid,'services',NULL::uuid,'medium','ديكورات وجبس بورد؛ لا يوجد تخصص مطابق حاليًا، ولا نقترح تخصصًا غير موجود.'),
+  ('d7191a85-effb-4d00-a5e8-34215f2e8e23'::uuid,NULL::text,NULL::uuid,'medium','ديكورات وجبس بورد؛ لا يوجد تخصص مطابق حاليًا، ولا نقترح تخصصًا غير موجود.'),
   ('43562d1d-7ad7-4863-95d6-ad4184e81996'::uuid,NULL::text,NULL::uuid,'low','نشاط متعدد المنتجات: ملابس ومفروشات وأدوات منزلية؛ لا يُفرض تخصص واحد.'),
   ('c8c61a2c-caaf-4e1c-a0c8-605b4d1775ff'::uuid,NULL::text,NULL::uuid,'low','تركيب العطور نشاط متخصص غير ممثل حاليًا في قائمة التخصصات؛ يحتاج قرارًا بشأن إضافة تخصص.'),
   ('349c53c1-b0ca-4e24-8346-5f11c2780ccc'::uuid,'grocery','b4de2d40-b651-4831-9f1c-6fec4742c9b4'::uuid,'high','الوصف يذكر الجبن والزبدة البلدية؛ ألبان وجبن.'),
   ('d300ab35-7036-40c1-bbfb-475835144194'::uuid,'shops','c43460a5-12ef-48d3-b105-075b1f955c39'::uuid,'high','بيع شرابات رجالي وحريمي وأطفال؛ يندرج تحت الملابس.'),
-  ('7c266f5f-e3c9-4895-a651-f8fae5099d8d'::uuid,'services',NULL::uuid,'medium','رخام ومطابخ وتشطيبات؛ لا يوجد تخصص مطابق حاليًا.'),
+  ('7c266f5f-e3c9-4895-a651-f8fae5099d8d'::uuid,NULL::text,NULL::uuid,'medium','رخام ومطابخ وتشطيبات؛ لا يوجد تخصص مطابق حاليًا.'),
   ('d355433a-d863-4402-a742-731e1d74d93e'::uuid,'shops','b6b8c8e1-5a72-4f21-9d5c-6b6d9c110043'::uuid,'medium','الوصف يصف بيع فلاتر وشمعات مياه؛ مستلزمات طبية/منتجات صحية هو الأقرب المتاح، مع تأكيد طبيعة النشاط.'),
   ('d435e9a6-64bf-47e8-90f4-bebbdf75ea04'::uuid,'homebiz','1fdd08ea-c5db-4a54-956a-5a854026f137'::uuid,'high','طباعة ألوان وأبيض وأسود؛ طباعة وهدايا.'),
   ('0bf9a432-6cc2-4bc0-9d31-771c6ac4a4cc'::uuid,NULL::text,NULL::uuid,'low','يجمع المستعمل والمواد الغذائية؛ يحتاج تحديد النشاط الأساسي قبل التصنيف.'),
@@ -206,7 +206,7 @@ BEGIN
     RAISE EXCEPTION 'admin access required' USING errcode='42501';
   END IF;
   IF p_review_id IS NULL OR p_business_id IS NULL
-    OR p_decision NOT IN ('approve','reject','defer','request_info')
+    OR p_decision IS NULL OR p_decision NOT IN ('approve','reject','defer','request_info')
     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 5 AND 500
     OR p_expected_revision IS NULL THEN
     RAISE EXCEPTION 'invalid taxonomy review decision' USING errcode='22023';
