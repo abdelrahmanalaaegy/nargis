@@ -3,7 +3,6 @@ import './taxonomy-review.css';
 
 const dateText=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('ar-EG');};
 const number=value=>new Intl.NumberFormat('ar-EG').format(Number(value)||0);
-const decisionLabels={approve:'اعتماد',reject:'رفض',defer:'تأجيل',request_info:'طلب معلومات إضافية',refresh:'إعادة فحص'};
 const decisionVerbs={approve:'اعتمد',reject:'رفض',defer:'أجّل',request_info:'طلب معلومات إضافية عن',refresh:'أعاد فحص'};
 const statusText={loading:'جاري تحميل قوائم المراجعة…',signedOut:'سجّل الدخول بحساب الإدارة للمتابعة.',unauthorized:'حسابك لا يملك صلاحية مراجعة التصنيفات.',error:'تعذر تحميل بيانات المراجعة. حاول مرة أخرى.'};
 
