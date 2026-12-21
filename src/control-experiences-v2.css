@@ -754,3 +754,23 @@ body[data-app-role="control"] #main .admin-section-actions{
     transform:none;
   }
 }
+
+/* Long decision reasons must use the full sheet width, not a narrow intrinsic label width. */
+body[data-app-role="control"] dialog.moderation-reason-sheet07 .reason14{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+}
+body[data-app-role="control"] dialog.moderation-reason-sheet07 .reason14 textarea,
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .field textarea{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .field{
+  width:100%;
+  min-width:0;
+}
