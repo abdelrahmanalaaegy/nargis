@@ -78,7 +78,8 @@ async function main(){
    result=await inspect(page,width,'moderation-dialog-open');
    assert.equal(result.documentWidth,width,'moderation dialog horizontal page overflow at '+width);
    assert.deepEqual(result.outside,[],'moderation dialog text/control overflow at '+width+': '+JSON.stringify(result.outside));
-   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'moderation dialog outside viewport at '+width+': '+JSON.stringify(d));\n   for(const field of result.textareas) assert.ok(field.width>=Math.min(width-64,520),'moderation reason textarea is too narrow at '+width+': '+JSON.stringify(field));
+   for(const d of result.dialogs) assert.ok(d.left>=-1&&d.right<=width+1,'moderation dialog outside viewport at '+width+': '+JSON.stringify(d));
+   for(const field of result.textareas) assert.ok(field.width>=Math.min(width-64,520),'moderation reason textarea is too narrow at '+width+': '+JSON.stringify(field));
    for(const b of result.buttons) assert.ok(b.left>=-1&&b.right<=width+1,'moderation dialog action outside viewport at '+width+': '+JSON.stringify(b));
    assert.deepEqual(errors,[],'browser errors at '+width);
    await page.screenshot({path:'admin-records-evidence/dialogs-'+width+'px.png',fullPage:true,animations:'disabled'});
