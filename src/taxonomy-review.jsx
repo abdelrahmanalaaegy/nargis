@@ -98,7 +98,7 @@ export default function TaxonomyReview({ready}){
         <section className="taxonomy-review-list" aria-label="الأنشطة المطلوب مراجعتها">
           <div className="taxonomy-review-list-head"><b>{queue==='missing_specialty'?'التخصصات غير المحددة':'التصنيفات المقترحة'}</b><span>{number(rows.length)} نتيجة</span></div>
           {rows.map(item=><button type="button" key={item.review_id} className={'taxonomy-review-row'+(selected?.review_id===item.review_id?' selected':'')} onClick={()=>{setSelected(item);setReason('');setDecision(item.is_stale?'refresh':'approve');}}>
-            <span className="taxonomy-review-row-title">{item.business_name}</span>
+            <span className="taxonomy-review-row-title">{window.nargisSafeUiText?.(item.business_name)||item.business_name}</span>
             <span className="taxonomy-review-row-meta">{item.current_category_name||'بدون تصنيف'} · {item.current_specialty_name||'بدون تخصص'}</span>
             <span className="taxonomy-review-row-suggestion">المقترح: {item.suggested_category_name||'—'} / {item.suggested_specialty_name||'—'}</span>
             <span className={'taxonomy-confidence confidence-'+(item.confidence||'low')}>{item.confidence_label||'يحتاج مراجعة'}</span>
@@ -107,12 +107,12 @@ export default function TaxonomyReview({ready}){
         </section>
         <section className="taxonomy-review-detail">
           {!selected?<div className="taxonomy-review-empty">اختر نشاطًا لعرض الأدلة والقرار المقترح.</div>:<>
-            <div className="taxonomy-review-detail-title"><small>تفاصيل النشاط</small><h2>{selected.business_name}</h2><p>{selected.description||'لا يوجد وصف مسجل.'}</p></div>
+            <div className="taxonomy-review-detail-title"><small>تفاصيل النشاط</small><h2>{window.nargisSafeUiText?.(selected.business_name)||selected.business_name}</h2><p>{window.nargisSafeUiText?.(selected.description,'لا يوجد وصف مسجل.')||'لا يوجد وصف مسجل.'}</p></div>
             <div className="taxonomy-review-comparison">
               <div><small>التصنيف الحالي</small><b>{selected.current_category_name||'غير محدد'}</b><span>{selected.current_specialty_name||'بدون تخصص'}</span></div>
               <div><small>التصنيف المقترح</small><b>{selected.suggested_category_name||'لا تغيير'}</b><span>{selected.suggested_specialty_name||'بدون تخصص'}</span></div>
             </div>
-            <div className="taxonomy-review-evidence"><b>سبب الاقتراح</b><p>{selected.rationale||'لا توجد ملاحظة إضافية.'}</p><small>درجة الثقة: {selected.confidence_label||'غير محددة'}</small></div>
+            <div className="taxonomy-review-evidence"><b>سبب الاقتراح</b><p>{window.nargisSafeUiText?.(selected.rationale,'لا توجد ملاحظة إضافية.')||'لا توجد ملاحظة إضافية.'}</p><small>درجة الثقة: {selected.confidence_label||'غير محددة'}</small></div>
             {selected.is_stale&&<div className="taxonomy-review-state" role="alert">بيانات النشاط اتغيرت بعد إنشاء الاقتراح. حدّث القائمة قبل تسجيل أي قرار.</div>}
             {!selected.suggested_category_id&&!selected.suggested_specialty_id&&<div className="taxonomy-review-state">لا يوجد اقتراح تصنيف آمن لهذا النشاط حاليًا. استخدم التأجيل أو طلب معلومات إضافية، ولا تعتمد تغييرًا غير مدعوم.</div>}
             <label className="taxonomy-review-field"><span>الإجراء</span><select value={decision} onChange={e=>setDecision(e.target.value)}>{selected.is_stale&&<option value="refresh">إعادة فحص الاقتراح بعد تحديث البيانات</option>}<option value="approve">اعتماد الاقتراح</option><option value="reject">رفض الاقتراح</option><option value="defer">تأجيل المراجعة</option><option value="request_info">طلب معلومات إضافية</option></select></label>
@@ -123,7 +123,7 @@ export default function TaxonomyReview({ready}){
         </section>
       </div>
       <section className="taxonomy-review-audit"><div><small>سجل القرارات</small><h2>آخر القرارات المسجلة</h2></div>
-        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{row.business_name||'نشاط محذوف'}</b><span>{row.decision_label||decisionLabels[row.decision]||'قرار إداري'}</span><small>{row.reviewer_label||'مراجع الإدارة'} · {dateText(row.created_at)}</small><p>{row.reason}</p></article>):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
+        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{window.nargisSafeUiText?.(row.business_name,'نشاط محذوف')||'نشاط محذوف'}</b><span>{row.decision_label||decisionLabels[row.decision]||'قرار إداري'}</span><small>{row.reviewer_label||'مراجع الإدارة'} · {dateText(row.created_at)}</small><p>{window.nargisSafeUiText?.(row.reason)||row.reason}</p></article>):<p className="taxonomy-review-empty">لا توجد قرارات مسجلة بعد.</p>}
       </section>
     </>}
   </main>;
