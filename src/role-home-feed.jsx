@@ -1,7 +1,10 @@
 import {useEffect,useState} from 'react';
 
 const roleHomeCache = new Map();
-let roleHomeCacheEpoch = 0;
+let roleHomeRequestSequence = 0;
+const roleHomeRequestIds = new Map();
+const ROLE_HOME_CACHE_TTL_MS = 5 * 60 * 1000;
+const ROLE_HOME_STORAGE_PREFIX = 'nargis:role-home-feed:v1:';
 const ROLE_HOME_TIMEOUT_MS = 22000;
 const ADMIN_REVIEW_TIMEOUT_MS = 10000;
 const roleHomeKey = role => {
@@ -9,16 +12,62 @@ const roleHomeKey = role => {
   try { identity = window.nargisIdentityKey?.() || identity; } catch {}
   return String(role || 'unknown') + '|' + identity;
 };
-function clearRoleHomeCache() { roleHomeCacheEpoch++; roleHomeCache.clear(); }
+function readRoleHomePersistentCache(key) {
+  if (typeof window === 'undefined') return null;
+  const storageKey = ROLE_HOME_STORAGE_PREFIX + key;
+  try {
+    const entry = JSON.parse(window.localStorage.getItem(storageKey) || 'null');
+    if (!entry || entry.expiresAt <= Date.now() || entry.value?.state !== 'ready') {
+      if (entry) window.localStorage.removeItem(storageKey);
+      return null;
+    }
+    return { at: entry.savedAt || Date.now(), value: entry.value };
+  } catch { return null; }
+}
+function writeRoleHomePersistentCache(key, value) {
+  if (typeof window === 'undefined' || value?.state !== 'ready') return;
+  try {
+    window.localStorage.setItem(ROLE_HOME_STORAGE_PREFIX + key, JSON.stringify({
+      savedAt: Date.now(),
+      expiresAt: Date.now() + ROLE_HOME_CACHE_TTL_MS,
+      value
+    }));
+  } catch {}
+}
+function removeRoleHomePersistentCache(key) {
+  if (typeof window === 'undefined') return;
+  try { window.localStorage.removeItem(ROLE_HOME_STORAGE_PREFIX + key); } catch {}
+}
+function clearRoleHomePersistentCache(keepKey = null) {
+  if (typeof window === 'undefined') return;
+  const keepStorageKey = keepKey ? ROLE_HOME_STORAGE_PREFIX + keepKey : null;
+  try {
+    for (let index = window.localStorage.length - 1; index >= 0; index--) {
+      const key = window.localStorage.key(index);
+      if (key?.startsWith(ROLE_HOME_STORAGE_PREFIX) && key !== keepStorageKey) window.localStorage.removeItem(key);
+    }
+  } catch {}
+}
+function clearRoleHomeMemoryCache() {
+  roleHomeCache.clear();
+  roleHomeRequestIds.clear();
+}
+function clearRoleHomeCache({ preserveCurrent = false } = {}) {
+  clearRoleHomeMemoryCache();
+  clearRoleHomePersistentCache(preserveCurrent ? roleHomeKey('business') : null);
+}
 if (typeof window !== 'undefined') {
-  window.addEventListener('nargis-auth-changed', clearRoleHomeCache);
-  window.addEventListener('nargis-data-cache-invalidated', clearRoleHomeCache);
+  window.addEventListener('nargis-auth-changed', () => clearRoleHomeCache({ preserveCurrent: true }));
+  // A write should refresh the feed in the background, not discard its last visible copy.
+  window.addEventListener('nargis-data-cache-invalidated', clearRoleHomeMemoryCache);
 }
 
 function useRoleHomeFeed(role,active,ready) {
   const isAdminReview = role === 'control';
   const [feed,setFeed]=useState(()=>{
-    const cached = isAdminReview && typeof window !== 'undefined' ? roleHomeCache.get(roleHomeKey(role)) : null;
+    if (typeof window === 'undefined') return {state:'loading'};
+    const key = roleHomeKey(role);
+    const cached = roleHomeCache.get(key) || (role === 'business' ? readRoleHomePersistentCache(key) : null);
     return cached?.value || {state:'loading'};
   });
   const [reload,setReload]=useState(0);
@@ -26,24 +75,25 @@ function useRoleHomeFeed(role,active,ready) {
     if(role!=='control'&&role!=='business')return;
     const key=roleHomeKey(role);
     const invalidate=()=>{roleHomeCache.delete(key);setReload(x=>x+1)};
+    const authChanged=()=>{if(roleHomeKey(role)!==key){roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setFeed({state:'loading'});}setReload(x=>x+1);};
     window.addEventListener('nargis-data-cache-invalidated',invalidate);
-    window.addEventListener('nargis-auth-changed',invalidate);
-    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',invalidate)};
+    window.addEventListener('nargis-auth-changed',authChanged);
+    return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',authChanged)};
   },[role]);
   useEffect(()=>{
     if(!active||!ready)return;
-    const key=roleHomeKey(role),cached=roleHomeCache.get(key);
+    const key=roleHomeKey(role),cached=roleHomeCache.get(key)||(role==='business'?readRoleHomePersistentCache(key):null);
     if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
-    if(cached)setFeed(cached.value);else setFeed({state:'loading'});
-    let cancelled=false,timer;const epoch=roleHomeCacheEpoch,controller=new AbortController();
+    if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
+    let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
     Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
-      if((role==='control'||role==='business')&&epoch===roleHomeCacheEpoch&&result?.state==='ready')roleHomeCache.set(key,{at:Date.now(),value:result});
-      if(!cancelled)setFeed(result);
+      if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
+      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)setFeed(result);
     }).catch(error=>{
       if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;
-      if(!cancelled&&!cached){
+      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId&&!cached){
         const code=String(error?.code||error?.message||'');
         const status=Number(error?.status||0);
         const message=code==='FEED_TIMEOUT'||code==='NARGIS_TIMEOUT'
@@ -60,7 +110,7 @@ function useRoleHomeFeed(role,active,ready) {
     }).finally(()=>clearTimeout(timer));
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
-  return {feed,retry:()=>{if(role==='control'||role==='business')clearRoleHomeCache();setReload(x=>x+1);}};
+  return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
 }
 
 export {useRoleHomeFeed};
