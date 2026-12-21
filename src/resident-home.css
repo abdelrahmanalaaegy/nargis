@@ -157,3 +157,6 @@ body[data-app-role=business] .app-header-business .app-full-logo,body[data-app-r
 .resident-search button{width:42px;height:42px;}
 @media(max-width:760px){.resident-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.resident-category{min-height:102px;padding:8px 5px}.resident-category>span.resident-category-art{width:54px;height:50px;flex-basis:50px}.resident-category .commerce-art{font-size:27px}.resident-category b{font-size:11px}}
 @media(max-width:420px){.resident-category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.resident-category{min-height:98px}.resident-category>span.resident-category-art{width:50px;height:47px;flex-basis:47px}.resident-category .commerce-art{font-size:25px}}
+
+/* Business workspace thumbnail follows the activity card's square photo role. */
+.owned-business-photo{width:48px;height:48px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;}

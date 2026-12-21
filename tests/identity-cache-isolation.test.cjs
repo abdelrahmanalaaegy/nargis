@@ -100,12 +100,14 @@ test('approved business photo cache is cleared and an old pending batch cannot r
  const newPhoto=window.nargisApprovedBusinessPhoto(id);
  await context.__flush();
  const value=await newPhoto;
- assert.equal(value,'data:image/jpeg;base64,'+base64);
+ assert.equal(value.src,'data:image/jpeg;base64,'+base64);
+ assert.equal(value.legacy,true);
  pendingOld[0]([{business_id:id,image_b64:base64}]);
  await oldFlush;
  await tick();
  assert.equal(photoFetches,2);
- assert.equal(context.__photoCache.get(id),value);
+ assert.equal(context.__photoCache.get(id).src,value.src);
+ assert.equal(context.__photoCache.get(id).legacy,true);
 });
 
 test('smart-ad catalogue cache is cleared on auth change and cannot satisfy another identity',async()=>{
