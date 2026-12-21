@@ -339,3 +339,5 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 
 .activity-cover.review-photo-card{aspect-ratio:1/1;height:auto;max-height:320px}
 .activity-cover.review-photo-cover{aspect-ratio:4/3;height:auto;max-height:320px}
+
+.shell .owned-business-photo{width:48px;height:48px;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
