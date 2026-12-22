@@ -68,6 +68,18 @@ test('legacy merchant pages remain in normal document flow beside the persistent
   assert.match(styles,/body\[data-app-role="business"\] #main\{min-height:0\}/);
 });
 
+test('legacy business routes mount their own content without an empty React main pushing it below the viewport',()=>{
+  assert.match(shell,/const businessReactRoute=role==='business'&&window\.nargisReactOwnsRoute\?\.\(\)===true/);
+  assert.match(shell,/merchant-shell-legacy/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  const ownership=shell.slice(shell.indexOf('window.nargisReactOwnsRoute='));
+  assert.match(ownership,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'/);
+  assert.doesNotMatch(ownership,/role==='business'&&\([^;]*#notices/);
+  assert.doesNotMatch(ownership,/role==='business'&&\([^;]*#account/);
+  assert.match(styles,/merchant-shell-legacy\{padding-bottom:0\}/);
+  assert.match(styles,/body\[data-app-role="business"\] \.merchant-shell\{min-height:0\}/);
+});
+
 test('merchant navigation keeps dashboard, promotion, notices and account in the bottom bar',()=>{
   assert.match(shell,/merchant-sidebar-nav/);
   assert.match(shell,/document\.querySelectorAll\('#nav a,\.merchant-sidebar-nav a'\)/);
