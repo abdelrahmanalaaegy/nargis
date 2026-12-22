@@ -3,6 +3,7 @@ on:
   push:
     branches: [work/nargis-ads-unified-lifecycle-v1]
     paths:
+      - 'src/ads-engine-v1.js'
       - 'src/merchant-ads-v2.*'
       - 'src/admin-merchant-ads-v2.*'
       - 'src/business-routes.jsx'
@@ -11,6 +12,7 @@ on:
       - 'reference-ui.js'
       - 'supabase/migrations/20261222*_merchant_ad*.sql'
       - 'supabase/migrations/20261222*_merchant_ads*.sql'
+      - 'supabase/migrations/20261222*_a06*.sql'
       - 'tests/merchant-ads-v2.test.cjs'
       - 'tests/sql/merchant-ads-v2-*.sql'
       - '.github/workflows/merchant-ads-v2-isolated.yml'
@@ -87,6 +89,7 @@ jobs:
           docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql
           docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql
           docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180300_nargis_a06_business_ads_v2.sql
       - name: Verify price, idempotency, proof privacy, admin approval, rejection and expiry
         run: |
           set -euo pipefail
