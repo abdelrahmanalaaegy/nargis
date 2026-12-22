@@ -26,6 +26,15 @@ function canvasBlob(file,ratio,positionX=50,positionY=50){
   canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('تعذر ضغط الصورة')),'image/webp',.86);
  }));
 }
+function canvasFitBlob(file){
+ return createImageBitmap(file).then(bitmap=>new Promise((resolve,reject)=>{
+  const scale=Math.min(1200/bitmap.width,1600/bitmap.height,1),width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');if(!ctx){bitmap.close();reject(new Error('تعذر تجهيز إثبات التحويل'));return;}
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height);bitmap.close();
+  canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('تعذر ضغط إثبات التحويل')),'image/webp',.85);
+ }));
+}
 function blobBase64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('تعذر قراءة الصورة'));reader.readAsDataURL(blob);});}
 function useCroppedPreview(file,x,y){
  const [preview,setPreview]=useState('');
@@ -67,7 +76,7 @@ export default function MerchantAdsV2({ready}){
   if(!keyRef.current)keyRef.current=crypto.randomUUID();
   setBusy(true);
   try{
-   const [creativeBlob,proofBlob]=await Promise.all([canvasBlob(creative,2.5,cropX,cropY),canvasBlob(proof,1,50,50)]);
+   const [creativeBlob,proofBlob]=await Promise.all([canvasBlob(creative,2.5,cropX,cropY),canvasFitBlob(proof)]);
    const [creativeB64,proofB64]=await Promise.all([blobBase64(creativeBlob),blobBase64(proofBlob)]);
    await window.nargisMerchantAdsV2Create({business_id:business,idempotency_key:keyRef.current,title:title.trim(),placements,duration_days:Number(days),creative_type:'image/webp',creative_b64:creativeB64,transfer_number:transfer.trim(),proof_type:'image/webp',proof_b64:proofB64});
    keyRef.current='';setTitle('');setPlacements([]);setCreative(null);setProof(null);setTransfer('');setCropX(50);setCropY(50);setMessage('تم استلام طلب الإعلان وإرساله للمراجعة.');setReload(x=>x+1);
@@ -83,7 +92,7 @@ export default function MerchantAdsV2({ready}){
     <label className="field">النشاط<select required value={business} onChange={e=>{keyRef.current='';setBusiness(e.target.value)}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label className="field">عنوان الإعلان<input required minLength="2" maxLength="80" value={title} onChange={e=>{keyRef.current='';setTitle(e.target.value)}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/></label>
    </section>
-   <section><h2>2. مكان الظهور والمدة</h2><p className="merchant-ads-hint">السعر والمدة محسوبان من إعدادات الإدارة. بعض المواضع تتبادل الظهور بين الإعلانات.</p>
+   <section><h2>2. مكان الظهور والمدة</h2><p className="merchant-ads-hint">السعر والمدة محسوبان من إعدادات الإدارة. بعض المواضع تتبادل الظهور بين الإعلانات. موضع صفحة العروض غير متاح للإعلان العام حاليًا.</p>
     <div className="merchant-ad-placement-list">{activePlacements.map(item=><PlacementCard key={item.id} item={item} selected={placements.includes(item.id)} onToggle={toggle} source={creativePreview} title={title}/>)}</div>
     <label className="field">مدة الإعلان بالأيام<input type="number" min="1" max="90" required value={days} onChange={e=>{keyRef.current='';setDays(Math.max(1,Math.min(90,Number(e.target.value)||1)))}}/></label>
     <div className="merchant-ads-total"><small>إجمالي الإعلان</small><strong>{priceState==='loading'?'جاري حساب السعر…':priceState==='ready'?money(price.total_amount):priceState==='error'?'تعذر حساب السعر':'اختار موضعًا لحساب السعر'}</strong><button type="button" className="btn secondary" onClick={()=>setPriceRevision(x=>x+1)} disabled={!placements.length||priceState==='loading'}>إعادة حساب السعر</button></div>
