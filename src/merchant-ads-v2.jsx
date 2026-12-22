@@ -3,7 +3,7 @@ import {CampaignCreative} from './smart-ads-ui.jsx';
 import './merchant-ads-v2.css';
 
 const money=value=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value||0))+' ج.م';
-const names={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
+const names={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A06:'صفحة العروض',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
 const statusLabel={pending:'مستني المراجعة',approved:'الإعلان شغال',rejected:'مرفوض',expired:'انتهى'};
 function errorText(error){
  const value=String(error?.message||'');
@@ -101,7 +101,7 @@ export default function MerchantAdsV2({ready}){
     <label className="field">النشاط<select required value={business} onChange={e=>{keyRef.current='';setBusiness(e.target.value)}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label className="field">عنوان الإعلان<input required minLength="2" maxLength="80" value={title} onChange={e=>{keyRef.current='';setTitle(e.target.value)}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/></label>
    </section>
-   <section><h2>2. مكان الظهور والمدة</h2><p className="merchant-ads-hint">السعر والمدة محسوبان من إعدادات الإدارة. بعض المواضع تتبادل الظهور بين الإعلانات. موضع صفحة العروض غير متاح للإعلان العام حاليًا.</p>
+   <section><h2>2. مكان الظهور والمدة</h2><p className="merchant-ads-hint">السعر والمدة محسوبان من إعدادات الإدارة. بعض المواضع تتبادل الظهور بين الإعلانات. صفحة العروض تستقبل إعلان نشاط عادي أو عرضًا ترويجيًا منشورًا.</p>
     <div className="merchant-ad-placement-list">{activePlacements.length?activePlacements.map(item=><PlacementCard key={item.id} item={item} selected={placements.includes(item.id)} onToggle={toggle} source={creativePreview} title={title}/>):<p className="merchant-ads-hint">لا توجد أماكن إعلان متاحة حاليًا. راجع الإدارة لاحقًا.</p>}</div>
     <label className="field">مدة الإعلان بالأيام<input type="number" min="1" max="90" required value={days} onChange={e=>{keyRef.current='';setDays(Math.max(1,Math.min(90,Number(e.target.value)||1)))}}/></label>
     <div className="merchant-ads-total"><small>إجمالي الإعلان</small><strong>{priceState==='loading'?'جاري حساب السعر…':priceState==='ready'?money(price.total_amount):priceState==='error'?'تعذر حساب السعر':'اختار موضعًا لحساب السعر'}</strong><button type="button" className="btn secondary" onClick={()=>setPriceRevision(x=>x+1)} disabled={!placements.length||priceState==='loading'}>إعادة حساب السعر</button></div>
