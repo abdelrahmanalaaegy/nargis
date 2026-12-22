@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const form=fs.readFileSync('src/business-workspace.jsx','utf8');
+const api=fs.readFileSync('reference-ui.js','utf8');
+const routes=fs.readFileSync('src/business-routes.jsx','utf8');
+
+test('cover and search image inputs are part of the business create/edit form',()=>{
+ assert.match(form,/business-activity-photos/);
+ assert.match(form,/\["cover","صورة الكوفر","4:3"\]/);
+ assert.match(form,/\["card","صورة النشاط في البحث","1:1"\]/);
+ assert.match(form,/encodeActivityPhoto\(photoFiles\[kind\],kind\)/);
+ assert.match(form,/photos\}\);/);
+ assert.match(api,/business\.activity_photos=\{\}/);
+ assert.match(api,/photo_kind:'in\.\(card,cover\)'/);
+});
+
+test('activity photos publish immediately and ordinary edits do not send approved activities back to review',()=>{
+ assert.match(api,/for\(const kind of \['cover','card'\]\)/);
+ assert.match(api,/status:'approved'/);
+ assert.match(api,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
+ assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
+ assert.doesNotMatch(api,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
+});
+
+test('the business management screen no longer exposes a separate activity-photo action',()=>{
+ assert.doesNotMatch(form,/href=\{\x60#photo\/business\//);
+ assert.match(form,/href=\{\x60#edit\/\$\{encodeURIComponent\(businessId\)\}\x60\}/);
+ assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
+});
