@@ -407,6 +407,7 @@ test('business dashboard derives status counts in one pass and memoizes the visi
   assert.match(home,/filteredBusinesses=useMemo\(/);
   assert.match(home,/counts\.rejected/);
   assert.match(home,/counts\.paused/);
+  assert.ok(home.indexOf('filteredBusinesses=useMemo(')<home.indexOf('if(!active)return null;'),'all hooks must run before the inactive early return');
 });
 
 test('business activity image encoding uses asynchronous WebP blobs instead of synchronous data URLs',()=>{
