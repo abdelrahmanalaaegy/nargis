@@ -260,7 +260,7 @@ test('merchant promotion requests use a guided three-step flow and WebP image pr
 
 test('admin can reach request moderation and campaign approval/rejection from the control home',()=>{
   assert.ok(adminHome.includes("'#growth-admin'"));
-  assert.ok(adminHome.includes("'#ads-admin'"));
+  assert.ok(!adminHome.includes("'#ads-admin'"));\n  assert.match(read('src/control-routes.jsx'),/routeHash==='#ads-admin'\|\|routeHash==='#growth-admin'/);\n  assert.match(read('src/admin-merchant-ads-v2.jsx'),/قبول ونشر الإعلان/);
   assert.match(smartAds,/review\(r,'approved'\)/);
   assert.match(smartAds,/review\(r,'rejected'\)/);
   assert.match(smartAds,/approval_status:decision/);
