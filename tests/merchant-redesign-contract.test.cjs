@@ -422,3 +422,7 @@ test('business offers separate moderation state from expiry date',()=>{
   assert.match(business,/row\.ends_at\?<span className="managed-item-kind">حتى/);
   assert.match(business,/className="managed-item-meta"/);
 });
+
+test('business dashboard heading does not reserve a tall flex basis on narrow phones',()=>{
+  assert.match(styles,/@media\(max-width:380px\)[\s\S]*?\.merchant-page-heading>div\s*\{\s*flex:0 1 auto/);
+});
