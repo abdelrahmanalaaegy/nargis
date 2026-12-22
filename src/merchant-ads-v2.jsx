@@ -102,7 +102,7 @@ export default function MerchantAdsV2({ready}){
     <label className="field">عنوان الإعلان<input required minLength="2" maxLength="80" value={title} onChange={e=>{keyRef.current='';setTitle(e.target.value)}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/></label>
    </section>
    <section><h2>2. مكان الظهور والمدة</h2><p className="merchant-ads-hint">السعر والمدة محسوبان من إعدادات الإدارة. بعض المواضع تتبادل الظهور بين الإعلانات. موضع صفحة العروض غير متاح للإعلان العام حاليًا.</p>
-    <div className="merchant-ad-placement-list">{activePlacements.map(item=><PlacementCard key={item.id} item={item} selected={placements.includes(item.id)} onToggle={toggle} source={creativePreview} title={title}/>)}</div>
+    <div className="merchant-ad-placement-list">{activePlacements.length?activePlacements.map(item=><PlacementCard key={item.id} item={item} selected={placements.includes(item.id)} onToggle={toggle} source={creativePreview} title={title}/>):<p className="merchant-ads-hint">لا توجد أماكن إعلان متاحة حاليًا. راجع الإدارة لاحقًا.</p>}</div>
     <label className="field">مدة الإعلان بالأيام<input type="number" min="1" max="90" required value={days} onChange={e=>{keyRef.current='';setDays(Math.max(1,Math.min(90,Number(e.target.value)||1)))}}/></label>
     <div className="merchant-ads-total"><small>إجمالي الإعلان</small><strong>{priceState==='loading'?'جاري حساب السعر…':priceState==='ready'?money(price.total_amount):priceState==='error'?'تعذر حساب السعر':'اختار موضعًا لحساب السعر'}</strong><button type="button" className="btn secondary" onClick={()=>setPriceRevision(x=>x+1)} disabled={!placements.length||priceState==='loading'}>إعادة حساب السعر</button></div>
    </section>
