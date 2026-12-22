@@ -42,7 +42,7 @@ const assignedGroups={
   ['window.nargisSmartAdAdminRead=async function(){','window.nargisSmartAdSave=async function(id,campaign,creative,booking){',['nargisSmartAdAdminRead'],[],[]],
   ['window.nargisSmartAdSave=async function(id,campaign,creative,booking){','window.nargisSmartAdPause=async function(id){',['nargisSmartAdSave'],[],[]],
   ['window.nargisSmartAdPause=async function(id){','window.nargisRecordSmartAd=async function(id,placement,event,session){',['nargisSmartAdPause'],[],[]],
-  ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisTrialPolicy=async function(body){',['nargisConvertAdRequest'],[],[]],
+  ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisTrialPolicy=async function(body){',['nargisConvertAdRequest','nargisMerchantAdsV2Decide','nargisMerchantAdsV2Settings'],[],[]],
   ['window.nargisTrialPolicy=async function(body){','window.nargisRecordSearchInterest=async function(topics,area,session){',['nargisTrialPolicy'],[],[]],
   ['window.nargisNoticePermissionSet=async function(id,enabled){','window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);',['nargisNoticePermissionSet','nargisNoticeUpload'],[],[]]
  ],
@@ -51,7 +51,7 @@ const assignedGroups={
   ['window.nargisGrowthAccept=async function(id,price){','window.nargisGrowthPackage=async function(id,body){',['nargisGrowthAccept'],[],[]],
   ['const businessSocialHosts={','// Smart navigation and bounded advertising;',['nargisBusinessFormData','nargisBusinessNameAvailable','nargisSaveBusiness','nargisSoftDeleteBusiness','nargisRestoreBusiness','nargisBusinessManageFeed','nargisBusinessMetrics','nargisBusinessItemFormData','nargisSaveBusinessItem'],['businessSocialHosts','BUSINESS_FORM_REFERENCE_TTL_MS','businessFormReferenceCache','businessFormReferencePromise','merchantMetricsCache','businessManageFeedCache'],['loadBusinessFormReferences','normalizeBusinessSocialLinks']],
   ['window.nargisMerchantDemand=async function(id,{signal}={}){','window.nargisConvertAdRequest=async function(id,topics){',['nargisMerchantDemand'],[],[]],
-  ['window.nargisMerchantSearchInterest=async function(id){','window.nargisNoticePermissionSet=async function(id,enabled){',['nargisMerchantSearchInterest'],[],[]]
+  ['window.nargisMerchantSearchInterest=async function(id){','window.nargisNoticePermissionSet=async function(id,enabled){',['nargisMerchantSearchInterest','nargisMerchantAdsV2Price','nargisMerchantAdsV2Create'],[],[]]
  ]
 };
 export function splitLegacy(source){

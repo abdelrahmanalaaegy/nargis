@@ -11,7 +11,7 @@ const businessState={pending:'قيد المراجعة',approved:'منشور',rej
   const BusinessHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
   const BusinessForm=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessForm})));
   const BusinessManage=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessManage})));
-  const MerchantGrowth=React.lazy(()=>import('./growth-v1.jsx').then(m=>({default:m.MerchantGrowth})));
+  const MerchantGrowth=React.lazy(()=>import('./merchant-ads-v2.jsx'));
   const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
 
   return function BusinessRoutes({routeHash,legacyReady}) {

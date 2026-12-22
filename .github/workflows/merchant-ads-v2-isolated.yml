@@ -1,0 +1,100 @@
+name: Merchant ads v2 isolated acceptance
+on:
+  push:
+    branches: [work/nargis-ads-unified-lifecycle-v1]
+    paths:
+      - 'src/ads-engine-v1.js'
+      - 'src/ads-engine-v1.js'
+      - 'src/merchant-ads-v2.*'
+      - 'src/admin-merchant-ads-v2.*'
+      - 'src/business-routes.jsx'
+      - 'src/control-routes.jsx'
+      - 'src/control-home-workspace.jsx'
+      - 'reference-ui.js'
+      - 'supabase/migrations/20261222*_merchant_ad*.sql'
+      - 'supabase/migrations/20261222*_merchant_ads*.sql'
+      - 'supabase/migrations/20261222*_a06*.sql'
+      - 'supabase/migrations/20261222*_a06*.sql'
+      - 'tests/merchant-ads-v2.test.cjs'
+      - 'tests/sql/merchant-ads-v2-*.sql'
+      - '.github/workflows/merchant-ads-v2-isolated.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/merchant-ads-v2.*'
+      - 'src/admin-merchant-ads-v2.*'
+      - 'src/business-routes.jsx'
+      - 'src/control-routes.jsx'
+      - 'src/control-home-workspace.jsx'
+      - 'reference-ui.js'
+      - 'supabase/migrations/20261222*_merchant_ad*.sql'
+      - 'supabase/migrations/20261222*_merchant_ads*.sql'
+      - 'tests/merchant-ads-v2.test.cjs'
+      - 'tests/sql/merchant-ads-v2-*.sql'
+      - '.github/workflows/merchant-ads-v2-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NARGIS_PHONE_STAGING: '1'
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+      NARGIS_FIXTURE_API: https://tvjghotcgsdzafnkeudn.supabase.co
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --check reference-ui.js
+      - run: npm run build
+      - run: node --check dist/legacy-runtime.js
+
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.136
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build isolated schema fixture as Supabase database owner
+        run: |
+          set -euo pipefail
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-ads-v2-fixture.sql
+      - name: Apply new migrations in order
+        run: |
+          set -euo pipefail
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180300_nargis_a06_business_ads_v2.sql
+      - name: Verify price, idempotency, proof privacy, admin approval, rejection and expiry
+        run: |
+          set -euo pipefail
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-ads-v2-assertions.sql
