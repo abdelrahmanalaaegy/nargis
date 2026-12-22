@@ -76,7 +76,7 @@ async function waitForServer() {
     ]) {
       await page.evaluate(hash => { location.hash = hash; }, target.href);
       await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
-      await page.waitForFunction(() => {
+      await page.waitForFunction(expected => {
         const main = document.querySelector('#main');
         return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.includes(expected);
       }, target.heading, { timeout: 15000 });
