@@ -615,3 +615,502 @@ body[data-app-role="business"] .merchant-ad-summary b{overflow-wrap:anywhere;col
 @media(max-width:760px){
  body[data-app-role="business"] .merchant-ad-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px}
 }
+
+
+/* Business-only UI quality pass v1 — final cascade intentionally resolves legacy duplicates above. */
+body[data-app-role="business"] {
+  --merchant-space-1:4px;
+  --merchant-space-2:8px;
+  --merchant-space-3:12px;
+  --merchant-space-4:16px;
+  --merchant-space-5:20px;
+  --merchant-space-6:24px;
+  --merchant-radius-sm:8px;
+  --merchant-radius-md:12px;
+  --merchant-radius-lg:16px;
+  --merchant-icon-size:20px;
+  --merchant-icon-stroke:1.8;
+  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Tajawal",Tahoma,system-ui,sans-serif;
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  line-height:1.65;
+  direction:rtl;
+}
+body[data-app-role="business"] :is(.merchant-shell,.merchant-main,#main,.business-home,.business-manage-page,.business-form-page,.rating-feedback-page) {
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:break-word;
+}
+body[data-app-role="business"] :is(h1,h2,h3,h4,p,small,strong,b,label,button,a,span,time) {
+  text-align:inherit;
+}
+body[data-app-role="business"] :is(.merchant-shell svg,.merchant-main svg,#main svg) {
+  flex:0 0 auto;
+  width:var(--merchant-icon-size);
+  height:var(--merchant-icon-size);
+  stroke-width:var(--merchant-icon-stroke);
+  vertical-align:middle;
+}
+body[data-app-role="business"] :is(button,a,[role="button"]) {
+  -webkit-tap-highlight-color:transparent;
+}
+body[data-app-role="business"] :is(.merchant-header-add,.merchant-header-auth,.merchant-primary-button,.owned-business-action,.business-manage-actions .btn,.business-form-page .btn,.business-manage-page .btn,.rating-feedback-page .btn) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:var(--merchant-space-2);
+  line-height:1.35;
+  white-space:normal;
+  text-align:center;
+}
+body[data-app-role="business"] .merchant-shell #ref-header {
+  padding-inline:clamp(10px,2vw,24px);
+}
+body[data-app-role="business"] .merchant-shell .ref-header-inner {
+  gap:var(--merchant-space-3);
+  padding-inline:clamp(10px,2vw,24px);
+}
+body[data-app-role="business"] .merchant-shell .brand,
+body[data-app-role="business"] .merchant-sidebar-brand {
+  min-width:0;
+  max-width:100%;
+}
+body[data-app-role="business"] .merchant-sidebar-brand>span:last-child,
+body[data-app-role="business"] .merchant-sidebar-foot>span:last-child {
+  min-width:0;
+}
+body[data-app-role="business"] .merchant-sidebar-brand>span:last-child b,
+body[data-app-role="business"] .merchant-sidebar-foot b {
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .merchant-page-heading {
+  align-items:center;
+  flex-wrap:wrap;
+}
+body[data-app-role="business"] .merchant-page-heading>div {
+  flex:1 1 220px;
+  min-width:0;
+}
+body[data-app-role="business"] .merchant-page-heading h1,
+body[data-app-role="business"] .business-manage-heading h1,
+body[data-app-role="business"] .business-form-heading h1,
+body[data-app-role="business"] .rating-feedback-heading h1 {
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] :is(.merchant-page-heading p,.business-manage-heading p,.business-form-heading p,.rating-feedback-heading p) {
+  line-height:1.75;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .merchant-stats {
+  align-items:stretch;
+}
+body[data-app-role="business"] .merchant-stat {
+  min-height:84px;
+  align-items:center;
+  gap:var(--merchant-space-3);
+  padding:var(--merchant-space-3);
+}
+body[data-app-role="business"] .merchant-stat-icon {
+  width:40px;
+  height:40px;
+  display:grid;
+  place-items:center;
+}
+body[data-app-role="business"] .merchant-stat-copy {
+  align-content:center;
+  gap:2px;
+}
+body[data-app-role="business"] .merchant-stat-copy strong {
+  line-height:1.2;
+  font-size:clamp(18px,2vw,22px);
+}
+body[data-app-role="business"] .merchant-stat-copy small {
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .merchant-business-filters {
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:var(--merchant-space-2);
+  width:100%;
+  min-width:0;
+  padding:5px 3px 9px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-padding-inline:8px;
+  scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+body[data-app-role="business"] .merchant-filter-chip {
+  flex:0 0 auto;
+  min-height:42px;
+  gap:var(--merchant-space-2);
+  padding:0 13px;
+  scroll-snap-align:start;
+  line-height:1.35;
+}
+body[data-app-role="business"] .merchant-filter-chip>span {
+  min-width:23px;
+  min-height:23px;
+  display:inline-grid;
+  place-items:center;
+  line-height:1;
+  padding:0 5px;
+  font-variant-numeric:tabular-nums;
+}
+body[data-app-role="business"] .merchant-filter-chip[aria-pressed="true"] {
+  position:relative;
+  border-width:1px;
+  box-shadow:inset 0 -2px 0 var(--merchant-orange);
+}
+body[data-app-role="business"] .owned-businesses,
+body[data-app-role="business"] .managed-items {
+  align-items:stretch;
+  gap:var(--merchant-space-3);
+}
+body[data-app-role="business"] .owned-business {
+  grid-template-columns:72px minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--merchant-space-3);
+  min-width:0;
+  padding:var(--merchant-space-3);
+  border-radius:var(--merchant-radius-md);
+}
+body[data-app-role="business"] .owned-business-photo {
+  width:72px;
+  height:72px;
+  min-width:72px;
+  aspect-ratio:1;
+  object-fit:cover;
+  border-radius:var(--merchant-radius-sm);
+}
+body[data-app-role="business"] .owned-business-copy {
+  min-width:0;
+  align-content:center;
+  gap:5px;
+}
+body[data-app-role="business"] .owned-business-copy>small {
+  display:block;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .owned-business-copy>b {
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .business-state {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:fit-content;
+  max-width:100%;
+  min-height:24px;
+  padding:3px 9px;
+  border-radius:999px;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .owned-business-action {
+  min-width:70px;
+  min-height:40px;
+  padding:0 12px;
+  border-radius:var(--merchant-radius-sm);
+}
+body[data-app-role="business"] .owned-business-quality,
+body[data-app-role="business"] .owned-business-edit {
+  grid-column:2/-1;
+  justify-self:start;
+  display:inline-flex;
+  align-items:center;
+  min-height:32px;
+  line-height:1.5;
+}
+body[data-app-role="business"] .managed-item {
+  grid-template-columns:64px minmax(0,1fr) auto;
+  align-items:center;
+  min-width:0;
+  gap:var(--merchant-space-3);
+  padding:var(--merchant-space-3);
+  border-radius:var(--merchant-radius-md);
+}
+body[data-app-role="business"] .managed-item-icon {
+  width:64px;
+  height:64px;
+  aspect-ratio:1;
+  object-fit:cover;
+  border-radius:var(--merchant-radius-sm);
+}
+body[data-app-role="business"] .managed-item>div:nth-child(2) {
+  display:grid;
+  min-width:0;
+  gap:4px;
+}
+body[data-app-role="business"] .managed-item>div:nth-child(2)>b {
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .managed-item>div:nth-child(2)>:is(small,p) {
+  margin:0;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .managed-item-side {
+  align-content:center;
+  justify-items:center;
+  gap:var(--merchant-space-2);
+  min-width:64px;
+}
+body[data-app-role="business"] .managed-item-side a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:0 9px;
+  border-radius:var(--merchant-radius-sm);
+  background:var(--merchant-orange-soft);
+  line-height:1.35;
+  text-align:center;
+}
+body[data-app-role="business"] :is(.business-metrics-grid article,.quality-metric,.merchant-ad-summary>div) {
+  min-width:0;
+  align-content:center;
+  line-height:1.55;
+}
+body[data-app-role="business"] :is(.business-metrics-grid span,.quality-metric small,.merchant-ad-summary small) {
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .business-form-card {
+  border-radius:var(--merchant-radius-lg);
+}
+body[data-app-role="business"] .business-form-card .field :is(input,select,textarea) {
+  min-width:0;
+  max-width:100%;
+  line-height:1.55;
+}
+body[data-app-role="business"] .business-form-card .field textarea {
+  resize:vertical;
+}
+body[data-app-role="business"] .business-step-indicator span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:42px;
+  line-height:1.5;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .business-directory-options,
+body[data-app-role="business"] .business-category-guide-grid {
+  min-width:0;
+}
+body[data-app-role="business"] .business-category-choice {
+  min-width:0;
+  align-items:center;
+}
+body[data-app-role="business"] .business-category-choice-copy {
+  min-width:0;
+}
+body[data-app-role="business"] .business-category-choice-copy :is(b,small,em) {
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+body[data-app-role="business"] .merchant-growth-tabs {
+  min-width:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+body[data-app-role="business"] .merchant-growth-tabs button {
+  min-width:0;
+  min-height:44px;
+  line-height:1.45;
+  white-space:normal;
+  text-align:center;
+}
+body[data-app-role="business"] .merchant-growth-tabs button span {
+  flex:0 0 auto;
+  min-width:22px;
+  min-height:22px;
+  display:inline-grid;
+  place-items:center;
+  line-height:1;
+}
+body[data-app-role="business"] .merchant-shell #nav a {
+  min-width:0;
+  text-align:center;
+  line-height:1.25;
+}
+body[data-app-role="business"] .merchant-shell #nav a svg {
+  width:21px;
+  height:21px;
+  stroke-width:1.8;
+}
+body[data-app-role="business"] .merchant-shell #nav a span {
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  line-height:1.3;
+}
+body[data-app-role="business"] :is(.merchant-compliance-item,.quality-review-top,.merchant-ad-wizard-head) {
+  min-width:0;
+}
+body[data-app-role="business"] :is(.merchant-compliance-item>div,.quality-review-top>*,.merchant-ad-wizard-head>*) {
+  min-width:0;
+}
+body[data-app-role="business"] :is(.merchant-compliance-item>div>b,.merchant-compliance-item>div>small) {
+  overflow-wrap:anywhere;
+  line-height:1.55;
+}
+body[data-app-role="business"] img {
+  max-width:100%;
+}
+body[data-app-role="business"] :is(.merchant-main,#main) {
+  padding-inline:clamp(12px,2.5vw,34px);
+}
+@media(max-width:760px) {
+  body[data-app-role="business"] .merchant-shell .ref-header-inner {
+    min-height:60px;
+    padding:8px 14px;
+  }
+  body[data-app-role="business"] .merchant-shell .brand .lock-role-brand img {
+    width:36px;
+    height:36px;
+  }
+  body[data-app-role="business"] .merchant-shell #ref-head-actions {
+    gap:8px;
+  }
+  body[data-app-role="business"] .merchant-main,
+  body[data-app-role="business"] #main {
+    padding:14px 12px calc(104px + env(safe-area-inset-bottom));
+  }
+  body[data-app-role="business"] .merchant-shell #nav {
+    display:flex;
+    align-items:stretch;
+    justify-content:space-between;
+    gap:4px;
+    min-height:calc(72px + env(safe-area-inset-bottom));
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-radius:0;
+    overflow:visible;
+  }
+  body[data-app-role="business"] .merchant-shell #nav a {
+    flex:1 1 0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    min-width:0;
+    min-height:58px;
+    padding:5px 2px;
+    border-radius:10px;
+  }
+  body[data-app-role="business"] .merchant-shell #nav a[aria-current="page"] {
+    box-shadow:inset 0 -2px 0 var(--merchant-orange);
+  }
+  body[data-app-role="business"] .merchant-shell #nav a span {
+    font-size:10px;
+  }
+  body[data-app-role="business"] .merchant-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  body[data-app-role="business"] .merchant-stat {
+    min-height:76px;
+    padding:10px;
+    gap:8px;
+  }
+  body[data-app-role="business"] .merchant-stat-icon {
+    width:34px;
+    height:34px;
+  }
+  body[data-app-role="business"] .owned-businesses,
+  body[data-app-role="business"] .managed-items {
+    grid-template-columns:minmax(0,1fr);
+  }
+  body[data-app-role="business"] .owned-business {
+    grid-template-columns:60px minmax(0,1fr);
+    gap:10px;
+  }
+  body[data-app-role="business"] .owned-business-photo {
+    width:60px;
+    height:60px;
+    min-width:60px;
+  }
+  body[data-app-role="business"] .owned-business-action {
+    grid-column:1/-1;
+    width:100%;
+  }
+  body[data-app-role="business"] .owned-business-quality,
+  body[data-app-role="business"] .owned-business-edit {
+    grid-column:1/-1;
+  }
+  body[data-app-role="business"] .managed-item {
+    grid-template-columns:56px minmax(0,1fr) auto;
+    gap:9px;
+    padding:10px;
+  }
+  body[data-app-role="business"] .managed-item-icon {
+    width:56px;
+    height:56px;
+  }
+  body[data-app-role="business"] .managed-item-side {
+    min-width:54px;
+  }
+  body[data-app-role="business"] .business-form-card {
+    padding:12px;
+  }
+  body[data-app-role="business"] .business-form-row {
+    grid-template-columns:minmax(0,1fr);
+  }
+  body[data-app-role="business"] .business-step-indicator {
+    gap:6px;
+  }
+  body[data-app-role="business"] .business-step-indicator span {
+    padding:8px 6px;
+    font-size:11px;
+  }
+}
+@media(max-width:380px) {
+  body[data-app-role="business"] .merchant-shell #nav {
+    gap:2px;
+    padding-inline:5px;
+  }
+  body[data-app-role="business"] .merchant-shell #nav a {
+    gap:4px;
+    padding-inline:1px;
+  }
+  body[data-app-role="business"] .merchant-shell #nav a span {
+    font-size:9px;
+  }
+  body[data-app-role="business"] .merchant-stat {
+    padding:9px 8px;
+  }
+  body[data-app-role="business"] .merchant-stat-icon {
+    width:30px;
+    height:30px;
+  }
+  body[data-app-role="business"] .merchant-filter-chip {
+    min-height:40px;
+    padding-inline:11px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-app-role="business"] * {
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    transition-duration:.01ms!important;
+  }
+}
