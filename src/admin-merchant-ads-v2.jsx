@@ -31,8 +31,8 @@ function RequestReview({row,onRefresh}){
  </article>;
 }
 function Settings({form,onSave}){
- const [wallet,setWallet]=useState(form.wallet_number||''),[placements,setPlacements]=useState((form.placements||[]).map(item=>({...item,price_per_day:String(item.price_per_day??0)}))),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{setWallet(form.wallet_number||'');setPlacements((form.placements||[]).map(item=>({...item,price_per_day:String(item.price_per_day??0)})))},[form]);
+ const [wallet,setWallet]=useState(form.wallet_number||''),[placements,setPlacements]=useState((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)}))),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{setWallet(form.wallet_number||'');setPlacements((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)})))},[form]);
  const update=(id,key,value)=>setPlacements(rows=>rows.map(row=>row.id===id?{...row,[key]:value}:row));
  async function submit(event){event.preventDefault();if(busy)return;setBusy(true);setMessage('');try{await window.nargisMerchantAdsV2Settings(wallet,placements.map(row=>({...row,price_per_day:Number(row.price_per_day)})));setMessage('تم حفظ رقم المحفظة وأسعار المواضع.');onSave();}catch(error){setMessage(errorText(error));}finally{setBusy(false)}}
  return <form className="panel admin-merchant-ad-settings" onSubmit={submit}>
