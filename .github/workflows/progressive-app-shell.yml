@@ -71,6 +71,8 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Verify authenticated Business account and notices legacy routes on mobile
+        run: node tests/browser/business-legacy-routes.browser.cjs
       - name: Run isolated Admin RTL visual regression
         env:
           NARGIS_PHONE_STAGING: '1'

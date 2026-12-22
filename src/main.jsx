@@ -148,6 +148,7 @@ function AppShell({entryRole}={}) {
   const [residentDiscoveryStylesReady,setResidentDiscoveryStylesReady]=useState(false);
   const [installSlot,setInstallSlot]=useState(null);
   const app = applications[role];
+  const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
@@ -230,7 +231,7 @@ function AppShell({entryRole}={}) {
   return <>
     {(!merchantGuest||role!=='business')&&<ActionFeedback/>}
     {(!merchantGuest||role!=='business')&&<button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>}
-    <div className={`shell ${role==='business'?'merchant-shell':''}`}>
+    <div className={`shell ${role==='business'?'merchant-shell':''} ${role==='business'&&!businessReactRoute?'merchant-shell-legacy':''}`}>
       {role==='business'&&!merchantGuest&&<aside className="merchant-sidebar" aria-label="تنقل التاجر"><a className="merchant-sidebar-brand" href="#mine"><BrandLock role="business"/><span><b>النرجس بيزنس</b><small>مساحة إدارة النشاط</small></span></a><nav className="merchant-sidebar-nav" aria-label="الأقسام الرئيسية">{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico} size={19}/><span>{label}</span></a>)}</nav><div className="merchant-sidebar-foot"><span className="merchant-sidebar-mark">N</span><span><b>النرجس</b><small>إدارة أعمالك المحلية</small></span></div></aside>}
       <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
         {role==='business'&&merchantGuest?<div className="brand" aria-label={app.name}><BrandLock role={role}/></div>:<a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}><BrandLock role={role}/></a>}
@@ -241,7 +242,7 @@ function AppShell({entryRole}={}) {
       {(!merchantGuest||role!=='business')&&role!=='control'&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
       {role==='resident'&&!residentStylesReady&&<main className="smart-page" aria-busy="true"><section className="resident-empty" role="status">جاري تجهيز الصفحة…</section></main>}
       {role==='resident'&&residentStylesReady&&<LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute>}
-      {role==='business'&&!merchantGuest&&<main className={`merchant-main ${(['#mine','#growth','#business/new'].includes(routeHash)||routeHash.startsWith('#rating-feedback/')||routeHash.startsWith('#edit/')||routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))?'merchant-main-react':''}`}><LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute></main>}
+      {role==='business'&&!merchantGuest&&businessReactRoute&&<main className={`merchant-main ${(['#mine','#growth','#business/new'].includes(routeHash)||routeHash.startsWith('#rating-feedback/')||routeHash.startsWith('#edit/')||routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))?'merchant-main-react':''}`}><LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute></main>}
       {role==='control'&&<LazyRoute key="control-routes"><ControlRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute>}
       {!merchantGuest&&<nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>}
     </div>
