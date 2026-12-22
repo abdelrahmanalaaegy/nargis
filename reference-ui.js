@@ -123,6 +123,9 @@ route=function(){
   if(p==='more'){location.replace('#home');}
   else if(!window.nargisReactOwnsRoute?.())fail(v);return;
  }
+ // React owns business/control routes such as #growth. Never let the legacy router
+ // render in parallel: it can issue stale RPCs and overwrite the React screen.
+ if(window.nargisReactOwnsRoute?.()){videoMark();return;}
  videoBeforeRoute();videoDecor();
 };
 if(!window.nargisReactShell){
