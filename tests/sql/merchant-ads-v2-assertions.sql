@@ -43,19 +43,19 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 do $$
-declare queue jsonb; request_id uuid; decision jsonb; campaign_id uuid; campaign public.ad_campaigns_v1%rowtype; booking public.ad_bookings_v1%rowtype;
+declare queue jsonb; request_id uuid; decision jsonb; v_campaign_id uuid; campaign public.ad_campaigns_v1%rowtype; booking public.ad_bookings_v1%rowtype;
 begin
  queue:=public.merchant_ad_requests_v2(true);
  request_id:=(queue->0->>'id')::uuid;
  if queue::text not like '%01012345678%' or queue::text not like '%BBBB%' then raise exception 'admin cannot see payment proof'; end if;
  decision:=public.decide_merchant_ad_request_v2(request_id,true,null);
- campaign_id:=(decision->>'campaign_id')::uuid;
- select * into campaign from public.ad_campaigns_v1 where id=campaign_id;
- select * into booking from public.ad_bookings_v1 where campaign_id=campaign_id;
+ v_campaign_id:=(decision->>'campaign_id')::uuid;
+ select * into campaign from public.ad_campaigns_v1 where id=v_campaign_id;
+ select * into booking from public.ad_bookings_v1 where ad_bookings_v1.campaign_id=v_campaign_id;
  if not campaign.enabled or campaign.approval_status<>'approved' or campaign.payment_status<>'confirmed' then raise exception 'campaign not published'; end if;
  if campaign.starts_at<now()-interval '5 seconds' or campaign.ends_at<=campaign.starts_at then raise exception 'campaign dates invalid'; end if;
  if booking.status<>'confirmed' or booking.received_amount<>45 then raise exception 'booking not confirmed'; end if;
- update public.ad_campaigns_v1 set ends_at=now()-interval '1 second' where id=campaign_id;
+ update public.ad_campaigns_v1 set ends_at=now()-interval '1 second' where id=v_campaign_id;
 end $$;
 reset role;
 
