@@ -4,7 +4,7 @@ body[data-app-role="business"]{
   --merchant-canvas:#F8FAFC;--merchant-surface:#FFFFFF;--merchant-ink:#171717;
   --merchant-muted:#737373;--merchant-border:#E5E7EB;--merchant-success:#16A34A;
   --merchant-warning:#D97706;--merchant-danger:#DC2626;
-  font-family:"IBM Plex Sans Arabic","Tajawal",system-ui,Tahoma,sans-serif;
+  font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif;
   color:var(--merchant-ink);background:var(--merchant-canvas);
 }
 body[data-app-role="business"] *{box-sizing:border-box}
@@ -630,7 +630,7 @@ body[data-app-role="business"] {
   --merchant-radius-lg:16px;
   --merchant-icon-size:20px;
   --merchant-icon-stroke:1.8;
-  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Tajawal",Tahoma,system-ui,sans-serif;
+  font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif;
   font-synthesis:none;
   text-rendering:optimizeLegibility;
   -webkit-font-smoothing:antialiased;
