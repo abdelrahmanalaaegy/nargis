@@ -63,7 +63,7 @@ update public.ad_campaigns_v1 set ends_at=now()-interval '1 second' where id=(se
 -- A06 accepts and publishes a regular business campaign independently of offers.
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-select public.merchant_ad_price_v2(array['A06'],2);
+do $a06quote$ declare q jsonb; begin q:=public.merchant_ad_price_v2(array['A06'],2); if (q->>'total_amount')::numeric<>30 then raise exception 'A06 quote incorrect: %',q; end if; end $a06quote$;
 select public.create_merchant_ad_request_v2(
  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','77777777-7777-4777-8777-777777777777',
  'إعلان نشاط في صفحة العروض',array['A06'],2,'image/webp','AAAA','01012345678','image/webp','BBBB'
@@ -71,20 +71,20 @@ select public.create_merchant_ad_request_v2(
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
-do $ declare rows jsonb; rid uuid; decision jsonb; campaign public.ad_campaigns_v1%rowtype;
+do $a06approval$ declare rows jsonb; rid uuid; decision jsonb; campaign public.ad_campaigns_v1%rowtype;
 begin
  rows:=public.merchant_ad_requests_v2(true);
  select (value->>'id')::uuid into rid from jsonb_array_elements(rows) where value->>'title'='إعلان نشاط في صفحة العروض';
  decision:=public.decide_merchant_ad_request_v2(rid,true,null);
  select * into campaign from public.ad_campaigns_v1 where id=(decision->>'campaign_id')::uuid;
  if campaign.target_kind<>'business' or not ('A06'=any(campaign.placements)) then raise exception 'A06 business campaign was not published'; end if;
-end $;
+end $a06approval$;
 reset role;
 
 -- Expiration is derived without a scheduled destructive update.
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $$ declare rows jsonb; begin rows:=public.merchant_ad_requests_v2(false); if rows->0->>'status'<>'expired' then raise exception 'expired state not derived: %',rows; end if; end $$;
+do $expiry$ declare rows jsonb; status_value text; begin rows:=public.merchant_ad_requests_v2(false); select value->>'status' into status_value from jsonb_array_elements(rows) where value->>'title'='عرض المطعم'; if status_value<>'expired' then raise exception 'expired state not derived: %',rows; end if; end $expiry$;
 reset role;
 
 -- Rejection requires a reason and keeps the request record.
@@ -101,6 +101,6 @@ do $$ declare rows jsonb; result jsonb; rid uuid; begin rows:=public.merchant_ad
 reset role;
 
 do $$ begin
- if (select count(*) from public.ad_merchant_requests_v2)<>2 then raise exception 'legacy-safe request records missing'; end if;
+ if (select count(*) from public.ad_merchant_requests_v2)<>3 then raise exception 'legacy-safe request records missing'; end if;
  if exists(select 1 from public.ad_merchant_requests_v2 where status='rejected' and length(btrim(coalesce(rejection_reason,'')))=0) then raise exception 'rejection reason missing'; end if;
 end $$;
