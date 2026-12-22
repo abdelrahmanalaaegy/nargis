@@ -39,7 +39,8 @@ test('merchant feed errors show a safe Arabic reason and retry triggers a new fe
   assert.match(feed,/function clearRoleHomePersistentCache/);
   assert.match(feed,/nargis-auth-changed/);
   assert.match(home,/feed\.message\|\|'تحقق من الاتصال وحاول مرة أخرى\.'/);
-  assert.match(home,/feed\.compliancePending/);
+  assert.doesNotMatch(home,/feed\.compliancePending/,'business dashboard must not render a transient quality-check banner');
+  assert.doesNotMatch(home,/جاري فحص جودة بيانات الأنشطة/,'quality check progress must stay out of the scrolling dashboard');
   assert.match(home,/feed\.complianceError/);
   assert.match(reference,/complianceError:true/);
   assert.match(home,/onClick=\{retry\}/);
