@@ -53,7 +53,7 @@ function eligible(c,p,context,now){
  if(!Array.isArray(c.areas)||!c.areas.length||(!c.areas.includes('all')&&(!context.area||(context.area!=='all'&&!c.areas.includes(context.area)))))return false;
  if((context.excludeCampaignIds||[]).includes(c.id))return false;
  if(context.businessId&&c.business_id===context.businessId)return false;
- if(p.mode==='offers'&&c.target_kind!=='offer')return false;
+ if(p.mode==='offers'&&!['offer','business'].includes(c.target_kind))return false;
  return true;
 }
 const clamp=x=>Number.isFinite(Number(x))?Math.max(0,Math.min(100,Number(x))):0;
@@ -63,8 +63,8 @@ export function rankAds(campaigns,placementId,context={},now=Date.now()){
  return campaigns.flatMap(c=>{
   if(!eligible(c,p,context,now))return [];
   let relation=contextRelation(c,context);
-  if(p.mode==='general'||p.mode==='offers'&&!context.query?.trim()&&!inferTopics('',context.category).length)relation={kind:'general',score:100};
-  if(p.mode==='offers'&&relation.kind==='none')return [];
+  if(p.mode==='general'||p.mode==='offers'&&(c.target_kind==='business'||!context.query?.trim()&&!inferTopics('',context.category).length))relation={kind:'general',score:100};
+  if(p.mode==='offers'&&c.target_kind==='offer'&&relation.kind==='none')return [];
   if(p.mode==='direct'&&relation.kind!=='direct')return [];
   if(p.mode==='related'&&relation.kind==='none')return [];
   if(p.mode==='complement'){
