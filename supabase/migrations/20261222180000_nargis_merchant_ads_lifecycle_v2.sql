@@ -113,7 +113,7 @@ begin
  on conflict(requester_id,idempotency_key) do nothing returning id into new_id;
  if new_id is null then
    select * into existing from public.ad_merchant_requests_v2 where requester_id=uid and idempotency_key=p_idempotency_key;
-   if existing.business_id<>p_business_id or existing.title<>btrim(p_title) or existing.placements<>p_placements or existing.duration_days<>p_duration_days then raise exception 'idempotency key reused'; end if;
+   if existing.business_id<>p_business_id or existing.title<>btrim(p_title) or existing.placements<>p_placements or existing.duration_days<>p_duration_days or existing.creative_type<>p_creative_type or existing.creative_b64<>p_creative_b64 or existing.transfer_number<>btrim(p_transfer_number) or existing.proof_type<>p_proof_type or existing.proof_b64<>p_proof_b64 then raise exception 'idempotency key reused'; end if;
    return jsonb_build_object('id',existing.id,'status',existing.status,'total_amount',existing.total_amount,'duplicate',true);
  end if;
  return jsonb_build_object('id',new_id,'status','pending','total_amount',amount,'duplicate',false);
