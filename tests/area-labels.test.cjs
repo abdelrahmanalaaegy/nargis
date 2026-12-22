@@ -9,11 +9,10 @@ test('resident and business app labels use only Nargis 1 and Nargis 2 names', as
   ]);
 
   for (const source of [legacyProfile, businessWorkspace]) {
-    assert.doesNotMatch(source, /645\s*فدان|309\s*فدان/);
+    assert.equal(/645\s*فدان|309\s*فدان/.test(source), false);
   }
 
-  assert.match(legacyProfile, /النرجس 1/);
-  assert.match(legacyProfile, /النرجس 2/);
-  assert.match(businessWorkspace, /<option value="n1">النرجس 1<\/option>/);
-  assert.match(businessWorkspace, /<option value="n2">النرجس 2<\/option>/);
+  assert.ok(legacyProfile.includes("const areaName=id=>'n1'?'النرجس 1':id==='n2'?'النرجس 2':'';"));
+  assert.ok(businessWorkspace.includes('<option value="n1">النرجس 1</option>'));
+  assert.ok(businessWorkspace.includes('<option value="n2">النرجس 2</option>'));
 });
