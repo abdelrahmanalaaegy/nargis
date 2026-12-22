@@ -54,4 +54,24 @@ begin
  end loop;
  return true;
 end $$;
+create or replace function nargis_ads_private.merchant_ad_form_v2()
+returns jsonb language plpgsql stable security definer set search_path='' as $
+declare uid uuid:=auth.uid(); result jsonb;
+begin
+ if uid is null then raise exception 'authentication required' using errcode='42501'; end if;
+ select jsonb_build_object(
+   'wallet_number',s.wallet_number,
+   'placements',coalesce((select jsonb_agg(jsonb_build_object('id',p.placement_id,'name',case p.placement_id
+     when 'A01' then 'أعلى الرئيسية' when 'A02' then 'بعد الأقسام' when 'A03' then 'قبل مجتمع النرجس'
+     when 'A04' then 'أعلى نتائج البحث' when 'A05' then 'وسط نتائج البحث'
+     when 'A06' then 'صفحة العروض'
+     when 'A07' then 'داخل الأقسام' when 'A08' then 'تفاصيل النشاط أو المنتج'
+     when 'A09' then 'مجتمع النرجس' when 'A10' then 'مين عنده؟' else p.placement_id end,
+     'price_per_day',p.price_per_day,'enabled',p.enabled,'rotation_mode',p.rotation_mode,'rotation_note',p.rotation_note)
+     order by p.placement_id) from public.ad_placement_pricing_v2 p), '[]'::jsonb)
+ ) into result
+ from public.ad_payment_settings_v2 s where s.singleton=true;
+ return coalesce(result,'{"wallet_number":"","placements":[]} '::jsonb);
+end $;
+
 commit;
