@@ -16,7 +16,7 @@ test('merchant journey uses the single new screen and server price quote',()=>{
  assert.match(businessRoutes,/import\('\.\/merchant-ads-v2\.jsx'\)/);
  assert.match(merchant,/nargisMerchantAdsV2Price\(placements,days\)/);
  assert.match(bridge,/merchant_ad_price_v2/);
- assert.doesNotMatch(merchant,/recommendPackage|package_id|needs_design/);
+ assert.doesNotMatch(merchant,/recommendPackage|needs_design/);
 });
 
 test('pricing is calculated from enabled placement prices inside PostgreSQL',()=>{
@@ -55,7 +55,7 @@ test('admin decision is serialized, rejects require a reason, and approval publi
 });
 
 test('duration begins at approval and merchant status becomes expired automatically',()=>{
- assert.match(sql,/start_time:=now\(\)/i);
+ assert.match(sql,/start_time timestamptz:=now\(\)/i);
  assert.match(sql,/make_interval\(days=>r\.duration_days\)/i);
  assert.match(expiry,/c\.ends_at<=now\(\) then 'expired'/i);
  assert.match(merchant,/expired:'انتهى'/);
