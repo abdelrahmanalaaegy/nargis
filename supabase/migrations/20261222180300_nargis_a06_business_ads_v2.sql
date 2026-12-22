@@ -55,7 +55,7 @@ begin
  return true;
 end $$;
 create or replace function nargis_ads_private.merchant_ad_form_v2()
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $a06form$
 declare uid uuid:=auth.uid(); result jsonb;
 begin
  if uid is null then raise exception 'authentication required' using errcode='42501'; end if;
@@ -72,6 +72,6 @@ begin
  ) into result
  from public.ad_payment_settings_v2 s where s.singleton=true;
  return coalesce(result,'{"wallet_number":"","placements":[]} '::jsonb);
-end $;
+end $a06form$;
 
 commit;
