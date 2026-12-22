@@ -160,7 +160,7 @@ grant execute on function public.merchant_ad_requests_v2(boolean) to authenticat
 create or replace function nargis_ads_private.decide_merchant_ad_request_v2(p_id uuid,p_approve boolean,p_reason text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); r public.ad_merchant_requests_v2%rowtype; b public.businesses%rowtype;
- topics text[]; category_name text; start_time timestamptz:=now(); campaign uuid; end_time timestamptz;
+ topics text[]; category_name text; subcategory_name text; activity_text text; start_time timestamptz:=now(); campaign uuid; end_time timestamptz;
 begin
  if uid is null or not exists(select 1 from public.admin_members where user_id=uid) then raise exception 'admin required' using errcode='42501'; end if;
  select * into r from public.ad_merchant_requests_v2 where id=p_id for update;
@@ -173,20 +173,40 @@ begin
  end if;
  select * into b from public.businesses where id=r.business_id and status='approved' and not paused and deleted_at is null for update;
  if not found then raise exception 'business unavailable'; end if;
- select c.name into category_name from public.categories c where c.id=b.category_id;
+ select c.name,s.name into category_name,subcategory_name
+ from public.categories c left join public.business_subcategories s
+   on s.id=b.subcategory_id and s.category_id=b.category_id
+ where c.id=b.category_id;
+ activity_text:=lower(coalesce(subcategory_name,'')||' '||coalesce(category_name,''));
  topics:=case
-   when lower(coalesce(category_name,'')) similar to '%(مطعم|مطاعم|restaurant|pizza)%' then array['restaurant']
-   when lower(coalesce(category_name,'')) similar to '%(حلويات|عصائر|dessert)%' then array['dessert']
-   when lower(coalesce(category_name,'')) similar to '%(ماركت|سوبر|market|بقالة)%' then array['market']
-   when lower(coalesce(category_name,'')) similar to '%(خضار|فاكهة|produce)%' then array['produce']
-   when lower(coalesce(category_name,'')) similar to '%(تكييف|ac)%' then array['ac']
-   when lower(coalesce(category_name,'')) similar to '%(صيدلية|pharmacy)%' then array['pharmacy']
-   when lower(coalesce(category_name,'')) similar to '%(كهرباء|electric)%' then array['electrician']
-   when lower(coalesce(category_name,'')) similar to '%(سباكة|plumb)%' then array['plumbing']
-   when lower(coalesce(category_name,'')) similar to '%(صالون|كوافير|salon)%' then array['salonWomen','salonMen']
-   when lower(coalesce(category_name,'')) similar to '%(رياضة|جيم|fitness)%' then array['fitness']
-   when lower(coalesce(category_name,'')) similar to '%(أثاث|furniture)%' then array['furniture']
-   when lower(coalesce(category_name,'')) similar to '%(حضانة|nursery)%' then array['nursery']
+   when activity_text similar to '%(بيتزا|بيتسه|pizza)%' then array['pizza']
+   when activity_text similar to '%(مطعم|مطاعم|اكل|وجبات|كافيه|كافيهات|restaurant|dining|cafe)%' then array['restaurant']
+   when activity_text similar to '%(حلويات|تورت|عصير|عصائر|dessert)%' then array['dessert']
+   when activity_text similar to '%(سوبر ماركت|ماركت|بقاله|market|grocery)%' then array['market']
+   when activity_text similar to '%(خضار|فاكهه|produce)%' then array['produce']
+   when activity_text similar to '%(تكييف|تكيف|مكيف|مكيفات|صيانة تكييف|تصليح تكييف|ac)%' then array['ac']
+   when activity_text similar to '%(اجهزه كهربائيه|اجهزه منزليه|ثلاجه|ثلاجات|غساله|غسالات|ديب فريزر|appliance)%' then array['appliance']
+   when activity_text similar to '%(كهربائي|كهرباء|electric)%' then array['electrician']
+   when activity_text similar to '%(سباك|سباكه|تسريب مياه|plumb)%' then array['plumbing']
+   when activity_text similar to '%(ادوات صحيه|مواسير|sanitary)%' then array['sanitary']
+   when activity_text similar to '%(جيم|رياضه|gym|fitness)%' then array['fitness']
+   when activity_text similar to '%(ملابس رياضيه|لبس رياضي|sportswear)%' then array['sportswear']
+   when activity_text similar to '%(حضانه|حضانات|nursery)%' then array['nursery']
+   when activity_text similar to '%(ملابس اطفال|لبس اطفال|kidswear)%' then array['kidswear']
+   when activity_text similar to '%(مكتبه|ادوات مدرسيه|stationery)%' then array['stationery']
+   when activity_text similar to '%(اثاث|عفش|موبيليا|furniture)%' then array['furniture']
+   when activity_text similar to '%(نقل عفش|نقل اثاث|moving)%' then array['moving']
+   when activity_text similar to '%(ستاير|ستائر|تفصيل ستائر|curtain)%' then array['curtain']
+   when activity_text similar to '%(كوافير حريمي|صالون تجميل|women salon)%' then array['salonWomen']
+   when activity_text similar to '%(كوافير رجالي|حلاق|men salon)%' then array['salonMen']
+   when activity_text similar to '%(مستحضرات تجميل|ميكب|cosmetics)%' then array['cosmetics']
+   when activity_text similar to '%(صيدليه|صيدليات|pharmacy)%' then array['pharmacy']
+   when b.category_id='food' then array['restaurant']
+   when b.category_id='grocery' then array['market','produce']
+   when b.category_id='beauty' then array['salonWomen','salonMen','cosmetics']
+   when b.category_id='health' then array['pharmacy']
+   when b.category_id='education' then array['nursery','stationery']
+   when b.category_id in ('services','home_services','homebiz','delivery','car_services','games') then array['services']
    else array['services'] end;
  end_time:=start_time+make_interval(days=>r.duration_days);
  insert into public.ad_campaigns_v1(business_id,title,target_kind,target_value,placements,topics,keywords,areas,starts_at,ends_at,enabled,approval_status,payment_status,priority,quality)
