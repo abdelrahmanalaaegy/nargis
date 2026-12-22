@@ -1005,6 +1005,10 @@ window.nargisMerchantAdsV2Read=async function(admin=false,{signal}={}){
  if(failed)throw failed.reason;
  return {state:'ready',form:settled[0].value||{wallet_number:'',placements:[]},requests:Array.isArray(settled[1].value)?settled[1].value:[],businesses:Array.isArray(settled[2].value)?settled[2].value:[]};
 };
+window.nargisMerchantAdsV2Price=async function(placements,days){
+ if(!Array.isArray(placements)||!placements.length)return {total_amount:0,items:[]};
+ return api.rpc('merchant_ad_price_v2',{p_placements:placements,p_duration_days:Number(days)});
+};
 window.nargisMerchantAdsV2Create=async function(body){
  const result=await api.rpc('create_merchant_ad_request_v2',{
   p_business_id:body.business_id,p_idempotency_key:body.idempotency_key,p_title:body.title,
