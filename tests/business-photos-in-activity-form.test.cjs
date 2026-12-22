@@ -21,7 +21,8 @@ test('activity photos publish immediately and ordinary edits do not send approve
  assert.match(api,/status:'approved'/);
  assert.match(api,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
  assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
- const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));\n assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
+ const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));
+ assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
 });
 
 test('the business management screen no longer exposes a separate activity-photo action',()=>{
