@@ -11,7 +11,13 @@ function errorText(error){
  if(/NARGIS_AD_PRICE_TIMEOUT/i.test(value))return 'تأخر حساب السعر من الخادم. اضغط إعادة حساب السعر.';
  if(/NARGIS_AD_SUBMIT_TIMEOUT/i.test(value))return 'انتهت مهلة إرسال الطلب. لم نمسح بياناتك؛ أعد الإرسال بنفس البيانات لتجنب تكرار الطلب.';
  if(/wallet not configured/i.test(value))return 'الإدارة لم تضف رقم محفظة التحويل بعد.';
- if(/pricing not configured|placement unavailable/i.test(value))return 'الموضع المختار غير متاح حاليًا أو لم يُحدد سعره.';
+ if(/pricing not configured|placement unavailable|invalid placements/i.test(value))return 'الموضع المختار غير متاح حاليًا أو لم يُحدد سعره. حدّث المواضع وحاول مرة أخرى.';
+ if(/invalid title/i.test(value))return 'عنوان الإعلان يجب أن يكون من حرفين إلى 80 حرفًا.';
+ if(/invalid duration/i.test(value))return 'مدة الإعلان يجب أن تكون من يوم إلى 90 يومًا.';
+ if(/invalid creative/i.test(value))return 'صورة الإعلان غير صالحة أو حجمها بعد الضغط أكبر من الحد المسموح.';
+ if(/invalid transfer proof/i.test(value))return 'صورة إثبات التحويل غير صالحة. ارفع صورة JPG أو PNG أو WebP.';
+ if(/invalid transfer number/i.test(value))return 'راجع رقم الهاتف الذي تم التحويل منه.';
+ if(/idempotency key reused/i.test(value))return 'تغيرت بيانات الطلب بعد محاولة إرسال غير مؤكدة. حدّث حالة الطلب أولًا قبل إنشاء طلب جديد.';
  if(/business unavailable/i.test(value))return 'النشاط لم يعد مؤهلًا للإعلان. حدّث الصفحة.';
  if(/authentication|required|unauthorized|admin required/i.test(value))return 'انتهت الجلسة أو لا تملك صلاحية تنفيذ العملية. سجّل الدخول وحاول مرة أخرى.';
  if(/timeout|network|fetch/i.test(value))return 'الاتصال بالخدمة لم يكتمل. بياناتك ما زالت موجودة؛ حاول مرة أخرى.';
