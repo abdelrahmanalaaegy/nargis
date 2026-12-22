@@ -38,12 +38,12 @@ test('legacy role split extracts control and merchant APIs from the shared runti
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
 
-  for (const api of ['nargisGrowthQuote', 'nargisGrowthPackage', 'nargisGrowthCreative']) {
+  for (const api of ['nargisGrowthQuote', 'nargisGrowthPackage', 'nargisGrowthCreative','nargisMerchantAdsV2Decide','nargisMerchantAdsV2Settings']) {
     assert.match(parts.control, new RegExp('window\\.' + api + '='));
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
 
-  for (const api of ['nargisGrowthRequest', 'nargisGrowthAccept']) {
+  for (const api of ['nargisGrowthRequest', 'nargisGrowthAccept','nargisMerchantAdsV2Price','nargisMerchantAdsV2Create']) {
     assert.match(parts.business, new RegExp('window\\.' + api + '='));
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
@@ -84,7 +84,7 @@ test('legacy role split extracts control and merchant APIs from the shared runti
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
 
-  assert.match(parts.common, /window\.nargisRoleHomeFeed=/);
+  assert.match(parts.common, /window\.nargisRoleHomeFeed=/);\n  assert.match(parts.common, /window\.nargisMerchantAdsV2Read=/);
   assert.match(parts.resident, /^'use strict';/);
   assert.match(parts.control, /^'use strict';/);
   assert.match(parts.business, /^'use strict';/);
