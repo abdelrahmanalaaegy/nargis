@@ -65,7 +65,7 @@ async function waitForServer() {
 
     await page.goto(origin + '/business.html#mine', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.merchantAuth === 'authenticated', null, { timeout: 12000 });
-    await page.waitForSelector('.owned-business', { timeout: 12000 });
+    await page.waitForSelector('#nav a[href="#account"]', { timeout: 10000 });
 
     for (const target of [
       { href: '#account', heading: 'حسابي' },
