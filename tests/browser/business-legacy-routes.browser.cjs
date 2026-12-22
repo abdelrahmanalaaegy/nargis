@@ -66,6 +66,9 @@ async function waitForServer() {
     await page.goto(origin + '/business.html#mine', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.merchantAuth === 'authenticated', null, { timeout: 12000 });
     await page.waitForSelector('#nav a[href="#account"]', { timeout: 10000 });
+    // Auth can finish before the branded boot splash completes its exit animation.
+    // Wait for the overlay to leave the hit-testing tree before tapping mobile nav.
+    await page.locator('#boot-splash').waitFor({ state: 'hidden', timeout: 15000 });
 
     for (const target of [
       { href: '#account', heading: 'حسابي' },
