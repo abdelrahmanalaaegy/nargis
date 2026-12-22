@@ -255,6 +255,8 @@ async function inspectRole(browser, role, path) {
        await page.evaluate(()=>{location.hash='#admin-center'});
        await page.waitForSelector('.control-live-total',{timeout:5000});
        await page.evaluate(()=>{window.__smartAdsRouteStartedAt=performance.now();location.hash='#ads-admin'});
+       await page.waitForSelector('.admin-merchant-ads-v2 .admin-merchant-ads-tabs',{timeout:10000});
+       await page.locator('.admin-merchant-ads-tabs button').nth(2).click();
        await page.waitForSelector('.studio-summary',{timeout:10000});
        const smartAdsTiming=await page.evaluate(()=>({routeStarted:window.__smartAdsRouteStartedAt,started:window.__smartAdsFeedStartedAt,resolved:window.__smartAdsFeedResolvedAt,visible:performance.now(),calls:window.__smartAdsFeedCalls||0}));
        smartAdsTiming.pageLoadToDataVisibleMs=Number((smartAdsTiming.visible-smartAdsTiming.routeStarted).toFixed(1));
