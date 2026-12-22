@@ -39,6 +39,6 @@ test('core new ads RPC failures remain fatal while legacy history stays optional
 });
 
 test('obsolete legacy ads loader is removed from the shared runtime',()=>{
- assert.doesNotMatch(source,/window\\.nargisGrowthRead\\s*=/);
+ assert.doesNotMatch(source,/window\.nargisGrowthRead\s*=/);
  assert.doesNotMatch(source,/merchant_ad_campaigns_v1/);
 });
