@@ -5,7 +5,7 @@ create schema if not exists auth;
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
-create table auth.users(id uuid primary key);
+create table if not exists auth.users(id uuid primary key);
 create schema if not exists nargis_ads_private;
 create table public.categories(id text primary key,name text not null);
 create table public.businesses(
