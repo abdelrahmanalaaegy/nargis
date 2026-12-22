@@ -348,9 +348,19 @@ test('business-only RTL design tokens and typography are consistent',()=>{
   assert.match(styles,/--merchant-space-1:4px/);
   assert.match(styles,/--merchant-space-2:8px/);
   assert.match(styles,/--merchant-radius-md:12px/);
-  assert.match(styles,/font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Tajawal"/);
+  assert.match(styles,/font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif/);
   assert.match(styles,/direction:rtl/);
   assert.match(styles,/body\[data-app-role="business"\]/);
+});
+
+test('business form memoizes specialty and directory lookup lists across field edits',()=>{
+  assert.match(business,/specialties=useMemo\(/);
+  assert.match(business,/assignedDirectorySections=useMemo\(/);
+});
+
+test('business typography uses an installed system-first Arabic font stack without external font requests',()=>{
+  assert.match(styles,/font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif/);
+  assert.doesNotMatch(styles,/font-family:"IBM Plex Sans Arabic"/);
 });
 
 test('business status filters remain horizontally scrollable and never shrink labels or counters',()=>{
