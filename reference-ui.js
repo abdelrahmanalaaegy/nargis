@@ -557,9 +557,8 @@ window.nargisSaveBusiness=async function(id,form){
   const image_b64=form.photos?.[kind];if(!image_b64)continue;
   if(!photoDataURL(image_b64))throw Error('صيغة صورة النشاط غير صالحة.');
   try{
-   const [existingPhoto]=await api.rest('entity_photos',{select:'id,status,review_revision',business_id:'eq.'+savedBusiness.id,photo_kind:'eq.'+kind,status:'neq.suspended',order:'created_at.desc,id.desc',limit:'1'});
-   if(existingPhoto?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
-   const photoRows=await api.rest('entity_photos',existingPhoto?{id:'eq.'+existingPhoto.id,review_revision:'eq.'+existingPhoto.review_revision}:{},{method:existingPhoto?'PATCH':'POST',body:existingPhoto?{image_b64,status:'approved'}:{business_id:savedBusiness.id,photo_kind:kind,image_b64,status:'approved'},prefer:'return=representation'});
+   const [existingPhoto]=await api.rest('entity_photos',{select:'id,status,created_at',business_id:'eq.'+savedBusiness.id,photo_kind:'eq.'+kind,status:'neq.suspended',order:'created_at.desc,id.desc',limit:'1'});
+   const photoRows=await api.rest('entity_photos',existingPhoto?{id:'eq.'+existingPhoto.id,created_at:'eq.'+existingPhoto.created_at}:{},{method:existingPhoto?'PATCH':'POST',body:existingPhoto?{image_b64,status:'approved'}:{business_id:savedBusiness.id,photo_kind:kind,image_b64,status:'approved'},prefer:'return=representation'});
    if(!photoRows?.length||photoRows[0].status!=='approved')throw Error('تعذر نشر الصورة.');
   }catch(cause){const error=new Error('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. افتح تعديل النشاط وأعد رفع الصور.');error.code='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED';error.businessId=savedBusiness.id;error.cause=cause;throw error;}
  }
