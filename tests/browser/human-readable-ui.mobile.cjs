@@ -98,6 +98,27 @@ async function waitForServer(origin) {
             if (url.pathname === '/auth/v1/user') return reply(200, { id: userId });
             if (url.pathname === '/rest/v1/profiles') return reply(200, [profile]);
             if (url.pathname === '/rest/v1/businesses') return reply(200, [business]);
+            if (url.pathname === '/rest/v1/catalog_items') return reply(200, [{
+              id: '00000000-0000-4000-8000-000000000193',
+              business_id: businessId,
+              kind: 'product',
+              name: 'منتج اختبار بصري',
+              description: 'عنصر تجريبي لقياس عرض بطاقة المنتج على الهاتف.',
+              price: 125,
+              available: true,
+              status: 'approved'
+            }]);
+            if (url.pathname === '/rest/v1/offers') return reply(200, [{
+              id: '00000000-0000-4000-8000-000000000194',
+              business_id: businessId,
+              title: 'عرض اختبار بصري',
+              description: 'عرض تجريبي لقياس عرض بطاقة العرض على الهاتف.',
+              price: 90,
+              old_price: 120,
+              starts_at: new Date(Date.now() - 86400000).toISOString(),
+              ends_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+              status: 'approved'
+            }]);
             if (url.pathname === '/rest/v1/entity_photos') return reply(200, []);
             return reply(200, []);
           });
@@ -157,6 +178,75 @@ async function waitForServer(origin) {
             results.push({ role, version, viewportWidth: responsive.viewportWidth, documentWidth: responsive.documentWidth, navVisible: responsive.navVisible, statsColumns: responsive.statsColumns, screenshot: responsiveFile });
           }
           await page.setViewportSize({ width: 390, height: 844 });
+
+          // Exercise the real Business management and catalog routes with synthetic rows.
+          await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.waitForSelector('.managed-item', { timeout: 20000 });
+          const management = await page.evaluate(() => ({
+            heading: document.querySelector('.business-manage-heading h1')?.textContent?.trim(),
+            items: document.querySelectorAll('.managed-item').length,
+            actions: Array.from(document.querySelectorAll('.business-manage-actions .btn')).map(node => {
+              const rect = node.getBoundingClientRect();
+              return { text: node.textContent.trim(), left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+            })
+          }));
+          assert.equal(management.heading, 'نشاط اختبار بصري معزول', 'management route must show the isolated business');
+          assert.ok(management.items >= 2, 'management route must render both a product and an offer fixture');
+          assert.ok(management.actions.length >= 3, 'management route must expose edit, catalog and offer actions');
+          for (const width of [320, 360, 430]) {
+            await page.setViewportSize({ width, height: 844 });
+            const layout = await page.evaluate(() => ({
+              viewportWidth: innerWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              actionRects: Array.from(document.querySelectorAll('.business-manage-actions .btn')).map(node => {
+                const rect = node.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+              }),
+              itemRects: Array.from(document.querySelectorAll('.managed-item')).map(node => {
+                const rect = node.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+              })
+            }));
+            assert.ok(layout.documentWidth <= width + 1, 'business management must not overflow at ' + width + 'px');
+            assert.ok(layout.actionRects.every(rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= width + 1), 'management actions must fit at ' + width + 'px');
+            assert.ok(layout.itemRects.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), 'catalog cards must fit at ' + width + 'px');
+            const file = path.join(screenshots, 'business-manage-after-' + width + 'x844.png');
+            await page.screenshot({ path: file });
+            results.push({ role, route: 'manage', viewportWidth: width, documentWidth: layout.documentWidth, actionCount: layout.actionRects.length, itemCount: layout.itemRects.length, screenshot: file });
+          }
+
+          for (const [kind, hash, heading] of [
+            ['product', '#item/catalog_items/' + businessId, 'إضافة منتج أو خدمة'],
+            ['offer', '#item/offers/' + businessId, 'إنشاء عرض']
+          ]) {
+            await page.goto(origin + route + hash, { waitUntil: 'domcontentloaded' });
+            await page.waitForSelector('.business-form-heading h1', { timeout: 20000 });
+            const title = await page.locator('.business-form-heading h1').textContent();
+            assert.equal(title.trim(), heading, kind + ' form must load its intended route');
+            for (const width of [320, 360, 430]) {
+              await page.setViewportSize({ width, height: 844 });
+              const layout = await page.evaluate(() => ({
+                viewportWidth: innerWidth,
+                documentWidth: document.documentElement.scrollWidth,
+                form: (() => {
+                  const node = document.querySelector('.business-form-card');
+                  const rect = node.getBoundingClientRect();
+                  return { left: rect.left, right: rect.right, width: rect.width };
+                })(),
+                controls: Array.from(document.querySelectorAll('.business-form-card input,.business-form-card select,.business-form-card textarea,.business-form-card button')).map(node => {
+                  const rect = node.getBoundingClientRect();
+                  return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+                })
+              }));
+              assert.ok(layout.documentWidth <= width + 1, kind + ' form must not overflow at ' + width + 'px');
+              assert.ok(layout.form.width > 0 && layout.form.left >= -1 && layout.form.right <= width + 1, kind + ' form card must fit at ' + width + 'px');
+              assert.ok(layout.controls.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), kind + ' controls must fit at ' + width + 'px');
+              const file = path.join(screenshots, 'business-' + kind + '-after-' + width + 'x844.png');
+              await page.screenshot({ path: file });
+              results.push({ role, route: kind, viewportWidth: width, documentWidth: layout.documentWidth, controlCount: layout.controls.length, screenshot: file });
+            }
+          }
         }
         await context.close();
       }
