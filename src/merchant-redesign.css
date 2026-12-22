@@ -1212,3 +1212,10 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
     scroll-padding-block-end:calc(116px + env(safe-area-inset-bottom));
   }
 }
+
+@media(max-width:760px) {
+  body[data-app-role="business"] #main {
+    padding-bottom:calc(116px + env(safe-area-inset-bottom));
+    scroll-padding-bottom:calc(116px + env(safe-area-inset-bottom));
+  }
+}
