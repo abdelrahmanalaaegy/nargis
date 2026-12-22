@@ -101,6 +101,8 @@ export default function MerchantAdsV2({ready}){
    <button className="btn merchant-ad-submit" disabled={busy||!form.wallet_number||!business||!placements.length||priceState!=='ready'||!creative||!proof||transfer.trim().length<6}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان'}</button>
    {message&&<p className="merchant-ads-message" role="status">{message}</p>}
   </form>
-  <section className="merchant-ads-history"><h2>طلباتك وحالة الإعلانات</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row}/>):<section className="panel">لسه مفيش طلبات إعلانية.</section>}</section>
+  <section className="merchant-ads-history"><h2>طلباتك وحالة الإعلانات</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row}/>):<section className="panel">لسه مفيش طلبات إعلانية جديدة.</section>}
+   {(data.legacyRequests||[]).length>0&&<><h3>طلبات سابقة بالنظام القديم</h3>{data.legacyRequests.map(row=><article className="panel merchant-ad-request-card" key={'legacy-'+row.id}><div className="merchant-ad-request-heading"><strong>{row.title}</strong><span className="merchant-ad-status">{({pending:'قيد المراجعة',quoted:'تم إرسال سعر',accepted:'تم قبول السعر',linked:'مرتبط بحملة',rejected:'مرفوض',cancelled:'ملغي'}[row.status]||row.status)}</span></div><p>المدة: {row.preferred_days} يوم · {row.package_id||'طلب سابق'}</p>{row.admin_message&&<p>{row.admin_message}</p>}<small>طلب محفوظ من النظام السابق؛ لا يؤثر على الطلبات الجديدة.</small></article>)}</>}
+  </section>
  </main>;
 }
