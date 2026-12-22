@@ -997,13 +997,14 @@ window.nargisMerchantAdsV2Read=async function(admin=false,{signal}={}){
  const jobs=[
   api.rpc('merchant_ad_form_v2',{}, {signal}),
   api.rpc('merchant_ad_requests_v2',{p_admin:Boolean(admin)}, {signal}),
-  admin?Promise.resolve([]):api.rest('businesses',{select:'id,name,category_id,area_id',owner_id:'eq.'+user.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'100'},{signal})
+  admin?Promise.resolve([]):api.rest('businesses',{select:'id,name,category_id,area_id',owner_id:'eq.'+user.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'100'},{signal}),
+  Promise.resolve().then(()=>window.nargisGrowthRead(Boolean(admin),{signal})).catch(()=>({requests:[]}))
  ];
  const settled=await Promise.allSettled(jobs);
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const failed=settled.find(x=>x.status==='rejected');
  if(failed)throw failed.reason;
- return {state:'ready',form:settled[0].value||{wallet_number:'',placements:[]},requests:Array.isArray(settled[1].value)?settled[1].value:[],businesses:Array.isArray(settled[2].value)?settled[2].value:[]};
+ return {state:'ready',form:settled[0].value||{wallet_number:'',placements:[]},requests:Array.isArray(settled[1].value)?settled[1].value:[],businesses:Array.isArray(settled[2].value)?settled[2].value:[],legacyRequests:Array.isArray(settled[3].value?.requests)?settled[3].value.requests:[]};
 };
 window.nargisMerchantAdsV2Price=async function(placements,days){
  if(!Array.isArray(placements)||!placements.length)return {total_amount:0,items:[]};
