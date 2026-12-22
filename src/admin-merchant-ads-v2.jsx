@@ -30,11 +30,11 @@ function RequestReview({row,onRefresh}){
   {message&&<p role="status" className="admin-merchant-ad-message">{message}</p>}
  </article>;
 }
-function Settings({form,onSave}){
+function Settings({form}){
  const [wallet,setWallet]=useState(form.wallet_number||''),[placements,setPlacements]=useState((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)}))),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{setWallet(form.wallet_number||'');setPlacements((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)})))},[form]);
  const update=(id,key,value)=>setPlacements(rows=>rows.map(row=>row.id===id?{...row,[key]:value}:row));
- async function submit(event){event.preventDefault();if(busy)return;setBusy(true);setMessage('');try{await window.nargisMerchantAdsV2Settings(wallet,placements.map(row=>({...row,price_per_day:Number(row.price_per_day)})));setMessage('تم حفظ رقم المحفظة وأسعار المواضع.');onSave();}catch(error){setMessage(errorText(error));}finally{setBusy(false)}}
+ async function submit(event){event.preventDefault();if(busy)return;setBusy(true);setMessage('');try{await window.nargisMerchantAdsV2Settings(wallet,placements.map(row=>({...row,price_per_day:Number(row.price_per_day)})));setMessage('تم حفظ رقم المحفظة وأسعار المواضع.');}catch(error){setMessage(errorText(error));}finally{setBusy(false)}}
  return <form className="panel admin-merchant-ad-settings" onSubmit={submit}>
   <h2>إعدادات الإعلانات</h2><label className="field">رقم محفظة Vodafone Cash<input required minLength="6" maxLength="30" value={wallet} onChange={e=>setWallet(e.target.value)} dir="ltr"/></label>
   <h3>أسعار أماكن الإعلان</h3><p>السعر بالجنيه لكل يوم. السعر النهائي يحسب على الخادم عند اختيار المواضع والمدة. موضع صفحة العروض A06 مستثنى من إعلانات الأنشطة العامة حاليًا لأنه مخصص للعروض.</p>
@@ -55,7 +55,7 @@ export default function AdminMerchantAdsV2({ready}){
   {tab==='requests'&&<section className="admin-merchant-ads-queue"><h2>طلبات جديدة ({pending.length})</h2>{pending.length?pending.map(row=><RequestReview key={row.id} row={row} onRefresh={refresh}/>):<section className="panel">لا توجد طلبات تنتظر المراجعة.</section>}<h2>سجل القرارات</h2>{others.length?others.map(row=><RequestReview key={row.id} row={row} onRefresh={refresh}/>):<section className="panel">لا توجد قرارات سابقة.</section>}
   {(data.legacyRequests||[]).length>0&&<><h2>طلبات محفوظة من النظام السابق · للرجوع فقط</h2>{data.legacyRequests.map(row=><article className="panel admin-legacy-ad-row" key={'legacy-'+row.id}><b>{row.title}</b><span>{({pending:'قيد المراجعة',quoted:'تم إرسال السعر',accepted:'وافق التاجر',linked:'مرتبط بحملة',rejected:'مرفوض',cancelled:'ملغي'}[row.status]||row.status)}</span><small>{row.preferred_days} يوم · {row.business_id}</small><p>{row.admin_message||'لا توجد ملاحظات محفوظة.'}</p></article>)}</>}
  </section>}
-  {tab==='settings'&&<Settings form={data.form||{}} onSave={refresh}/>}
+  {tab==='settings'&&<Settings form={data.form||{}}/>}
   {tab==='campaigns'&&<SmartAdsStudio ready={ready} onLegacy={()=>setTab('requests')}/>}
  </main>;
 }
