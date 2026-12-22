@@ -37,3 +37,8 @@ test('core new ads RPC failures remain fatal while legacy history stays optional
  assert.match(adsRead,/settled\.slice\(0,3\)\.find\(x=>x\.status==='rejected'\)/);
  assert.match(adsRead,/legacyRequests:Array\.isArray\(settled\[3\]\?\.value\)/);
 });
+
+test('obsolete legacy ads loader is removed from the shared runtime',()=>{
+ assert.doesNotMatch(source,/window\\.nargisGrowthRead\\s*=/);
+ assert.doesNotMatch(source,/merchant_ad_campaigns_v1/);
+});
