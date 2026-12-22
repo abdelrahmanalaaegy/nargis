@@ -1202,3 +1202,13 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
     scroll-padding-bottom:calc(116px + env(safe-area-inset-bottom));
   }
 }
+
+/* Scroll targets must stop above the fixed mobile navigation, not underneath it. */
+@media(max-width:760px) {
+  body[data-app-role="business"] .business-form-card button {
+    scroll-margin-block-end:calc(116px + env(safe-area-inset-bottom));
+  }
+  html:has(body[data-app-role="business"]) {
+    scroll-padding-block-end:calc(116px + env(safe-area-inset-bottom));
+  }
+}
