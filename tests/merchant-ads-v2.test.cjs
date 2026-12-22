@@ -58,6 +58,7 @@ test('admin decision is serialized, rejects require a reason, and approval publi
 test('A06 supports business ads alongside offer-targeted campaigns',()=>{
  const engine=read('src/ads-engine-v1.js');
  assert.match(a06,/A06/);
+ assert.match(a06,/when 'A06' then 'صفحة العروض'/);
  assert.match(a06,/A06.*A07/);
  assert.match(engine,/offer','business/);
  assert.match(engine,/c.target_kind==='business'/);
