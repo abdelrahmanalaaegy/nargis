@@ -16,8 +16,7 @@ export function createControlHome(shared) {
         ['#listing-photo-review/0/approved','صور المنتجات والعروض','image']
       ]},
       {title:'الإعلانات والتواصل',items:[
-        ['#ads-admin','إدارة الإعلانات','megaphone'],
-        ['#growth-admin','طلبات الإعلانات والباقات','chart-line'],
+        ['#growth-admin','مركز الإعلانات','megaphone'],
         ['#broadcast-admin','إرسال الإشعارات','bell']
       ]},
       {title:'المتابعة والحساب',items:[
