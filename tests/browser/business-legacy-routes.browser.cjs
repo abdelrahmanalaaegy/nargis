@@ -46,7 +46,7 @@ async function waitForServer() {
     });
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
-      if (url.hostname === 'bgvexegmjzzwjnovikqx.supabase.co') {
+      if (url.hostname.endsWith('.supabase.co')) {
         const path = url.pathname;
         if (path === '/auth/v1/user') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000093', email: 'merchant-test@example.invalid' }) });
