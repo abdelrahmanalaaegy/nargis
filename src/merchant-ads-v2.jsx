@@ -7,6 +7,9 @@ const names={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'ق
 const statusLabel={pending:'مستني المراجعة',approved:'الإعلان شغال',rejected:'مرفوض',expired:'انتهى'};
 function errorText(error){
  const value=String(error?.message||'');
+ if(/NARGIS_ADS_READ_TIMEOUT/i.test(value))return 'استغرق تحميل بيانات الإعلان أكثر من 12 ثانية. بياناتك لم تتغير؛ اضغط إعادة المحاولة.';
+ if(/NARGIS_AD_PRICE_TIMEOUT/i.test(value))return 'تأخر حساب السعر من الخادم. اضغط إعادة حساب السعر.';
+ if(/NARGIS_AD_SUBMIT_TIMEOUT/i.test(value))return 'انتهت مهلة إرسال الطلب. لم نمسح بياناتك؛ أعد الإرسال بنفس البيانات لتجنب تكرار الطلب.';
  if(/wallet not configured/i.test(value))return 'الإدارة لم تضف رقم محفظة التحويل بعد.';
  if(/pricing not configured|placement unavailable/i.test(value))return 'الموضع المختار غير متاح حاليًا أو لم يُحدد سعره.';
  if(/business unavailable/i.test(value))return 'النشاط لم يعد مؤهلًا للإعلان. حدّث الصفحة.';
