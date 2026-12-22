@@ -1194,3 +1194,11 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
     flex:0 1 auto;
   }
 }
+
+/* Keep the last form action clear of the fixed mobile navigation and device safe area. */
+@media(max-width:760px) {
+  body[data-app-role="business"] .merchant-main {
+    padding-bottom:calc(116px + env(safe-area-inset-bottom));
+    scroll-padding-bottom:calc(116px + env(safe-area-inset-bottom));
+  }
+}
