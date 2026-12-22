@@ -1,0 +1,110 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const origin = 'http://127.0.0.1:4176';
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4176', '--strictPort'], {
+  stdio: 'ignore',
+  env: process.env
+});
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const response = await fetch(origin + '/business.html');
+      if (response.ok) return;
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error('Vite preview did not become ready');
+}
+
+(async () => {
+  let browser;
+  try {
+    await waitForServer();
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({
+      serviceWorkers: 'block',
+      viewport: { width: 360, height: 800 },
+      isMobile: true,
+      hasTouch: true
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      localStorage.setItem('nargis-session-v2', JSON.stringify({
+        access_token: 'synthetic-legacy-route-access',
+        refresh_token: 'synthetic-legacy-route-refresh',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: '00000000-0000-4000-8000-000000000093', email: 'merchant-test@example.invalid' }
+      }));
+    });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname === 'bgvexegmjzzwjnovikqx.supabase.co') {
+        const path = url.pathname;
+        if (path === '/auth/v1/user') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000093', email: 'merchant-test@example.invalid' }) });
+        }
+        if (path === '/rest/v1/profiles') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: '00000000-0000-4000-8000-000000000093', display_name: 'تاجر تجريبي', area_id: 'n1', contact_phone: '01012345678', building_number: '12' }]) });
+        }
+        if (path === '/rest/v1/rpc/v5_admin_access_status') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify('none') });
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });
+      }
+      if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
+      return route.continue();
+    });
+
+    await page.goto(origin + '/business.html#mine', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.body.dataset.merchantAuth === 'authenticated', null, { timeout: 12000 });
+    await page.waitForSelector('.owned-business', { timeout: 12000 });
+
+    for (const target of [
+      { href: '#account', heading: 'حسابي' },
+      { href: '#notices', heading: 'الإشعارات' }
+    ]) {
+      await page.locator('#nav a[href="' + target.href + '"]').click();
+      await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
+      await page.waitForFunction(() => {
+        const main = document.querySelector('#main');
+        return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.trim().length > 0;
+      }, null, { timeout: 10000 });
+      const state = await page.evaluate(() => {
+        const main = document.querySelector('#main');
+        const rect = main.getBoundingClientRect();
+        return {
+          text: main.innerText.trim(),
+          height: rect.height,
+          top: rect.top,
+          visibility: getComputedStyle(main).visibility,
+          reactMainCount: document.querySelectorAll('.merchant-main').length,
+          legacyMainHidden: main.hidden
+        };
+      });
+      assert.equal(state.legacyMainHidden, false, target.href + ' must show the legacy main');
+      assert.equal(state.visibility, 'visible', target.href + ' must not be hidden by the shell');
+      assert.ok(state.height > 100, target.href + ' must reserve visible content height');
+      assert.ok(state.top < 800, target.href + ' content must begin within the mobile viewport');
+      assert.equal(state.reactMainCount, 0, target.href + ' must not mount an empty React merchant main');
+      assert.ok(state.text.includes(target.heading), target.href + ' must render its expected heading: ' + state.text.slice(0, 240));
+      process.stdout.write('BUSINESS LEGACY ROUTE ' + JSON.stringify({ route: target.href, height: state.height, top: state.top, heading: target.heading }) + '\n');
+    }
+    assert.deepEqual(errors, [], 'business legacy routes must not produce browser runtime errors: ' + errors.join('; '));
+    await context.close();
+    process.stdout.write('PASS: authenticated Business account and notices routes render visible legacy content at 360px.\n');
+  } catch (error) {
+    process.stderr.write((error && error.stack) || String(error));
+    process.exitCode = 1;
+  } finally {
+    if (browser) await browser.close();
+    server.kill('SIGTERM');
+  }
+})();
