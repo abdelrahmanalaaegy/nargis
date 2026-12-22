@@ -74,3 +74,13 @@ test('admin hub exposes only one entry from the admin home shortcuts',()=>{
  assert.match(home,/\['#growth-admin','مركز الإعلانات','megaphone'\]/);
  assert.doesNotMatch(home,/\['#ads-admin','إدارة الإعلانات'/);
 });
+
+test('ad screens have bounded reads and writes with retryable Arabic errors, and preserve proof framing',()=>{
+ assert.match(bridge,/NARGIS_ADS_READ_TIMEOUT/);
+ assert.match(bridge,/NARGIS_AD_SUBMIT_TIMEOUT/);
+ assert.match(bridge,/NARGIS_AD_DECISION_TIMEOUT/);
+ assert.match(merchant,/استغرق تحميل بيانات الإعلان أكثر من 12 ثانية/);
+ assert.match(merchant,/canvasFitBlob\(proof\)/);
+ assert.match(merchant,/تعذر حساب السعر/);
+ assert.match(admin,/استغرق تحميل مركز الإعلانات أكثر من 12 ثانية/);
+});
