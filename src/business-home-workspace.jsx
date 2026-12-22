@@ -1,32 +1,40 @@
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
 
 export function createBusinessHome(shared) {
   const {useRoleHomeFeed,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}=shared;
   return function BusinessHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('business',active,ready);
     const [businessFilter,setBusinessFilter]=useState('all');
-    if(!active)return null;
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
-    const approved=businesses.filter(b=>b.status==='approved'&&!b.deletedAt&&!b.paused).length;
-    const pending=businesses.filter(b=>b.status==='pending'&&!b.deletedAt).length;
-    const needsAttention=businesses.filter(b=>!b.deletedAt&&(b.status==='rejected'||b.paused)).length;
-    const filters=[
+    const counts=useMemo(()=>businesses.reduce((total,b)=>{
+      if(b.deletedAt){total.deleted++;return total;}
+      if(b.status==='approved'&&!b.paused)total.approved++;
+      if(b.status==='pending')total.pending++;
+      if(b.status==='rejected')total.rejected++;
+      if(b.paused)total.paused++;
+      if(b.status==='rejected'||b.paused)total.needsAttention++;
+      if(!b.paused&&!['approved','pending','rejected'].includes(b.status))total.other++;
+      return total;
+    },{approved:0,pending:0,rejected:0,paused:0,deleted:0,other:0,needsAttention:0}),[businesses]);
+    const {approved,pending,needsAttention}=counts;
+    const filters=useMemo(()=>[
       {id:'all',label:'الكل',count:businesses.length},
       {id:'approved',label:'منشورة',count:approved},
       {id:'pending',label:'قيد المراجعة',count:pending},
-      {id:'rejected',label:'تحتاج تعديل',count:businesses.filter(b=>b.status==='rejected'&&!b.deletedAt).length},
-      {id:'paused',label:'متوقفة مؤقتًا',count:businesses.filter(b=>b.paused&&!b.deletedAt).length},
-      {id:'deleted',label:'محذوفة',count:businesses.filter(b=>Boolean(b.deletedAt)).length},
-      {id:'other',label:'حالات أخرى',count:businesses.filter(b=>!b.deletedAt&&!b.paused&&!['approved','pending','rejected'].includes(b.status)).length}
-    ];
-    const filteredBusinesses=businessFilter==='all'?businesses:businesses.filter(b=>{
+      {id:'rejected',label:'تحتاج تعديل',count:counts.rejected},
+      {id:'paused',label:'متوقفة مؤقتًا',count:counts.paused},
+      {id:'deleted',label:'محذوفة',count:counts.deleted},
+      {id:'other',label:'حالات أخرى',count:counts.other}
+    ],[businesses.length,approved,pending,counts]);
+    const filteredBusinesses=useMemo(()=>businessFilter==='all'?businesses:businesses.filter(b=>{
       if(businessFilter==='deleted')return Boolean(b.deletedAt);
       if(b.deletedAt)return false;
       if(businessFilter==='paused')return Boolean(b.paused);
       if(businessFilter==='other')return !b.paused&&!['approved','pending','rejected'].includes(b.status);
       return businessFilter==='approved'?b.status==='approved'&&!b.paused:b.status===businessFilter;
-    });
+    }),[businesses,businessFilter]);
+    if(!active)return null;
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
         <div><small className="merchant-eyebrow">مساحة صاحب النشاط</small><h1>لوحة نشاطك</h1><p>إدارة نشاطك ومتابعة أنشطتك وحالتها من مكان واحد.</p></div>

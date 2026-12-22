@@ -48,8 +48,9 @@ test('existing merchant write and data integrations remain wired',()=>{
 
 test('dashboard indicators are derived from the authenticated live feed only',()=>{
   assert.match(home,/useRoleHomeFeed\('business',active,ready\)/);
-  assert.match(home,/businesses\.filter\(b=>b\.status==='approved'&&!b\.deletedAt&&!b\.paused\)/);
-  assert.match(home,/businesses\.filter\(b=>b\.status==='pending'&&!b\.deletedAt\)/);
+  assert.match(home,/if\(b\.status==='approved'&&!b\.paused\)total\.approved\+\+/);
+  assert.match(home,/if\(b\.status==='pending'\)total\.pending\+\+/);
+  assert.match(home,/if\(b\.deletedAt\)\{total\.deleted\+\+;return total;\}/);
   assert.doesNotMatch(home,/\b(?:1200|5000|99|150)\b/);
 });
 
@@ -341,4 +342,87 @@ test('business profile migration is idempotent and secures owner-only soft-delet
   assert.match(migrationWorkflow,/no earlier tracked migration creates it/);
   assert.match(migrationFullChainAssertions,/merchant profile columns are missing after the tracked migration chain/);
   assert.doesNotMatch(businessMigration,/\bDROP\s+(?:TABLE|COLUMN)\b|\bDELETE\s+FROM\s+public\.businesses\b/i);
+});
+
+
+test('business-only RTL design tokens and typography are consistent',()=>{
+  assert.match(styles,/--merchant-space-1:4px/);
+  assert.match(styles,/--merchant-space-2:8px/);
+  assert.match(styles,/--merchant-radius-md:12px/);
+  assert.match(styles,/font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif/);
+  assert.match(styles,/direction:rtl/);
+  assert.match(styles,/body\[data-app-role="business"\]/);
+});
+
+test('business form memoizes specialty and directory lookup lists across field edits',()=>{
+  assert.match(business,/specialties=useMemo\(/);
+  assert.match(business,/assignedDirectorySections=useMemo\(/);
+});
+
+test('business typography uses an installed system-first Arabic font stack without external font requests',()=>{
+  assert.match(styles,/font-family:system-ui,"Noto Sans Arabic",Tahoma,sans-serif/);
+  assert.doesNotMatch(styles,/font-family:"IBM Plex Sans Arabic"/);
+});
+
+test('business status filters remain horizontally scrollable and never shrink labels or counters',()=>{
+  assert.match(styles,/\.merchant-business-filters[\s\S]*?overflow-x:auto/);
+  assert.match(styles,/\.merchant-filter-chip[\s\S]*?flex:0 0 auto/);
+  assert.match(styles,/\.merchant-filter-chip>span[\s\S]*?place-items:center/);
+  assert.match(home,/aria-pressed=\{businessFilter===filter\.id\}/);
+});
+
+test('business bottom navigation reserves safe-area space and keeps equal centered destinations',()=>{
+  assert.match(styles,/merchant-shell #nav a \{[\s\S]*?flex:1 1 0/);
+  assert.match(styles,/flex-direction:column/);
+  assert.match(styles,/env\(safe-area-inset-bottom\)/);
+  assert.match(styles,/box-shadow:inset 0 -2px 0 var\(--merchant-orange\)/);
+});
+
+test('business cards and product rows wrap Arabic content without clipping',()=>{
+  assert.match(styles,/\.owned-business-copy>b[\s\S]*?overflow-wrap:anywhere/);
+  assert.match(styles,/\.managed-item>div:nth-child\(2\)>b[\s\S]*?overflow-wrap:anywhere/);
+  assert.match(styles,/\.business-state[\s\S]*?white-space:normal/);
+  assert.match(styles,/\.owned-business-photo[\s\S]*?aspect-ratio:1/);
+});
+
+test('business design pass remains scoped and does not change resident or admin styles',()=>{
+  assert.doesNotMatch(styles,/body\[data-app-role="resident"\].*merchant-space/);
+  assert.doesNotMatch(styles,/body\[data-app-role="control"\].*merchant-space/);
+  assert.match(shell,/if\(document\.body\.dataset\.appRole==='business'\)import\('\.\/merchant-redesign\.css'\)/);
+});
+
+
+test('business catalog separates item type, moderation state and availability into pills',()=>{
+  assert.match(business,/className="managed-item-meta"/);
+  assert.match(business,/className="managed-item-kind"/);
+  assert.match(business,/state-\$\{row\.status\|\|'unknown'\}/);
+  assert.match(styles,/\.managed-item-meta[\s\S]*?flex-wrap:wrap/);
+  assert.match(styles,/\.managed-item-icon\.listing-photo-v5[\s\S]*?position:relative/);
+  assert.match(styles,/\.listing-photo-label[\s\S]*?border-radius:999px/);
+});
+
+
+test('business dashboard derives status counts in one pass and memoizes the visible filter result',()=>{
+  assert.match(home,/useMemo\(\(\)=>businesses\.reduce\(/);
+  assert.match(home,/const \{approved,pending,needsAttention\}=counts/);
+  assert.match(home,/filteredBusinesses=useMemo\(/);
+  assert.match(home,/counts\.rejected/);
+  assert.match(home,/counts\.paused/);
+  assert.ok(home.indexOf('filteredBusinesses=useMemo(')<home.indexOf('if(!active)return null;'),'all hooks must run before the inactive early return');
+});
+
+test('business activity image encoding uses asynchronous WebP blobs instead of synchronous data URLs',()=>{
+  assert.match(business,/canvas\.toBlob\(/);
+  assert.match(business,/blob\.arrayBuffer\(\)/);
+  assert.match(business,/blob\.size<=96000/);
+  assert.doesNotMatch(business,/canvas\.toDataURL\(/);
+});
+
+test('business offers separate moderation state from expiry date',()=>{
+  assert.match(business,/row\.ends_at\?<span className="managed-item-kind">حتى/);
+  assert.match(business,/className="managed-item-meta"/);
+});
+
+test('business dashboard heading does not reserve a tall flex basis on narrow phones',()=>{
+  assert.match(styles,/@media\(max-width:380px\)[\s\S]*?\.merchant-page-heading>div\s*\{\s*flex:0 1 auto/);
 });
