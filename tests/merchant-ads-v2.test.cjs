@@ -63,7 +63,7 @@ test('duration begins at approval and merchant status becomes expired automatica
 
 test('legacy ad routes and request history remain accessible without being deleted',()=>{
  assert.match(routes,/routeHash==='#ads-admin'\|\|routeHash==='#growth-admin'/);
- assert.match(bridge,/window\.nargisGrowthRead\(Boolean\(admin\),\{signal\}\)/);
+ assert.match(bridge,/window\.nargisGrowthRead\(Boolean\(admin\),\{signal:controller\.signal\}\)/);
  assert.match(merchant,/طلبات سابقة بالنظام القديم/);
  assert.match(admin,/طلبات محفوظة من النظام السابق/);
  assert.doesNotMatch(sql,/delete from public\.ad_requests_v1/i);
