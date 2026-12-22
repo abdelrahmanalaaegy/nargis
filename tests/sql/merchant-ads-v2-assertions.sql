@@ -4,7 +4,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 select public.update_merchant_ad_settings_v2(
  '01000000000',
- '[{"id":"A01","price_per_day":5,"enabled":true,"rotation_mode":"shared","rotation_note":"يتبادل الظهور"},{"id":"A02","price_per_day":10,"enabled":true,"rotation_mode":"shared","rotation_note":"يتبادل الظهور"}]'::jsonb
+ '[{"id":"A01","price_per_day":5,"enabled":true,"rotation_mode":"shared","rotation_note":"يتبادل الظهور"},{"id":"A02","price_per_day":10,"enabled":true,"rotation_mode":"shared","rotation_note":"يتبادل الظهور"},{"id":"A06","price_per_day":15,"enabled":true,"rotation_mode":"shared","rotation_note":"إعلان تجاري في صفحة العروض"}]'::jsonb
 );
 reset role;
 
@@ -59,6 +59,27 @@ begin
 end $$;
 reset role;
 update public.ad_campaigns_v1 set ends_at=now()-interval '1 second' where id=(select campaign_id from public.ad_merchant_requests_v2 where title='عرض المطعم');
+
+-- A06 accepts and publishes a regular business campaign independently of offers.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select public.merchant_ad_price_v2(array['A06'],2);
+select public.create_merchant_ad_request_v2(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','77777777-7777-4777-8777-777777777777',
+ 'إعلان نشاط في صفحة العروض',array['A06'],2,'image/webp','AAAA','01012345678','image/webp','BBBB'
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $ declare rows jsonb; rid uuid; decision jsonb; campaign public.ad_campaigns_v1%rowtype;
+begin
+ rows:=public.merchant_ad_requests_v2(true);
+ select (value->>'id')::uuid into rid from jsonb_array_elements(rows) where value->>'title'='إعلان نشاط في صفحة العروض';
+ decision:=public.decide_merchant_ad_request_v2(rid,true,null);
+ select * into campaign from public.ad_campaigns_v1 where id=(decision->>'campaign_id')::uuid;
+ if campaign.target_kind<>'business' or not ('A06'=any(campaign.placements)) then raise exception 'A06 business campaign was not published'; end if;
+end $;
+reset role;
 
 -- Expiration is derived without a scheduled destructive update.
 set role authenticated;
