@@ -247,7 +247,6 @@ grant update (image_b64, status) on public.entity_photos to authenticated;
 grant insert (business_id, post_id, image_b64) on public.entity_photos to authenticated;
 grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
-\ir ../../docs/proposals/activity-dual-photo-schema.sql
 \ir ../../supabase/migrations/20261221223000_business_activity_photos_direct_publish.sql
 
 set role authenticated;
