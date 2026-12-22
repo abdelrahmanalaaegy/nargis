@@ -2,7 +2,9 @@ const CACHE='nargis-shell-react-vite-v3';
 const ROOT=new URL('./',self.location.href);
 const runtimeHost=ROOT.hostname;
 const runtimeRole=runtimeHost==='nargis-business.pages.dev'||runtimeHost.endsWith('.nargis-business.pages.dev')?'business':runtimeHost==='nargis-admin.pages.dev'||runtimeHost.endsWith('.nargis-admin.pages.dev')?'control':'resident';
-const ROLE_HTML=runtimeRole==='business'?'./business.html':runtimeRole==='control'?'./control.html':'./index.html';
+// Each Cloudflare Pages role project publishes its own entry document as index.html.
+// business.html and control.html are removed by the Pages build command after copying to index.html.
+const ROLE_HTML='./index.html';
 const ROLE_MANIFEST=runtimeRole==='business'?'./business.webmanifest':runtimeRole==='control'?'./control.webmanifest':'./manifest.webmanifest';
 const SHELL=[
  './',ROLE_HTML,

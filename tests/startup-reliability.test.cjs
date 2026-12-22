@@ -25,7 +25,7 @@ test('Vite injects per-role initial assets into the service worker manifest',()=
 
 test('service worker precaches only the active Pages role entry and manifest',()=>{
  assert.match(sw,/const CACHE='nargis-shell-react-vite-v3'/);
- assert.match(sw,/const ROLE_HTML=runtimeRole==='business'\?'\.\/business\.html':runtimeRole==='control'\?'\.\/control\.html':'\.\/index\.html'/);
+ assert.match(sw,/const ROLE_HTML='\.\/index\.html'/);
  assert.match(sw,/const ROLE_MANIFEST=runtimeRole==='business'\?'\.\/business\.webmanifest':runtimeRole==='control'\?'\.\/control\.webmanifest':'\.\/manifest\.webmanifest'/);
  const shell=sw.match(/const SHELL=\[([\s\S]*?)\];/);
  assert.ok(shell,'role-aware shell list must exist');
