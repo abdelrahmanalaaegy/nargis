@@ -379,3 +379,13 @@ test('business design pass remains scoped and does not change resident or admin 
   assert.doesNotMatch(styles,/body\[data-app-role="control"\].*merchant-space/);
   assert.match(shell,/if\(document\.body\.dataset\.appRole==='business'\)import\('\.\/merchant-redesign\.css'\)/);
 });
+
+
+test('business catalog separates item type, moderation state and availability into pills',()=>{
+  assert.match(business,/className="managed-item-meta"/);
+  assert.match(business,/className="managed-item-kind"/);
+  assert.match(business,/state-\$\{row\.status\|\|'unknown'\}/);
+  assert.match(styles,/\.managed-item-meta[\s\S]*?flex-wrap:wrap/);
+  assert.match(styles,/\.managed-item-icon\.listing-photo-v5[\s\S]*?position:relative/);
+  assert.match(styles,/\.listing-photo-label[\s\S]*?border-radius:999px/);
+});
