@@ -38,6 +38,7 @@ test('admin ad-target and unified ads reads abort on route changes',()=>{
  assert.match(reference,/signal\?\.addEventListener\('abort',abortExternal/);
  assert.match(reference,/api\.rpc\('merchant_ad_form_v2',[\s\S]*?signal:controller\.signal/);
  assert.match(reference,/api\.rpc\('merchant_ad_requests_v2',[\s\S]*?signal:controller\.signal/);
+ assert.match(backend,/function nargisIsReadOnlyRpc\(name\)\{return \[[\s\S]*?'merchant_ad_form_v2','merchant_ad_requests_v2'[\s\S]*?\]\.includes\(name\);\}/);
  assert.match(reference,/api\.rest\('ad_requests_v1',[\s\S]*?signal:controller\.signal/);
  assert.doesNotMatch(reference,/nargisGrowthRead\s*=|merchant_ad_campaigns_v1/);
  assert.match(growthCommon,/const controller=new AbortController/);
