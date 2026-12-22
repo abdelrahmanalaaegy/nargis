@@ -255,12 +255,20 @@ async function waitForServer(origin) {
                 });
                 const finalAction = buttons.at(-1);
                 if (!finalAction) return { hasFinalAction: false };
-                finalAction.scrollIntoView({ block: 'end', inline: 'nearest' });
-                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-                const rect = finalAction.getBoundingClientRect();
                 const nav = document.querySelector('.merchant-shell #nav');
                 const navRect = nav ? nav.getBoundingClientRect() : null;
                 const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none' && navRect.height > 0);
+                const initialRect = finalAction.getBoundingClientRect();
+                // Fixed navigation overlays the viewport; scrollIntoView alone does not
+                // account for that overlay when the button is already technically visible.
+                // Move the document until the action clears the navigation with a small gap.
+                if (navVisible) {
+                  window.scrollBy(0, Math.max(0, initialRect.bottom - (navRect.top - 12)));
+                } else {
+                  finalAction.scrollIntoView({ block: 'end', inline: 'nearest' });
+                }
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const rect = finalAction.getBoundingClientRect();
                 return {
                   hasFinalAction: true,
                   actionText: finalAction.textContent.trim(),
