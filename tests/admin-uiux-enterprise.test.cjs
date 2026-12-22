@@ -97,3 +97,12 @@ test('Admin RTL text keeps complete leading/trailing glyphs and wraps without co
     assert.ok(css.includes(rule), 'missing RTL text safety rule: ' + rule);
   }
 });
+
+test('Admin Arabic text remains readable in narrow layouts without clipping or forced single-line controls',()=>{
+  assert.match(css,/body\[data-app-role="control"\] #main\s*\{[\s\S]*?direction:\s*rtl/);
+  assert.match(css,/text-overflow:\s*clip/);
+  assert.match(css,/white-space:\s*normal/);
+  assert.match(css,/overflow-wrap:\s*anywhere/);
+  assert.match(css,/@media \(max-width: 420px\)[\s\S]*?account-card18__identity\s*\{[\s\S]*?flex-wrap:\s*wrap/);
+  assert.match(css,/account-card18__footer > \.btn\s*\{[\s\S]*?width:\s*100%/);
+});
