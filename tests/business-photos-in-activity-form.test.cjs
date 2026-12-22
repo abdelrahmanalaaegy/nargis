@@ -32,4 +32,5 @@ test('the business management screen no longer exposes a separate activity-photo
  assert.doesNotMatch(form,/href=\{\x60#photo\/business\//);
  assert.match(form,/href=\{\x60#edit\/\$\{encodeURIComponent\(businessId\)\}\x60\}/);
  assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
+ assert.doesNotMatch(routes,/photo\/business/);
 });
