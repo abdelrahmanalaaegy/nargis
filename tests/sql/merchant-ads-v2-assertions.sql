@@ -53,6 +53,7 @@ begin
  select * into campaign from public.ad_campaigns_v1 where id=v_campaign_id;
  select * into booking from public.ad_bookings_v1 where ad_bookings_v1.campaign_id=v_campaign_id;
  if not campaign.enabled or campaign.approval_status<>'approved' or campaign.payment_status<>'confirmed' then raise exception 'campaign not published'; end if;
+ if not ('restaurant'=any(campaign.topics)) then raise exception 'automatic merchant category targeting missing: %',campaign.topics; end if;
  if campaign.starts_at<now()-interval '5 seconds' or campaign.ends_at<=campaign.starts_at then raise exception 'campaign dates invalid'; end if;
  if booking.status<>'confirmed' or booking.received_amount<>45 then raise exception 'booking not confirmed'; end if;
 end $$;
