@@ -389,3 +389,9 @@ test('business catalog separates item type, moderation state and availability in
   assert.match(styles,/\.managed-item-icon\.listing-photo-v5[\s\S]*?position:relative/);
   assert.match(styles,/\.listing-photo-label[\s\S]*?border-radius:999px/);
 });
+
+
+test('business offers separate moderation state from expiry date',()=>{
+  assert.match(business,/row\.ends_at\?<span className="managed-item-kind">حتى/);
+  assert.match(business,/className="managed-item-meta"/);
+});
