@@ -11,10 +11,14 @@ async function encodeActivityPhoto(file,kind){
   const scale=Math.max(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
   ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
-   const encoded=canvas.toDataURL('image/webp',quality);
-   if(!encoded.startsWith('data:image/webp;base64,'))throw Error('المتصفح لا يدعم صيغة WebP.');
-   const data=encoded.slice('data:image/webp;base64,'.length);
-   if(data.length>=16&&data.length<=128000&&data.length%4===0)return data;
+   const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('تعذر تجهيز الصورة.')),'image/webp',quality));
+   if(blob.type!=='image/webp')throw Error('المتصفح لا يدعم صيغة WebP.');
+   if(blob.size>=12&&blob.size<=96000){
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    let binary='';
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+    return btoa(binary);
+   }
   }
   throw Error('حجم الصورة كبير. اختر صورة أبسط.');
  }finally{URL.revokeObjectURL(url);}
