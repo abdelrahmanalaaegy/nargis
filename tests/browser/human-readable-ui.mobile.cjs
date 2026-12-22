@@ -263,7 +263,7 @@ async function waitForServer(origin) {
                 // account for that overlay when the button is already technically visible.
                 // Move the document until the action clears the navigation with a small gap.
                 if (navVisible) {
-                  window.scrollBy(0, Math.max(0, initialRect.bottom - (navRect.top - 12)));
+                  window.scrollBy({ top: Math.max(0, initialRect.bottom - (navRect.top - 12)), left: 0, behavior: 'instant' });
                 } else {
                   finalAction.scrollIntoView({ block: 'end', inline: 'nearest' });
                 }
