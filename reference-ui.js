@@ -118,11 +118,15 @@ route=function(){
  const next=location.hash||'#home',previous=videoRenderedHash;videoRenderedHash=next;
  if(next!==previous){videoPendingReturn=null;if(videoDetailOrigin){if(next===videoDetailOrigin.source&&videoDetailKey(previous)===videoDetailOrigin.detail){videoPendingReturn=videoDetailOrigin;videoDetailOrigin=null;}else if(next!==videoDetailOrigin.source&&videoDetailKey(next)!==videoDetailOrigin.detail&&p!=='account')videoDetailOrigin=null;}}
  document.querySelector('#video-dialog')?.close();
+ const reactOwnsRoute=()=>Boolean(window.nargisReactOwnsRoute?.());
  if(['home','directory-ui','offers-ui','maintenance-ui','more'].includes(p)||(p==='category'&&cat==='offers')){
   const v=++viewVersion;videoDemoNotice();videoMark();
-  if(p==='more'){location.replace('#home');}
-  else if(!window.nargisReactOwnsRoute?.())fail(v);return;
+  if(p==='more')location.replace('#home');
+  else if(!reactOwnsRoute())fail(v);
+  return;
  }
+ // React is the sole renderer for migrated routes; legacy routing must not run beside it.
+ if(reactOwnsRoute()){videoMark();return;}
  videoBeforeRoute();videoDecor();
 };
 if(!window.nargisReactShell){
@@ -793,23 +797,8 @@ window.nargisRecordSmartAd=async function(id,placement,event,session){
  return api.adEvent({p_campaign_id:id,p_placement:placement,p_event:event,p_session:session});
 };
 
-window.nargisGrowthRead=async function(admin=false,{signal}={}){
- const u=await api.user();if(!u)return {state:'signed-out'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- if(admin&&await smartAdAdminAllowed({signal})!=='ready')return {state:'unauthorized'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const reads=[
-  api.rest('ad_packages_v1',{select:'id,title,placements,duration_days,price,enabled',order:'id.asc'},{signal}),
-  api.rest('ad_requests_v1',{select:'id,business_id,package_id,goal,title,notes,preferred_days,budget,creative_type,needs_design,trial_requested,status,quoted_price,admin_message,campaign_id,created_at',...(admin?{}:{requester_id:'eq.'+u.id}),order:'created_at.desc,id.asc',limit:'100'},{signal}),
-  admin?Promise.resolve([]):api.rest('businesses',{select:'id,name,category_id,area_id',owner_id:'eq.'+u.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'100'},{signal}),
-  admin?api.rest('ad_campaigns_v1',{select:'id,title,business_id',order:'created_at.desc,id.asc',limit:'100'},{signal}):api.rpc('merchant_ad_campaigns_v1',{}, {signal}),
-  api.rest('ad_trial_policy_v2',{select:'enabled,duration_days,max_awards',singleton:'eq.true',limit:'1'},{signal})
- ];
- const settled=await Promise.allSettled(reads);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const keys=['packages','requests','businesses','campaigns','trialPolicy'],fallback=[[],[],[],[],[]],data={},errors=[];
- settled.forEach((result,index)=>{const key=keys[index];if(result.status==='fulfilled')data[key]=result.value;else{data[key]=fallback[index];errors.push(key);}});
- return {state:'ready',...data,trialPolicy:Array.isArray(data.trialPolicy)?data.trialPolicy[0]||null:data.trialPolicy||null,errors};
-};
 window.nargisMerchantAdsV2Read=async function(admin=false,{signal}={}){
- const controller=new AbortController();let timer,timedOut=false;
+ const controller=new AbortController();let timer;
  const abortExternal=()=>controller.abort();
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  signal?.addEventListener('abort',abortExternal,{once:true});
@@ -821,14 +810,14 @@ window.nargisMerchantAdsV2Read=async function(admin=false,{signal}={}){
    api.rpc('merchant_ad_form_v2',{}, {signal:controller.signal}),
    api.rpc('merchant_ad_requests_v2',{p_admin:Boolean(admin)}, {signal:controller.signal}),
    admin?Promise.resolve([]):api.rest('businesses',{select:'id,name,category_id,area_id',owner_id:'eq.'+user.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'100'},{signal:controller.signal}),
-   Promise.resolve().then(()=>window.nargisGrowthRead(Boolean(admin),{signal:controller.signal})).catch(()=>({requests:[]}))
+   api.rest('ad_requests_v1',{select:'id,business_id,package_id,goal,title,notes,preferred_days,budget,creative_type,needs_design,trial_requested,status,quoted_price,admin_message,campaign_id,created_at',...(admin?{}:{requester_id:'eq.'+user.id}),order:'created_at.desc,id.asc',limit:'100'},{signal:controller.signal}).catch(()=>[])
   ];
   const settled=await Promise.allSettled(jobs);
   if(controller.signal.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
-  const failed=settled.find(x=>x.status==='rejected');if(failed)throw failed.reason;
-  return {state:'ready',form:settled[0].value||{wallet_number:'',placements:[]},requests:Array.isArray(settled[1].value)?settled[1].value:[],businesses:Array.isArray(settled[2].value)?settled[2].value:[],legacyRequests:Array.isArray(settled[3].value?.requests)?settled[3].value.requests:[]};
+  const failed=settled.slice(0,3).find(x=>x.status==='rejected');if(failed)throw failed.reason;
+  return {state:'ready',form:settled[0].value||{wallet_number:'',placements:[]},requests:Array.isArray(settled[1].value)?settled[1].value:[],businesses:Array.isArray(settled[2].value)?settled[2].value:[],legacyRequests:Array.isArray(settled[3]?.value)?settled[3].value:[]};
  })();
- const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{timedOut=true;controller.abort();reject(new Error('NARGIS_ADS_READ_TIMEOUT'))},12000)});
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('NARGIS_ADS_READ_TIMEOUT'))},12000)});
  try{return await Promise.race([work,deadline]);}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',abortExternal);}
 };
