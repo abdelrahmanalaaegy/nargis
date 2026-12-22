@@ -67,7 +67,7 @@ test('business submission is React owned, consent gated and owner scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
   assert.match(app,/const BusinessForm=React\.lazy/);
-  assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue\}\)/);
+  assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue,photos\}\)/);
   assert.match(legacy,/window\.nargisBusinessFormData=async function/);
   assert.match(legacy,/if\(!form\.contact_consent\)/);
   assert.match(legacy,/owner_id:'eq.'\+user\.id/);
