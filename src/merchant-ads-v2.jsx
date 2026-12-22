@@ -89,7 +89,7 @@ export default function MerchantAdsV2({ready}){
  if(data.state==='error')return <main className="smart-page merchant-ads-v2"><section className="panel" role="alert"><h1>تعذر تحميل بيانات الإعلان</h1><p>{data.message}</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section></main>;
  const form=data.form||{},activePlacements=(form.placements||[]).filter(item=>item.enabled);
  return <main className="smart-page merchant-ads-v2" dir="rtl">
-  <header className="merchant-ads-v2-head"><a className="form-back" href="#mine">‹ رجوع</a><small>إعلانات النرجس</small><h1>اعمل إعلان لنشاطك</h1><p>اختار مكان الظهور والمدة، ارفع إعلانك وإثبات التحويل، وتابع قرار الإدارة من نفس الصفحة.</p></header>
+  <header className="merchant-ads-v2-head"><a className="form-back" href="#mine">‹ رجوع</a><small>إعلانات النرجس</small><h1>اعمل إعلان لنشاطك</h1><p>اختار مكان الظهور والمدة، ارفع إعلانك وإثبات التحويل، وتابع قرار الإدارة من نفس الصفحة.</p><button className="btn secondary merchant-ads-refresh" type="button" onClick={()=>setReload(x=>x+1)}>تحديث حالة الطلبات</button></header>
   <form className="panel merchant-ads-v2-form" onSubmit={submit}>
    <section><h2>1. بيانات الإعلان</h2>
     <label className="field">النشاط<select required value={business} onChange={e=>{keyRef.current='';setBusiness(e.target.value)}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
