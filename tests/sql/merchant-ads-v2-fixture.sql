@@ -4,9 +4,10 @@ do $$ begin create role authenticated nologin; exception when duplicate_object t
 create schema if not exists auth;
 create schema if not exists nargis_ads_private;
 create table public.categories(id text primary key,name text not null);
+create table public.business_subcategories(id text primary key,name text not null,category_id text not null,enabled boolean not null default true);
 create table public.businesses(
  id uuid primary key,owner_id uuid not null references auth.users(id),name text not null,
- category_id text references public.categories(id),area_id text,status text not null default 'approved',
+ category_id text references public.categories(id),subcategory_id text references public.business_subcategories(id),area_id text,status text not null default 'approved',
  paused boolean not null default false,deleted_at timestamptz
 );
 create table public.admin_members(user_id uuid primary key references auth.users(id));
@@ -42,6 +43,7 @@ insert into auth.users(id,aud,role,email,created_at,updated_at) values
  ('22222222-2222-4222-8222-222222222222','authenticated','authenticated','admin-test@nargis.invalid',now(),now()),
  ('33333333-3333-4333-8333-333333333333','authenticated','authenticated','other-test@nargis.invalid',now(),now());
 insert into public.categories(id,name) values('food','مطاعم');
-insert into public.businesses(id,owner_id,name,category_id,status,paused) values
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','مطعم الاختبار','food','approved',false);
+insert into public.business_subcategories(id,name,category_id,enabled) values('food-rest','مطاعم','food',true);
+insert into public.businesses(id,owner_id,name,category_id,subcategory_id,status,paused) values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','مطعم الاختبار','food','food-rest','approved',false);
 insert into public.admin_members(user_id) values('22222222-2222-4222-8222-222222222222');
