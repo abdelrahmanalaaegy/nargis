@@ -31,12 +31,12 @@ test('request creation is authenticated, owner-bound, validated and idempotent',
  assert.match(sql,/b\.owner_id=uid and b\.status='approved' and not b\.paused/i);
  assert.match(sql,/on conflict\(requester_id,idempotency_key\) do nothing/i);
  assert.match(sql,/create or replace function public\.create_merchant_ad_request_v2/i);
- assert.match(sql,/revoke all on public\.ad_merchant_requests_v2 from public,anon,authenticated/i);
+ assert.match(sql,/revoke all on public\.ad_placement_pricing_v2,public\.ad_payment_settings_v2,public\.ad_merchant_requests_v2 from public,anon,authenticated/i);
 });
 
 test('transfer proof has no direct table access and is returned only through owner/admin RPC',()=>{
  assert.match(sql,/proof_b64 text not null/i);
- assert.match(sql,/revoke all on public\.ad_merchant_requests_v2 from public,anon,authenticated/i);
+ assert.match(sql,/revoke all on public\.ad_placement_pricing_v2,public\.ad_payment_settings_v2,public\.ad_merchant_requests_v2 from public,anon,authenticated/i);
  assert.match(sql,/r\.requester_id=uid/i);
  assert.match(sql,/exists\(select 1 from public\.admin_members where user_id=uid\)/i);
  assert.match(admin,/إثبات التحويل · خاص/);
