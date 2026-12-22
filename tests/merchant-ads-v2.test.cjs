@@ -1,7 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const sql=read('supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql');
 const quote=read('supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql');
 const expiry=read('supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql');
