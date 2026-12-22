@@ -391,6 +391,21 @@ test('business catalog separates item type, moderation state and availability in
 });
 
 
+test('business dashboard derives status counts in one pass and memoizes the visible filter result',()=>{
+  assert.match(home,/useMemo\(\(\)=>businesses\.reduce\(/);
+  assert.match(home,/const \{approved,pending,needsAttention\}=counts/);
+  assert.match(home,/filteredBusinesses=useMemo\(/);
+  assert.match(home,/counts\.rejected/);
+  assert.match(home,/counts\.paused/);
+});
+
+test('business activity image encoding uses asynchronous WebP blobs instead of synchronous data URLs',()=>{
+  assert.match(business,/canvas\.toBlob\(/);
+  assert.match(business,/blob\.arrayBuffer\(\)/);
+  assert.match(business,/blob\.size<=96000/);
+  assert.doesNotMatch(business,/canvas\.toDataURL\(/);
+});
+
 test('business offers separate moderation state from expiry date',()=>{
   assert.match(business,/row\.ends_at\?<span className="managed-item-kind">حتى/);
   assert.match(business,/className="managed-item-meta"/);
