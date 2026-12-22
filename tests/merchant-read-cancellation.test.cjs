@@ -34,11 +34,12 @@ test('merchant business form reads propagate AbortSignal through REST and verifi
 test('admin ad-target and unified ads reads abort on route changes',()=>{
  assert.match(reference,/nargisAdTargets=async function\(kind,\{signal\}=\{\}\)/);
  assert.match(ads,/nargisAdTargets\(row\.target_kind,\{signal:controller\.signal\}\)/);
- assert.match(reference,/nargisGrowthRead=async function\(admin=false,\{signal\}=\{\}\)/);
- assert.match(reference,/merchant_ad_campaigns_v1[\s\S]*?\{signal\}/);
- assert.match(reference,/ad_trial_policy_v2[\s\S]*?\{signal\}/);
- assert.match(growth,/nargisGrowthRead\(false,\{signal\}\)/);
- assert.match(growthAdmin,/nargisGrowthRead\(true,\{signal\}\)/);
+ assert.match(reference,/nargisMerchantAdsV2Read=async function\(admin=false,\{signal\}=\{\}\)/);
+ assert.match(reference,/signal\?\.addEventListener\('abort',abortExternal/);
+ assert.match(reference,/api\.rpc\('merchant_ad_form_v2',[\s\S]*?signal:controller\.signal/);
+ assert.match(reference,/api\.rpc\('merchant_ad_requests_v2',[\s\S]*?signal:controller\.signal/);
+ assert.match(reference,/api\.rest\('ad_requests_v1',[\s\S]*?signal:controller\.signal/);
+ assert.doesNotMatch(reference,/nargisGrowthRead\s*=|merchant_ad_campaigns_v1/);
  assert.match(growthCommon,/const controller=new AbortController/);
  assert.match(growthCommon,/controller\.abort\(\)/);
 });
