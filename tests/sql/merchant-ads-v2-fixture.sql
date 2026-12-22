@@ -2,10 +2,6 @@ create extension if not exists pgcrypto;
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 create schema if not exists auth;
-create or replace function auth.uid() returns uuid language sql stable as $$
- select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
-create table if not exists auth.users(id uuid primary key);
 create schema if not exists nargis_ads_private;
 create table public.categories(id text primary key,name text not null);
 create table public.businesses(
@@ -41,10 +37,10 @@ begin
  return new;
 end $$;
 create trigger test_sync_booking after insert or update on public.ad_bookings_v1 for each row execute function nargis_ads_private.test_sync_booking();
-insert into auth.users(id) values
- ('11111111-1111-4111-8111-111111111111'),
- ('22222222-2222-4222-8222-222222222222'),
- ('33333333-3333-4333-8333-333333333333');
+insert into auth.users(id,aud,role,email,created_at,updated_at) values
+ ('11111111-1111-4111-8111-111111111111','authenticated','authenticated','merchant-test@nargis.invalid',now(),now()),
+ ('22222222-2222-4222-8222-222222222222','authenticated','authenticated','admin-test@nargis.invalid',now(),now()),
+ ('33333333-3333-4333-8333-333333333333','authenticated','authenticated','other-test@nargis.invalid',now(),now());
 insert into public.categories(id,name) values('food','مطاعم');
 insert into public.businesses(id,owner_id,name,category_id,status,paused) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','مطعم الاختبار','food','approved',false);
