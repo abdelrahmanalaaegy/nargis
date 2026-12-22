@@ -10,10 +10,10 @@ test('legacy ad target rejects prototype keys without changing valid links',()=>
 });
 test('role guarded pages have separate dynamic imports, not static imports',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8')+fs.readFileSync('src/business-routes.jsx','utf8')+fs.readFileSync('src/control-routes.jsx','utf8');
- for(const f of ['ads-admin','growth-v1','growth-admin','broadcast-admin','rating-feedback']){
+ for(const f of ['merchant-ads-v2','admin-merchant-ads-v2','broadcast-admin','rating-feedback']){
   assert.ok(main.includes("import('./"+f+".jsx')"));
   assert.doesNotMatch(main,new RegExp("from ['\x22]\\./"+f+"\\.jsx"));
  }
- assert.match(main,/routeHash==='#ads-admin'&&<LazyRoute/);
+ assert.match(main,/routeHash==='#ads-admin'\|\|routeHash==='#growth-admin'/);
  assert.match(main,/routeHash==='#growth'&&<LazyRoute/);
 });
