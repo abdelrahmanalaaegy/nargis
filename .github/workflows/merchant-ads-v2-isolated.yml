@@ -36,9 +36,9 @@ jobs:
     timeout-minutes: 15
     env:
       NARGIS_PHONE_STAGING: '1'
-      NARGIS_PHONE_STAGING_URL: https://aaaaaaaaaaaaaaaaaaaa.supabase.co
-      NARGIS_PHONE_STAGING_KEY: sb_publishable_fixture_only_000000
-      NARGIS_FIXTURE_API: https://aaaaaaaaaaaaaaaaaaaa.supabase.co
+      NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+      NARGIS_PHONE_STAGING_KEY: sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4
+      NARGIS_FIXTURE_API: https://tvjghotcgsdzafnkeudn.supabase.co
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
