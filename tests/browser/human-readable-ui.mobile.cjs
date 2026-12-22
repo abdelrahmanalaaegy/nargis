@@ -47,10 +47,65 @@ async function waitForServer(origin) {
         const page = await context.newPage();
         await page.route('https://fonts.googleapis.com/**', routeRequest => routeRequest.abort());
         await page.route('https://fonts.gstatic.com/**', routeRequest => routeRequest.abort());
-        await page.route('https://tvjghotcgsdzafnkeudn.supabase.co/**', routeRequest => routeRequest.abort());
-        await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
-        await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
+        if (role === 'business') {
+          const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+          const userId = '00000000-0000-4000-8000-000000000191';
+          const businessId = '00000000-0000-4000-8000-000000000192';
+          const profile = { display_name: 'حساب اختبار بصري معزول', contact_phone: '01000000000', area_id: 'n1', building_number: '1' };
+          const business = { id: businessId, owner_id: userId, name: 'نشاط اختبار بصري معزول', status: 'approved', category_id: 'shops', area_id: 'n1', paused: false };
+          const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
+          await context.addInitScript(({ userId }) => {
+            localStorage.setItem('nargis-demo', 'false');
+            localStorage.setItem('nargis-session-v2', JSON.stringify({
+              access_token: 'isolated-visual-test-access',
+              refresh_token: 'isolated-visual-test-refresh',
+              expires_at: Math.floor(Date.now() / 1000) + 3600,
+              user: { id: userId }
+            }));
+          }, { userId });
+          await page.route('**/*', async routeRequest => {
+            const request = routeRequest.request();
+            const url = new URL(request.url());
+            if (!url.hostname.endsWith('.supabase.co')) return routeRequest.continue();
+            if (url.hostname !== supabaseHost) {
+              supabaseTraffic.forbiddenHosts.push(url.hostname);
+              return routeRequest.abort();
+            }
+            supabaseTraffic.requests.push({ method: request.method(), path: url.pathname });
+            const reply = (status, data) => routeRequest.fulfill({
+              status,
+              contentType: 'application/json',
+              headers: {
+                'access-control-allow-origin': '*',
+                'access-control-allow-methods': 'GET,OPTIONS',
+                'access-control-allow-headers': '*'
+              },
+              body: data === null ? '' : JSON.stringify(data)
+            });
+            if (request.method() === 'OPTIONS') return reply(204, null);
+            if (request.method() !== 'GET') {
+              supabaseTraffic.blockedWrites.push({ method: request.method(), path: url.pathname });
+              return reply(405, { message: 'Writes are disabled in this isolated visual test.' });
+            }
+            if (url.pathname === '/auth/v1/user') return reply(200, { id: userId });
+            if (url.pathname === '/rest/v1/profiles') return reply(200, [profile]);
+            if (url.pathname === '/rest/v1/businesses') return reply(200, [business]);
+            if (url.pathname === '/rest/v1/entity_photos') return reply(200, []);
+            return reply(200, []);
+          });
+          await page.goto(origin + route + '#mine', { waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
+          await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
+          await page.waitForSelector('.business-home .owned-business', { timeout: 20000 });
+          assert.deepEqual(supabaseTraffic.forbiddenHosts, [], 'business visual test must not contact another Supabase project');
+          assert.deepEqual(supabaseTraffic.blockedWrites, [], 'business visual test must not attempt backend writes');
+          assert.ok(supabaseTraffic.requests.some(item => item.path === '/rest/v1/businesses'), 'business dashboard must load its isolated fixture');
+        } else {
+          await page.route('https://tvjghotcgsdzafnkeudn.supabase.co/**', routeRequest => routeRequest.abort());
+          await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
+          await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 15000 });
+        }
         const metrics = await page.evaluate(() => ({
           viewportWidth: window.innerWidth,
           documentWidth: document.documentElement.scrollWidth,
@@ -60,6 +115,10 @@ async function waitForServer(origin) {
           assert.ok(metrics.documentWidth <= metrics.viewportWidth + 1, role + ' mobile page must not overflow horizontally');
           assert.doesNotMatch(metrics.visibleText, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, role + ' must not show UUIDs');
           assert.doesNotMatch(metrics.visibleText, /معرّف العنصر|معرف العنصر|معرّف الحساب|المنفذ:|Web Push|PGRST\d+|HTTP\s+\d{3}/i, role + ' must not show internal terminology');
+          if (role === 'business') {
+            assert.match(metrics.visibleText, /لوحة نشاطك/, 'business screenshot must show the authenticated dashboard, not the sign-in screen');
+            assert.match(metrics.visibleText, /نشاط اختبار بصري معزول/, 'business screenshot must show the isolated activity fixture');
+          }
         }
         const file = path.join(screenshots, role + '-' + version + '-390x844.png');
         await page.screenshot({ path: file });
