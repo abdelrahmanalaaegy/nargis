@@ -1202,3 +1202,9 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
     scroll-margin-bottom:calc(116px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Legacy routes render in the sibling #main after #root; do not reserve the React page's mobile footer space. */
+@media(max-width:760px){
+ body[data-app-role="business"] .merchant-shell-legacy{padding-bottom:0}
+}
