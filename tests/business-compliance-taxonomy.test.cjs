@@ -42,6 +42,7 @@ test('oldest non-deleted activity keeps a duplicate name and only the owner sees
 test('merchant dashboard gives owners a direct edit route for every flagged activity',()=>{
  assert.match(reference,/get_my_business_compliance_v1/);
  assert.match(merchantHome,/feed\.complianceIssues\?\.length/);
+ assert.doesNotMatch(merchantHome,/جاري فحص جودة بيانات الأنشطة/,'background quality checks must not insert a transient dashboard banner');
  assert.ok(merchantHome.includes('href={`#edit/${encodeURIComponent(item.businessId)}`}'));
  assert.match(merchantForm,/compliance_issues:nameIssue/);
  assert.match(merchantForm,/nameIssue\.includes\('duplicate_name'\)/);
