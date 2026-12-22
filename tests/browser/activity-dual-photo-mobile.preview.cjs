@@ -25,14 +25,13 @@ async function installMocks(context,role){
   window.__savedActivityPhotos=[];
   window.__failCoverOnce=false;
   window.__mockBusinessPhotoData=async()=>{
-   const pending={};
-   for(const row of window.__savedActivityPhotos)pending[row.kind]={id:'pending-'+row.kind,src:pngUrl,legacy:false,status:'pending'};
-   return {state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved'},approved:{legacy:{id:'legacy-photo',src:pngUrl,legacy:true,status:'approved'}},pending};
+   const approved={};
+   for(const row of window.__savedActivityPhotos)approved[row.kind]={id:'approved-'+row.kind,src:pngUrl,legacy:false,status:'approved'};
+   return {state:'ready',business:{id:businessId,name:'نشاط معاينة الصور',status:'approved'},approved,pending:{}};
   };
   window.__mockSaveBusinessPhoto=async(id,kind,image_b64)=>{
-   if(kind==='cover'&&!window.__failCoverOnce){window.__failCoverOnce=true;throw new Error('تعذر رفع صورة الغلاف — فشل تجريبي للاختبار');}
    window.__savedActivityPhotos.push({kind,image_b64});
-   return {id:'pending-'+kind,status:'pending',photo_kind:kind};
+   return {id:'approved-'+kind,status:'approved',photo_kind:kind};
   };
   let realBusinessData,realBusinessSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites,realMerchantCheck,realPublicComments;
   const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
@@ -86,35 +85,31 @@ async function interceptSupabase(page){
   await page.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
   await signalBootReady(page);
   await page.waitForSelector('.business-photo-page',{timeout:20000});
-  await page.locator('.activity-photo-single input').setInputFiles({name:'activity.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  const inputs=page.locator('.activity-photo-file-picker input');
+  await inputs.nth(0).setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await inputs.nth(1).setInputFiles({name:'card.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>document.querySelectorAll('.activity-photo-stage').length===2,null,{timeout:10000});
   await page.waitForFunction(()=>{const images=[...document.querySelectorAll('.activity-photo-source')];return images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0);},null,{timeout:10000});
-  assert.equal(await page.locator('.activity-photo-single input').evaluate(el=>el.files?.[0]?.name),'activity.png','the selected image should remain in the one-image picker');
-  const pickerText=await page.locator('.activity-photo-single').innerText();
-  assert.ok(pickerText.includes('activity.png')&&!pickerText.includes('Choose File'),'photo picker labels should be Arabic, not browser-native English');
+  const labels=await page.locator('.activity-photo-slot header').allInnerTexts();
+  assert.ok(labels[0].includes('صورة الكوفر')&&labels[0].includes('4:3'),'cover label must show its 4:3 size');
+  assert.ok(labels[1].includes('صورة النشاط في البحث')&&labels[1].includes('1:1'),'search card label must show its 1:1 size');
   const stages=await page.locator('.activity-photo-stage').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,ratio:r.width/r.height};}));
-  assert.ok(Math.abs(stages[0].ratio-1)<.03,'card crop preview must be square');
-  assert.ok(Math.abs(stages[1].ratio-4/3)<.03,'cover crop preview must be 4:3');
-  await page.screenshot({path:path.join(output,'activity-photo-crop-390x844.png'),fullPage:true});
-  await page.locator('.activity-photo-slot').nth(0).screenshot({path:path.join(output,'activity-photo-card-square-390x844.png')});
-  await page.locator('.activity-photo-slot').nth(1).screenshot({path:path.join(output,'activity-photo-cover-4x3-390x844.png')});
-  await page.locator('.activity-photo-slot').nth(1).getByRole('button',{name:'إظهار الصورة كاملة'}).click();
-  await page.waitForFunction(()=>document.querySelectorAll('.activity-photo-stage.is-full').length===1);
-  await page.locator('.activity-photo-slot').nth(1).screenshot({path:path.join(output,'activity-photo-full-image-blur-4x3-390x844.png')});
-  await page.screenshot({path:path.join(output,'activity-photo-full-image-blur-390x844.png'),fullPage:true});
-  await page.locator('.activity-photo-upload .business-submit').click();
-  await page.getByRole('button',{name:'إعادة محاولة رفع الصور المتعثرة'}).waitFor({timeout:10000});
-  assert.deepEqual(await page.evaluate(()=>window.__savedActivityPhotos.map(x=>x.kind)),['card'],'card should succeed while the simulated cover failure remains retryable');
-  await page.locator('.activity-photo-upload .business-submit').click();
+  assert.ok(Math.abs(stages[0].ratio-4/3)<.03,'cover preview must be 4:3');
+  assert.ok(Math.abs(stages[1].ratio-1)<.03,'search card preview must be square');
+  await page.screenshot({path:path.join(output,'activity-photo-direct-publish-390x844.png'),fullPage:true});
+  await page.locator('.activity-photo-slot').nth(0).getByRole('button',{name:'حفظ'}).click();
+  await page.waitForFunction(()=>window.__savedActivityPhotos.length===1,null,{timeout:10000});
+  await page.locator('.activity-photo-slot').nth(0).getByRole('button',{name:'تعديل'}).waitFor({timeout:10000});
+  await page.locator('.activity-photo-slot').nth(1).getByRole('button',{name:'حفظ'}).click();
   await page.waitForFunction(()=>window.__savedActivityPhotos.length===2,null,{timeout:10000});
   const saved=await page.evaluate(()=>window.__savedActivityPhotos);
-  assert.deepEqual(saved.map(x=>x.kind),['card','cover']);
+  assert.deepEqual(saved.map(x=>x.kind),['cover','card']);
   for(const row of saved){assert.ok(row.image_b64.startsWith('UklGR'),'uploads must be WebP');assert.ok(row.image_b64.length<=128000,'compressed WebP must fit the current database limit');}
   const dimensions=await page.evaluate(async rows=>Promise.all(rows.map(async row=>{const bytes=Uint8Array.from(atob(row.image_b64),ch=>ch.charCodeAt(0));const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));const size={kind:row.kind,width:bitmap.width,height:bitmap.height};bitmap.close();return size;})),saved);
-  assert.deepEqual(dimensions,[{kind:'card',width:800,height:800},{kind:'cover',width:1200,height:900}],'the two WebP outputs must use the exact target dimensions');
-  assert.equal(await page.locator('.activity-photo-current-grid em').count(),2,'the previous approved image must remain visible while both new images are pending');
+  assert.deepEqual(dimensions,[{kind:'cover',width:1200,height:900},{kind:'card',width:800,height:800}],'the two WebP outputs must use the exact target dimensions');
+  await page.locator('.activity-photo-slot').nth(1).getByRole('button',{name:'تعديل'}).waitFor({timeout:10000});
   assertNoPhotoWrites(blocked);
-  process.stdout.write('ACTIVITY PHOTO CROP '+JSON.stringify({mobileViewport:'390x844',cardRatio:stages[0].ratio,coverRatio:stages[1].ratio,webpUploads:saved.length,retryRecovered:true,legacyApprovedImageRetained:true,supabasePhotoWritesBlocked:true})+'\n');
+  process.stdout.write('ACTIVITY PHOTO CROP '+JSON.stringify({mobileViewport:'390x844',cardRatio:stages[0].ratio,coverRatio:stages[1].ratio,webpUploads:saved.length,directPublish:true,saveThenEditLabels:true,supabasePhotoWritesBlocked:true})+'\n');
   await context.close();
 
   const cardContext=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
