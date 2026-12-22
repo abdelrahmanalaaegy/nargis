@@ -5,7 +5,6 @@ export function createBusinessHome(shared) {
   return function BusinessHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('business',active,ready);
     const [businessFilter,setBusinessFilter]=useState('all');
-    if(!active)return null;
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
     const counts=useMemo(()=>businesses.reduce((total,b)=>{
@@ -35,6 +34,7 @@ export function createBusinessHome(shared) {
       if(businessFilter==='other')return !b.paused&&!['approved','pending','rejected'].includes(b.status);
       return businessFilter==='approved'?b.status==='approved'&&!b.paused:b.status===businessFilter;
     }),[businesses,businessFilter]);
+    if(!active)return null;
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
         <div><small className="merchant-eyebrow">مساحة صاحب النشاط</small><h1>لوحة نشاطك</h1><p>إدارة نشاطك ومتابعة أنشطتك وحالتها من مكان واحد.</p></div>
