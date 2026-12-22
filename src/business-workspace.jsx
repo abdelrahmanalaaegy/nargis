@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
@@ -64,13 +64,15 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     },400);
     return()=>{cancelled=true;clearTimeout(timer);};
   },[form.name,editId,originalName,nameIssue]);
+  const specialties=useMemo(()=>config.specialties.filter(x=>x.category_id===form.category_id),[config.specialties,form.category_id]);
+  const assignedDirectorySections=useMemo(()=>{
+    const allowedDirectoryIds=new Set([form.category_id,...config.directoryMap.filter(x=>x.subcategory_id===form.subcategory_id).map(x=>x.section_id)]);
+    return config.directorySections.filter(section=>allowedDirectoryIds.has(section.id));
+  },[config.directoryMap,config.directorySections,form.category_id,form.subcategory_id]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
-  const specialties=config.specialties.filter(x=>x.category_id===form.category_id);
   const chooseCategory=id=>setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));
   const chooseSpecialty=id=>setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});
-  const allowedDirectoryIds=new Set([form.category_id,...config.directoryMap.filter(x=>x.subcategory_id===form.subcategory_id).map(x=>x.section_id)]);
-  const assignedDirectorySections=config.directorySections.filter(section=>allowedDirectoryIds.has(section.id));
   const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;if(['duplicate','checking','unknown'].includes(nameCheck.status)){setNotice(nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا قبل الإرسال.':nameCheck.status==='checking'?'استنى لحظة لحد ما نتحقق من اسم النشاط.':'مش قادرين نأكد إن الاسم غير مكرر دلوقتي. جرّب تاني قبل الإرسال.');setStep(1);return;}setSaving(true);setNotice('');try{const photos={};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_DUPLICATE_BUSINESS_NAME'){setNameCheck({status:'duplicate'});setStep(1);setNotice(window.nargisSafeUiErrorMessage?.(error,'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.')||'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.');}else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){setNameCheck({status:'unknown'});setStep(1);setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.')||'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(window.nargisSafeUiErrorMessage?.(error,'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.')||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED'){setPartialSaved(true);setNotice('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. لا تعِد إرسال النشاط؛ افتح تعديل النشاط وارفع الصور مرة أخرى.');if(error.businessId&&location.hash===routeHash)location.hash='#edit/'+encodeURIComponent(error.businessId);}else setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
