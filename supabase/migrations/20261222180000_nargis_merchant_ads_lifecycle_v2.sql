@@ -218,7 +218,7 @@ begin
  for item in select value from jsonb_array_elements(p_prices) loop
   pid:=item->>'id'; price:=nullif(item->>'price_per_day','')::numeric; enabled:=coalesce((item->>'enabled')::boolean,false);
   mode:=coalesce(item->>'rotation_mode','shared'); note:=coalesce(item->>'rotation_note','');
-  if pid not in ('A01','A02','A03','A04','A05','A07','A08','A09','A10') or price is null or price<0 or price>999999 or mode not in ('exclusive','shared') or char_length(note)>250 then raise exception 'invalid placement configuration'; end if;
+  if pid not in ('A01','A02','A03','A04','A05','A07','A08','A09','A10') or price is null or price<0 or (enabled and price<=0) or price>999999 or mode not in ('exclusive','shared') or char_length(note)>250 then raise exception 'invalid placement configuration'; end if;
   update public.ad_placement_pricing_v2 set price_per_day=price,enabled=enabled,rotation_mode=mode,rotation_note=note,updated_at=now() where placement_id=pid;
   if not found then raise exception 'unknown placement'; end if;
  end loop;
