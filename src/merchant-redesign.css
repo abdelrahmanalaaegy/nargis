@@ -1187,3 +1187,10 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
   background:#F1F5F9;
   color:#64748B;
 }
+
+/* Compact the dashboard heading on narrow phones; avoid a 220px flex-basis becoming a tall column. */
+@media(max-width:380px) {
+  body[data-app-role="business"] .merchant-page-heading>div {
+    flex:0 1 auto;
+  }
+}
