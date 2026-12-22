@@ -20,6 +20,8 @@ test('activity photos publish immediately and ordinary edits do not send approve
  assert.match(api,/for\(const kind of \['cover','card'\]\)/);
  assert.match(api,/status:'approved'/);
  assert.match(api,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
+ assert.match(api,/select:'id,status,created_at'[\s\S]*?created_at:'eq.'\+existingPhoto\.created_at/);
+ assert.doesNotMatch(api,/review_revision/);
  assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
  const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));
  assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
