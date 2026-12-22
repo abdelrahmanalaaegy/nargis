@@ -128,7 +128,7 @@ test('guest deep links and app prompts are gated behind in-app authentication',(
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&role!=='control'&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&<NotificationBell/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&businessReactRoute&&<main className=\{\x60merchant-main/);
   assert.match(shell,/href="#account"/);
 });
 
