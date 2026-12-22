@@ -9,7 +9,8 @@ const sections=fs.readFileSync('src/admin-sections.jsx','utf8');
 test('admin dashboard shortcuts are grouped by operational task without dropping destinations',()=>{
  for(const label of ['إدارة الحسابات والأنشطة','جودة المحتوى','الإعلانات والتواصل','المتابعة والحساب'])assert.ok(control.includes(label),label);
  for(const route of ['#admin-accounts/0','#admin-businesses-control/0','#taxonomy','#admin-sections','#ratings-admin','#listing-photo-review/0/approved','#growth-admin','#broadcast-admin','#admin-control-audit/0','#account'])assert.ok(control.includes(route),route);
- assert.doesNotMatch(control,/\['#ads-admin','إدارة الإعلانات'/);\n assert.match(control,/control-shortcut-groups/);
+ assert.doesNotMatch(control,/\['#ads-admin','إدارة الإعلانات'/);
+ assert.match(control,/control-shortcut-groups/);
  assert.match(controlCss,/control-shortcut-group/);
  assert.match(controlCss,/control-shortcut-group \.control-shortcut:focus-visible/);
  assert.doesNotMatch(control,/control-ad-review-actions/);
