@@ -256,7 +256,8 @@ async function waitForServer(origin) {
                 const finalAction = buttons.at(-1);
                 if (!finalAction) return { hasFinalAction: false };
                 finalAction.scrollIntoView({ block: 'end', inline: 'nearest' });
-                const rect = finalAction.getBoundingClientRect();
+                return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+                  const rect = finalAction.getBoundingClientRect();
                 const nav = document.querySelector('.merchant-shell #nav');
                 const navRect = nav ? nav.getBoundingClientRect() : null;
                 const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none' && navRect.height > 0);
@@ -271,11 +272,26 @@ async function waitForServer(origin) {
                   intersectsNavigation: navVisible && rect.bottom > navRect.top + 1 && rect.top < navRect.bottom - 1,
                   scrollY,
                   scrollHeight: document.documentElement.scrollHeight
-                };
+                  };
+                  resolve({
+                    ...{
+                      hasFinalAction: true,
+                      actionText: finalAction.textContent.trim(),
+                      actionTop: rect.top,
+                      actionBottom: rect.bottom,
+                      viewportHeight: innerHeight,
+                      navVisible,
+                      navTop: navVisible ? navRect.top : null,
+                      intersectsNavigation: navVisible && rect.bottom > navRect.top + 1 && rect.top < navRect.bottom - 1,
+                      scrollY,
+                      scrollHeight: document.documentElement.scrollHeight
+                    }
+                  });
+                })));
               });
               assert.ok(footerCheck.hasFinalAction, kind + ' form must expose a final action at ' + width + 'px');
-              assert.ok(footerCheck.actionTop >= -1 && footerCheck.actionBottom <= footerCheck.viewportHeight + 1, kind + ' final action must be reachable in the viewport at ' + width + 'px');
-              assert.ok(!footerCheck.intersectsNavigation, kind + ' final action must not be obscured by mobile navigation at ' + width + 'px');
+              assert.ok(footerCheck.actionTop >= -1 && footerCheck.actionBottom <= footerCheck.viewportHeight + 1, kind + ' final action must be reachable in the viewport at ' + width + 'px: ' + JSON.stringify(footerCheck));
+              assert.ok(!footerCheck.intersectsNavigation, kind + ' final action must not be obscured by mobile navigation at ' + width + 'px: ' + JSON.stringify(footerCheck));
               const footerFile = path.join(screenshots, 'business-' + kind + '-footer-after-' + width + 'x844.png');
               await page.screenshot({ path: footerFile });
               results.push({ role, route: kind + '-footer', viewportWidth: width, ...footerCheck, screenshot: footerFile });
