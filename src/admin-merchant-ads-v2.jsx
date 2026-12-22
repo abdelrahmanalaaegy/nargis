@@ -4,7 +4,7 @@ import {SmartAdsStudio} from './smart-ads-studio.jsx';
 import './merchant-ads-v2.css';
 import './admin-merchant-ads-v2.css';
 const money=n=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(n||0))+' ج.م';
-const placementNames={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
+const placementNames={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A06:'صفحة العروض',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
 function errorText(error){const value=String(error?.message||'');if(/NARGIS_ADS_READ_TIMEOUT/i.test(value))return 'استغرق تحميل مركز الإعلانات أكثر من 12 ثانية. اضغط إعادة المحاولة.';if(/NARGIS_AD_DECISION_TIMEOUT/i.test(value))return 'لم يصلنا تأكيد القرار. حدّث القائمة أولًا؛ إذا ظل الطلب قيد المراجعة أعد المحاولة.';if(/NARGIS_AD_SETTINGS_TIMEOUT/i.test(value))return 'لم يصلنا تأكيد الحفظ. القيم ما زالت في الشاشة؛ حدّث الإعدادات للتحقق قبل إعادة المحاولة.';if(/request already decided/i.test(value))return 'تم اتخاذ قرار على هذا الطلب بالفعل. حدّث القائمة لمعرفة حالته.';if(/request not found/i.test(value))return 'الطلب لم يعد متاحًا. حدّث القائمة.';if(/admin required|غير مصرح/i.test(value))return 'حسابك لا يملك صلاحية إدارة الإعلانات.';if(/rejection reason required/i.test(value))return 'سبب الرفض إلزامي. اكتب السبب ثم أعد المحاولة.';if(/business unavailable/i.test(value))return 'النشاط المرتبط بالطلب لم يعد مؤهلًا للإعلان.';if(/invalid placement configuration|invalid wallet number/i.test(value))return 'راجع رقم المحفظة وأسعار مواضع الإعلان؛ توجد قيمة غير صحيحة.';return window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ العملية. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.')||'تعذر تنفيذ العملية. تحقق من الصلاحيات والاتصال وحاول مرة أخرى.';}
 function mediaSource(type,b64){return type&&b64?'data:'+type+';base64,'+b64:'';}
 function RequestReview({row,onRefresh}){
@@ -31,13 +31,13 @@ function RequestReview({row,onRefresh}){
  </article>;
 }
 function Settings({form}){
- const [wallet,setWallet]=useState(form.wallet_number||''),[placements,setPlacements]=useState((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)}))),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const [wallet,setWallet]=useState(form.wallet_number||''),[placements,setPlacements]=useState((form.placements||[]).map(item=>({...item,price_per_day:String(item.price_per_day??0)}))),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{setWallet(form.wallet_number||'');setPlacements((form.placements||[]).filter(item=>item.id!=='A06').map(item=>({...item,price_per_day:String(item.price_per_day??0)})))},[form]);
  const update=(id,key,value)=>setPlacements(rows=>rows.map(row=>row.id===id?{...row,[key]:value}:row));
  async function submit(event){event.preventDefault();if(busy)return;setBusy(true);setMessage('');try{await window.nargisMerchantAdsV2Settings(wallet,placements.map(row=>({...row,price_per_day:Number(row.price_per_day)})));setMessage('تم حفظ رقم المحفظة وأسعار المواضع.');}catch(error){setMessage(errorText(error));}finally{setBusy(false)}}
  return <form className="panel admin-merchant-ad-settings" onSubmit={submit}>
   <h2>إعدادات الإعلانات</h2><label className="field">رقم محفظة Vodafone Cash<input required minLength="6" maxLength="30" value={wallet} onChange={e=>setWallet(e.target.value)} dir="ltr"/></label>
-  <h3>أسعار أماكن الإعلان</h3><p>السعر بالجنيه لكل يوم. السعر النهائي يحسب على الخادم عند اختيار المواضع والمدة. موضع صفحة العروض A06 مستثنى من إعلانات الأنشطة العامة حاليًا لأنه مخصص للعروض.</p>
+  <h3>أسعار أماكن الإعلان</h3><p>السعر بالجنيه لكل يوم. السعر النهائي يحسب على الخادم عند اختيار المواضع والمدة. صفحة العروض A06 تقبل إعلان النشاط العادي أو الحملة المرتبطة بعرض ترويجي؛ اضبط سعرها وإتاحتها هنا.</p>
   {placements.map(row=><section className="admin-ad-price-row" key={row.id}><div><b>{row.name||placementNames[row.id]||row.id}</b><label><input type="checkbox" checked={row.enabled} onChange={e=>update(row.id,'enabled',e.target.checked)}/> متاح للتجار</label></div><label className="field">السعر اليومي (ج.م)<input type="number" min="0" max="999999" step=".01" required value={row.price_per_day} onChange={e=>update(row.id,'price_per_day',e.target.value)}/></label><div className="admin-ad-rotation-state"><small>طريقة الظهور الحالية</small><b>{row.rotation_mode==='shared'?'يتبادل الظهور':'ظهور مستقل'}</b></div><label className="field">توضيح للتاجر<input maxLength="250" value={row.rotation_note||''} onChange={e=>update(row.id,'rotation_note',e.target.value)}/></label></section>)}
   <button className="btn" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ الإعدادات'}</button>{message&&<p role="status">{message}</p>}
  </form>;
