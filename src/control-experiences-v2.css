@@ -774,3 +774,62 @@ body[data-app-role="control"] dialog.account-action-sheet18 .account-action18 .f
   width:100%;
   min-width:0;
 }
+
+/* Admin typography and wrapping safety: prevent clipped Arabic line starts and collisions. */
+body[data-app-role="control"] #main {
+  direction: rtl;
+  text-align: start;
+  line-height: 1.65;
+  overflow: visible;
+}
+body[data-app-role="control"] #main :is(.panel,article,section,form,fieldset,details,dl,ul,ol,li) {
+  min-width: 0;
+  max-width: 100%;
+}
+body[data-app-role="control"] #main :is(h1,h2,h3,h4,p,label,small,summary,dt,dd,li,.notice,.muted,.tag,.chip) {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.6;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+body[data-app-role="control"] #main :is(h1,h2,h3,h4,p,label,small,summary,dt,dd,li) {
+  text-align: start;
+}
+body[data-app-role="control"] #main .actions > *,
+body[data-app-role="control"] #main .account-card18__footer > *,
+body[data-app-role="control"] #main .moderation-actions07 .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+body[data-app-role="control"] #main :is(.account-card18__identity,.moderation-row07-head,.control-audit-row18__head,.control-audit-row18__transition) > * {
+  min-width: 0;
+}
+body[data-app-role="control"] #main [dir="ltr"],
+body[data-app-role="control"] #main time,
+body[data-app-role="control"] #main .account-email18 {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+@media (max-width: 420px) {
+  body[data-app-role="control"] #main .account-card18__identity {
+    flex-wrap: wrap;
+  }
+  body[data-app-role="control"] #main .account-card18__identity > div {
+    flex: 1 1 100%;
+  }
+  body[data-app-role="control"] #main .account-role-badge18 {
+    max-width: 100%;
+    white-space: normal;
+  }
+  body[data-app-role="control"] #main .account-card18__footer > .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
