@@ -797,21 +797,6 @@ window.nargisRecordSmartAd=async function(id,placement,event,session){
  return api.adEvent({p_campaign_id:id,p_placement:placement,p_event:event,p_session:session});
 };
 
-window.nargisGrowthRead=async function(admin=false,{signal}={}){
- const u=await api.user();if(!u)return {state:'signed-out'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- if(admin&&await smartAdAdminAllowed({signal})!=='ready')return {state:'unauthorized'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const reads=[
-  api.rest('ad_packages_v1',{select:'id,title,placements,duration_days,price,enabled',order:'id.asc'},{signal}),
-  api.rest('ad_requests_v1',{select:'id,business_id,package_id,goal,title,notes,preferred_days,budget,creative_type,needs_design,trial_requested,status,quoted_price,admin_message,campaign_id,created_at',...(admin?{}:{requester_id:'eq.'+u.id}),order:'created_at.desc,id.asc',limit:'100'},{signal}),
-  admin?Promise.resolve([]):api.rest('businesses',{select:'id,name,category_id,area_id',owner_id:'eq.'+u.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'100'},{signal}),
-  admin?api.rest('ad_campaigns_v1',{select:'id,title,business_id',order:'created_at.desc,id.asc',limit:'100'},{signal}):api.rpc('merchant_ad_campaigns_v1',{}, {signal}),
-  api.rest('ad_trial_policy_v2',{select:'enabled,duration_days,max_awards',singleton:'eq.true',limit:'1'},{signal})
- ];
- const settled=await Promise.allSettled(reads);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const keys=['packages','requests','businesses','campaigns','trialPolicy'],fallback=[[],[],[],[],[]],data={},errors=[];
- settled.forEach((result,index)=>{const key=keys[index];if(result.status==='fulfilled')data[key]=result.value;else{data[key]=fallback[index];errors.push(key);}});
- return {state:'ready',...data,trialPolicy:Array.isArray(data.trialPolicy)?data.trialPolicy[0]||null:data.trialPolicy||null,errors};
-};
 window.nargisMerchantAdsV2Read=async function(admin=false,{signal}={}){
  const controller=new AbortController();let timer;
  const abortExternal=()=>controller.abort();
