@@ -209,17 +209,17 @@ grant execute on function public.decide_merchant_ad_request_v2(uuid,boolean,text
 
 create or replace function nargis_ads_private.update_merchant_ad_settings_v2(p_wallet text,p_prices jsonb)
 returns boolean language plpgsql security definer set search_path='' as $$
-declare uid uuid:=auth.uid(); item jsonb; pid text; price numeric; enabled boolean; mode text; note text;
+declare uid uuid:=auth.uid(); item jsonb; pid text; price numeric; v_enabled boolean; mode text; note text;
 begin
  if uid is null or not exists(select 1 from public.admin_members where user_id=uid) then raise exception 'admin required' using errcode='42501'; end if;
  if p_wallet is null or char_length(btrim(p_wallet)) not between 6 and 30 then raise exception 'invalid wallet number'; end if;
  if p_prices is null or jsonb_typeof(p_prices)<>'array' then raise exception 'invalid placement pricing'; end if;
  update public.ad_payment_settings_v2 set wallet_number=btrim(p_wallet),updated_at=now() where singleton=true;
  for item in select value from jsonb_array_elements(p_prices) loop
-  pid:=item->>'id'; price:=nullif(item->>'price_per_day','')::numeric; enabled:=coalesce((item->>'enabled')::boolean,false);
+  pid:=item->>'id'; price:=nullif(item->>'price_per_day','')::numeric; v_enabled:=coalesce((item->>'enabled')::boolean,false);
   mode:=coalesce(item->>'rotation_mode','shared'); note:=coalesce(item->>'rotation_note','');
-  if pid not in ('A01','A02','A03','A04','A05','A07','A08','A09','A10') or price is null or price<0 or (enabled and price<=0) or price>999999 or mode not in ('exclusive','shared') or char_length(note)>250 then raise exception 'invalid placement configuration'; end if;
-  update public.ad_placement_pricing_v2 set price_per_day=price,enabled=enabled,rotation_mode=mode,rotation_note=note,updated_at=now() where placement_id=pid;
+  if pid not in ('A01','A02','A03','A04','A05','A07','A08','A09','A10') or price is null or price<0 or (v_enabled and price<=0) or price>999999 or mode not in ('exclusive','shared') or char_length(note)>250 then raise exception 'invalid placement configuration'; end if;
+  update public.ad_placement_pricing_v2 set price_per_day=price,enabled=v_enabled,rotation_mode=mode,rotation_note=note,updated_at=now() where placement_id=pid;
   if not found then raise exception 'unknown placement'; end if;
  end loop;
  return true;
