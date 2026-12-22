@@ -248,7 +248,7 @@ async function waitForServer(origin) {
               results.push({ role, route: kind, viewportWidth: width, documentWidth: layout.documentWidth, controlCount: layout.controls.length, screenshot: file });
 
               // Scroll to the final form action and verify it is not obscured by fixed mobile navigation.
-              const footerCheck = await page.evaluate(() => {
+              const footerCheck = await page.evaluate(async () => {
                 const buttons = Array.from(document.querySelectorAll('.business-form-card button')).filter(node => {
                   const style = getComputedStyle(node);
                   return style.display !== 'none' && style.visibility !== 'hidden' && !node.disabled;
@@ -256,8 +256,8 @@ async function waitForServer(origin) {
                 const finalAction = buttons.at(-1);
                 if (!finalAction) return { hasFinalAction: false };
                 finalAction.scrollIntoView({ block: 'end', inline: 'nearest' });
-                return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-                  const rect = finalAction.getBoundingClientRect();
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const rect = finalAction.getBoundingClientRect();
                 const nav = document.querySelector('.merchant-shell #nav');
                 const navRect = nav ? nav.getBoundingClientRect() : null;
                 const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none' && navRect.height > 0);
@@ -269,25 +269,11 @@ async function waitForServer(origin) {
                   viewportHeight: innerHeight,
                   navVisible,
                   navTop: navVisible ? navRect.top : null,
+                  navBottom: navVisible ? navRect.bottom : null,
                   intersectsNavigation: navVisible && rect.bottom > navRect.top + 1 && rect.top < navRect.bottom - 1,
                   scrollY,
                   scrollHeight: document.documentElement.scrollHeight
-                  };
-                  resolve({
-                    ...{
-                      hasFinalAction: true,
-                      actionText: finalAction.textContent.trim(),
-                      actionTop: rect.top,
-                      actionBottom: rect.bottom,
-                      viewportHeight: innerHeight,
-                      navVisible,
-                      navTop: navVisible ? navRect.top : null,
-                      intersectsNavigation: navVisible && rect.bottom > navRect.top + 1 && rect.top < navRect.bottom - 1,
-                      scrollY,
-                      scrollHeight: document.documentElement.scrollHeight
-                    }
-                  });
-                })));
+                };
               });
               assert.ok(footerCheck.hasFinalAction, kind + ' form must expose a final action at ' + width + 'px');
               assert.ok(footerCheck.actionTop >= -1 && footerCheck.actionBottom <= footerCheck.viewportHeight + 1, kind + ' final action must be reachable in the viewport at ' + width + 'px: ' + JSON.stringify(footerCheck));
