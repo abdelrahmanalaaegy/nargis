@@ -342,3 +342,40 @@ test('business profile migration is idempotent and secures owner-only soft-delet
   assert.match(migrationFullChainAssertions,/merchant profile columns are missing after the tracked migration chain/);
   assert.doesNotMatch(businessMigration,/\bDROP\s+(?:TABLE|COLUMN)\b|\bDELETE\s+FROM\s+public\.businesses\b/i);
 });
+
+
+test('business-only RTL design tokens and typography are consistent',()=>{
+  assert.match(styles,/--merchant-space-1:4px/);
+  assert.match(styles,/--merchant-space-2:8px/);
+  assert.match(styles,/--merchant-radius-md:12px/);
+  assert.match(styles,/font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Tajawal"/);
+  assert.match(styles,/direction:rtl/);
+  assert.match(styles,/body\[data-app-role="business"\]/);
+});
+
+test('business status filters remain horizontally scrollable and never shrink labels or counters',()=>{
+  assert.match(styles,/\.merchant-business-filters[\s\S]*?overflow-x:auto/);
+  assert.match(styles,/\.merchant-filter-chip[\s\S]*?flex:0 0 auto/);
+  assert.match(styles,/\.merchant-filter-chip>span[\s\S]*?place-items:center/);
+  assert.match(home,/aria-pressed=\{businessFilter===filter\.id\}/);
+});
+
+test('business bottom navigation reserves safe-area space and keeps equal centered destinations',()=>{
+  assert.match(styles,/merchant-shell #nav a \{[\s\S]*?flex:1 1 0/);
+  assert.match(styles,/flex-direction:column/);
+  assert.match(styles,/env\(safe-area-inset-bottom\)/);
+  assert.match(styles,/box-shadow:inset 0 -2px 0 var\(--merchant-orange\)/);
+});
+
+test('business cards and product rows wrap Arabic content without clipping',()=>{
+  assert.match(styles,/\.owned-business-copy>b[\s\S]*?overflow-wrap:anywhere/);
+  assert.match(styles,/\.managed-item>div:nth-child\(2\)>b[\s\S]*?overflow-wrap:anywhere/);
+  assert.match(styles,/\.business-state[\s\S]*?white-space:normal/);
+  assert.match(styles,/\.owned-business-photo[\s\S]*?aspect-ratio:1/);
+});
+
+test('business design pass remains scoped and does not change resident or admin styles',()=>{
+  assert.doesNotMatch(styles,/body\[data-app-role="resident"\].*merchant-space/);
+  assert.doesNotMatch(styles,/body\[data-app-role="control"\].*merchant-space/);
+  assert.match(shell,/if\(document\.body\.dataset\.appRole==='business'\)import\('\.\/merchant-redesign\.css'\)/);
+});
