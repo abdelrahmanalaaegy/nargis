@@ -1195,10 +1195,10 @@ body[data-app-role="business"] .managed-item-meta .state-unavailable {
   }
 }
 
-/* Reserve real document space after multi-step forms so their final action can
-   scroll completely above the fixed mobile navigation and device safe area. */
+/* Keep submit actions clear of the fixed mobile navigation when brought into view.
+   Product/offer forms live in .business-manage-page, not .business-form-page. */
 @media(max-width:760px) {
-  body[data-app-role="business"] .business-form-page {
-    padding-bottom:calc(116px + env(safe-area-inset-bottom));
+  body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-card .business-submit {
+    scroll-margin-bottom:calc(116px + env(safe-area-inset-bottom));
   }
 }
