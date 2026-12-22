@@ -6,6 +6,7 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const sql=read('supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql');
 const quote=read('supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql');
 const expiry=read('supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql');
+const a06=read('supabase/migrations/20261222180300_nargis_a06_business_ads_v2.sql');
 const merchant=read('src/merchant-ads-v2.jsx');
 const admin=read('src/admin-merchant-ads-v2.jsx');
 const routes=read('src/control-routes.jsx');
@@ -52,6 +53,17 @@ test('admin decision is serialized, rejects require a reason, and approval publi
  assert.match(sql,/insert into public\.ad_bookings_v1/i);
  assert.match(sql,/decided_at=start_time/i);
  assert.match(admin,/قبول ونشر الإعلان/);
+});
+
+test('A06 supports business ads alongside offer-targeted campaigns',()=>{
+ const engine=read('src/ads-engine-v1.js');
+ assert.match(a06,/A06/);
+ assert.match(a06,/A06.*A07/);
+ assert.match(engine,/offer','business/);
+ assert.match(engine,/c.target_kind==='business'/);
+ assert.match(merchant,/A06:'صفحة العروض'/);
+ assert.match(admin,/A06:'صفحة العروض'/);
+ assert.match(admin,/A06 تقبل إعلان النشاط العادي/);
 });
 
 test('duration begins at approval and merchant status becomes expired automatically',()=>{
