@@ -78,8 +78,8 @@ async function waitForServer() {
       await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
       await page.waitForFunction(() => {
         const main = document.querySelector('#main');
-        return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.trim().length > 0;
-      }, null, { timeout: 10000 });
+        return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.includes(expected);
+      }, target.heading, { timeout: 15000 });
       const state = await page.evaluate(() => {
         const main = document.querySelector('#main');
         const rect = main.getBoundingClientRect();
