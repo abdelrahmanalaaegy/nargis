@@ -77,12 +77,20 @@ async function waitForServer(origin) {
               contentType: 'application/json',
               headers: {
                 'access-control-allow-origin': '*',
-                'access-control-allow-methods': 'GET,OPTIONS',
+                'access-control-allow-methods': 'GET,POST,OPTIONS',
                 'access-control-allow-headers': '*'
               },
               body: data === null ? '' : JSON.stringify(data)
             });
             if (request.method() === 'OPTIONS') return reply(204, null);
+            const mockedReadOnlyPosts = new Set([
+              '/rest/v1/rpc/business_rating_feedback',
+              '/rest/v1/rpc/get_my_business_compliance_v1',
+              '/functions/v1/nargis-startup-diagnostics-v1'
+            ]);
+            if (request.method() === 'POST' && mockedReadOnlyPosts.has(url.pathname)) {
+              return reply(200, url.pathname.endsWith('nargis-startup-diagnostics-v1') ? { ok: true, isolated: true } : []);
+            }
             if (request.method() !== 'GET') {
               supabaseTraffic.blockedWrites.push({ method: request.method(), path: url.pathname });
               return reply(405, { message: 'Writes are disabled in this isolated visual test.' });
