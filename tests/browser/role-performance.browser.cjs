@@ -74,11 +74,16 @@ async function inspectRole(browser, role, path) {
         };
       }
     });
-    let broadcastRead,smartAdsRead;
+    let broadcastRead,smartAdsRead,merchantAdsRead;
     Object.defineProperty(window,'nargisBroadcastRead',{configurable:true,get(){return broadcastRead;},set(){broadcastRead=async()=>{
       window.__broadcastFeedCalls=(window.__broadcastFeedCalls||0)+1;window.__broadcastFeedStartedAt=performance.now();
       await new Promise(resolve=>setTimeout(resolve,350));window.__broadcastFeedResolvedAt=performance.now();
       return {state:'ready',categories:[],history:[],permissions:{can_manage:true,can_send:true,members:[]},stats:[]};
+    }}});
+    Object.defineProperty(window,'nargisMerchantAdsV2Read',{configurable:true,get(){return merchantAdsRead;},set(){merchantAdsRead=async()=>{
+      window.__merchantAdsReadCalls=(window.__merchantAdsReadCalls||0)+1;window.__merchantAdsReadStartedAt=performance.now();
+      await new Promise(resolve=>setTimeout(resolve,350));window.__merchantAdsReadResolvedAt=performance.now();
+      return {state:'ready',requests:[],form:{wallet:'',placements:[]},legacyRequests:[]};
     }}});
     Object.defineProperty(window,'nargisSmartAdAdminRead',{configurable:true,get(){return smartAdsRead;},set(){smartAdsRead=async()=>{
       window.__smartAdsFeedCalls=(window.__smartAdsFeedCalls||0)+1;window.__smartAdsFeedStartedAt=performance.now();
