@@ -83,13 +83,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Build isolated schema fixture
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-ads-v2-fixture.sql
+      - name: Build isolated schema fixture as Supabase database owner
+        run: |
+          set -euo pipefail
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-ads-v2-fixture.sql
       - name: Apply new migrations in order
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql
       - name: Verify price, idempotency, proof privacy, admin approval, rejection and expiry
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-ads-v2-assertions.sql
+        run: |
+          set -euo pipefail
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-ads-v2-assertions.sql
