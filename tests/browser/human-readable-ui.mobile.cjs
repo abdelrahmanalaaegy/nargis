@@ -131,6 +131,33 @@ async function waitForServer(origin) {
         const file = path.join(screenshots, role + '-' + version + '-390x844.png');
         await page.screenshot({ path: file });
         results.push({ role, version, viewportWidth: metrics.viewportWidth, documentWidth: metrics.documentWidth, screenshot: file });
+        if (role === 'business' && version === 'after') {
+          for (const width of [320, 360, 430]) {
+            await page.setViewportSize({ width, height: 844 });
+            const responsive = await page.evaluate(() => {
+              const nav = document.querySelector('.merchant-shell #nav');
+              const navLinks = Array.from(nav?.querySelectorAll('a') || []);
+              const navRects = navLinks.map(link => {
+                const rect = link.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+              });
+              return {
+                viewportWidth: window.innerWidth,
+                documentWidth: document.documentElement.scrollWidth,
+                navVisible: Boolean(nav && getComputedStyle(nav).display !== 'none'),
+                navRects,
+                statsColumns: getComputedStyle(document.querySelector('.merchant-stats')).gridTemplateColumns
+              };
+            });
+            assert.ok(responsive.documentWidth <= width + 1, 'business layout must not overflow at ' + width + 'px');
+            assert.ok(responsive.navVisible, 'business mobile navigation must remain visible at ' + width + 'px');
+            assert.ok(responsive.navRects.every(rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= width + 1), 'business navigation destinations must fit the viewport at ' + width + 'px');
+            const responsiveFile = path.join(screenshots, 'business-after-' + width + 'x844.png');
+            await page.screenshot({ path: responsiveFile });
+            results.push({ role, version, viewportWidth: responsive.viewportWidth, documentWidth: responsive.documentWidth, navVisible: responsive.navVisible, statsColumns: responsive.statsColumns, screenshot: responsiveFile });
+          }
+          await page.setViewportSize({ width: 390, height: 844 });
+        }
         await context.close();
       }
     }
