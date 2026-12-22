@@ -189,6 +189,57 @@ create policy nargis_deep_update_auth
     )
   );
 
+-- Mirror the additional permissive owner/admin UPDATE policies in production.
+create policy photos_owner_update
+  on public.entity_photos
+  for update
+  to authenticated
+  using (
+    status <> 'suspended'
+    and (
+      exists (
+        select 1 from public.businesses b
+        where b.id = entity_photos.business_id
+          and b.owner_id = (select auth.uid())
+          and b.status <> 'suspended'
+      )
+      or exists (
+        select 1 from public.community_posts p
+        where p.id = entity_photos.post_id
+          and p.author_id = (select auth.uid())
+          and p.status <> 'suspended'
+          and not p.closed
+          and p.expires_at > now()
+      )
+    )
+  )
+  with check (
+    status = 'pending'
+    and (
+      exists (
+        select 1 from public.businesses b
+        where b.id = entity_photos.business_id
+          and b.owner_id = (select auth.uid())
+          and b.status <> 'suspended'
+      )
+      or exists (
+        select 1 from public.community_posts p
+        where p.id = entity_photos.post_id
+          and p.author_id = (select auth.uid())
+          and p.status <> 'suspended'
+          and not p.closed
+          and p.expires_at > now()
+      )
+    )
+  );
+
+create policy photos_admin_update
+  on public.entity_photos
+  for update
+  to authenticated
+  using (exists (select 1 from public.admin_members a where a.user_id = (select auth.uid())))
+  with check (exists (select 1 from public.admin_members a where a.user_id = (select auth.uid())));
+
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select on public.businesses, public.entity_photos, public.admin_members, public.community_posts to authenticated;
@@ -196,7 +247,6 @@ grant update (image_b64, status) on public.entity_photos to authenticated;
 grant insert (business_id, post_id, image_b64) on public.entity_photos to authenticated;
 grant usage, select on sequence public.entity_photos_id_seq to authenticated;
 
-\ir ../../docs/proposals/activity-dual-photo-schema.sql
 \ir ../../supabase/migrations/20261221223000_business_activity_photos_direct_publish.sql
 
 set role authenticated;
@@ -318,6 +368,39 @@ begin
       and policyname = 'photos_owner_insert_direct_business_v2'
   ) then
     raise exception 'direct business photo policy was not created';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'entity_photos'
+      and policyname in ('photos_owner_update', 'photos_admin_update', 'photos_owner_insert_pending_dual_v1')
+  ) then
+    raise exception 'legacy permissive photo policies remain active';
+  end if;
+
+  if not exists (
+    select 1 from pg_policy p
+    join pg_class c on c.oid = p.polrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'entity_photos'
+      and p.polname = 'nargis_active_session_guard'
+      and not p.polpermissive
+  ) then
+    raise exception 'restrictive active-session guard was changed or removed';
+  end if;
+
+  if not exists (
+    select 1 from pg_policy p
+    join pg_class c on c.oid = p.polrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'entity_photos'
+      and p.polname = 'nargis_business_not_deleted_auth_v1'
+      and not p.polpermissive
+  ) then
+    raise exception 'restrictive deleted-business guard was changed or removed';
   end if;
 end
 $$;
