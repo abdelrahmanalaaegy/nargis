@@ -12,6 +12,7 @@ test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
+ assert.match(runtime,/endpoint:'\/rest\/v1\/ '\+type/);
 });
 
 test('merchant product deletion is owner-scoped, confirmed in the UI, and cascades its photo',()=>{
@@ -26,6 +27,7 @@ test('merchant product deletion is owner-scoped, confirmed in the UI, and cascad
 
 test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(runtime,/window\.nargisDeleteListingPhotoV5=async function/);
+ assert.match(runtime,/endpoint:'\/rest\/v1\/listing_photos_v5'/);
  assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
  assert.match(migration,/listing_photo_owner_delete_v5/);
