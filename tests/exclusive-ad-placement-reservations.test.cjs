@@ -8,8 +8,8 @@ const merchant=read('src/merchant-ads-v2.jsx');
 const admin=read('src/admin-merchant-ads-v2.jsx');
 
 test('function definitions are terminated before the next DDL statement',()=>{
- assert.match(sql,/end \\$function\\$;\\s*CREATE OR REPLACE FUNCTION nargis_ads_private\\.decide_merchant_ad_request_v2/i);
- assert.match(sql,/end \\$function\\$;\\s*CREATE OR REPLACE FUNCTION nargis_ads_private\\.merchant_ad_price_v2/i);
+ assert.match(sql,/end \$function\$;\s*CREATE OR REPLACE FUNCTION nargis_ads_private\.decide_merchant_ad_request_v2/i);
+ assert.match(sql,/end \$function\$;\s*CREATE OR REPLACE FUNCTION nargis_ads_private\.merchant_ad_price_v2/i);
 });
 
 test('exclusive placements are serialized and checked on both submit and approval',()=>{
