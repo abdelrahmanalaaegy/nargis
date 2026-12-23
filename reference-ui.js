@@ -265,10 +265,10 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
 };
 window.nargisDeleteListingPhotoV5=async function(kind,id){
  const key=listingPhotoKeyV5(kind);if(!key||!validId(id)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
- const old=await window.nargisListingPhotoV5(kind,id,true);if(!old?.id)throw Error('لا توجد صورة لحذفها.');
- const rows=await api.rest('listing_photos_v5',{id:'eq.'+old.id,review_revision:'eq.'+old.revision},{method:'DELETE',prefer:'return=representation'});
- if(!rows?.length)throw Error('تعذر حذف الصورة. أعد المحاولة.');
- if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ const old=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true});if(!old?.id)throw Error('لا توجد صورة لحذفها.');
+ await api.rest('listing_photos_v5',{id:'eq.'+old.id,review_revision:'eq.'+old.revision},{method:'DELETE',prefer:'return=minimal'});
+ const remaining=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true});
+ if(remaining)throw Error('تعذر تأكيد حذف الصورة. أعد المحاولة.');
  return true;
 };
 window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
