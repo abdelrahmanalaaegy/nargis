@@ -44,9 +44,11 @@ test('storage failure safely avoids replaying the intro on a reload',()=>{
 test('all app shells replace the full-page resume skeleton with a tiny rotating flower only',()=>{
  for(const path of ['index.html','business.html','control.html']){
   const html=fs.readFileSync(path,'utf8');
-  assert.match(html,/html\[data-launch="resume"\] #boot-resume:not\(\[data-failed\]\)/,path);
+  assert.match(html,/html\[data-launch="resume"\] #boot-resume\{/,path);
   assert.match(html,/background:transparent!important/,path);
   assert.match(html,/resume-center>\*\{display:none!important\}/,path);
+  assert.match(html,/html\[data-launch="resume"\] #boot-resume \.resume-center:before/,path);
+  assert.match(html,/html\[data-launch="resume"\] #main \.boot-fallback\{display:none!important\}/,path);
   assert.match(html,/nargis-flower-spin \.9s linear infinite/,path);
   assert.match(html,/prefers-reduced-motion:reduce/,path);
  }
