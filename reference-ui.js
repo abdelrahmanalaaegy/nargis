@@ -648,7 +648,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   if(name.length<2||name.length>100||description.length>500||(price!==null&&(!Number.isFinite(price)||price<0||price>9999999999))||!['product','menu','service'].includes(form.kind))throw Error('راجع اسم '+itemLabel+' والوصف والسعر والتصنيف.');
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
- const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:type==='catalog_items'?prior.status:'pending'}:{...payload,business_id:businessId},prefer:'return=representation'});
+ const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:type==='catalog_items'?prior.status:'pending'}:{...payload,business_id:businessId,...(type==='catalog_items'?{status:'approved'}:{})},prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/'+type}}));
  return rows[0];
