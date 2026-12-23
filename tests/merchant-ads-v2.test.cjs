@@ -6,6 +6,7 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const sql=read('supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql');
 const quote=read('supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql');
 const expiry=read('supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql');
+const intent=read('supabase/migrations/20261223110000_nargis_merchant_ad_intent_and_all_placements_v2.sql');
 const a06=read('supabase/migrations/20261222180300_nargis_a06_business_ads_v2.sql');
 const merchant=read('src/merchant-ads-v2.jsx');
 const admin=read('src/admin-merchant-ads-v2.jsx');
@@ -113,9 +114,9 @@ test('merchant placement preview reuses resident context and stays above the pla
  const residentPreview=read('src/ads-preview.jsx');
  assert.match(merchant,/import \{PlacementPreview as ResidentPlacementPreview\} from '\.\/ads-preview\.jsx'/);
  assert.match(merchant,/function MerchantPlacementPreview/);
- assert.match(merchant,/شوف الإعلان في مكانه داخل تطبيق السكان/);
- assert.ok(merchant.indexOf('merchant-preview-focus')<merchant.indexOf('merchant-ad-placement-list'));
- assert.match(merchant,/activePlacements\.map\(item=><button/);
+ assert.match(merchant,/معاينة الموضع المختار/);
+ assert.ok(merchant.indexOf('merchant-ad-placement-groups')<merchant.indexOf('merchant-placement-selected-details'));
+ assert.match(merchant,/primaryPlacements\.map\(item=><button/);
  assert.match(merchant,/setPreviewPlacement\(item\.id\)/);
  assert.match(merchant,/showContextInput=\{false\}/);
  assert.match(residentPreview,/contextual&&showContextInput/);
@@ -136,4 +137,24 @@ test('merchant ad write RPCs use bounded request timeouts without unsupported ca
  assert.match(bridge,/api\.rpc\('create_merchant_ad_request_v2',[\s\S]{0,700}\{timeoutMs:20000,diagnosticScope:'merchant-ad-submit'\}/);
  assert.doesNotMatch(bridge,/api\.rpc\('(update_merchant_ad_settings_v2|decide_merchant_ad_request_v2|create_merchant_ad_request_v2)'[\s\S]{0,700}\{signal:/);
  assert.match(read('backend.js'),/if\(options\.signal&&!nargisIsReadOnlyRpc\(name\)\)throw Error\('Cancellation is supported only for read-only RPC requests\.'\)/);
+});
+
+test('merchant ad advisor classifies intent, recommends relevant placements, and recalculates without a manual action',()=>{
+ assert.match(merchant,/id:'brand',label:'تعريف بالبراند'/);
+ assert.match(merchant,/id:'product',label:'منتج معين'/);
+ assert.match(merchant,/id:'offer',label:'عرض أو خصم'/);
+ assert.match(merchant,/id:'service',label:'خدمة'/);
+ assert.match(merchant,/offer:\{primary:\['A06'\]/);
+ assert.match(merchant,/ad_kind:adKind/);
+ assert.match(merchant,/window\.nargisMerchantAdsV2Price\(placements,days\)/);
+ assert.match(merchant,/priceRequestRef\.current/);
+ assert.doesNotMatch(merchant,/إعادة الحساب/);
+ assert.doesNotMatch(merchant,/priceRevision/);
+ assert.match(merchant,/أضف موضعًا ترويجيًا آخر/);
+ assert.match(merchant,/معاينة صورتك/);
+ assert.match(merchant,/CampaignCreative title=\{title\|\|'عنوان إعلانك'\}/);
+ assert.match(intent,/cardinality\(p_placements\)>10/);
+ assert.match(intent,/array\['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10'\]/);
+ assert.match(intent,/ad_kind text not null default 'brand'/);
+ assert.match(intent,/'ad_kind',r\.ad_kind/);
 });
