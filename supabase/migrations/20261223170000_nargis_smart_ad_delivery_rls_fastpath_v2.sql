@@ -96,8 +96,8 @@ drop policy if exists ad_campaigns_v1_read_authenticated_v3 on public.ad_campaig
 drop policy if exists ad_creative_public_v1 on public.ad_creatives_v1;
 drop policy if exists ad_creatives_v1_read_authenticated_v3 on public.ad_creatives_v1;
 
--- These broad generic policies are not suitable for ad inventory: they bypass
--- campaign payment/approval checks and add another nested business lookup.
+-- These generic restrictive guards duplicate visibility checks below and add
+-- another nested business lookup; the new helper subsumes their deleted checks.
 drop policy if exists nargis_business_not_deleted_anon_v1 on public.ad_campaigns_v1;
 drop policy if exists nargis_business_not_deleted_auth_v1 on public.ad_campaigns_v1;
 drop policy if exists nargis_business_not_deleted_anon_v1 on public.ad_creatives_v1;
@@ -183,6 +183,7 @@ as $function$
             join public.businesses b on b.id=c.business_id
             where c.id=lp.catalog_id
               and b.owner_id=(select auth.uid())
+              and b.deleted_at is null
           )
           or exists(
             select 1
@@ -190,6 +191,7 @@ as $function$
             join public.businesses b on b.id=o.business_id
             where o.id=lp.offer_id
               and b.owner_id=(select auth.uid())
+              and b.deleted_at is null
           )
         )
       )
