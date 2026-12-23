@@ -29,7 +29,7 @@ export function createResidentHome(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
       const controller=new AbortController();
-      setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false}));
+      setFeed(old=>({...old,state:old.state==='ready'?'ready':'loading',error:false}));
       const force=forceRefreshRef.current;
       window.nargisHomeFeed(force,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});}})
         .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));window.nargisRefreshError?.();}}).finally(()=>{if(!controller.signal.aborted)window.nargisRefreshSettled?.();});
