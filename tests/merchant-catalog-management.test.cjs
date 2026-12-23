@@ -7,6 +7,7 @@ const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
 const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
+const autoModerationMigration=fs.readFileSync('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
@@ -52,8 +53,20 @@ test('pending products can receive a photo without becoming public before approv
 });
 
 
-test('new merchant catalog items explicitly satisfy the approved-owner insert policy',()=>{
- assert.match(runtime,/\.\.\.\(type==='catalog_items'\?\{status:'approved'\}:\{\}\)/);
+test('catalog moderation is decided server-side rather than trusted from the merchant payload',()=>{
+ assert.match(autoModerationMigration,/create trigger zzzz_catalog_item_auto_review_v1/);
+ assert.match(autoModerationMigration,/new\.status:=v_decision/);
+ assert.match(autoModerationMigration,/status in \('pending','approved','rejected'\)/);
+ assert.match(autoModerationMigration,/review_reason_code/);
+ assert.match(autoModerationMigration,/catalog_item_auto_review_audit/);
+ assert.match(autoModerationMigration,/possible_duplicate/);
+ assert.match(autoModerationMigration,/prohibited_content/);
+ assert.match(autoModerationMigration,/status <> 'rejected'/);
+});
+
+test('merchant cannot expose a pending or rejected product photo to the public',()=>{
+ assert.match(autoModerationMigration,/c\.status in \('pending','approved','rejected'\)/);
+ assert.match(autoModerationMigration,/public photo reader additionally requires the parent catalog item to be approved/);
 });
 
 test('merchant product photo editor has a visible contain preview and no technical guidance paragraph',()=>{
