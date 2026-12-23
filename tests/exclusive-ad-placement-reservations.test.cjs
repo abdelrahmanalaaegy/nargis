@@ -12,6 +12,8 @@ test('exclusive placements are serialized and checked on both submit and approva
  assert.match(sql,/merchant_ad_placement_conflicts_v2\(p_placements,p_duration_days,null\)/i);
  assert.match(sql,/merchant_ad_placement_conflicts_v2\(r\.placements,r\.duration_days,p_id\)/i);
  assert.match(sql,/guard_exclusive_campaign_placement_v2/);
+ assert.match(sql,/route it through the same reservation-aware implementation/);
+ assert.match(sql,/p_business_id,p_idempotency_key,p_title,'brand',p_placements/);
  assert.match(sql,/exclusive placement unavailable at approval/i);
 });
 
