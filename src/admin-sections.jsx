@@ -4,6 +4,7 @@ const dateText=value=>{
   const date=new Date(value);
   return Number.isNaN(date.getTime())?'':date.toLocaleString('ar-EG');
 };
+const stageRefresh=callback=>typeof window.nargisStageRefresh==='function'?window.nargisStageRefresh(callback):callback();
 
 export default function AdminSections({ready}){
   const [state,setState]=useState('loading');
@@ -26,9 +27,9 @@ export default function AdminSections({ready}){
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('ADMIN_READ_TIMEOUT'))},10000)});
     Promise.race([load,timeout]).then(data=>{
       if(controller.signal.aborted)return;
-      if(data?.state!=='ready'){window.nargisStageRefresh?.(()=>setState(data?.state||'error'));window.nargisRefreshError?.();return;}
-      window.nargisStageRefresh?.(()=>{setSections(Array.isArray(data.sections)?data.sections:[]);setAudit(Array.isArray(data.audit)?data.audit:[]);setHasLoaded(true);setRefreshRequired(false);setState('ready');});
-    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setState('error'));window.nargisRefreshError?.();}}).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
+      if(data?.state!=='ready'){stageRefresh(()=>setState(data?.state||'error'));window.nargisRefreshError?.();return;}
+      stageRefresh(()=>{setSections(Array.isArray(data.sections)?data.sections:[]);setAudit(Array.isArray(data.audit)?data.audit:[]);setHasLoaded(true);setRefreshRequired(false);setState('ready');});
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){stageRefresh(()=>setState('error'));window.nargisRefreshError?.();}}).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
 
