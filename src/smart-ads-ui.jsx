@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {campaignHref,selectAds,inferTopics} from './ads-engine-v1.js';
 const mimeTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4']);
-const catalogue=new Map(),recorded=new Set(),seen=new Map(),searchRecorded=new Set();
+const catalogue=new Map(),creativeCache=new Map(),recorded=new Set(),seen=new Map(),searchRecorded=new Set();
 let nonce='';try{nonce=sessionStorage.getItem('nargis-ad-session-v1')||crypto.randomUUID();sessionStorage.setItem('nargis-ad-session-v1',nonce);}catch{try{nonce=crypto.randomUUID()}catch{nonce=''}}
 function record(campaign,placement,event){if(!nonce)return;const key=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})+':'+campaign.id+':'+placement+':'+event;if(recorded.has(key))return;recorded.add(key);if(event==='impression')seen.set(campaign.id,(seen.get(campaign.id)||0)+1);Promise.resolve().then(()=>window.nargisRecordSmartAd(campaign.id,placement,event,nonce)).catch(()=>{});}
 
@@ -43,19 +43,20 @@ function readCatalogue(ids,identity,signal){
 }
 if(typeof window!=='undefined')window.addEventListener('nargis-auth-changed',()=>catalogue.clear());
 export function useSmartPlacements(ready,ids,context){
- const key=ids.join(','),[data,setData]=useState({key:'',state:'loading',rows:[]}),[clock,setClock]=useState(Date.now()),[authRevision,setAuthRevision]=useState(0);
+ const key=ids.join(','),[data,setData]=useState({key:'',state:'loading',rows:[]}),[clock,setClock]=useState(Date.now()),[authRevision,setAuthRevision]=useState(0),[refreshRevision,setRefreshRevision]=useState(0);
  const identity=window.nargisIdentityKey?.()||'anon';
  useEffect(()=>{const changed=()=>{catalogue.clear();setData({key:'',state:'loading',rows:[]});setAuthRevision(x=>x+1);};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed);},[]);
  useEffect(()=>{
   if(!ready||!key)return;
   let active=true,loading=false;
   const controller=new AbortController();
-  const refresh=()=>{if(!active||loading)return;loading=true;readCatalogue(ids,identity,controller.signal).then(rows=>{if(active&&identity===(window.nargisIdentityKey?.()||'anon'))setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,session_impressions:seen.get(row.id)||0}))});}).catch(error=>{if(active&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'&&identity===(window.nargisIdentityKey?.()||'anon'))setData({key,state:'error',rows:[]});}).finally(()=>{loading=false});};
+  const refresh=async()=>{if(!active||loading)return;loading=true;try{const rows=await readCatalogue(ids,identity,controller.signal);if(!active||identity!==(window.nargisIdentityKey?.()||'anon'))return;const next=selectAds(rows,ids,{area:currentArea(),rotationSeed:nonce,...context},Date.now());await Promise.all(Object.values(next).map(async match=>{const campaign=match?.campaign;if(!campaign)return;try{const creative=await window.nargisSmartAdCreative(campaign.id,{signal:controller.signal});const source=mediaSrc(creative);if(!source)return;const item={source,type:creative.media_type};if(creative.media_type!=='video/mp4'&&typeof Image!=='undefined'){const image=new Image();image.src=source;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});}if(active)creativeCache.set(campaign.id,item);}catch(error){if(error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')window.dispatchEvent(new Event('nargis-refresh-error'));}}));if(active)setData({key,state:'ready',rows:rows.filter(campaignHref).map(row=>({...row,session_impressions:seen.get(row.id)||0}))});}catch(error){if(active&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.dispatchEvent(new Event('nargis-refresh-error'));if(data.key!==key)setData({key,state:'error',rows:[]});}}finally{loading=false;window.nargisRefreshSettled?.();}};
   refresh();
   const tick=setInterval(()=>{if(!document.hidden)setClock(Date.now());},15000);
   const refreshTimer=setInterval(()=>{if(!document.hidden)refresh();},60000);
   return()=>{active=false;controller.abort();clearInterval(tick);clearInterval(refreshTimer)};
- },[ready,key,identity,authRevision]);
+ },[ready,key,identity,authRevision,refreshRevision]);
+ useEffect(()=>{const invalidate=event=>{if(event?.detail?.source==='pull-to-refresh'||!event?.detail?.source){catalogue.delete(identity+'|'+key);setRefreshRevision(x=>x+1);}};window.addEventListener('nargis-data-cache-invalidated',invalidate);return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);},[identity,key]);
  const valid=ready&&data.key===key;
  return {state:valid?data.state:'loading',ads:valid?selectAds(data.rows,ids,{area:currentArea(),rotationSeed:nonce,...context},Math.max(clock,Date.now())):{}};
 }
@@ -69,7 +70,7 @@ export function CampaignCreative({title,source,type,playing=false,onError,onLoad
  return <>{source?(type==='video/mp4'?<video ref={video} src={source} muted loop playsInline preload="metadata" aria-label={title} controls={preview} onLoadedData={onLoad} onError={onError}/>:<img src={source} alt={title} decoding="async" onLoad={onLoad} onError={onError}/>):<div className="ad-media-placeholder" role="status">{emptyLabel}</div>}<span className="ad-caption">{title} <b aria-hidden="true">‹</b></span></>
 }
 function SmartAd({campaign,placement}){
- const holder=useRef(null),[media,setMedia]=useState(null),[failed,setFailed]=useState(false),[near,setNear]=useState(false),[visible,setVisible]=useState(false),[loaded,setLoaded]=useState(false),[pageVisible,setPageVisible]=useState(!document.hidden);
+ const holder=useRef(null),[media,setMedia]=useState(()=>creativeCache.get(campaign.id)||null),[failed,setFailed]=useState(false),[near,setNear]=useState(false),[visible,setVisible]=useState(false),[loaded,setLoaded]=useState(false),[pageVisible,setPageVisible]=useState(!document.hidden);
  const href=campaignHref(campaign);
  useEffect(()=>{
   if(!holder.current)return;
@@ -80,8 +81,8 @@ function SmartAd({campaign,placement}){
   return()=>{prefetch.disconnect();observer.disconnect()};
  },[]);
  useEffect(()=>{
-  if(!near)return;const controller=new AbortController();
-  window.nargisSmartAdCreative(campaign.id,{signal:controller.signal}).then(row=>{if(!controller.signal.aborted){const source=mediaSrc(row);if(source)setMedia({source,type:row.media_type});else setFailed(true)}}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setFailed(true)});
+  if(!near||creativeCache.has(campaign.id)){if(creativeCache.has(campaign.id))setMedia(creativeCache.get(campaign.id));return;}const controller=new AbortController();
+  window.nargisSmartAdCreative(campaign.id,{signal:controller.signal}).then(row=>{if(!controller.signal.aborted){const source=mediaSrc(row);if(source){const item={source,type:row.media_type};creativeCache.set(campaign.id,item);setMedia(item);}else setFailed(true)}}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setFailed(true)});
   return()=>controller.abort();
  },[near,campaign.id]);
  useEffect(()=>{const change=()=>setPageVisible(!document.hidden);document.addEventListener('visibilitychange',change);return()=>document.removeEventListener('visibilitychange',change)},[]);
