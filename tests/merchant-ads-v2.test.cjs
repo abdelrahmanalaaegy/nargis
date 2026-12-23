@@ -129,3 +129,11 @@ test('merchant legacy request history is hidden while new ad history remains vis
  assert.match(merchant,/طلبات الإعلانات الممولة/);
  assert.doesNotMatch(merchant,/legacyPackage|legacyGoal|LegacyRequestCard|legacyRequests/);
 });
+
+test('merchant ad write RPCs use bounded request timeouts without unsupported cancellation signals',()=>{
+ assert.match(bridge,/api\.rpc\('update_merchant_ad_settings_v2',[\s\S]{0,260}\{timeoutMs:20000,diagnosticScope:'merchant-ad-settings'\}/);
+ assert.match(bridge,/api\.rpc\('decide_merchant_ad_request_v2',[\s\S]{0,260}\{timeoutMs:20000,diagnosticScope:'merchant-ad-review'\}/);
+ assert.match(bridge,/api\.rpc\('create_merchant_ad_request_v2',[\s\S]{0,700}\{timeoutMs:20000,diagnosticScope:'merchant-ad-submit'\}/);
+ assert.doesNotMatch(bridge,/api\.rpc\('(update_merchant_ad_settings_v2|decide_merchant_ad_request_v2|create_merchant_ad_request_v2)'[\s\S]{0,700}\{signal:/);
+ assert.match(read('backend.js'),/if\(options\.signal&&!nargisIsReadOnlyRpc\(name\)\)throw Error\('Cancellation is supported only for read-only RPC requests\.'\)/);
+});
