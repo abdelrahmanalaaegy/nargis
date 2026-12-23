@@ -211,3 +211,25 @@ with check (
     )
   )
 );
+
+
+-- A rejected edit must be able to persist the new server decision (including a fresh rejection).
+drop policy if exists catalog_items_owner_update on public.catalog_items;
+create policy catalog_items_owner_update on public.catalog_items
+for update to authenticated
+using (
+  status <> 'suspended'
+  and exists(
+    select 1 from public.businesses b
+    where b.id=business_id and b.owner_id=(select auth.uid())
+      and b.status='approved' and b.deleted_at is null
+  )
+)
+with check (
+  status in ('pending','approved','rejected')
+  and exists(
+    select 1 from public.businesses b
+    where b.id=business_id and b.owner_id=(select auth.uid())
+      and b.status='approved' and b.deleted_at is null
+  )
+);
