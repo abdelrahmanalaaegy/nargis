@@ -107,7 +107,7 @@ test('merchant price quote is explicitly allowlisted as a cancellable read-only 
  assert.match(backend,/function nargisIsReadOnlyRpc\(name\)\{return \[[^\]]*merchant_ad_price_v2/);
  assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
  assert.match(merchant,/!paymentReady/);
- assert.match(merchant,/emptyLabel/);
+ assert.match(merchant,/ResidentPlacementPreview/);
 });
 test('merchant placement preview reuses resident context and stays above the placement list',()=>{
  const residentPreview=read('src/ads-preview.jsx');
