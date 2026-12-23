@@ -59,5 +59,6 @@ test('new merchant catalog items explicitly satisfy the approved-owner insert po
 test('merchant product photo editor has a visible contain preview and no technical guidance paragraph',()=>{
  assert.match(photos,/listing-photo-preview-frame-v5/);
  assert.match(photos,/listing-photo-preview-v5/);
+ assert.match(runtime,/body:old\?\{image_b64:data\}:\{\[key\]:id,image_b64:data,status:'approved'\}/);
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
