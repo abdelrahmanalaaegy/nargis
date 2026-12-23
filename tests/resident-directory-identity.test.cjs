@@ -7,7 +7,7 @@ test('directory result identity includes query, category, sort, page, and region
  assert.match(directory,/JSON\.stringify\(\[q,cat,sort,page,area\]\)/);
  assert.match(directory,/old=>old\.state==='ready'&&old\.requestKey===requestKey/);
  assert.match(directory,/old\.requestKey===requestKey\s*\?\{\.\.\.old,refreshing:false,refreshError:true,errorMessage\}/);
- assert.match(directory,/nargisDirectoryPage\(\{q,cat,sort,page,area,signal:controller\.signal\}\)/);
+ assert.match(directory,/nargisDirectoryPage\(\{q,cat,sort,page,area,signal:\(requestStarted=true,controller\.signal\)\}\)/);
 });
 
 test('directory category filters expose loading, retryable error, and ready states',()=>{
