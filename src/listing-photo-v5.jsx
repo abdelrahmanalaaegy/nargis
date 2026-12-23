@@ -79,7 +79,7 @@ export function ListingPhotoEditor({kind,id}) {
   catch(error){setMessage(window.nargisSafeUiErrorMessage?.(error,'تعذر حذف الصورة. حاول مرة أخرى.')||'تعذر حذف الصورة. حاول مرة أخرى.');}
   finally{setDeleting(false);}
  };
- return <section className="panel listing-photo-editor-v5"><h2>{kind==='offer'?'صورة العرض':'صورة المنتج أو الخدمة'}</h2><p>استخدم صورة حقيقية تملك حق نشرها. يقبل التطبيق الصور المدعومة حتى 8 ميجابايت، ويجهزها تلقائيًا داخل مربع مناسب من غير قصّ أجزاء المنتج، ويقلل الحجم والصيغة تلقائيًا. لا تحتاج لمعرفة المقاسات.</p>
+ return <section className="panel listing-photo-editor-v5"><h2>{kind==='offer'?'صورة العرض':'صورة المنتج أو الخدمة'}</h2><p>استخدم صورة حقيقية تملك حق نشرها. يقبل التطبيق صور الهاتف حتى 20 ميجابايت، ويجهزها تلقائيًا داخل مربع مناسب من غير قصّ أجزاء المنتج، ويقلل الحجم والصيغة تلقائيًا. لا تحتاج لمعرفة المقاسات.</p>
  {state==='loading'?<p role="status">جاري تحميل الصورة…</p>:state==='error'?<p role="status">تعذر تحميل الصورة. أعد فتح الصفحة.</p>:<>{(draft||photo?.src)&&<img src={draft||photo.src} alt="معاينة الصورة" className="listing-photo-preview-v5"/>}{photo?.status==='suspended'?<p role="status">الصورة موقوفة من الإدارة.</p>:<><label className="field">اختيار صورة<input ref={fileRef} type="file" accept="image/*,.heic,.heif" onChange={choose} disabled={busy}/></label><button type="button" className="btn" disabled={!draft||busy||deleting} onClick={save}>حفظ الصورة</button>{photo?.src?<button type="button" className="btn secondary" disabled={busy||deleting} onClick={remove}>{deleting?'جارٍ حذف الصورة…':'حذف الصورة'}</button>:null}</>}</>}
  <p role="status" aria-live="polite">{message}</p></section>;
 }
