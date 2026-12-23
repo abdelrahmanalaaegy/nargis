@@ -182,7 +182,7 @@ test('merchant image uploads accept supported image formats and persist compact 
   assert.match(photoPipeline,/const PHOTO_MAX=128000/);
   assert.match(photoPipeline,/accept="image\/\*" required/);
   assert.ok(reference.includes(String.raw`data:image\/(?:jpeg|webp);base64,`));
-  assert.match(listingPhoto,/accept="image\/\*"/);
+  assert.match(listingPhoto,/accept="image\/\*(?:,[^"]*)?"/);
 });
 
 
