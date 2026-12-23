@@ -83,6 +83,13 @@ test('merchant product photo editor has a visible contain preview and no technic
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
 
+test('new photo inserts avoid same-statement RETURNING and verify the committed owner-visible row',()=>{
+ assert.match(runtime,/prefer:'return=minimal'/);
+ assert.match(runtime,/const saved=await window\.nargisListingPhotoV5\(kind,id,true,\{forceRefresh:true\}\)/);
+ assert.match(runtime,/window\.nargisListingPhotoV5=async function\(kind,id,owner=false,\{signal,forceRefresh=false\}=\{\}\)/);
+ assert.doesNotMatch(runtime,/window\.nargisSaveListingPhotoV5[\s\S]{0,1800}prefer:'return=representation'/);
+});
+
 test('merchant sees automated moderation status and reasons in product management',()=>{
  assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
  assert.match(workspace,/item\.review_reason/);
