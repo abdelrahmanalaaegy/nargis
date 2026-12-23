@@ -5,8 +5,6 @@ import './merchant-ads-v2.css';
 const money=value=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value||0))+' ج.م';
 const names={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A06:'صفحة العروض',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
 const statusLabel={pending:'مستني المراجعة',approved:'الإعلان شغال',rejected:'مرفوض',expired:'انتهى'};
-const legacyPackage={plus:'باقة بلس',reach:'باقة الوصول',target:'باقة الاستهداف'};
-const legacyGoal={reach:'زيادة الوصول',target:'استهداف الجمهور',awareness:'التعريف بالنشاط',visits:'زيادة الزيارات',sales:'زيادة الطلبات'};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 function errorText(error){
  const value=String(error?.message||'');
@@ -38,12 +36,11 @@ function errorField(error){
  if(/wallet/.test(value))return 'wallet';
  return 'general';
 }
-function canvasBlob(file,ratio,positionX=50,positionY=50,zoom=1){
+function canvasBlob(file,ratio,positionX=50,positionY=50){
  return createImageBitmap(file).then(bitmap=>new Promise((resolve,reject)=>{
   const width=1200,height=Math.round(1200/ratio),sourceRatio=bitmap.width/bitmap.height;
   let sw=bitmap.width,sh=bitmap.height;
   if(sourceRatio>ratio)sw=bitmap.height*ratio;else sh=bitmap.width/ratio;
-  sw=Math.max(1,sw/clamp(zoom,1,3));sh=Math.max(1,sh/clamp(zoom,1,3));
   const sx=clamp((bitmap.width-sw)*positionX/100,0,bitmap.width-sw);
   const sy=clamp((bitmap.height-sh)*positionY/100,0,bitmap.height-sh);
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -62,9 +59,9 @@ function canvasFitBlob(file){
  }));
 }
 function blobBase64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('تعذر قراءة الصورة'));reader.readAsDataURL(blob);});}
-function useCroppedPreview(file,x,y,zoom){
+function useCroppedPreview(file,x,y){
  const [preview,setPreview]=useState('');
- useEffect(()=>{let live=true,url='';if(!file){setPreview('');return()=>{};}canvasBlob(file,2.5,x,y,zoom).then(blob=>{if(!live)return;url=URL.createObjectURL(blob);setPreview(url)}).catch(()=>{if(live)setPreview('')});return()=>{live=false;if(url)URL.revokeObjectURL(url)}},[file,x,y,zoom]);
+ useEffect(()=>{let live=true,url='';if(!file){setPreview('');return()=>{};}canvasBlob(file,2.5,x,y).then(blob=>{if(!live)return;url=URL.createObjectURL(blob);setPreview(url)}).catch(()=>{if(live)setPreview('')});return()=>{live=false;if(url)URL.revokeObjectURL(url)}},[file,x,y]);
  return preview;
 }
 function FieldError({children,id}){return children?<small id={id} className="merchant-field-error" role="alert">{children}</small>:null;}
@@ -92,28 +89,16 @@ function RequestCard({row}) {
   {row.status==='expired'&&<p>انتهت مدة الإعلان.</p>}
  </article>;
 }
-function LegacyRequestCard({row}) {
- const packageLabel=legacyPackage[row.package_id]||'باقة سابقة';
- const goalLabel=legacyGoal[row.goal]||'هدف إعلاني سابق';
- const state=({pending:'قيد المراجعة',quoted:'تم إرسال عرض سعر',accepted:'تم قبول عرض السعر',linked:'مرتبط بحملة',rejected:'مرفوض',cancelled:'ملغي'}[row.status]||'طلب محفوظ');
- return <article className="panel merchant-ad-request-card merchant-ad-legacy-card">
-  <div className="merchant-ad-request-heading"><strong>{row.title||'طلب إعلاني سابق'}</strong><span className="merchant-ad-status">{state}</span></div>
-  <p>{packageLabel} · {goalLabel}</p>
-  <div className="merchant-ad-request-meta"><span>{Number(row.preferred_days)||0} يوم</span><b>{row.quoted_price!=null?money(row.quoted_price):row.budget!=null?money(row.budget):'السعر غير محفوظ'}</b><small>{new Date(row.created_at).toLocaleDateString('ar-EG')}</small></div>
-  {row.admin_message&&<p>{row.admin_message}</p>}
-  <small className="merchant-ad-legacy-note">طلب محفوظ من النظام السابق؛ لا يؤثر على الطلبات الجديدة.</small>
- </article>;
-}
 const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['المواضع والمدة','اختر أماكن الظهور'],['المراجعة والدفع','راجع وأرسل الطلب']];
 export default function MerchantAdsV2({ready}) {
  const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0),[previewPlacement,setPreviewPlacement]=useState('A01');
  const [business,setBusiness]=useState(''),[title,setTitle]=useState(''),[placements,setPlacements]=useState([]),[days,setDays]=useState(7);
  const [creative,setCreative]=useState(null),[proof,setProof]=useState(null),[transfer,setTransfer]=useState('');
- const [cropX,setCropX]=useState(50),[cropY,setCropY]=useState(50),[zoom,setZoom]=useState(1);
+ const [cropX,setCropX]=useState(50),[cropY,setCropY]=useState(50);
  const [price,setPrice]=useState(null),[priceState,setPriceState]=useState('idle'),[busy,setBusy]=useState(false);
  const [errors,setErrors]=useState({}),[notice,setNotice]=useState(''),[priceRevision,setPriceRevision]=useState(0);
  const keyRef=useRef(''),dragRef=useRef(null);
- const creativePreview=useCroppedPreview(creative,cropX,cropY,zoom);
+ const creativePreview=useCroppedPreview(creative,cropX,cropY);
  const form=data.form||{},activePlacements=(form.placements||[]).filter(item=>item.enabled);
  const visiblePreviewPlacement=activePlacements.some(item=>item.id===previewPlacement)?previewPlacement:placements[0]||activePlacements[0]?.id||'A01';
  const walletReady=typeof form.wallet_number==='string'&&form.wallet_number.trim().length>=6;
@@ -146,7 +131,7 @@ export default function MerchantAdsV2({ready}) {
   if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)){
    event.target.value='';setFieldError(kind,'ارفع صورة JPG أو PNG أو WebP بحجم لا يتجاوز 8 ميجابايت.');return;
   }
-  if(kind==='creative'){setCreative(file);setCropX(50);setCropY(50);setZoom(1);}else setProof(file);
+  if(kind==='creative'){setCreative(file);setCropX(50);setCropY(50);}else setProof(file);
  }
  function validate(target) {
   const next={};
@@ -165,7 +150,7 @@ export default function MerchantAdsV2({ready}) {
  function nextStep(){const invalid=validate(step);if(!invalid){setStep(current=>Math.min(3,current+1));setNotice('');}}
  function previousStep(){setStep(current=>Math.max(0,current-1));setNotice('');}
  function updateCropFromPointer(event) {
-  if(!dragRef.current)return;const bounds=event.currentTarget.querySelector('.home-ad-frame')?.getBoundingClientRect()||event.currentTarget.getBoundingClientRect(),drag=dragRef.current;
+  if(!dragRef.current)return;const bounds=dragRef.current.frameBounds,drag=dragRef.current;
   const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
   if(dx||dy)touch();setCropX(clamp(drag.x-dx/bounds.width*100,0,100));setCropY(clamp(drag.y-dy/bounds.height*100,0,100));
  }
@@ -176,7 +161,7 @@ export default function MerchantAdsV2({ready}) {
   if(!keyRef.current)keyRef.current=crypto.randomUUID();
   setBusy(true);setNotice('');
   try {
-   const [creativeBlob,proofBlob]=await Promise.all([canvasBlob(creative,2.5,cropX,cropY,zoom),canvasFitBlob(proof)]);
+   const [creativeBlob,proofBlob]=await Promise.all([canvasBlob(creative,2.5,cropX,cropY),canvasFitBlob(proof)]);
    const [creativeB64,proofB64]=await Promise.all([blobBase64(creativeBlob),blobBase64(proofBlob)]);
    await window.nargisMerchantAdsV2Create({business_id:business,idempotency_key:keyRef.current,title:title.trim(),placements,duration_days:Number(days),creative_type:'image/webp',creative_b64:creativeB64,transfer_number:transfer.trim(),proof_type:'image/webp',proof_b64:proofB64});
    keyRef.current='';setTitle('');setPlacements([]);setCreative(null);setProof(null);setTransfer('');setCropX(50);setCropY(50);setZoom(1);setErrors({});setStep(0);setNotice('تم استلام طلب الإعلان وإرساله للمراجعة.');setReload(value=>value+1);
@@ -194,7 +179,7 @@ export default function MerchantAdsV2({ready}) {
  if(data.state==='error')return <main className="smart-page merchant-ads-v2"><section className="panel" role="alert"><h1>تعذر تحميل بيانات الترويج</h1><p>{data.message}</p><button className="btn secondary" type="button" onClick={()=>setReload(x=>x+1)}>إعادة المحاولة</button></section></main>;
  if(data.state==='signed-out')return <main className="smart-page merchant-ads-v2"><section className="panel" role="alert"><h1>سجّل الدخول أولًا</h1><p>سجّل الدخول إلى حساب النشاط حتى نعرض بياناته وطلبات الترويج.</p><a className="btn" href="#account">تسجيل الدخول</a></section></main>;
  return <main className="smart-page merchant-ads-v2" dir="rtl">
-  <header className="merchant-ads-v2-head"><a className="form-back" href="#mine">‹ رجوع</a><small>إعلانات النرجس</small><h1>روّج لنشاطك</h1><p>خطوات واضحة من تجهيز الإعلان إلى مراجعة الطلب وإثبات التحويل.</p><button className="btn secondary merchant-ads-refresh" type="button" onClick={()=>setReload(x=>x+1)}>تحديث الطلبات</button></header>
+  <header className="merchant-ads-v2-head"><a className="form-back" href="#mine">‹ رجوع</a><small>إعلانات النرجس</small><h1>إنشاء إعلان ممول</h1><p>جهّز صورة إعلانك، وحدد أماكن ظهوره، وراجع التكلفة قبل الدفع.</p><button className="btn secondary merchant-ads-refresh" type="button" onClick={()=>setReload(x=>x+1)}>تحديث الطلبات</button></header>
   <nav className="merchant-ads-stepper" aria-label="خطوات طلب الإعلان">
    {steps.map((item,index)=><button type="button" key={item[0]} className={'merchant-ads-step'+(step===index?' active':step>index?' done':'')} onClick={()=>{if(index<step)setStep(index);else if(index===step+1)nextStep();}} aria-current={step===index?'step':undefined}><span>{step>index?'✓':index+1}</span><b>{item[0]}</b></button>)}
   </nav>
@@ -205,12 +190,12 @@ export default function MerchantAdsV2({ready}) {
     <label className="field">عنوان الإعلان<input required aria-invalid={Boolean(errors.title)} minLength="2" maxLength="80" value={title} onChange={event=>{touch();setTitle(event.target.value);clearFieldError('title')}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/><FieldError>{errors.title}</FieldError><small>من حرفين إلى 80 حرفًا.</small></label>
    </section>}
    {step===1&&<section className="merchant-wizard-panel">
-    <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>الصورة والقص</h2><p>ارفع الصورة أولًا، ثم اسحبها داخل الإطار أو استخدم التكبير لضبط الجزء الظاهر.</p></div>
+    <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>صورة الإعلان الممول</h2><p>ارفع صورة مناسبة، ثم اسحبها داخل الإطار لضبط الجزء الظاهر فقط.</p></div>
     <FilePicker id="merchant-ad-creative" label="صورة الإعلان" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
     {creative&&<div className="merchant-ad-crop-tools">
-     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} businessId={business}/></div>
-     <label className="field merchant-zoom-control"><span>تكبير الصورة <b>{zoom.toFixed(1)}×</b></span><input type="range" min="1" max="3" step=".1" value={zoom} onChange={event=>{touch();setZoom(Number(event.target.value))}}/></label>
-     <div className="merchant-crop-hint">اسحب المعاينة لتحريك الصورة. التكبير لا يغيّر إطار الإعلان.</div>
+     <p className="merchant-crop-dimensions">المقاس المناسب للصورة: <strong>1200 × 480 بكسل</strong> (نسبة 5:2). ارفع صورة أفقية واضحة، بحد أقصى 8 ميجابايت.</p>
+     <div className="merchant-ad-crop-stage" onPointerDown={event=>{const frame=event.target.closest('.home-ad-frame');if(!frame)return;const rect=frame.getBoundingClientRect();dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY,frameBounds:rect};event.currentTarget.setPointerCapture?.(event.pointerId);event.preventDefault();}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} businessId={business}/></div>
+     <div className="merchant-crop-hint">اسحب الصورة من داخل إطار الإعلان لتحريكها وضبط الجزء الظاهر. لا يوجد تكبير أو تصغير.</div>
     </div>}
    </section>}
    {step===2&&<section className="merchant-wizard-panel">
@@ -239,8 +224,8 @@ export default function MerchantAdsV2({ready}) {
     {step<3?<button type="button" className="btn" onClick={nextStep}>التالي</button>:<button className="btn merchant-ad-submit" type="submit" disabled={busy||!paymentReady||!proof||transfer.trim().length<6}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان'}</button>}
    </div>
   </form>
-  <div className="merchant-ads-sticky-total" aria-live="polite"><div><small>الإجمالي · {days} أيام</small><strong>{priceReady?money(price.total_amount):priceState==='loading'?'جاري الحساب…':priceState==='unconfigured'?'السعر غير مكتمل':placements.length?'غير متاح حاليًا':'اختار موضعًا'}</strong></div><span>{placements.length} مواضع مختارة</span></div>
-  {notice&&<p className="merchant-ads-message" role="status">{notice}</p>}
-  <section className="merchant-ads-history"><h2>طلباتك السابقة</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row}/>):<section className="panel">لسه مفيش طلبات إعلانية جديدة.</section>}{(data.legacyRequests||[]).length>0&&<><h3>طلبات محفوظة من النظام السابق</h3>{data.legacyRequests.map(row=><LegacyRequestCard key={'legacy-'+row.id} row={row}/>)}</>}</section>
+  {placements.length>0&&<div className="merchant-ads-sticky-total" aria-live="polite"><div><small>إجمالي الإعلان الممول · {days} أيام</small><strong>{priceReady?money(price.total_amount):priceState==='loading'?'جاري الحساب…':priceState==='unconfigured'?'السعر غير مكتمل':'غير متاح حاليًا'}</strong></div><span>{placements.length} مواضع مختارة</span></div>}
+   {notice&&<p className="merchant-ads-message" role="status">{notice}</p>}
+  <section className="merchant-ads-history"><h2>طلبات الإعلانات الممولة</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row}/>):<section className="panel">لسه مفيش طلبات إعلانات ممولة.</section>}</section>
  </main>;
 }
