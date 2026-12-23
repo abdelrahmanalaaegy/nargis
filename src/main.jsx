@@ -147,12 +147,27 @@ function AppShell({entryRole}={}) {
   const [residentStylesReady,setResidentStylesReady]=useState(()=>role!=='resident');
   const [residentDiscoveryStylesReady,setResidentDiscoveryStylesReady]=useState(false);
   const [installSlot,setInstallSlot]=useState(null);
+  const [pullRefreshing,setPullRefreshing]=useState(false);
+  const [pullMessage,setPullMessage]=useState('');
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
+  useEffect(()=>{
+    let startY=0,tracking=false,finishTimer=null,messageTimer=null,settleTimer=null;
+    const stop=(message='')=>{setPullRefreshing(false);if(finishTimer)clearTimeout(finishTimer);if(settleTimer)clearTimeout(settleTimer);if(message){setPullMessage(message);if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>setPullMessage(''),3200);}};
+    const start=event=>{if(event.touches?.length!==1||window.scrollY>1)return;const target=event.target;if(target?.closest?.('input,textarea,select,button,[contenteditable="true"],dialog,[data-no-pull-refresh]'))return;startY=event.touches[0].clientY;tracking=true;};
+    const move=event=>{if(!tracking||event.touches?.length!==1)return;const delta=event.touches[0].clientY-startY;if(delta>10&&window.scrollY<=1)event.preventDefault();else if(delta<0)tracking=false;};
+    const end=event=>{if(!tracking)return;tracking=false;const endY=event.changedTouches?.[0]?.clientY??startY;if(endY-startY<72||window.scrollY>1)return;setPullMessage('');setPullRefreshing(true);if(finishTimer)clearTimeout(finishTimer);window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{source:'pull-to-refresh',role}}));finishTimer=setTimeout(()=>stop('التحديث استغرق وقتًا أطول؛ البيانات السابقة ما زالت ظاهرة.'),12000);};
+    const cancel=()=>{tracking=false;};
+    const settled=()=>{if(!document.body.dataset.appRole||document.body.dataset.appRole!==role)return;if(settleTimer)clearTimeout(settleTimer);settleTimer=setTimeout(()=>stop(),650);};
+    const failed=()=>stop('تعذر تحديث بعض البيانات؛ بنعرض البيانات السابقة.');
+    document.addEventListener('touchstart',start,{passive:true});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',cancel,{passive:true});
+    window.addEventListener('nargis-refresh-settled',settled);window.addEventListener('nargis-refresh-error',failed);
+    return()=>{document.removeEventListener('touchstart',start);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);window.removeEventListener('nargis-refresh-settled',settled);window.removeEventListener('nargis-refresh-error',failed);if(finishTimer)clearTimeout(finishTimer);if(messageTimer)clearTimeout(messageTimer);if(settleTimer)clearTimeout(settleTimer);};
+  },[role]);
   useEffect(()=>{
     if(role!=='business'||!legacyReady)return;
     let alive=true,revision=0;
@@ -238,6 +253,8 @@ function AppShell({entryRole}={}) {
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و 2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
         <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}{role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business/new"><Icon name="plus" size={18}/><span>إضافة نشاط</span></a>}{role==='business'&&merchantGuest&&<a className="merchant-header-auth" href="#account">تسجيل الدخول / إنشاء حساب</a>}{(!merchantGuest||role!=='business')&&<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash} role={role}/>}</div>
       </div></header>
+      {pullRefreshing&&<div className="nargis-pull-refresh" role="status" aria-live="polite"><span className="nargis-route-loading__flower nargis-pull-refresh__flower" aria-hidden="true"/><span> </span></div>}
+      {pullMessage&&<p className="nargis-pull-refresh-message" role="status">{pullMessage}</p>}
       {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon} nativePromptRef={deferredInstallPrompt}/></React.Suspense>}
       {(!merchantGuest||role!=='business')&&role!=='control'&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
       {role==='resident'&&!residentStylesReady&&<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}
