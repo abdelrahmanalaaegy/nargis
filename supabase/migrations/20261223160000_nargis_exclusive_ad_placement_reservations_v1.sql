@@ -90,7 +90,7 @@ begin
    return jsonb_build_object('id',existing.id,'status',existing.status,'total_amount',existing.total_amount,'duplicate',true,'reservation_expires_at',existing.reservation_expires_at);
  end if;
  return jsonb_build_object('id',new_id,'status','pending','total_amount',amount,'duplicate',false,'reservation_expires_at',now()+interval '24 hours');
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION nargis_ads_private.decide_merchant_ad_request_v2(p_id uuid, p_approve boolean, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -160,7 +160,7 @@ begin
  values(campaign,r.total_amount,r.total_amount,'EGP','confirmed',start_time);
  update public.ad_merchant_requests_v2 set status='approved',campaign_id=campaign,decided_by=uid,decided_at=start_time where id=p_id;
  return jsonb_build_object('id',p_id,'status','approved','campaign_id',campaign,'starts_at',start_time,'ends_at',end_time);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION nargis_ads_private.merchant_ad_price_v2(p_placements text[], p_duration_days integer)
  RETURNS jsonb
@@ -180,7 +180,7 @@ begin
  where placement_id=any(p_placements) and enabled;
  if jsonb_array_length(details)<>cardinality(p_placements) then raise exception 'placement unavailable'; end if;
  return jsonb_build_object('total_amount',total,'duration_days',p_duration_days,'items',details,'available',jsonb_array_length(conflicts)=0,'conflicts',conflicts);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION nargis_ads_private.merchant_ad_requests_v2(p_admin boolean DEFAULT false)
  RETURNS jsonb
@@ -203,7 +203,7 @@ begin
  from public.ad_merchant_requests_v2 r join public.businesses b on b.id=r.business_id
  where (p_admin and exists(select 1 from public.admin_members where user_id=uid)) or (not p_admin and r.requester_id=uid);
  return rows;
-end $function$
+end $function$;
 
 -- Keep the older RPC signature safe: route it through the same reservation-aware implementation.
 create or replace function nargis_ads_private.create_merchant_ad_request_v2(
