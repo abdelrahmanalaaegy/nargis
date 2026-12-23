@@ -29,7 +29,7 @@ export default function AdminSections({ready}){
       setAudit(Array.isArray(data.audit)?data.audit:[]);
       setRefreshRequired(false);
       setState('ready');
-    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState(current=>current==='ready'?'ready':'error');window.dispatchEvent(new Event('nargis-refresh-error'));return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setState(current=>current==='ready'?'ready':'error');window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
 
@@ -78,7 +78,8 @@ export default function AdminSections({ready}){
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول</b><p>سجّل الدخول بحساب الإدارة لعرض إعدادات الأقسام.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='unauthorized'?<section className="role-home-message"><b>لا توجد صلاحية إدارة</b><p>هذه الصفحة متاحة لأعضاء الإدارة المعتمدين فقط.</p></section>:null}
     {state==='error'?<section className="role-home-message" role="alert"><b>تعذر تحميل الأقسام</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button></section>:null}
-    {state==='ready'?<>
+    {state==='error'&&sections.length>0?<p className="business-form-status" role="status">تعذر تحديث السجل؛ البيانات المعروضة محفوظة.</p>:null}
+    {state==='ready'||sections.length>0?<>
       <section className="control-live-total"><b>{sections.length}</b><span>قسم ودليل متاح للتحكم المركزي</span></section>
       <div className="admin-section-list">
         {sections.map(section=><article className="panel admin-section-card" key={section.id}>
