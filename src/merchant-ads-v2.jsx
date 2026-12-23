@@ -12,7 +12,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 function errorText(error){
  const value=String(error?.message||'');
  if(/NARGIS_ADS_READ_TIMEOUT/i.test(value))return 'استغرق تحميل بيانات الإعلان أكثر من 12 ثانية. بياناتك لم تتغير؛ اضغط إعادة المحاولة.';
- if(/NARGIS_AD_PRICE_TIMEOUT/i.test(value))return 'تأخر الخادم في حساب السعر. بياناتك محفوظة؛ أعد المحاولة.';
+ if(/NARGIS_AD_PRICE_TIMEOUT/i.test(value))return 'تأخر الخادم في حساب السعر. اختياراتك محفوظة؛ غيّر اختيارًا أو المدة لإعادة الحساب تلقائيًا.';
  if(/NARGIS_AD_SUBMIT_TIMEOUT/i.test(value))return 'انتهت مهلة إرسال الطلب. لم نمسح بياناتك؛ أعد المحاولة بنفس البيانات.';
  if(/wallet not configured/i.test(value))return 'رقم Vodafone Cash غير مضبوط من الإدارة؛ لا يمكن إرسال طلب مدفوع الآن.';
  if(/invalid quote request/i.test(value))return 'راجع مدة الإعلان وعدد المواضع المختارة؛ يجب اختيار موضع واحد على الأقل ومدة من يوم إلى 90 يومًا.';
