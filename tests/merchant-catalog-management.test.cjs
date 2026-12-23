@@ -9,6 +9,7 @@ const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merch
 const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
 const autoModerationMigration=fs.readFileSync('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql','utf8');
 const rejectedPhotoOwnerMigration=fs.readFileSync('supabase/migrations/20261224100000_nargis_rejected_catalog_photo_owner_access_v1.sql','utf8');
+const merchantWriteGrantsMigration=fs.readFileSync('supabase/migrations/20261224110000_nargis_catalog_merchant_write_grants_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
@@ -101,6 +102,11 @@ test('merchant data queries include automated review reasons',()=>{
  assert.match(runtime,/review_reason/);
 });
 
+
+test('authenticated merchants have SQL privileges needed by the owner-scoped catalog and photo RLS policies',()=>{
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\\.catalog_items to authenticated/i);
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\\.listing_photos_v5 to authenticated/i);
+});
 
 test('owners can correct photos on rejected products without public exposure',()=>{
  assert.match(rejectedPhotoOwnerMigration,/c\.status in \('pending','approved','rejected'\)/);
