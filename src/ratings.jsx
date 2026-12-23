@@ -30,6 +30,7 @@ function invalidateAllPublicRatingComments(){
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-auth-changed',invalidateAllPublicRatingComments);
  window.addEventListener('nargis-data-cache-invalidated',event=>{
+  if(event?.detail?.source==='pull-to-refresh')return;
   const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
   if(!endpoint||['/rest/v1/businesses','/rest/v1/rpc/merchant_soft_delete_business','/rest/v1/rpc/merchant_restore_business','/rest/v1/rpc/set_business_control_v1'].includes(endpoint))invalidateAllPublicRatingComments();
  });
