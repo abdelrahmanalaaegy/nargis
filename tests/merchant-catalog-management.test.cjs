@@ -75,3 +75,16 @@ test('merchant product photo editor has a visible contain preview and no technic
  assert.match(runtime,/body:old\?\{image_b64:data\}:\{\[key\]:id,image_b64:data,status:'approved'\}/);
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
+
+test('merchant sees automated moderation status and reasons in product management',()=>{
+ assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
+ assert.match(workspace,/item\.review_reason/);
+ assert.match(workspace,/سبب القرار:/);
+ assert.match(workspace,/قيد التقييم الآلي/);
+ assert.match(workspace,/حفظ المنتج/);
+});
+
+test('edited pending catalog products are re-evaluated by server rules',()=>{
+ assert.match(autoModerationMigration,/old\.status in \('pending','rejected'\)/);
+ assert.match(autoModerationMigration,/new\.description is distinct from old\.description/);
+});
