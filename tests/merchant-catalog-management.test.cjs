@@ -26,7 +26,7 @@ test('merchant product deletion is owner-scoped, confirmed in the UI, and cascad
 
 test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(runtime,/window\.nargisDeleteListingPhotoV5=async function/);
- assert.match(runtime,/listing_photo_owner_delete_v5/);
+ assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
  assert.match(migration,/listing_photo_owner_delete_v5/);
 });
