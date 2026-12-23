@@ -32,7 +32,7 @@ test('listing photos can be replaced or removed by their owning merchant',()=>{
 });
 
 test('product image preparation fits the whole image and compresses locally without external services',()=>{
- assert.match(photos,/const sizes=\[1200,1080,960,840,720\]/);
+ assert.match(photos,/const sizes=\[1200,1080,960,840,720\]/);\n assert.match(photos,/file\.size>20\*1024\*1024/);\n assert.match(photos,/heic\|heif/);
  assert.match(photos,/Math\.min\(\(size-padding\*2\)\/width,\(size-padding\*2\)\/height\)/);
  assert.match(photos,/\['image\/webp','image\/jpeg'\]/);
  assert.match(photos,/canvas\.toBlob/);
