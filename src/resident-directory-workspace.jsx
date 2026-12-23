@@ -49,7 +49,7 @@ export function createResidentDirectory(shared) {
       let cancelled=false;
       const selection=window.nargisDirectorySelection?.();
       if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
-      setFiltersState(current=>current==='ready'?'ready':'loading');
+      setFiltersState('loading');
       const refreshTask=window.nargisRefreshTaskStarted?.();
       Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)window.nargisStageRefresh?.(()=>{setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');});}).catch(()=>{if(!cancelled){window.nargisStageRefresh?.(()=>setFiltersState(current=>current==='ready'?'ready':'error'));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});
       return()=>{cancelled=true;};
@@ -65,10 +65,11 @@ export function createResidentDirectory(shared) {
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey});
-      const timer=window.setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
+      const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false;
+      const timer=window.setTimeout(()=>{requestStarted=true;window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
         .then(data=>{if(!cancelled&&data)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});});})
         .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});},delay);
-      return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();window.nargisCancelDirectoryPage?.();};
+      return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.();window.nargisCancelDirectoryPage?.();};
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
     useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
     const ratingFeed=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);const ratings=ratingFeed.values;
