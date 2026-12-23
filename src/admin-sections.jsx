@@ -8,6 +8,7 @@ const dateText=value=>{
 export default function AdminSections({ready}){
   const [state,setState]=useState('loading');
   const [sections,setSections]=useState([]);
+  const [hasLoaded,setHasLoaded]=useState(false);
   const [audit,setAudit]=useState([]);
   const [busy,setBusy]=useState('');
   const [notice,setNotice]=useState('');
@@ -27,6 +28,7 @@ export default function AdminSections({ready}){
       if(data?.state!=='ready'){setState(data?.state||'error');return;}
       setSections(Array.isArray(data.sections)?data.sections:[]);
       setAudit(Array.isArray(data.audit)?data.audit:[]);
+      setHasLoaded(true);
       setRefreshRequired(false);
       setState('ready');
     }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
@@ -78,8 +80,8 @@ export default function AdminSections({ready}){
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول</b><p>سجّل الدخول بحساب الإدارة لعرض إعدادات الأقسام.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='unauthorized'?<section className="role-home-message"><b>لا توجد صلاحية إدارة</b><p>هذه الصفحة متاحة لأعضاء الإدارة المعتمدين فقط.</p></section>:null}
     {state==='error'?<section className="role-home-message" role="alert"><b>تعذر تحميل الأقسام</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button></section>:null}
-    {state==='error'&&sections.length>0?<p className="business-form-status" role="status">تعذر تحديث السجل؛ البيانات المعروضة محفوظة.</p>:null}
-    {state==='ready'||sections.length>0?<>
+    {state==='error'&&hasLoaded?<p className="business-form-status" role="status">تعذر تحديث السجل؛ البيانات المعروضة محفوظة.</p>:null}
+    {state==='ready'||hasLoaded?<>
       <section className="control-live-total"><b>{sections.length}</b><span>قسم ودليل متاح للتحكم المركزي</span></section>
       <div className="admin-section-list">
         {sections.map(section=><article className="panel admin-section-card" key={section.id}>
