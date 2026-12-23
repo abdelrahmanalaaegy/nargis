@@ -17,10 +17,10 @@ test('pull-to-refresh is handled in-app and suppresses browser navigation refres
 
 test('home feeds and role dashboards retain their previous visible data during refresh',()=>{
  const home=read('src/resident-home-workspace.jsx'),role=read('src/role-home-feed.jsx'),offers=read('src/resident-offers.jsx');
- assert.match(home,/old\.state==='ready'\?'ready':'loading'/);
+ assert.match(home,/old\.state==='ready'\?'ready':fallbackState/);
  assert.match(role,/const invalidate=\(\)=>\{setReload/);
  assert.doesNotMatch(role,/nargis-data-cache-invalidated', clearRoleHomeMemoryCache/);
- assert.match(offers,/old\.offers\?\.length\?'ready':'loading'/);
+ assert.match(offers,/old\.state==='ready'\?'ready':fallbackState/);
  assert.match(offers,/old\.offers\?\.length\?old:/);
 });
 
