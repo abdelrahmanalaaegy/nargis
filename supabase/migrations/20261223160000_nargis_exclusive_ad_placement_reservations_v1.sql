@@ -205,6 +205,19 @@ begin
  return rows;
 end $function$
 
+-- Keep the older RPC signature safe: route it through the same reservation-aware implementation.
+create or replace function nargis_ads_private.create_merchant_ad_request_v2(
+ p_business_id uuid,p_idempotency_key uuid,p_title text,p_placements text[],p_duration_days integer,
+ p_creative_type text,p_creative_b64 text,p_transfer_number text,p_proof_type text,p_proof_b64 text
+) returns jsonb language sql security definer set search_path='' as $function$
+ select nargis_ads_private.create_merchant_ad_request_v2(
+  p_business_id,p_idempotency_key,p_title,'brand',p_placements,p_duration_days,
+  p_creative_type,p_creative_b64,p_transfer_number,p_proof_type,p_proof_b64
+ )
+$function$;
+revoke all on function nargis_ads_private.create_merchant_ad_request_v2(uuid,uuid,text,text[],integer,text,text,text,text,text) from public,anon,authenticated;
+grant execute on function nargis_ads_private.create_merchant_ad_request_v2(uuid,uuid,text,text[],integer,text,text,text,text,text) to authenticated;
+
 create or replace function public.merchant_ad_price_v2(p_placements text[],p_duration_days integer)
 returns jsonb language sql security invoker set search_path='' as $function$
  select nargis_ads_private.merchant_ad_price_v2(p_placements,p_duration_days)
