@@ -102,6 +102,44 @@ test('photo writes avoid same-statement RETURNING and verify the committed owner
  assert.ok(!remove.includes('return=representation'));
  assert.ok(!remove.includes('nargis-data-cache-invalidated'));
 });
+test('photo save and delete execute minimal writes then verify with an uncached owner read',async()=>{
+ const extract=name=>{
+  const start=runtime.indexOf('window.'+name+'=async function');
+  const end=runtime.indexOf('\n};',start)+3;
+  assert.ok(start>=0&&end>start,`missing ${name}`);
+  return runtime.slice(start,end);
+ };
+ const writes=[];
+ let reads=0;
+ const windowMock={nargisListingPhotoV5:async()=>{
+  reads++;
+  if(reads===1)return null;
+  return {id:'photo-1',status:'approved',revision:2};
+ }};
+ const api={hasSession:()=>true,rest:async(...args)=>{writes.push(args);}};
+ const compile=source=>new Function('window','api','listingPhotoKeyV5','validId','demoOn','photoDataURL',source+';return window;');
+ const helpers=[()=> 'catalog_id',()=>true,()=>false,value=>value];
+ const saveWindow=compile(extract('nargisSaveListingPhotoV5'))(windowMock,api,...helpers);
+ const saved=await saveWindow.nargisSaveListingPhotoV5('product','item-1','data:image/webp;base64,AAAA');
+ assert.equal(saved.id,'photo-1');
+ assert.equal(writes[0][2].method,'POST');
+ assert.equal(writes[0][2].prefer,'return=minimal');
+ assert.equal(reads,2);
+ assert.equal(writes.length,1);
+
+ writes.length=0;reads=0;
+ windowMock.nargisListingPhotoV5=async()=>{
+  reads++;
+  return reads===1?{id:'photo-1',revision:2,status:'approved'}:null;
+ };
+ const deleteWindow=compile(extract('nargisDeleteListingPhotoV5'))(windowMock,api,...helpers);
+ assert.equal(await deleteWindow.nargisDeleteListingPhotoV5('product','item-1'),true);
+ assert.equal(writes[0][2].method,'DELETE');
+ assert.equal(writes[0][2].prefer,'return=minimal');
+ assert.equal(reads,2);
+ assert.equal(writes.length,1);
+});
+
 test('merchant sees automated moderation status and reasons in product management',()=>{
  assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
  assert.match(workspace,/item\.review_reason/);
