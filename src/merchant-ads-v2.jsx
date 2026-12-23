@@ -141,7 +141,6 @@ export default function MerchantAdsV2({ready}) {
  const creativePreview=useCroppedPreview(creative,cropX,cropY,zoom);
  const form=data.form||{},activePlacements=(form.placements||[]).filter(item=>item.enabled);
  const previewPlacement=placements[0]||activePlacements[0]?.id||'A01';
- const selectedItems=useMemo(()=>placements.map(id=>activePlacements.find(item=>item.id===id)).filter(Boolean),[placements,activePlacements]);
  const walletReady=typeof form.wallet_number==='string'&&form.wallet_number.trim().length>=6;
  const priceReady=priceState==='ready'&&Number(price?.total_amount)>0&&Array.isArray(price?.items)&&price.items.length===placements.length&&price.items.every(item=>Number(item.price_per_day)>0);
  const paymentReady=walletReady&&priceReady;
@@ -184,19 +183,19 @@ export default function MerchantAdsV2({ready}) {
    if(!transfer.trim()||transfer.trim().length<6)next.transfer='اكتب رقم الهاتف الذي حوّلت منه (6 أرقام على الأقل).';
    if(!proof)next.proof='ارفع صورة إثبات التحويل.';
   }
-  setErrors(current=>({...current,...next}));
-  return Object.keys(next).length===0;
+  setErrors(next);
+  return Object.keys(next)[0]||'';
  }
- function nextStep(){if(validate(step)){setStep(current=>Math.min(3,current+1));setNotice('');}}
+ function nextStep(){const invalid=validate(step);if(!invalid){setStep(current=>Math.min(3,current+1));setNotice('');}}
  function previousStep(){setStep(current=>Math.max(0,current-1));setNotice('');}
  function updateCropFromPointer(event) {
-  if(!dragRef.current)return;const bounds=event.currentTarget.getBoundingClientRect(),drag=dragRef.current;
+  if(!dragRef.current)return;const bounds=event.currentTarget.querySelector('.home-ad-frame')?.getBoundingClientRect()||event.currentTarget.getBoundingClientRect(),drag=dragRef.current;
   const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
   setCropX(clamp(drag.x-dx/bounds.width*100,0,100));setCropY(clamp(drag.y-dy/bounds.height*100,0,100));
  }
  async function submit(event) {
   event.preventDefault();if(busy)return;
-  if(!validate(3)){const field=Object.keys(errors)[0];if(field==='business'||field==='title')setStep(0);else if(field==='creative')setStep(1);else if(field==='placements'||field==='days')setStep(2);return;}
+  const invalid=validate(3);if(invalid){if(invalid==='business'||invalid==='title')setStep(0);else if(invalid==='creative')setStep(1);else if(invalid==='placements'||invalid==='days')setStep(2);else setStep(3);return;}
   if(!paymentReady){setFieldError('wallet',!walletReady?'رقم Vodafone Cash غير متاح؛ لا يمكن الدفع.':'الأسعار اليومية غير مكتملة؛ لا يمكن الدفع.');return;}
   if(!keyRef.current)keyRef.current=crypto.randomUUID();
   setBusy(true);setNotice('');
