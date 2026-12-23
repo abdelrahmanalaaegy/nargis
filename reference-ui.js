@@ -260,6 +260,7 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(old?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
  const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data},prefer:'return=representation'});
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return {id:rows[0].id,src,status:rows[0].status,revision:rows[0].review_revision};
 };
 window.nargisDeleteListingPhotoV5=async function(kind,id){
@@ -648,7 +649,9 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
  const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:type==='catalog_items'?prior.status:'pending'}:{...payload,business_id:businessId},prefer:'return=representation'});
- if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');return rows[0];
+ if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/'+type}}));
+ return rows[0];
 };
 
 // Smart navigation and bounded advertising; all writes remain subject to database RLS.
