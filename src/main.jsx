@@ -28,6 +28,11 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();def
 const legacyScripts = ['legacy-runtime.js'];
 window.nargisReactShell = true;
 window.nargisPullRefreshActive=false;
+const nargisPullRefreshBatch={pending:0,commits:[],idleTimer:null};
+window.nargisStageRefresh=callback=>{if(typeof callback!=='function')return;if(window.nargisPullRefreshActive)nargisPullRefreshBatch.commits.push(callback);else callback();};
+window.nargisCommitPendingRefresh=()=>{if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);nargisPullRefreshBatch.idleTimer=null;const commits=nargisPullRefreshBatch.commits.splice(0);if(commits.length)requestAnimationFrame(()=>commits.forEach(commit=>{try{commit();}catch(error){console.error('[NARGIS refresh commit]',error);}}));};
+window.nargisRefreshTaskStarted=()=>{if(!window.nargisPullRefreshActive)return;nargisPullRefreshBatch.pending++;if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);nargisPullRefreshBatch.idleTimer=null;};
+window.nargisRefreshTaskDone=()=>{if(!window.nargisPullRefreshActive)return;nargisPullRefreshBatch.pending=Math.max(0,nargisPullRefreshBatch.pending-1);if(nargisPullRefreshBatch.pending===0){if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);nargisPullRefreshBatch.idleTimer=setTimeout(()=>{window.nargisCommitPendingRefresh?.();window.nargisRefreshSettled?.();},450);}};
 window.nargisRefreshSettled=()=>{if(window.nargisPullRefreshActive)window.dispatchEvent(new Event('nargis-refresh-settled'));};
 window.nargisRefreshError=()=>{if(window.nargisPullRefreshActive)window.dispatchEvent(new Event('nargis-refresh-error'));};
 
@@ -159,17 +164,17 @@ function AppShell({entryRole}={}) {
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(()=>{
-    let startY=0,tracking=false,finishTimer=null,messageTimer=null,settleTimer=null;
-    const stop=(message='')=>{window.nargisPullRefreshActive=false;setPullRefreshing(false);if(finishTimer)clearTimeout(finishTimer);if(settleTimer)clearTimeout(settleTimer);if(message){setPullMessage(message);if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>setPullMessage(''),3200);}};
+    let startY=0,tracking=false,finishTimer=null,messageTimer=null,settleTimer=null,noWorkTimer=null;
+    const stop=(message='')=>{window.nargisCommitPendingRefresh?.();window.nargisPullRefreshActive=false;setPullRefreshing(false);if(finishTimer)clearTimeout(finishTimer);if(settleTimer)clearTimeout(settleTimer);if(noWorkTimer)clearTimeout(noWorkTimer);if(message){setPullMessage(message);if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>setPullMessage(''),3200);}};
     const start=event=>{if(event.touches?.length!==1||window.scrollY>1)return;const target=event.target;if(target?.closest?.('input,textarea,select,button,[contenteditable="true"],dialog,[data-no-pull-refresh]'))return;startY=event.touches[0].clientY;tracking=true;};
     const move=event=>{if(!tracking||event.touches?.length!==1)return;const delta=event.touches[0].clientY-startY;if(delta>10&&window.scrollY<=1)event.preventDefault();else if(delta<0)tracking=false;};
-    const end=event=>{if(!tracking)return;tracking=false;const endY=event.changedTouches?.[0]?.clientY??startY;if(endY-startY<72||window.scrollY>1)return;setPullMessage('');window.nargisPullRefreshActive=true;setPullRefreshing(true);if(finishTimer)clearTimeout(finishTimer);window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{source:'pull-to-refresh',role}}));finishTimer=setTimeout(()=>stop('التحديث استغرق وقتًا أطول؛ البيانات السابقة ما زالت ظاهرة.'),12000);};
+    const end=event=>{if(!tracking)return;tracking=false;const endY=event.changedTouches?.[0]?.clientY??startY;if(endY-startY<72||window.scrollY>1)return;setPullMessage('');window.nargisPullRefreshActive=true;nargisPullRefreshBatch.pending=0;nargisPullRefreshBatch.commits.length=0;if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);setPullRefreshing(true);if(finishTimer)clearTimeout(finishTimer);window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{source:'pull-to-refresh',role}}));noWorkTimer=setTimeout(()=>{if(window.nargisPullRefreshActive&&nargisPullRefreshBatch.pending===0&&!nargisPullRefreshBatch.commits.length)stop();},1800);finishTimer=setTimeout(()=>stop('التحديث استغرق وقتًا أطول؛ البيانات السابقة ما زالت ظاهرة.'),12000);};
     const cancel=()=>{tracking=false;};
     const settled=()=>{if(!document.body.dataset.appRole||document.body.dataset.appRole!==role)return;if(settleTimer)clearTimeout(settleTimer);settleTimer=setTimeout(()=>stop(),650);};
     const failed=()=>stop('تعذر تحديث بعض البيانات؛ بنعرض البيانات السابقة.');
     document.addEventListener('touchstart',start,{passive:true});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',cancel,{passive:true});
     window.addEventListener('nargis-refresh-settled',settled);window.addEventListener('nargis-refresh-error',failed);
-    return()=>{document.removeEventListener('touchstart',start);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);window.removeEventListener('nargis-refresh-settled',settled);window.removeEventListener('nargis-refresh-error',failed);if(finishTimer)clearTimeout(finishTimer);if(messageTimer)clearTimeout(messageTimer);if(settleTimer)clearTimeout(settleTimer);};
+    return()=>{document.removeEventListener('touchstart',start);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);window.removeEventListener('nargis-refresh-settled',settled);window.removeEventListener('nargis-refresh-error',failed);if(finishTimer)clearTimeout(finishTimer);if(messageTimer)clearTimeout(messageTimer);if(settleTimer)clearTimeout(settleTimer);if(noWorkTimer)clearTimeout(noWorkTimer);if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);};
   },[role]);
   useEffect(()=>{
     if(role!=='business'||!legacyReady)return;
