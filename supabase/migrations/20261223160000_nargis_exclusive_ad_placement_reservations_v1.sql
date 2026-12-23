@@ -69,6 +69,7 @@ begin
    return jsonb_build_object('id',existing.id,'status',existing.status,'total_amount',existing.total_amount,'duplicate',true,'reservation_expires_at',existing.reservation_expires_at);
  end if;
 
+
  conflicts:=nargis_ads_private.merchant_ad_placement_conflicts_v2(p_placements,p_duration_days,null);
  if jsonb_array_length(conflicts)>0 then raise exception 'exclusive placement unavailable: %',conflicts::text; end if;
  if p_creative_type not in ('image/jpeg','image/png','image/webp') or p_creative_b64 is null or char_length(p_creative_b64) not between 4 and 2000000 or p_creative_b64 !~ '^[A-Za-z0-9+/]+={0,2}$' then raise exception 'invalid creative'; end if;
