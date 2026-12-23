@@ -104,6 +104,7 @@ function useRoleHomeFeed(role,active,ready) {
       if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)setFeed(result);
     }).catch(error=>{
       if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;
+      window.nargisRefreshError?.();
       if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId&&!cached){
         const code=String(error?.code||error?.message||'');
         const status=Number(error?.status||0);
