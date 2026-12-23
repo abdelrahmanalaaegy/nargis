@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261223230000_nargis_merchant_catalog_management_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
