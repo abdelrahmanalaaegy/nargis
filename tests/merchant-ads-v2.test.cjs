@@ -79,7 +79,7 @@ test('legacy ad routes and request history remain accessible without being delet
  assert.match(bridge,/window\.nargisMerchantAdsV2Read=async function\(admin=false,\{signal\}=\{\}\)/);
  assert.match(bridge,/api\.rest\('ad_requests_v1'[\s\S]*?requester_id:'eq\.'\+user\.id/);
  assert.doesNotMatch(bridge,/window\.nargisGrowthRead\s*=|merchant_ad_campaigns_v1/);
- assert.match(merchant,/طلبات سابقة بالنظام القديم/);
+ assert.match(merchant,/طلبات محفوظة من النظام السابق/);
  assert.match(admin,/طلبات محفوظة من النظام السابق/);
  assert.doesNotMatch(sql,/delete from public\.ad_requests_v1/i);
 });
