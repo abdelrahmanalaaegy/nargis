@@ -59,5 +59,8 @@ test('React lazy-route loading never renders visible loading copy or a page over
  const source=fs.readFileSync('src/main.jsx','utf8');
  assert.match(source,/nargis-route-loading__flower/);
  assert.doesNotMatch(source,/جاري (?:التحميل|تجهيز)/);
- assert.match(fs.readFileSync('src/styles.css','utf8'),/nargis-route-loading\{[^}]*background:transparent!important/s);
+ const styles=fs.readFileSync('src/styles.css','utf8');
+ assert.match(styles,/nargis-route-loading\{[^}]*background:transparent!important/s);
+ assert.match(styles,/nargis-route-loading__flower\{[^}]*width:64px;height:64px/s);
+ assert.match(styles,/viewBox%3D%2248%2048%2064%2064%22/);
 });
