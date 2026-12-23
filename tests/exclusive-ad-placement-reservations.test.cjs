@@ -10,6 +10,7 @@ test('exclusive placements are serialized and checked on both submit and approva
  assert.match(sql,/order by p\.placement_id for update/gi);
  assert.match(sql,/merchant_ad_placement_conflicts_v2\(p_placements,p_duration_days,null\)/i);
  assert.match(sql,/merchant_ad_placement_conflicts_v2\(r\.placements,r\.duration_days,p_id\)/i);
+ assert.match(sql,/guard_exclusive_campaign_placement_v2/);
  assert.match(sql,/exclusive placement unavailable at approval/i);
 });
 
@@ -21,6 +22,10 @@ test('shared placements remain available while exclusive reservations expire aft
 });
 
 test('idempotent retries do not conflict with their own active reservation',()=>{
+ const lock=sql.indexOf('order by p.placement_id for update');
+ const retry=sql.indexOf('Return an idempotent retry');
+ const conflict=sql.indexOf('conflicts:=nargis_ads_private.merchant_ad_placement_conflicts_v2(p_placements');
+ assert.ok(lock>=0&&retry>lock&&conflict>retry);
  assert.match(sql,/Return an idempotent retry before evaluating its own existing reservation/);
  assert.match(sql,/existing\.id,'status',existing\.status/);
 });
