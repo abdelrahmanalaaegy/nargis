@@ -262,6 +262,25 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
  return true;
 };
+window.nargisDeleteListingPhotoV5=async function(kind,id){
+ const key=listingPhotoKeyV5(kind);if(!key||!validId(id)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
+ const old=await window.nargisListingPhotoV5(kind,id,true);if(!old?.id)throw Error('لا توجد صورة لحذفها.');
+ const rows=await api.rest('listing_photos_v5',{id:'eq.'+old.id,review_revision:'eq.'+old.revision},{method:'DELETE',prefer:'return=representation'});
+ if(!rows?.length)throw Error('تعذر حذف الصورة. أعد المحاولة.');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ return true;
+};
+window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
+ if(type!=='catalog_items'||!validId(businessId)||!validId(itemId)||demoOn()||!api.hasSession())throw Error('بيانات المنتج غير صالحة.');
+ const user=await api.user();if(!user)throw Error('سجّل الدخول قبل حذف المنتج.');
+ const [business]=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});
+ if(!business||business.status!=='approved'||business.deleted_at)throw Error('لا تملك صلاحية حذف هذا المنتج.');
+ const rows=await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,select:'id'},{method:'DELETE',prefer:'return=representation'});
+ if(!rows?.length)throw Error('لم يتم حذف المنتج. ربما لم يعد متاحًا أو لا تملك صلاحيته.');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/catalog_items'}}));
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ return true;
+};
 window.nargisBusinessPhotoData=async function(id){
  if(!validId(id)||demoOn())return {state:'unavailable'};
  const user=await api.user();if(!user)return {state:'signed-out'};
@@ -615,7 +634,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
  const itemLabel=type==='offers'?'العرض':'المنتج أو الخدمة';
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل الحفظ.');if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))throw Error('بيانات '+itemLabel+' غير صالحة.');
  const businesses=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});if(!businesses[0]||businesses[0].status!=='approved'||businesses[0].deleted_at)throw Error('اعتماد النشاط وظهوره مطلوب قبل إضافة المنتجات أو الخدمات.');
- const editing=Boolean(itemId);if(editing){const prior=await api.rest(type,{select:'id,status',id:'eq.'+itemId,business_id:'eq.'+businessId,limit:'1'});if(!prior[0]||prior[0].status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
+ const editing=Boolean(itemId);let prior=null;if(editing){const rows=await api.rest(type,{select:'id,status',id:'eq.'+itemId,business_id:'eq.'+businessId,limit:'1'});prior=rows[0]||null;if(!prior||prior.status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
  let payload;
  if(type==='offers'){
   const title=String(form.title||'').trim(),description=String(form.description||'').trim(),price=Number(form.price),oldPrice=form.old_price===''||form.old_price==null?null:Number(form.old_price),start=new Date(form.starts_at),end=new Date(form.ends_at);
@@ -628,7 +647,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   if(name.length<2||name.length>100||description.length>500||(price!==null&&(!Number.isFinite(price)||price<0||price>9999999999))||!['product','menu','service'].includes(form.kind))throw Error('راجع اسم '+itemLabel+' والوصف والسعر والتصنيف.');
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
- const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:'pending'}:{...payload,business_id:businessId},prefer:'return=representation'});
+ const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:prior.status}:{...payload,business_id:businessId},prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');return rows[0];
 };
 
