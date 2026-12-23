@@ -84,9 +84,10 @@ test('merchant sees automated moderation status and reasons in product managemen
  assert.match(workspace,/حفظ المنتج/);
 });
 
-test('edited pending catalog products are re-evaluated by server rules',()=>{
- assert.match(autoModerationMigration,/old\.status in \('pending','rejected'\)/);
+test('all substantive merchant edits are re-evaluated by server rules',()=>{
+ assert.match(autoModerationMigration,/old\.status in \('approved','pending','rejected'\)/);
  assert.match(autoModerationMigration,/new\.description is distinct from old\.description/);
+ assert.match(autoModerationMigration,/Re-check every substantive merchant edit/);
 });
 
 test('merchant data queries include automated review reasons',()=>{
