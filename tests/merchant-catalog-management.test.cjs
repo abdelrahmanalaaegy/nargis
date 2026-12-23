@@ -1,0 +1,46 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
+const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261223230000_nargis_merchant_catalog_management_v1.sql','utf8');
+
+test('merchant edits preserve the existing catalog publication state',()=>{
+ assert.match(runtime,/body:editing\?\{\.\.\.payload,status:prior\.status\}/);
+ assert.match(migration,/preserve_catalog_item_owner_status/);
+ assert.match(migration,/new\.status := old\.status/);
+ assert.match(migration,/status in \('pending','approved'\)/);
+});
+
+test('merchant product deletion is owner-scoped, confirmed in the UI, and cascades its photo',()=>{
+ assert.match(runtime,/window\.nargisDeleteBusinessItem=async function/);
+ assert.match(runtime,/owner_id:'eq\.'\+user\.id/);
+ assert.match(runtime,/method:'DELETE',prefer:'return=representation'/);
+ assert.match(workspace,/حذف المنتج نهائيًا/);
+ assert.match(workspace,/window\.confirm\('حذف المنتج نهائيًا/);
+ assert.match(migration,/catalog_items_owner_delete/);
+ assert.match(migration,/grant delete on public\.catalog_items/);
+});
+
+test('listing photos can be replaced or removed by their owning merchant',()=>{
+ assert.match(runtime,/window\.nargisDeleteListingPhotoV5=async function/);
+ assert.match(runtime,/listing_photo_owner_delete_v5/);
+ assert.match(photos,/حذف الصورة/);
+ assert.match(migration,/listing_photo_owner_delete_v5/);
+});
+
+test('product image preparation fits the whole image and compresses locally without external services',()=>{
+ assert.match(photos,/const sizes=\[1200,1080,960,840,720\]/);
+ assert.match(photos,/Math\.min\(\(size-padding\*2\)\/width,\(size-padding\*2\)\/height\)/);
+ assert.match(photos,/\['image\/webp','image\/jpeg'\]/);
+ assert.match(photos,/canvas\.toBlob/);
+ assert.match(photos,/blob\.size>96000/);
+ assert.doesNotMatch(photos,/fetch\(|https?:\/\//);
+});
+
+test('pending products can receive a photo without becoming public before approval',()=>{
+ assert.match(workspace,/itemId&&item\.status!=='suspended'\?\<ListingPhotoEditor/);
+ assert.match(migration,/c\.status in \('pending','approved'\)/);
+});
