@@ -258,7 +258,7 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(!data||photoDataURL(data)!==src)throw Error('صيغة الصورة غير صالحة.');
  const old=await window.nargisListingPhotoV5(kind,id,true);
  if(old?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
- const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data},prefer:'return=representation'});
+ const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data,status:'approved'},prefer:'return=representation'});
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return {id:rows[0].id,src,status:rows[0].status,revision:rows[0].review_revision};
