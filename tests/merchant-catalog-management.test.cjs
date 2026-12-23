@@ -83,18 +83,24 @@ test('merchant product photo editor has a visible contain preview and no technic
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
 
-test('new photo inserts avoid same-statement RETURNING and verify the committed owner-visible row',()=>{
- const save=runtime.match(/window\.nargisSaveListingPhotoV5=async function\([\s\S]*?\n};/);
- assert.ok(save);
- assert.match(save[0],/prefer:'return=minimal'/);
- assert.match(save[0],/const saved=await window\.nargisListingPhotoV5\(kind,id,true,\{forceRefresh:true\}\)/);
- assert.doesNotMatch(save[0],/return=representation/);
- assert.match(runtime,/window\.nargisListingPhotoV5=async function\(kind,id,owner=false,\{signal,forceRefresh=false\}=\{\}\)/);
- const remove=runtime.match(/window\\.nargisDeleteListingPhotoV5=async function\\([\\s\\S]*?\\n};/);
- assert.ok(remove);
- assert.match(remove[0],/method:'DELETE',prefer:'return=minimal'/);
- assert.match(remove[0],/const remaining=await window\\.nargisListingPhotoV5\\(kind,id,true,\\{forceRefresh:true\\}\\)/);
- assert.doesNotMatch(remove[0],/return=representation|nargis-data-cache-invalidated/);
+test('photo writes avoid same-statement RETURNING and verify the committed owner-visible state',()=>{
+ const saveStart=runtime.indexOf('window.nargisSaveListingPhotoV5=async function');
+ const saveEnd=runtime.indexOf('\n};',saveStart)+3;
+ assert.ok(saveStart>=0&&saveEnd>saveStart);
+ const save=runtime.slice(saveStart,saveEnd);
+ assert.ok(save.includes("prefer:'return=minimal'"));
+ assert.ok(save.includes('const saved=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true})'));
+ assert.ok(!save.includes('return=representation'));
+ const readStart=runtime.indexOf('window.nargisListingPhotoV5=async function');
+ assert.ok(runtime.slice(readStart,readStart+180).includes('{signal,forceRefresh=false}'));
+ const removeStart=runtime.indexOf('window.nargisDeleteListingPhotoV5=async function');
+ const removeEnd=runtime.indexOf('\n};',removeStart)+3;
+ assert.ok(removeStart>=0&&removeEnd>removeStart);
+ const remove=runtime.slice(removeStart,removeEnd);
+ assert.ok(remove.includes("method:'DELETE',prefer:'return=minimal'"));
+ assert.ok(remove.includes('const remaining=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true})'));
+ assert.ok(!remove.includes('return=representation'));
+ assert.ok(!remove.includes('nargis-data-cache-invalidated'));
 });
 test('merchant sees automated moderation status and reasons in product management',()=>{
  assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
