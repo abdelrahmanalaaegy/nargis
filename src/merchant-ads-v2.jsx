@@ -76,9 +76,9 @@ function FilePicker({id,label,accept,onChange,file,hint,error}) {
   <FieldError id={id+'-error'}>{error}</FieldError>
  </div>;
 }
-function MerchantPlacementPreview({placement,title,source,businessName,query,setQuery}) {
+function MerchantPlacementPreview({placement,title,source,businessName}) {
  return <div className="merchant-live-preview">
-  <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:'merchant-preview'}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} query={query} setQuery={setQuery}/>
+  <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:'merchant-preview'}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} showContextInput={false}/>
  </div>;
 }
 function RequestCard({row}) {
@@ -106,7 +106,7 @@ function LegacyRequestCard({row}) {
 }
 const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['المواضع والمدة','اختر أماكن الظهور'],['المراجعة والدفع','راجع وأرسل الطلب']];
 export default function MerchantAdsV2({ready}) {
- const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0),[previewPlacement,setPreviewPlacement]=useState('A01'),[previewQuery,setPreviewQuery]=useState('');
+ const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0),[previewPlacement,setPreviewPlacement]=useState('A01');
  const [business,setBusiness]=useState(''),[title,setTitle]=useState(''),[placements,setPlacements]=useState([]),[days,setDays]=useState(7);
  const [creative,setCreative]=useState(null),[proof,setProof]=useState(null),[transfer,setTransfer]=useState('');
  const [cropX,setCropX]=useState(50),[cropY,setCropY]=useState(50),[zoom,setZoom]=useState(1);
@@ -208,14 +208,14 @@ export default function MerchantAdsV2({ready}) {
     <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>الصورة والقص</h2><p>ارفع الصورة أولًا، ثم اسحبها داخل الإطار أو استخدم التكبير لضبط الجزء الظاهر.</p></div>
     <FilePicker id="merchant-ad-creative" label="صورة الإعلان" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
     {creative&&<div className="merchant-ad-crop-tools">
-     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} query={previewQuery} setQuery={setPreviewQuery}/></div>
+     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name}/></div>
      <label className="field merchant-zoom-control"><span>تكبير الصورة <b>{zoom.toFixed(1)}×</b></span><input type="range" min="1" max="3" step=".1" value={zoom} onChange={event=>{touch();setZoom(Number(event.target.value))}}/></label>
      <div className="merchant-crop-hint">اسحب المعاينة لتحريك الصورة. التكبير لا يغيّر إطار الإعلان.</div>
     </div>}
    </section>}
    {step===2&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 3 من 4</small><h2>المواضع والمدة</h2><p>اختار المواضع المطلوبة. السعر اليومي ظاهر بجوار كل موضع، والمعاينة واحدة وتتغير مع اختيارك.</p></div>
-    <div className="merchant-preview-focus"><div className="merchant-preview-focus-heading"><b>شوف الإعلان في مكانه داخل تطبيق السكان</b><small>اختار موضعًا لمعاينة مكان ظهوره، وبعدها حدده من القائمة بالأسفل لإضافته لطلبك.</small></div><div className="merchant-preview-focus-options" aria-label="اختيار معاينة الموضع">{activePlacements.map(item=><button type="button" key={item.id} className={visiblePreviewPlacement===item.id?'active':''} aria-pressed={visiblePreviewPlacement===item.id} aria-label={'اعرض معاينة '+(item.name||names[item.id])} onClick={()=>setPreviewPlacement(item.id)}>{item.name||names[item.id]}</button>)}</div><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} query={previewQuery} setQuery={setPreviewQuery}/></div>}
+    <div className="merchant-preview-focus"><div className="merchant-preview-focus-heading"><b>شوف الإعلان في مكانه داخل تطبيق السكان</b><small>اختار موضعًا لمعاينة مكان ظهوره، وبعدها حدده من القائمة بالأسفل لإضافته لطلبك.</small></div><div className="merchant-preview-focus-options" aria-label="اختيار معاينة الموضع">{activePlacements.map(item=><button type="button" key={item.id} className={visiblePreviewPlacement===item.id?'active':''} aria-pressed={visiblePreviewPlacement===item.id} aria-label={'اعرض معاينة '+(item.name||names[item.id])} onClick={()=>setPreviewPlacement(item.id)}>{item.name||names[item.id]}</button>)}</div><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name}/></div>}
     <div className="merchant-ad-placement-list">{activePlacements.length?activePlacements.map(item=><label key={item.id} className={'merchant-ad-placement'+(placements.includes(item.id)?' selected':'')}><input type="checkbox" checked={placements.includes(item.id)} onChange={()=>toggle(item.id)}/><span className="merchant-placement-copy"><b>{item.name||names[item.id]}</b><small>{Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر اليومي غير محدد من الإدارة'}</small></span>{placements.includes(item.id)&&<span className="merchant-placement-check" aria-hidden="true">✓</span>}</label>):<p className="merchant-ads-hint">لا توجد مواضع مفعّلة حاليًا.</p>}</div>
     <FieldError>{errors.placements}</FieldError>
     <label className="field merchant-duration-field">مدة الإعلان بالأيام<input type="number" min="1" max="90" required value={days} onChange={event=>{touch();setDays(clamp(Number(event.target.value)||1,1,90));clearFieldError('days')}}/><small>من يوم إلى 90 يومًا.</small><FieldError>{errors.days}</FieldError></label>
