@@ -102,7 +102,7 @@ export default function MerchantAdsV2({ready}) {
  const [creative,setCreative]=useState(null),[proof,setProof]=useState(null),[transfer,setTransfer]=useState('');
  const [cropX,setCropX]=useState(50),[cropY,setCropY]=useState(50);
  const [price,setPrice]=useState(null),[priceState,setPriceState]=useState('idle'),[busy,setBusy]=useState(false);
- const [errors,setErrors]=useState({}),[notice,setNotice]='';
+ const [errors,setErrors]=useState({}),[notice,setNotice]=useState('');
  const keyRef=useRef(''),dragRef=useRef(null),priceRequestRef=useRef(0);
  const creativePreview=useCroppedPreview(creative,cropX,cropY);
  const form=data.form||{},activePlacements=(form.placements||[]).filter(item=>item.enabled);
