@@ -228,6 +228,34 @@ with check (
 
 
 -- A rejected edit must be able to persist the new server decision (including a fresh rejection).
+-- Replace the older broad update policy too: permissive RLS policies are OR-combined,
+-- so leaving its old pending/approved-only check would block valid rejected decisions.
+drop policy if exists nargis_deep_update_auth on public.catalog_items;
+create policy nargis_deep_update_auth on public.catalog_items
+for update to authenticated
+using (
+  exists(select 1 from public.admin_members a where a.user_id=(select auth.uid()))
+  or (
+    status <> 'suspended'
+    and exists(
+      select 1 from public.businesses b
+      where b.id=business_id and b.owner_id=(select auth.uid())
+        and b.status='approved' and b.deleted_at is null
+    )
+  )
+)
+with check (
+  exists(select 1 from public.admin_members a where a.user_id=(select auth.uid()))
+  or (
+    status in ('pending','approved','rejected')
+    and exists(
+      select 1 from public.businesses b
+      where b.id=business_id and b.owner_id=(select auth.uid())
+        and b.status='approved' and b.deleted_at is null
+    )
+  )
+);
+
 drop policy if exists catalog_items_owner_update on public.catalog_items;
 create policy catalog_items_owner_update on public.catalog_items
 for update to authenticated
