@@ -49,8 +49,9 @@ export function createResidentDirectory(shared) {
       let cancelled=false;
       const selection=window.nargisDirectorySelection?.();
       if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
-      setFiltersState('loading');
-      Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled){setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');}}).catch(()=>{if(!cancelled){setFilters([]);setFiltersState('error');}});
+      setFiltersState(current=>current==='ready'?'ready':'loading');
+      window.nargisRefreshTaskStarted?.();
+      Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)window.nargisStageRefresh?.(()=>{setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');});}).catch(()=>{if(!cancelled){window.nargisStageRefresh?.(()=>setFiltersState(current=>current==='ready'?'ready':'error'));window.nargisRefreshError?.();}}).finally(()=>window.nargisRefreshTaskDone?.());
       return()=>{cancelled=true;};
     },[active,ready,refresh,filtersRetry]);
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
