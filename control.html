@@ -51,23 +51,29 @@ html:not([data-launch=intro]) body[data-booting] #boot-resume{display:block}
 @keyframes nargis-petal{0%{opacity:0;transform:rotate(calc(var(--angle) - 100deg)) translateX(145px) rotate(40deg) scale(.25)}40%{opacity:1}100%{opacity:1;transform:rotate(var(--angle)) translateX(78px) rotate(40deg) scale(1)}}
 @keyframes nargis-word{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}@keyframes nargis-sweep{from{transform:translateX(-12%)}to{transform:translateX(170%)}}@keyframes nargis-exit{to{opacity:0;transform:scale(1.035)}}
 @media(prefers-reduced-motion:reduce){#boot-splash *,#boot-resume *,#boot-resume *:after{animation:none!important}#boot-splash.boot-exit{animation:none!important;opacity:0}}</style><link rel="preload" href="./legacy-runtime.js" as="script"><script src="./startup.js" defer></script><style>
-/* Compact brand loader for refreshes and subsequent page visits. */
-html[data-launch="resume"] #boot-resume:not([data-failed]){
+/* Refresh mode: show only the rotating flower, including boot failure states. */
+html[data-launch="resume"] #boot-splash{display:none!important}
+html[data-launch="resume"] #boot-resume{
  display:grid!important;place-items:center!important;
- background:transparent!important;pointer-events:none!important;
+ position:fixed!important;inset:0!important;
+ background:transparent!important;background-color:transparent!important;
+ pointer-events:none!important;box-shadow:none!important;
 }
-html[data-launch="resume"] #boot-resume:not([data-failed]) .resume-center{
- width:auto!important;height:auto!important;margin:0!important;padding:0!important;
+html[data-launch="resume"] #boot-resume .resume-center{
+ display:block!important;width:auto!important;height:auto!important;
+ margin:0!important;padding:0!important;
 }
-html[data-launch="resume"] #boot-resume:not([data-failed]) .resume-center>*{display:none!important}
-html[data-launch="resume"] #boot-resume:not([data-failed]) .resume-center:before{
- content:"";display:block;width:30px;height:30px;
- background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20transform%3D%22translate(80%2080)%22%3E%3Cellipse%20cy%3D%22-13%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cy%3D%2213%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%239200ff%22%2F%3E%3Cellipse%20cx%3D%22-13%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cx%3D%2213%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23c8ff00%22%2F%3E%3Ccircle%20r%3D%228%22%20fill%3D%22%23ffe000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:center;background-size:contain;
+html[data-launch="resume"] #boot-resume .resume-center>*{display:none!important}
+html[data-launch="resume"] #boot-resume .resume-center:before{
+ content:"";display:block!important;width:30px;height:30px;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20transform%3D%22translate(80%2080)%22%3E%3Cellipse%20cy%3D%22-13%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cy%3D%2213%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%239200ff%22%2F%3E%3Cellipse%20cx%3D%22-13%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cx%3D%2213%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23c8ff00%22%2F%3E%3Ccircle%20r%3D%228%22%20fill%3D%22%23ffe000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+ background-repeat:no-repeat;background-position:center;background-size:contain;
  filter:drop-shadow(0 1px 2px #17132122);
  animation:nargis-flower-spin .9s linear infinite;
 }
+html[data-launch="resume"] #main .boot-fallback{display:none!important}
 @keyframes nargis-flower-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){
- html[data-launch="resume"] #boot-resume:not([data-failed]) .resume-center:before{animation:none}
+ html[data-launch="resume"] #boot-resume .resume-center:before{animation:none}
 }
 </style></head><body data-app-role="control" data-booting><div id="boot-splash" class="app-splash" role="status" aria-live="polite"><div class="boot-center"><div class="boot-scene" aria-hidden="true"><i class="boot-petal"></i><i class="boot-petal"></i><i class="boot-petal"></i><i class="boot-petal"></i><i class="boot-petal"></i><i class="boot-petal"></i><div class="boot-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="38" fill="#fff"/><path d="M80 22 126 40v36c0 33-19 53-46 65-27-12-46-32-46-65V40z" fill="#e5faff" stroke="#005cd9" stroke-width="8" stroke-linejoin="round"/><circle cx="80" cy="80" r="27" fill="#fff" stroke="#00a9e8" stroke-width="9"/><path d="M80 48v12m0 40v12M48 80h12m40 0h12M57 57l9 9m28 28 9 9m0-46-9 9m-28 28-9 9" stroke="#ffb800" stroke-width="9" stroke-linecap="round"/><g transform="translate(80 80)"><ellipse cy="-11" rx="5" ry="10" fill="#005cd9"/><ellipse cy="11" rx="5" ry="10" fill="#00cfff"/><ellipse cx="-11" rx="10" ry="5" fill="#ffb800"/><ellipse cx="11" rx="10" ry="5" fill="#ff6b00"/><circle r="5" fill="#fff"/></g></svg></div></div><strong>إدارة النرجس</strong><span class="boot-caption">جاري فتح التطبيق…</span><div class="boot-track" aria-hidden="true"></div><button type="button" id="boot-retry" hidden>إعادة المحاولة</button></div></div><div id="boot-resume" role="status" aria-live="polite"><div class="resume-center"><div class="resume-track" aria-hidden="true"></div><div class="resume-shell" aria-hidden="true"><div class="resume-head"><i></i><i></i></div><div class="resume-hero"></div><div class="resume-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="resume-card"></div></div><span class="resume-caption">جاري التحميل…</span><button type="button" id="resume-retry" hidden>إعادة المحاولة</button></div></div><div id="root"></div><main id="main" tabindex="-1" aria-label="محتوى التطبيق" aria-busy="true"><div class="boot-fallback">جاري تجهيز التطبيق…</div></main><script type="module" src="/src/entries/control.jsx"></script></body></html>
