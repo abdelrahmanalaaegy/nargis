@@ -58,6 +58,8 @@ test('catalog moderation is decided server-side rather than trusted from the mer
  assert.match(autoModerationMigration,/new\.status:=v_decision/);
  assert.match(autoModerationMigration,/status in \('pending','approved','rejected'\)/);
  assert.match(autoModerationMigration,/review_reason_code/);
+ assert.match(autoModerationMigration,/drop policy if exists nargis_deep_update_auth/);
+ assert.match(autoModerationMigration,/status in \('pending','approved','rejected'\)/);
  assert.match(autoModerationMigration,/catalog_item_auto_review_audit/);
  assert.match(autoModerationMigration,/possible_duplicate/);
  assert.match(autoModerationMigration,/prohibited_content/);
