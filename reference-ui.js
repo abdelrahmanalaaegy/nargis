@@ -260,7 +260,7 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(old?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
  const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data},prefer:'return=representation'});
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
- window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return {id:rows[0].id,src,status:rows[0].status,revision:rows[0].review_revision};
 };
 window.nargisDeleteListingPhotoV5=async function(kind,id){
@@ -268,7 +268,7 @@ window.nargisDeleteListingPhotoV5=async function(kind,id){
  const old=await window.nargisListingPhotoV5(kind,id,true);if(!old?.id)throw Error('لا توجد صورة لحذفها.');
  const rows=await api.rest('listing_photos_v5',{id:'eq.'+old.id,review_revision:'eq.'+old.revision},{method:'DELETE',prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حذف الصورة. أعد المحاولة.');
- window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return true;
 };
 window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
@@ -278,8 +278,8 @@ window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
  if(!business||business.status!=='approved'||business.deleted_at)throw Error('لا تملك صلاحية حذف هذا المنتج.');
  const rows=await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,select:'id'},{method:'DELETE',prefer:'return=representation'});
  if(!rows?.length)throw Error('لم يتم حذف المنتج. ربما لم يعد متاحًا أو لا تملك صلاحيته.');
- window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/catalog_items'}}));
- window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/catalog_items'}}));
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return true;
 };
 window.nargisBusinessPhotoData=async function(id){
@@ -344,8 +344,8 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
    api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'role-home-compliance'}).then(complianceRows=>{
     const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
     const complianceIssues=rows.filter(row=>complianceById.has(String(row.id))).map(row=>({businessId:String(row.id),name:String(row.name||''),issues:complianceById.get(String(row.id))}));
-    window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues,complianceError:false}}));
-   }).catch(()=>window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[],complianceError:true}})));
+    if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues,complianceError:false}}));
+   }).catch(()=>if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[],complianceError:true}})));
   };
   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadCompliance,{timeout:1200});else setTimeout(loadCompliance,180);
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
@@ -650,7 +650,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
  }
  const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:type==='catalog_items'?prior.status:'pending'}:{...payload,business_id:businessId},prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');
- window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/'+type}}));
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/'+type}}));
  return rows[0];
 };
 
@@ -767,7 +767,7 @@ async function smartAdAdminAllowed({signal}={}){
    const task=Promise.resolve().then(loader).then(data=>{
     if(epoch===nargisAdminReadCacheEpochV1&&data?.state==='ready'){
      nargisAdminReadCacheV1.set(full,{at:Date.now(),value:data});
-     if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('nargis-admin-data-updated',{detail:{key,data}}));
+     if(typeof window!=='undefined')if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-admin-data-updated',{detail:{key,data}}));
     }
     return data;
    }).finally(()=>{if(nargisAdminReadInflightV1.get(full)===task)nargisAdminReadInflightV1.delete(full)});
@@ -781,7 +781,7 @@ async function smartAdAdminAllowed({signal}={}){
   if(!entry||(guard&&!guard(entry.value)))return;
   const value={...entry.value,...patch};
   nargisAdminReadCacheV1.set(full,{at:Date.now(),value});
-  window.dispatchEvent(new CustomEvent('nargis-admin-data-updated',{detail:{key,data:value}}));
+  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-admin-data-updated',{detail:{key,data:value}}));
  }
  window.nargisAdminReadCacheGet=key=>nargisAdminReadCacheV1.get(nargisAdminReadKeyV1(key))?.value||null;
  window.addEventListener('nargis-auth-changed',nargisAdminReadCacheClearV1);
