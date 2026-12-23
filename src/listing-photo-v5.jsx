@@ -43,8 +43,8 @@ async function prepareSquareListingPhoto(file){
   if(!width||!height||width*height>40000000)throw Error('أبعاد الصورة أكبر من الحد الآمن. اختار صورة عادية من المعرض.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw Error('الجهاز مش قادر يجهز الصورة حاليًا. اقفل التطبيقات المفتوحة وجرب مرة تانية.');
-  const sizes=[1200,1080,960,840,720];
-  const qualities=[.88,.82,.76,.7,.64,.58,.52,.46,.4,.34];
+  const sizes=[1200,960,800,640];
+  const qualities=[.84,.68,.52,.36];
   for(const size of sizes){
    canvas.width=size;canvas.height=size;
    ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
