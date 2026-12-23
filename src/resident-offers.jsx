@@ -39,9 +39,9 @@ export function createResidentOffers(shared) {
     useEffect(()=>{if(!active||!ready)return;const controller=new AbortController();Promise.resolve().then(()=>window.nargisOfferCategories?.({signal:controller.signal})||[]).then(rows=>{if(!controller.signal.aborted)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(error=>{if(!controller.signal.aborted)setOfferCategories([]);});return()=>controller.abort();},[active,ready,refresh]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
-      const controller=new AbortController();setFeed(old=>({...old,state:'loading'}));
+      const controller=new AbortController();setFeed(old=>({...old,state:old.offers?.length?'ready':'loading'}));
       const timer=setTimeout(()=>window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',...data});}})
-        .catch(()=>{if(!controller.signal.aborted)setFeed({state:'error',offers:[],demo:false});}),180);
+        .catch(()=>{if(!controller.signal.aborted){setFeed(old=>old.offers?.length?old:{state:'error',offers:[],demo:false});window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>window.nargisRefreshSettled?.()),180);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
