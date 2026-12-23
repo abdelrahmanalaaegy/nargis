@@ -1,0 +1,52 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
+const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
+const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
+
+test('merchant edits preserve the existing catalog publication state',()=>{
+ assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
+ assert.match(migration,/preserve_catalog_item_owner_status/);
+ assert.match(migration,/new\.status := old\.status/);
+ assert.match(migration,/status in \('pending','approved'\)/);
+ assert.match(runtime,/endpoint:'\/rest\/v1\/'\+type/);
+});
+
+test('merchant product removal is owner-scoped, confirmed, and preserves linked reports',()=>{
+ assert.match(runtime,/window\.nargisDeleteBusinessItem=async function/);
+ assert.match(runtime,/owner_id:'eq\.'\+user\.id/);
+ assert.match(runtime,/method:'PATCH',body:\{available:false,merchant_deleted_at:new Date\(\)\.toISOString\(\)\}/);
+ assert.match(workspace,/حذف المنتج/);
+ assert.match(workspace,/window\.confirm\('حذف المنتج من قائمة نشاطك/);
+ assert.match(softDeleteMigration,/merchant_deleted_at timestamptz/);
+ assert.match(softDeleteMigration,/revoke delete on public\.catalog_items from authenticated/);
+ assert.match(softDeleteMigration,/drop policy if exists catalog_items_owner_delete/);
+});
+
+test('listing photos can be replaced or removed by their owning merchant',()=>{
+ assert.match(runtime,/window\.nargisDeleteListingPhotoV5=async function/);
+ assert.match(runtime,/endpoint:'\/rest\/v1\/listing_photos_v5'/);
+ assert.match(migration,/listing_photo_owner_delete_v5/);
+ assert.match(photos,/حذف الصورة/);
+});
+
+test('product image preparation fits the whole image and compresses locally without external services',()=>{
+ assert.match(photos,/const sizes=\[1200,960,800,640\]/);
+ assert.match(photos,/file\.size>20\*1024\*1024/);
+ assert.match(photos,/heic\|heif/);
+ assert.match(photos,/Math\.min\(\(size-padding\*2\)\/width,\(size-padding\*2\)\/height\)/);
+ assert.match(photos,/\['image\/webp','image\/jpeg'\]/);
+ assert.match(photos,/canvas\.toBlob/);
+ assert.match(photos,/blob\.size>96000/);
+ assert.doesNotMatch(photos,/fetch\(|https?:\/\//);
+});
+
+test('pending products can receive a photo without becoming public before approval',()=>{
+ assert.match(workspace,/itemId&&item\.status!=='suspended'&&\(type==='catalog_items'\|\|item\.status==='approved'\)\?\<ListingPhotoEditor/);
+ assert.match(migration,/c\.status in \('pending','approved'\)/);
+ assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
+});

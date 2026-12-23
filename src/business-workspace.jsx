@@ -126,6 +126,8 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [item,setItem]=useState({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
+  const [deletingItem,setDeletingItem]=useState(false);
+  const [itemDeleteNotice,setItemDeleteNotice]=useState('');
   const [attempt,setAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteNotice,setDeleteNotice]=useState('');
@@ -196,6 +198,14 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     finally{setDeleteBusy(false);}
   };
   const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ المنتج أو الخدمة. تابع حالته');location.hash=!itemId&&saved?.status==='approved'&&saved?.id?'#item/'+type+'/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(saved.id):'#manage/'+encodeURIComponent(businessId);}}catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const deleteCurrentItem=async()=>{
+    if(type!=='catalog_items'||!itemId||deletingItem)return;
+    if(!window.confirm('حذف المنتج من قائمة نشاطك؟ سيختفي من دليل السكان، مع الاحتفاظ بسجلات البلاغات لأغراض المراجعة.'))return;
+    setDeletingItem(true);setItemDeleteNotice('');
+    try{await window.nargisDeleteBusinessItem(type,businessId,itemId);window.nargisSuccessV51?.('تم حذف المنتج');location.hash='#manage/'+encodeURIComponent(businessId);}
+    catch(error){setItemDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حذف المنتج. حاول مرة أخرى.')||'تعذر حذف المنتج. حاول مرة أخرى.');}
+    finally{setDeletingItem(false);}
+  };
   return <div className="business-manage-page">
     <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
@@ -226,9 +236,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength="500" value={item.description||''} onChange={e=>set('description',e.target.value)}/></label>
         <div className="business-form-row"><label className="field">السعر بالجنيه<input type="number" min="0" max="9999999999" step="0.01" required={type==='offers'} value={item.price??''} onChange={e=>set('price',e.target.value)}/></label>{type==='offers'?<label className="field">السعر السابق <small>اختياري</small><input type="number" min="0" max="9999999999" step="0.01" value={item.old_price??''} onChange={e=>set('old_price',e.target.value)}/></label>:null}</div>
         {type==='offers'?<><div className="v5-offer-period"><b>مدة العرض</b><div className="actions">{[1,3,7].map(days=><button key={days} type="button" className="btn secondary" onClick={()=>setItem(current=>{const start=new Date(current.starts_at);const valid=Number.isFinite(+start)?start:new Date();return {...current,starts_at:valid.toISOString(),ends_at:new Date(+valid+days*86400000).toISOString()}})}>{days===1?'يوم':days===3?'3 أيام':'أسبوع'}</button>)}</div>{Number(item.old_price)>Number(item.price)&&Number(item.old_price)>0&&item.price!==''?<p role="status">خصم {Math.round((1-Number(item.price)/Number(item.old_price))*100)}٪</p>:null}</div><div className="business-form-row"><label className="field">بداية العرض<input type="datetime-local" required value={dateValue(item.starts_at)} onChange={e=>set('starts_at',e.target.value)}/></label><label className="field">نهاية العرض<input type="datetime-local" required value={dateValue(item.ends_at)} onChange={e=>set('ends_at',e.target.value)}/></label></div></>:<label className="business-consent"><input type="checkbox" checked={item.available!==false} onChange={e=>set('available',e.target.checked)}/><span>المنتج أو الخدمة متاح للجمهور</span></label>}
-        <button className="btn business-submit" type="submit" disabled={saving}>{saving?'جارٍ الإرسال…':itemId?'حفظ التعديلات':'نشر الآن'}</button><p className="business-form-status" role="status" aria-live="polite">{notice}</p>
+        <button className="btn business-submit" type="submit" disabled={saving||deletingItem}>{saving?'جارٍ الحفظ…':itemId?'حفظ التعديلات':'نشر الآن'}</button>{itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
       </form>
-      {itemId&&item.status==='approved'?<ListingPhotoEditor key={type+itemId} kind={type==='offers'?'offer':'product'} id={itemId}/>:<p className="muted">يمكنك إضافة صورة مستقلة بعد نشر المنتج أو الخدمة.</p>}
+      {itemId&&item.status!=='suspended'&&(type==='catalog_items'||item.status==='approved')?<ListingPhotoEditor key={type+itemId} kind={type==='offers'?'offer':'product'} id={itemId}/>:<p className="muted">يمكنك إضافة صورة مستقلة بعد نشر المنتج أو الخدمة.</p>}
     </>:null}
   </div>;
 }
