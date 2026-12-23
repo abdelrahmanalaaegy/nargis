@@ -17,3 +17,9 @@ html{background:#fff;scroll-behavior:smooth}body{margin:0;background:#fff;color:
 .nargis-route-loading__flower{display:block;width:64px;height:64px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2248%2048%2064%2064%22%3E%3Cg%20transform%3D%22translate(80%2080)%22%3E%3Cellipse%20cy%3D%22-13%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cy%3D%2213%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%239200ff%22%2F%3E%3Cellipse%20cx%3D%22-13%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cx%3D%2213%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23c8ff00%22%2F%3E%3Ccircle%20r%3D%228%22%20fill%3D%22%23ffe000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:center;background-size:contain;animation:nargis-route-flower-spin .9s linear infinite;}
 @keyframes nargis-route-flower-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.nargis-route-loading__flower{animation:none}}
+
+/* Keep browser-native pull-to-refresh from navigating/reloading the document. */
+html,body{overscroll-behavior-y:none}
+.nargis-pull-refresh{height:24px;min-height:24px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;overflow:hidden}
+.nargis-pull-refresh__flower{width:20px;height:20px;flex:0 0 20px;animation-duration:1s}
+.nargis-pull-refresh-message{position:fixed;z-index:10000;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:7px 12px;border-radius:20px;background:#fff;color:#51465d;box-shadow:0 3px 14px #17132120;font-size:11px;text-align:center;pointer-events:none}
