@@ -79,7 +79,7 @@ test('legacy ad routes and request history remain accessible without being delet
  assert.match(bridge,/window\.nargisMerchantAdsV2Read=async function\(admin=false,\{signal\}=\{\}\)/);
  assert.match(bridge,/api\.rest\('ad_requests_v1'[\s\S]*?requester_id:'eq\.'\+user\.id/);
  assert.doesNotMatch(bridge,/window\.nargisGrowthRead\s*=|merchant_ad_campaigns_v1/);
- assert.match(merchant,/طلبات سابقة بالنظام القديم/);
+ assert.match(merchant,/طلبات محفوظة من النظام السابق/);
  assert.match(admin,/طلبات محفوظة من النظام السابق/);
  assert.doesNotMatch(sql,/delete from public\.ad_requests_v1/i);
 });
@@ -96,6 +96,30 @@ test('ad screens have bounded reads and writes with retryable Arabic errors, and
  assert.match(bridge,/NARGIS_AD_DECISION_TIMEOUT/);
  assert.match(merchant,/استغرق تحميل بيانات الإعلان أكثر من 12 ثانية/);
  assert.match(merchant,/canvasFitBlob\(proof\)/);
- assert.match(merchant,/تعذر حساب السعر/);
+ assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
+ assert.match(merchant,/لا يمكن حساب إجمالي صحيح/);
  assert.match(admin,/استغرق تحميل مركز الإعلانات أكثر من 12 ثانية/);
+});
+
+
+test('merchant price quote is explicitly allowlisted as a cancellable read-only RPC',()=>{
+ const backend=read('backend.js');
+ assert.match(backend,/function nargisIsReadOnlyRpc\(name\)\{return \[[^\]]*merchant_ad_price_v2/);
+ assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
+ assert.match(merchant,/!paymentReady/);
+ assert.match(merchant,/emptyLabel/);
+});
+test('merchant ad wizard uses one placement preview and custom file inputs with crop zoom',()=>{
+ assert.match(merchant,/merchant-ads-stepper/);
+ assert.match(merchant,/merchant-ad-device/);
+ assert.doesNotMatch(merchant,/merchant-ad-device-top|merchant-ad-device-context/);
+ assert.match(merchant,/إطار الهاتف للتوضيح فقط/);
+ assert.match(merchant,/merchant-file-picker/);
+ assert.match(merchant,/merchant-zoom-control/);
+ assert.doesNotMatch(merchant,/merchant-ad-placement-preview/);
+});
+test('legacy request codes are mapped to Arabic labels instead of raw enum values',()=>{
+ assert.match(merchant,/const legacyPackage=\{plus:'باقة بلس'/);
+ assert.match(merchant,/const legacyGoal=\{reach:'زيادة الوصول'/);
+ assert.match(merchant,/||'طلب محفوظ'/);
 });

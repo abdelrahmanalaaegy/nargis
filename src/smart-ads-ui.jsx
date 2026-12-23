@@ -63,10 +63,10 @@ function mediaSrc(media){
  if(!media||!mimeTypes.has(media.media_type)||typeof media.media_b64!=='string'||media.media_b64.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(media.media_b64))return null;
  return 'data:'+media.media_type+';base64,'+media.media_b64;
 }
-export function CampaignCreative({title,source,type,playing=false,onError,onLoad,preview=false}){
+export function CampaignCreative({title,source,type,playing=false,onError,onLoad,preview=false,emptyLabel='جاري تحميل الإعلان…'}){
  const video=useRef(null);
  useEffect(()=>{const element=video.current;if(!element)return;if(playing)element.play().catch(()=>{});else element.pause();},[source,playing]);
- return <>{source?(type==='video/mp4'?<video ref={video} src={source} muted loop playsInline preload="metadata" aria-label={title} controls={preview} onLoadedData={onLoad} onError={onError}/>:<img src={source} alt={title} decoding="async" onLoad={onLoad} onError={onError}/>):<div className="ad-media-placeholder" role="status">جاري تحميل الإعلان…</div>}<span className="ad-caption">{title} <b aria-hidden="true">‹</b></span></>
+ return <>{source?(type==='video/mp4'?<video ref={video} src={source} muted loop playsInline preload="metadata" aria-label={title} controls={preview} onLoadedData={onLoad} onError={onError}/>:<img src={source} alt={title} decoding="async" onLoad={onLoad} onError={onError}/>):<div className="ad-media-placeholder" role="status">{emptyLabel}</div>}<span className="ad-caption">{title} <b aria-hidden="true">‹</b></span></>
 }
 function SmartAd({campaign,placement}){
  const holder=useRef(null),[media,setMedia]=useState(null),[failed,setFailed]=useState(false),[near,setNear]=useState(false),[visible,setVisible]=useState(false),[loaded,setLoaded]=useState(false),[pageVisible,setPageVisible]=useState(!document.hidden);
