@@ -61,13 +61,14 @@ begin
  if p_placements is null or cardinality(p_placements) not between 1 and 10 or array_position(p_placements,null) is not null
     or cardinality(p_placements)<>cardinality(array(select distinct unnest(p_placements)))
     or not(p_placements <@ array['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10']::text[]) then raise exception 'invalid placements'; end if;
+ perform 1 from public.ad_placement_pricing_v2 p where p.placement_id=any(p_placements) order by p.placement_id for update;
  -- Return an idempotent retry before evaluating its own existing reservation.
  select * into existing from public.ad_merchant_requests_v2 where requester_id=uid and idempotency_key=p_idempotency_key;
  if found then
    if existing.business_id<>p_business_id or existing.title<>btrim(p_title) or existing.ad_kind<>p_ad_kind or existing.placements<>p_placements or existing.duration_days<>p_duration_days or existing.creative_type<>p_creative_type or existing.creative_b64<>p_creative_b64 or existing.transfer_number<>btrim(p_transfer_number) or existing.proof_type<>p_proof_type or existing.proof_b64<>p_proof_b64 then raise exception 'idempotency key reused'; end if;
    return jsonb_build_object('id',existing.id,'status',existing.status,'total_amount',existing.total_amount,'duplicate',true,'reservation_expires_at',existing.reservation_expires_at);
  end if;
- perform 1 from public.ad_placement_pricing_v2 p where p.placement_id=any(p_placements) order by p.placement_id for update;
+
  conflicts:=nargis_ads_private.merchant_ad_placement_conflicts_v2(p_placements,p_duration_days,null);
  if jsonb_array_length(conflicts)>0 then raise exception 'exclusive placement unavailable: %',conflicts::text; end if;
  if p_creative_type not in ('image/jpeg','image/png','image/webp') or p_creative_b64 is null or char_length(p_creative_b64) not between 4 and 2000000 or p_creative_b64 !~ '^[A-Za-z0-9+/]+={0,2}$' then raise exception 'invalid creative'; end if;
