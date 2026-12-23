@@ -118,7 +118,7 @@ function useRoleHomeFeed(role,active,ready) {
                 :'تعذر تحميل البيانات من الخادم.';
         setFeed({state:'error',message});
       }
-    }).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
+    }).finally(()=>{clearTimeout(timer);if(!cancelled)window.nargisRefreshSettled?.();});
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
   return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
