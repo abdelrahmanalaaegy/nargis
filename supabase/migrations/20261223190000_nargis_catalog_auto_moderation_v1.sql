@@ -82,7 +82,6 @@ begin
     v_should_evaluate:=true;
   elsif tg_op='UPDATE'
      and old.status in ('approved','pending','rejected')
-     and new.status='pending'
      and (new.name is distinct from old.name
        or new.kind is distinct from old.kind
        or new.description is distinct from old.description
