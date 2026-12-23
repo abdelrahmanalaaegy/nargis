@@ -21,3 +21,26 @@
 .merchant-ad-offer-unavailable{margin:0;padding:10px 12px;border-radius:10px;background:#fff8ed;color:#8a5716;font-size:11px;line-height:1.7}.merchant-placement-card-note{font-size:10px;line-height:1.6;color:#71859a}
 
 .merchant-add-placement-cta.primary{border:1px solid #2369a6;background:#2369a6;color:#fff}
+
+
+/* Placement-first mobile UX: one preview directly beneath a compact horizontal selector. */
+.merchant-image-preview.merchant-ad-crop-stage{user-select:none;touch-action:pan-y}
+.merchant-image-preview.merchant-ad-crop-stage .home-ad-frame{touch-action:none;cursor:grab}
+.merchant-image-preview.merchant-ad-crop-stage .home-ad-frame:active{cursor:grabbing}
+.merchant-placement-picker{display:grid;gap:9px;scroll-margin-top:12px}
+.merchant-placement-picker-heading{display:grid;gap:3px}
+.merchant-placement-picker-heading b{font-size:13px;color:#244765}
+.merchant-placement-picker-heading small{font-size:10px;color:#6b8197}
+.merchant-placement-tabs{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.merchant-placement-tab{display:grid;gap:5px;flex:0 0 auto;min-width:118px;max-width:165px;padding:9px 11px;text-align:right;border:1px solid #d7e1eb;border-radius:12px;background:#fff;color:#294762;font:inherit;cursor:pointer;scroll-snap-align:start}
+.merchant-placement-tab b{font-size:11px;line-height:1.45;white-space:normal}
+.merchant-placement-tab small{font-size:9px;color:#71849a;white-space:nowrap}
+.merchant-placement-tab.active{border:2px solid #2369a6;background:#eef6fd;padding:8px 10px;box-shadow:0 2px 8px #1e5e9114}
+.merchant-placement-tab.active b{color:#174f7c}
+.merchant-placement-tab.added{border-color:#78b69a}
+.merchant-placement-tab.added small{color:#16734a;font-weight:800}
+.merchant-placement-tabs.secondary{padding-top:0}
+.merchant-secondary-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 11px;border:1px dashed #a8bfd3;border-radius:10px;background:#f8fbfe;color:#315c7e;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.merchant-secondary-toggle span{font-size:16px}
+.merchant-placement-selected-details{margin-top:2px}
+@media(max-width:520px){.merchant-placement-tabs{margin-inline:-2px}.merchant-placement-tab{min-width:112px;max-width:145px}.merchant-image-preview.merchant-ad-crop-stage{padding:10px}}

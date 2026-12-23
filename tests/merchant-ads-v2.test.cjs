@@ -114,11 +114,15 @@ test('merchant placement preview reuses resident context and stays above the pla
  const residentPreview=read('src/ads-preview.jsx');
  assert.match(merchant,/import \{PlacementPreview as ResidentPlacementPreview\} from '\.\/ads-preview\.jsx'/);
  assert.match(merchant,/function MerchantPlacementPreview/);
- assert.match(merchant,/معاينة الموضع المختار/);
- assert.ok(merchant.indexOf('merchant-ad-placement-groups')<merchant.indexOf('merchant-placement-selected-details'));
+ assert.match(merchant,/معاينة مباشرة/);
+ assert.match(merchant,/merchant-placement-tabs/);
+ assert.match(merchant,/merchant-secondary-toggle/);
+ assert.match(merchant,/showSecondaryPlacements/);
+ assert.ok(merchant.indexOf('merchant-placement-picker')<merchant.indexOf('merchant-placement-selected-details'));
  assert.match(merchant,/primaryPlacements\.map\(item=><button/);
- assert.match(merchant,/setPreviewPlacement\(id\)/);
+ assert.match(merchant,/setPreviewPlacement\(item\.id\)/);
  assert.match(merchant,/showContextInput=\{false\}/);
+ assert.equal((merchant.match(/<CampaignCreative\b/g)||[]).length,1,'the uploaded image must appear once in the crop step');
  assert.match(residentPreview,/contextual&&showContextInput/);
  assert.doesNotMatch(merchant,/merchant-ad-device|merchant-ad-preview-wrap|إطار الهاتف للتوضيح فقط/);
  assert.match(merchant,/merchant-file-picker/);
