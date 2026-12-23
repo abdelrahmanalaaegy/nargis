@@ -38,3 +38,8 @@ test('directory and offers refresh paths report completion and retain existing o
  assert.match(read('src/resident-offers.jsx'),/nargisRefreshTaskDone/);
  assert.match(read('src/resident-offers.jsx'),/old\.offers\?\.length\?old:/);
 });
+
+test('resume startup does not flash the obsolete tiny centered refresh glyph',()=>{
+ const html=read('index.html');
+ assert.match(html,/html\[data-launch=\"resume\"\] #boot-resume \.resume-center:before\{content:none!important;display:none!important\}/);
+});
