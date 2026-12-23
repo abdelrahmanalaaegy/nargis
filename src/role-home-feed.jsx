@@ -97,11 +97,12 @@ function useRoleHomeFeed(role,active,ready) {
     if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
     if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
     let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
+    window.nargisRefreshTaskStarted?.();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
     Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
       if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
-      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)setFeed(result);
+      if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)window.nargisStageRefresh?.(()=>setFeed(result));
     }).catch(error=>{
       if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;
       window.nargisRefreshError?.();
@@ -117,9 +118,9 @@ function useRoleHomeFeed(role,active,ready) {
               :status===401||status===403
                 ?'انتهت صلاحية الجلسة أو لا تملك صلاحية الوصول.'
                 :'تعذر تحميل البيانات من الخادم.';
-        setFeed({state:'error',message});
+        window.nargisStageRefresh?.(()=>setFeed({state:'error',message}));
       }
-    }).finally(()=>{clearTimeout(timer);if(!cancelled)window.nargisRefreshSettled?.();});
+    }).finally(()=>{clearTimeout(timer);window.nargisRefreshTaskDone?.();});
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
   return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
