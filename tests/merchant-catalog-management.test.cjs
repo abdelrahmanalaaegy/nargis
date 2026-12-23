@@ -5,7 +5,8 @@ const fs=require('node:fs');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');\nconst softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
+const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
@@ -20,9 +21,10 @@ test('merchant product removal is owner-scoped, confirmed, and preserves linked 
  assert.match(runtime,/owner_id:'eq\.'\+user\.id/);
  assert.match(runtime,/method:'PATCH',body:\{available:false,merchant_deleted_at:new Date\(\)\.toISOString\(\)\}/);
  assert.match(workspace,/حذف المنتج/);
- assert.match(workspace,/window\.confirm\('حذف المنتج نهائيًا/);
- assert.match(migration,/catalog_items_owner_delete/);
- assert.match(migration,/grant delete on public\.catalog_items/);
+ assert.match(workspace,/window\.confirm\('حذف المنتج من قائمة نشاطك/);
+ assert.match(softDeleteMigration,/merchant_deleted_at timestamptz/);
+ assert.match(softDeleteMigration,/revoke delete on public\.catalog_items from authenticated/);
+ assert.match(softDeleteMigration,/drop policy if exists catalog_items_owner_delete/);
 });
 
 test('listing photos can be replaced or removed by their owning merchant',()=>{
@@ -30,7 +32,6 @@ test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(runtime,/endpoint:'\/rest\/v1\/listing_photos_v5'/);
  assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
- assert.match(migration,/listing_photo_owner_delete_v5/);
 });
 
 test('product image preparation fits the whole image and compresses locally without external services',()=>{
@@ -47,4 +48,5 @@ test('product image preparation fits the whole image and compresses locally with
 test('pending products can receive a photo without becoming public before approval',()=>{
  assert.match(workspace,/itemId&&item\.status!=='suspended'&&\(type==='catalog_items'\|\|item\.status==='approved'\)\?\<ListingPhotoEditor/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
+ assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
 });
