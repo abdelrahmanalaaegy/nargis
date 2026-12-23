@@ -99,8 +99,16 @@ begin
   v_text:=lower(coalesce(new.name,'')||' '||coalesce(new.description,''));
   v_normalized_name:=lower(regexp_replace(btrim(coalesce(new.name,'')),'[^[:alnum:]ء-ي]+','','g'));
 
+  -- Enforce the same essential data contract on the server; client validation is not trusted.
+  if char_length(btrim(coalesce(new.name,''))) not between 2 and 100
+     or char_length(coalesce(new.description,'')) > 500
+     or new.kind not in ('product','menu','service')
+     or (new.price is not null and (new.price < 0 or new.price > 9999999999)) then
+    v_decision:='rejected';
+    v_reason_code:='invalid_fields';
+    v_reason:='بيانات المنتج غير مكتملة أو تتجاوز الحدود المسموح بها. راجع الاسم والوصف والنوع والسعر ثم أعد الإرسال.';
   -- Definite prohibited goods/services only; unusual prices are never rejected automatically.
-  if v_text ~ '(cocaine|heroin|methamphetamine|fentanyl|firearm|ammunition|explosive|مخدرات|كوكايين|هيروين|ميثامفيتامين|فنتانيل|سلاح ناري|ذخيرة|متفجرات)' then
+  elsif v_text ~ '(cocaine|heroin|methamphetamine|fentanyl|firearm|ammunition|explosive|مخدرات|كوكايين|هيروين|ميثامفيتامين|فنتانيل|سلاح ناري|ذخيرة|متفجرات)' then
     v_decision:='rejected';
     v_reason_code:='prohibited_content';
     v_reason:='المحتوى يتضمن سلعة أو خدمة غير مسموح بعرضها على المنصة. احذف هذا المحتوى وعدّل بيانات المنتج قبل إعادة الإرسال.';
