@@ -260,7 +260,7 @@ window.nargisSaveListingPhotoV5=async function(kind,id,src){
  if(old?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
  const rows=await api.rest('listing_photos_v5',old?{id:'eq.'+old.id,review_revision:'eq.'+old.revision}:{},{method:old?'PATCH':'POST',body:old?{image_b64:data}:{[key]:id,image_b64:data},prefer:'return=representation'});
  if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. أعد المحاولة.');
- return true;
+ return {id:rows[0].id,src,status:rows[0].status,revision:rows[0].review_revision};
 };
 window.nargisDeleteListingPhotoV5=async function(kind,id){
  const key=listingPhotoKeyV5(kind);if(!key||!validId(id)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
