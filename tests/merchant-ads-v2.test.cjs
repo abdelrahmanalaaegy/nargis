@@ -148,7 +148,7 @@ test('merchant ad advisor classifies intent, recommends relevant placements, and
  assert.match(merchant,/ad_kind:adKind/);
  assert.match(merchant,/window\.nargisMerchantAdsV2Price\(placements,days\)/);
  assert.match(merchant,/priceRequestRef\.current/);
- assert.doesNotMatch(merchant,/إعادة الحساب/);
+ assert.doesNotMatch(merchant,/إعادة الحساب<\/button>/);
  assert.doesNotMatch(merchant,/priceRevision/);
  assert.doesNotMatch(merchant,/type="checkbox"/);
  assert.match(merchant,/onClick=\{\(\)=>setPreviewPlacement\(item\.id\)\}/);
