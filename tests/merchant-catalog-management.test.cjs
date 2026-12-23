@@ -10,7 +10,7 @@ const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_na
 const autoModerationMigration=fs.readFileSync('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
- assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
+ assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
