@@ -117,7 +117,7 @@ test('merchant placement preview reuses resident context and stays above the pla
  assert.match(merchant,/معاينة الموضع المختار/);
  assert.ok(merchant.indexOf('merchant-ad-placement-groups')<merchant.indexOf('merchant-placement-selected-details'));
  assert.match(merchant,/primaryPlacements\.map\(item=><button/);
- assert.match(merchant,/setPreviewPlacement\(item\.id\)/);
+ assert.match(merchant,/setPreviewPlacement\(id\)/);
  assert.match(merchant,/showContextInput=\{false\}/);
  assert.match(residentPreview,/contextual&&showContextInput/);
  assert.doesNotMatch(merchant,/merchant-ad-device|merchant-ad-preview-wrap|إطار الهاتف للتوضيح فقط/);
@@ -150,6 +150,7 @@ test('merchant ad advisor classifies intent, recommends relevant placements, and
  assert.match(merchant,/priceRequestRef\.current/);
  assert.doesNotMatch(merchant,/إعادة الحساب/);
  assert.doesNotMatch(merchant,/priceRevision/);
+ assert.doesNotMatch(merchant,/type="checkbox"/);
  assert.match(merchant,/أضف موضعًا ترويجيًا آخر/);
  assert.match(merchant,/معاينة صورتك/);
  assert.match(merchant,/CampaignCreative title=\{title\|\|'عنوان إعلانك'\}/);
