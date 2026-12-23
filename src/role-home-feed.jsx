@@ -97,7 +97,7 @@ function useRoleHomeFeed(role,active,ready) {
     if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
     if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
     let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
-    window.nargisRefreshTaskStarted?.();
+    const refreshTask=window.nargisRefreshTaskStarted?.();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
     Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
@@ -120,7 +120,7 @@ function useRoleHomeFeed(role,active,ready) {
                 :'تعذر تحميل البيانات من الخادم.';
         window.nargisStageRefresh?.(()=>setFeed({state:'error',message}));
       }
-    }).finally(()=>{clearTimeout(timer);window.nargisRefreshTaskDone?.();});
+    }).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.();});
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
   return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
