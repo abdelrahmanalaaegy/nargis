@@ -21,7 +21,7 @@ test('home feeds and role dashboards retain their previous visible data during r
  assert.match(role,/const invalidate=\(\)=>\{setReload/);
  assert.doesNotMatch(role,/nargis-data-cache-invalidated', clearRoleHomeMemoryCache/);
  assert.match(offers,/old\.offers\?\.length\?'ready':'loading'/);
- assert.match(offers,/old\.offers\?old:/);
+ assert.match(offers,/old\.offers\?\.length\?old:/);
 });
 
 test('ad placements reserve the exact ad-frame ratio and preload selected creative before swapping',()=>{
@@ -36,5 +36,5 @@ test('ad placements reserve the exact ad-frame ratio and preload selected creati
 test('directory and offers refresh paths report completion and retain existing offers on failure',()=>{
  assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshSettled/);
  assert.match(read('src/resident-offers.jsx'),/nargisRefreshSettled/);
- assert.match(read('src/resident-offers.jsx'),/old\.offers\?old:/);
+ assert.match(read('src/resident-offers.jsx'),/old\.offers\?\.length\?old:/);
 });
