@@ -8,7 +8,7 @@ const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261223230000_nargis_merchant_catalog_management_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
- assert.match(runtime,/body:editing\?\{\.\.\.payload,status:prior\.status\}/);
+ assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
@@ -41,6 +41,6 @@ test('product image preparation fits the whole image and compresses locally with
 });
 
 test('pending products can receive a photo without becoming public before approval',()=>{
- assert.match(workspace,/itemId&&item\.status!=='suspended'\?\<ListingPhotoEditor/);
+ assert.match(workspace,/itemId&&item\.status!=='suspended'&&\(type==='catalog_items'\|\|item\.status==='approved'\)\?\<ListingPhotoEditor/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
 });
