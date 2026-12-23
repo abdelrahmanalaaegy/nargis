@@ -50,8 +50,8 @@ export function createResidentDirectory(shared) {
       const selection=window.nargisDirectorySelection?.();
       if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
       setFiltersState(current=>current==='ready'?'ready':'loading');
-      window.nargisRefreshTaskStarted?.();
-      Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)window.nargisStageRefresh?.(()=>{setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');});}).catch(()=>{if(!cancelled){window.nargisStageRefresh?.(()=>setFiltersState(current=>current==='ready'?'ready':'error'));window.nargisRefreshError?.();}}).finally(()=>window.nargisRefreshTaskDone?.());
+      const refreshTask=window.nargisRefreshTaskStarted?.();
+      Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)window.nargisStageRefresh?.(()=>{setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');});}).catch(()=>{if(!cancelled){window.nargisStageRefresh?.(()=>setFiltersState(current=>current==='ready'?'ready':'error'));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});
       return()=>{cancelled=true;};
     },[active,ready,refresh,filtersRetry]);
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
@@ -65,9 +65,9 @@ export function createResidentDirectory(shared) {
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey});
-      const timer=window.setTimeout(()=>{window.nargisRefreshTaskStarted?.();window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
+      const timer=window.setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
         .then(data=>{if(!cancelled&&data)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});});})
-        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>window.nargisRefreshTaskDone?.());},delay);
+        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});},delay);
       return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();window.nargisCancelDirectoryPage?.();};
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
     useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
