@@ -4,7 +4,7 @@ update public.ad_merchant_requests_v2 set reservation_expires_at=created_at+inte
 alter table public.ad_merchant_requests_v2 alter column reservation_expires_at set default (now()+interval '24 hours');
 alter table public.ad_merchant_requests_v2 alter column reservation_expires_at set not null;
 create or replace function nargis_ads_private.merchant_ad_placement_conflicts_v2(p_placements text[],p_duration_days integer,p_exclude_request_id uuid default null)
-returns jsonb language sql stable security definer set search_path='' as $function$
+returns jsonb language sql stable security definer set search_path='' set row_security=off as $function$
  select coalesce(jsonb_agg(jsonb_build_object('placement_id',p.placement_id,'mode',p.rotation_mode,
    'reason',case when exists(select 1 from public.ad_campaigns_v1 c where c.enabled and c.approval_status='approved' and c.payment_status='confirmed' and c.starts_at<now()+make_interval(days=>p_duration_days) and c.ends_at>now() and p.placement_id=any(c.placements)) then 'active' else 'pending' end
  ) order by p.placement_id),'[]'::jsonb)
@@ -14,7 +14,36 @@ returns jsonb language sql stable security definer set search_path='' as $functi
  or exists(select 1 from public.ad_merchant_requests_v2 r where r.status='pending' and r.id is distinct from p_exclude_request_id and r.reservation_expires_at>now() and p.placement_id=any(r.placements)));
 $function$;
 revoke all on function nargis_ads_private.merchant_ad_placement_conflicts_v2(text[],integer,uuid) from public,anon,authenticated;
-grant execute on function nargis_ads_private.merchant_ad_placement_conflicts_v2(text[],integer,uuid) to authenticated;
+
+create or replace function nargis_ads_private.guard_exclusive_campaign_placement_v2()
+returns trigger language plpgsql security definer set search_path='' set row_security=off as $function$
+declare excluded_request uuid;
+begin
+ if not (new.enabled and new.approval_status='approved' and new.payment_status='confirmed') then return new; end if;
+ perform 1 from public.ad_placement_pricing_v2 p
+  where p.placement_id=any(new.placements) and p.rotation_mode='exclusive'
+  order by p.placement_id for update;
+ excluded_request:=nullif(current_setting('nargis.ads_request_id',true),'')::uuid;
+ if exists(
+   select 1 from public.ad_placement_pricing_v2 p
+   where p.placement_id=any(new.placements) and p.rotation_mode='exclusive'
+     and (
+       exists(select 1 from public.ad_campaigns_v1 c
+        where c.id is distinct from new.id and c.enabled and c.approval_status='approved' and c.payment_status='confirmed'
+          and c.starts_at<new.ends_at and c.ends_at>new.starts_at and p.placement_id=any(c.placements))
+       or exists(select 1 from public.ad_merchant_requests_v2 r
+        where r.status='pending' and r.id is distinct from excluded_request
+          and r.reservation_expires_at>now() and p.placement_id=any(r.placements))
+     )
+ ) then raise exception 'exclusive placement unavailable for campaign period'; end if;
+ return new;
+end $function$;
+revoke all on function nargis_ads_private.guard_exclusive_campaign_placement_v2() from public,anon,authenticated;
+drop trigger if exists guard_exclusive_campaign_placement_v2 on public.ad_campaigns_v1;
+create trigger guard_exclusive_campaign_placement_v2
+before insert or update of placements,starts_at,ends_at,enabled,approval_status,payment_status
+on public.ad_campaigns_v1
+for each row execute function nargis_ads_private.guard_exclusive_campaign_placement_v2();
 
 CREATE OR REPLACE FUNCTION nargis_ads_private.create_merchant_ad_request_v2(p_business_id uuid, p_idempotency_key uuid, p_title text, p_ad_kind text, p_placements text[], p_duration_days integer, p_creative_type text, p_creative_b64 text, p_transfer_number text, p_proof_type text, p_proof_b64 text)
  RETURNS jsonb
@@ -84,6 +113,7 @@ begin
  perform 1 from public.ad_placement_pricing_v2 p where p.placement_id=any(r.placements) order by p.placement_id for update;
  conflicts:=nargis_ads_private.merchant_ad_placement_conflicts_v2(r.placements,r.duration_days,p_id);
  if jsonb_array_length(conflicts)>0 then raise exception 'exclusive placement unavailable at approval: %',conflicts::text; end if;
+ perform set_config('nargis.ads_request_id',p_id::text,true);
  select c.name,s.name into category_name,subcategory_name
  from public.categories c left join public.business_subcategories s
    on s.id=b.subcategory_id and s.category_id=b.category_id
