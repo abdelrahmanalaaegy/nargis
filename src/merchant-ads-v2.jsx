@@ -164,7 +164,7 @@ export default function MerchantAdsV2({ready}) {
    const [creativeBlob,proofBlob]=await Promise.all([canvasBlob(creative,2.5,cropX,cropY),canvasFitBlob(proof)]);
    const [creativeB64,proofB64]=await Promise.all([blobBase64(creativeBlob),blobBase64(proofBlob)]);
    await window.nargisMerchantAdsV2Create({business_id:business,idempotency_key:keyRef.current,title:title.trim(),placements,duration_days:Number(days),creative_type:'image/webp',creative_b64:creativeB64,transfer_number:transfer.trim(),proof_type:'image/webp',proof_b64:proofB64});
-   keyRef.current='';setTitle('');setPlacements([]);setCreative(null);setProof(null);setTransfer('');setCropX(50);setCropY(50);setZoom(1);setErrors({});setStep(0);setNotice('تم استلام طلب الإعلان وإرساله للمراجعة.');setReload(value=>value+1);
+   keyRef.current='';setTitle('');setPlacements([]);setCreative(null);setProof(null);setTransfer('');setCropX(50);setCropY(50);setErrors({});setStep(0);setNotice('تم استلام طلب الإعلان وإرساله للمراجعة.');setReload(value=>value+1);
   } catch(error) {
    const field=errorField(error),message=errorText(error);
    if(field==='general')setErrors(current=>({...current,general:message}));
@@ -187,11 +187,11 @@ export default function MerchantAdsV2({ready}) {
    {step===0&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 1 من 4</small><h2>النشاط والعنوان</h2><p>حدد النشاط واكتب عنوانًا قصيرًا يظهر مع صورتك داخل تطبيق السكان.</p></div>
     <label className="field">النشاط<select required aria-invalid={Boolean(errors.business)} value={business} onChange={event=>{touch();setBusiness(event.target.value);clearFieldError('business')}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><FieldError>{errors.business}</FieldError></label>
-    <label className="field">عنوان الإعلان<input required aria-invalid={Boolean(errors.title)} minLength="2" maxLength="80" value={title} onChange={event=>{touch();setTitle(event.target.value);clearFieldError('title')}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/><FieldError>{errors.title}</FieldError><small>من حرفين إلى 80 حرفًا.</small></label>
+    <label className="field">عنوان الإعلان الممول<input required aria-invalid={Boolean(errors.title)} minLength="2" maxLength="80" value={title} onChange={event=>{touch();setTitle(event.target.value);clearFieldError('title')}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/><FieldError>{errors.title}</FieldError><small>من حرفين إلى 80 حرفًا.</small></label>
    </section>}
    {step===1&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>صورة الإعلان الممول</h2><p>ارفع صورة مناسبة، ثم اسحبها داخل الإطار لضبط الجزء الظاهر فقط.</p></div>
-    <FilePicker id="merchant-ad-creative" label="صورة الإعلان" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
+    <FilePicker id="merchant-ad-creative" label="صورة الإعلان الممول" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
     {creative&&<div className="merchant-ad-crop-tools">
      <p className="merchant-crop-dimensions">المقاس المناسب للصورة: <strong>1200 × 480 بكسل</strong> (نسبة 5:2). ارفع صورة أفقية واضحة، بحد أقصى 8 ميجابايت.</p>
      <div className="merchant-ad-crop-stage" onPointerDown={event=>{const frame=event.target.closest('.home-ad-frame');if(!frame)return;const rect=frame.getBoundingClientRect();dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY,frameBounds:rect};event.currentTarget.setPointerCapture?.(event.pointerId);event.preventDefault();}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} businessId={business}/></div>
@@ -221,7 +221,7 @@ export default function MerchantAdsV2({ready}) {
    </section>}
    <div className="merchant-wizard-actions">
     {step>0&&<button type="button" className="btn secondary" onClick={previousStep} disabled={busy}>السابق</button>}
-    {step<3?<button type="button" className="btn" onClick={nextStep}>التالي</button>:<button className="btn merchant-ad-submit" type="submit" disabled={busy||!paymentReady||!proof||transfer.trim().length<6}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان'}</button>}
+    {step<3?<button type="button" className="btn" onClick={nextStep}>التالي</button>:<button className="btn merchant-ad-submit" type="submit" disabled={busy||!paymentReady||!proof||transfer.trim().length<6}>{busy?'جاري إرسال الطلب…':'إرسال طلب الإعلان الممول'}</button>}
    </div>
   </form>
   {placements.length>0&&<div className="merchant-ads-sticky-total" aria-live="polite"><div><small>إجمالي الإعلان الممول · {days} أيام</small><strong>{priceReady?money(price.total_amount):priceState==='loading'?'جاري الحساب…':priceState==='unconfigured'?'السعر غير مكتمل':'غير متاح حاليًا'}</strong></div><span>{placements.length} مواضع مختارة</span></div>}
