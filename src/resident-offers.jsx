@@ -36,12 +36,12 @@ export function createResidentOffers(shared) {
       window.addEventListener('nargis-data-cache-invalidated',invalidate);
       return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);
     },[]);
-    useEffect(()=>{if(!active||!ready)return;const controller=new AbortController();Promise.resolve().then(()=>window.nargisOfferCategories?.({signal:controller.signal})||[]).then(rows=>{if(!controller.signal.aborted)setOfferCategories(Array.isArray(rows)?rows:[]);}).catch(error=>{if(!controller.signal.aborted)setOfferCategories([]);});return()=>controller.abort();},[active,ready,refresh]);
+    useEffect(()=>{if(!active||!ready)return;const controller=new AbortController();window.nargisRefreshTaskStarted?.();Promise.resolve().then(()=>window.nargisOfferCategories?.({signal:controller.signal})||[]).then(rows=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setOfferCategories(Array.isArray(rows)?rows:[]));}).catch(error=>{if(!controller.signal.aborted)window.nargisRefreshError?.();}).finally(()=>window.nargisRefreshTaskDone?.());return()=>controller.abort();},[active,ready,refresh]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
       const controller=new AbortController();setFeed(old=>{const fallbackState=old.offers?.length?'ready':'loading';return {...old,state:old.state==='ready'?'ready':fallbackState};});
-      const timer=setTimeout(()=>window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',...data});}})
-        .catch(()=>{if(!controller.signal.aborted){setFeed(old=>{const fallback=old.offers?.length?old:{state:'error',offers:[],demo:false};return old.state==='ready'?old:fallback;});window.nargisRefreshError?.();}}).finally(()=>{if(!controller.signal.aborted)window.nargisRefreshSettled?.();}),180);
+      const timer=setTimeout(()=>{window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',...data});});})
+        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{const fallback=old.offers?.length?old:{state:'error',offers:[],demo:false};return old.state==='ready'?old:fallback;}));window.nargisRefreshError?.();}}).finally(()=>window.nargisRefreshTaskDone?.());},180);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
