@@ -61,6 +61,8 @@ test('catalog moderation is decided server-side rather than trusted from the mer
  assert.match(autoModerationMigration,/catalog_item_auto_review_audit/);
  assert.match(autoModerationMigration,/possible_duplicate/);
  assert.match(autoModerationMigration,/prohibited_content/);
+ assert.match(autoModerationMigration,/invalid_fields/);
+ assert.match(autoModerationMigration,/char_length\(btrim\(coalesce\(new\.name,''\)\)\)/);
  assert.match(autoModerationMigration,/status <> 'rejected'/);
 });
 
