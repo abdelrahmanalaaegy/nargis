@@ -18,6 +18,7 @@ function errorText(error){
  if(/wallet not configured/i.test(value))return 'رقم Vodafone Cash غير مضبوط من الإدارة؛ لا يمكن إرسال طلب مدفوع الآن.';
  if(/invalid quote request/i.test(value))return 'راجع مدة الإعلان وعدد المواضع المختارة؛ يجب اختيار موضع واحد على الأقل ومدة من يوم إلى 90 يومًا.';
  if(/duplicate placement/i.test(value))return 'تم إرسال موضع مكرر للحساب. أزل التكرار وحاول مرة أخرى.';
+ if(/exclusive placement unavailable/i.test(value))return 'الموضع الحصري لم يعد متاحًا في المدة المختارة. اختار موضعًا آخر أو غيّر المدة؛ لم يتم إرسال طلب جديد.';
  if(/pricing not configured|placement unavailable|invalid placements/i.test(value))return 'سعر موضع واحد أو أكثر غير مضبوط أو أن الموضع لم يعد متاحًا. حدّث المواضع وحاول مرة أخرى.';
  if(/invalid title/i.test(value))return 'اكتب عنوانًا من حرفين إلى 80 حرفًا.';
  if(/invalid duration/i.test(value))return 'مدة الإعلان يجب أن تكون من يوم إلى 90 يومًا.';
@@ -86,10 +87,12 @@ function MerchantPlacementPreview({placement,title,source,businessName,businessI
 }
 function RequestCard({row}) {
  const status=statusLabel[row.status]||'طلب سابق';
+ const reservationExpired=row.reservation_expires_at&&new Date(row.reservation_expires_at).getTime()<=Date.now();
  return <article className="panel merchant-ad-request-card">
   <div className="merchant-ad-request-heading"><strong>{row.title||'طلب إعلاني سابق'}</strong><span className={'merchant-ad-status '+row.status}>{status}</span></div>
   <p>نوع الإعلان: {adKinds.find(item=>item.id===row.ad_kind)?.label||'غير محدد'} · {(row.placements||[]).map(id=>names[id]||'موضع إعلاني').join(' · ')}</p>
   <div className="merchant-ad-request-meta"><span>{row.duration_days} يوم</span><b>{money(row.total_amount)}</b><small>{new Date(row.created_at).toLocaleDateString('ar-EG')}</small></div>
+  {row.status==='pending'&&row.reservation_expires_at&&<p role="status">{reservationExpired?'انتهى الحجز المؤقت للمكان؛ طلبك ما زال قيد المراجعة، لكن المكان لم يعد محجوزًا لك.':'المكان محجوز مؤقتًا لطلبك حتى '+new Date(row.reservation_expires_at).toLocaleString('ar-EG')+'.'}</p>}
   {row.status==='rejected'&&<p className="merchant-ad-reason">سبب الرفض: {row.rejection_reason||'لم يُذكر سبب.'}</p>}
   {row.status==='approved'&&<p className="merchant-ad-live">تم اعتماد الإعلان وتشغيله.</p>}
   {row.status==='expired'&&<p>انتهت مدة الإعلان.</p>}
@@ -113,8 +116,9 @@ export default function MerchantAdsV2({ready}) {
  const primaryPlacements=relevantPlacements.filter(item=>advice.primary.includes(item.id));
  const secondaryPlacements=relevantPlacements.filter(item=>advice.secondary.includes(item.id));
  const visiblePreviewPlacement=relevantPlacements.some(item=>item.id===previewPlacement)?previewPlacement:placements.find(id=>relevantPlacements.some(item=>item.id===id))||relevantPlacements[0]?.id||'A01';
+ const previewPlacementConfig=activePlacements.find(item=>item.id===visiblePreviewPlacement);
  const walletReady=typeof form.wallet_number==='string'&&form.wallet_number.trim().length>=6;
- const priceReady=priceState==='ready'&&Number(price?.total_amount)>0&&Array.isArray(price?.items)&&price.items.length===placements.length&&price.items.every(item=>Number(item.price_per_day)>0);
+ const priceReady=priceState==='ready'&&price?.available!==false&&Number(price?.total_amount)>0&&Array.isArray(price?.items)&&price.items.length===placements.length&&price.items.every(item=>Number(item.price_per_day)>0);
  const paymentReady=walletReady&&priceReady;
  const setFieldError=(field,message)=>setErrors(current=>({...current,[field]:message}));
  const clearFieldError=field=>setErrors(current=>{const next={...current};delete next[field];return next;});
@@ -132,8 +136,8 @@ export default function MerchantAdsV2({ready}) {
   const timer=setTimeout(()=>{
    window.nargisMerchantAdsV2Price(placements,days).then(value=>{
     if(!live||requestId!==priceRequestRef.current)return;setPrice(value);
-    const valid=Number(value?.total_amount)>0&&Array.isArray(value?.items)&&value.items.length===placements.length&&value.items.every(item=>Number(item.price_per_day)>0);
-    setPriceState(valid?'ready':'unconfigured');
+    const valid=value?.available!==false&&Number(value?.total_amount)>0&&Array.isArray(value?.items)&&value.items.length===placements.length&&value.items.every(item=>Number(item.price_per_day)>0);
+    setPriceState(value?.available===false?'conflict':valid?'ready':'unconfigured');
     if(!valid)setFieldError('placements','تعذر تكوين سعر كامل للمواضع المختارة. راجع إتاحة المواضع وأسعارها في الإدارة.');
     else clearFieldError('placements');clearFieldError('price');
    }).catch(error=>{if(live&&requestId===priceRequestRef.current){setPrice(null);setPriceState('error');setFieldError('price',errorText(error));}});
@@ -156,7 +160,7 @@ export default function MerchantAdsV2({ready}) {
   if(target>=2){if(!placements.length)next.placements='اختار موضعًا واحدًا على الأقل.';if(placements.some(id=>!relevantPlacements.some(item=>item.id===id)))next.placements='يوجد موضع لا يناسب نوع الإعلان الحالي؛ أعد اختياره من المواضع المقترحة.';if(!Number.isInteger(Number(days))||Number(days)<1||Number(days)>90)next.days='المدة من يوم إلى 90 يومًا.';}
   if(target>=3){
    if(!walletReady)next.wallet='رقم Vodafone Cash غير متاح؛ اطلب من الإدارة ضبطه قبل الدفع.';
-   if(!priceReady)next.price='السعر اليومي غير مكتمل؛ لا يمكن تأكيد إجمالي الطلب.';
+   if(!priceReady)next.price=priceState==='conflict'?'الموضع الحصري لم يعد متاحًا في المدة المختارة. ارجع واختر موضعًا آخر أو مدة مختلفة.':'السعر اليومي غير مكتمل؛ لا يمكن تأكيد إجمالي الطلب.';
    if(!transfer.trim()||transfer.trim().length<6)next.transfer='اكتب رقم الهاتف الذي حوّلت منه (6 أرقام على الأقل).';
    if(!proof)next.proof='ارفع صورة إثبات التحويل.';
   }
@@ -221,12 +225,12 @@ export default function MerchantAdsV2({ready}) {
     {adKind==='offer'&&!activePlacements.some(item=>item.id==='A06')&&<p className="merchant-ad-offer-unavailable" role="status">صفحة العروض هي المكان الأساسي لنوع إعلانك، لكنها غير مفعّلة حاليًا من الإدارة. تقدر تختار الأماكن الإضافية المتاحة مؤقتًا.</p>}
     <div id="merchant-ad-placement-options" className="merchant-placement-picker">
      <div className="merchant-placement-picker-heading"><b>اختار مكان ظهور إعلانك</b><small>اضغط على اسم المكان، والمعاينة هتتغير تحته مباشرة.</small></div>
-     <div className="merchant-placement-tabs" role="group" aria-label="المواضع الأنسب للإعلان">{primaryPlacements.map(item=><button type="button" key={item.id} className={'merchant-placement-tab'+(previewPlacement===item.id?' active':'')+(placements.includes(item.id)?' added':'')} aria-pressed={previewPlacement===item.id} onClick={()=>setPreviewPlacement(item.id)}><b>{item.name||names[item.id]}</b><small>{placements.includes(item.id)?'مضاف ✓':Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر غير محدد'}</small></button>)}</div>
-     {secondaryPlacements.length>0&&<><button type="button" className="merchant-secondary-toggle" aria-expanded={showSecondaryPlacements} onClick={()=>setShowSecondaryPlacements(value=>!value)}>{showSecondaryPlacements?'إخفاء المواضع الإضافية':'عرض مواضع إضافية مقترحة'} <span>{showSecondaryPlacements?'−':'＋'}</span></button>{showSecondaryPlacements&&<div className="merchant-placement-tabs secondary" role="group" aria-label="مواضع إضافية">{secondaryPlacements.map(item=><button type="button" key={item.id} className={'merchant-placement-tab'+(previewPlacement===item.id?' active':'')+(placements.includes(item.id)?' added':'')} aria-pressed={previewPlacement===item.id} onClick={()=>setPreviewPlacement(item.id)}><b>{item.name||names[item.id]}</b><small>{placements.includes(item.id)?'مضاف ✓':Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر غير محدد'}</small></button>)}</div>}</>}
+     <div className="merchant-placement-tabs" role="group" aria-label="المواضع الأنسب للإعلان">{primaryPlacements.map(item=><button type="button" key={item.id} className={'merchant-placement-tab'+(previewPlacement===item.id?' active':'')+(placements.includes(item.id)?' added':'')} aria-pressed={previewPlacement===item.id} onClick={()=>setPreviewPlacement(item.id)}><b>{item.name||names[item.id]}</b><small>{placements.includes(item.id)?'مضاف ✓':Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر غير محدد'} · {item.rotation_mode==='shared'?'مشترك':'حصري'}</small></button>)}</div>
+     {secondaryPlacements.length>0&&<><button type="button" className="merchant-secondary-toggle" aria-expanded={showSecondaryPlacements} onClick={()=>setShowSecondaryPlacements(value=>!value)}>{showSecondaryPlacements?'إخفاء المواضع الإضافية':'عرض مواضع إضافية مقترحة'} <span>{showSecondaryPlacements?'−':'＋'}</span></button>{showSecondaryPlacements&&<div className="merchant-placement-tabs secondary" role="group" aria-label="مواضع إضافية">{secondaryPlacements.map(item=><button type="button" key={item.id} className={'merchant-placement-tab'+(previewPlacement===item.id?' active':'')+(placements.includes(item.id)?' added':'')} aria-pressed={previewPlacement===item.id} onClick={()=>setPreviewPlacement(item.id)}><b>{item.name||names[item.id]}</b><small>{placements.includes(item.id)?'مضاف ✓':Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر غير محدد'} · {item.rotation_mode==='shared'?'مشترك':'حصري'}</small></button>)}</div>}</>}
      {!relevantPlacements.length&&<p className="merchant-ads-hint">لا توجد أماكن مفعّلة ومناسبة لهذا النوع حاليًا. تواصل مع الإدارة لتفعيل مواضع مناسبة.</p>}
     </div>
     {relevantPlacements.length>0&&<div className="merchant-placement-selected-details">
-     <div className="merchant-preview-focus-heading"><b>معاينة مباشرة: {names[visiblePreviewPlacement]||visiblePreviewPlacement}</b><small>{placementDetails[visiblePreviewPlacement]} ستشاهد الإعلان في مكانه الحقيقي داخل واجهة السكان.</small></div>
+     <div className="merchant-preview-focus-heading"><b>معاينة مباشرة: {names[visiblePreviewPlacement]||visiblePreviewPlacement}</b><small>{previewPlacementConfig?.rotation_mode==='shared'?'مكان مشترك: ممكن تظهر فيه إعلانات لأنشطة أخرى، والنظام يوزّع فرص الظهور بينها بعدالة.':'مكان حصري: لا يقبل إعلانًا آخر في نفس الفترة بعد تأكيد الحجز.'}</small><small>{placementDetails[visiblePreviewPlacement]} ستشاهد الإعلان في مكانه الحقيقي داخل واجهة السكان.</small></div>
      <MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} businessId={business}/>
      <div className="merchant-selected-placement-summary"><b>الأماكن اللي اخترتها</b><span>{placements.length?placements.map(id=>names[id]||id).join(' · '):'لم تضف أي موضع بعد؛ اضغط إضافة هذا الموضع للترويج.'}</span></div>
      <label className="field merchant-duration-field">مدة الترويج<input type="number" min="1" max="90" required value={days} onChange={event=>{touch();setDays(clamp(Number(event.target.value)||1,1,90));clearFieldError('days')}}/><small>المدة موحدة لكل المواضع التي ستضيفها لهذا الطلب، من يوم إلى 90 يومًا.</small><FieldError>{errors.days}</FieldError></label>
@@ -234,7 +238,8 @@ export default function MerchantAdsV2({ready}) {
      {placements.length>0&&<button type="button" className="merchant-add-placement-cta" onClick={()=>document.getElementById('merchant-ad-placement-options')?.scrollIntoView({behavior:'smooth',block:'start'})}>＋ أضف موضعًا ترويجيًا آخر</button>}
     </div>}
     <FieldError>{errors.placements}</FieldError>
-    {placements.length>0&&<div className="merchant-ad-price-status" role="status">{priceState==='loading'?'بنحسب التكلفة تلقائيًا حسب اختياراتك…':priceState==='ready'?'تم تحديث التكلفة تلقائيًا من أسعار الإدارة.':priceState==='unconfigured'?'لا يمكن حساب إجمالي صحيح: سعر موضع واحد أو أكثر غير متاح.':priceState==='error'?(errors.price||'تعذر حساب التكلفة؛ احتفظنا باختياراتك.'):'جاري تجهيز التكلفة.'}</div>}
+    {placements.length>0&&<div className="merchant-ad-price-status" role="status">{priceState==='loading'?'بنحسب التكلفة ونتأكد إن الأماكن متاحة…':priceState==='ready'?'تم تحديث التكلفة، والأماكن المختارة متاحة حاليًا.':priceState==='conflict'?'فيه مكان حصري مشغول خلال المدة دي. مش هنطلب منك الدفع عليه؛ شوف التفاصيل واختار مكانًا آخر أو مدة مختلفة.':priceState==='unconfigured'?'لا يمكن حساب إجمالي صحيح: سعر موضع واحد أو أكثر غير متاح.':priceState==='error'?(errors.price||'تعذر حساب التكلفة؛ احتفظنا باختياراتك.'):'جاري تجهيز التكلفة.'}</div>}
+    {priceState==='conflict'&&<p role="alert">{(price?.conflicts||[]).map(item=>(names[item.placement_id]||item.placement_id)+' ('+(item.reason==='active'?'عليه إعلان شغال':'عليه طلب آخر محجوز مؤقتًا')).join('، ')}. اختار موضعًا مشغولًا أقل أو غيّر مدة الإعلان.</p>}
     {errors.price&&<FieldError>{errors.price}</FieldError>}
    </section>}
    {step===3&&<section className="merchant-wizard-panel">
