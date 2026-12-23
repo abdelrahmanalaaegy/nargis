@@ -104,8 +104,8 @@ test('merchant data queries include automated review reasons',()=>{
 
 
 test('authenticated merchants have SQL privileges needed by the owner-scoped catalog and photo RLS policies',()=>{
- assert.match(merchantWriteGrantsMigration,/grant insert, update on public\\.catalog_items to authenticated/i);
- assert.match(merchantWriteGrantsMigration,/grant insert, update on public\\.listing_photos_v5 to authenticated/i);
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\.catalog_items to authenticated/i);
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\.listing_photos_v5 to authenticated/i);
 });
 
 test('owners can correct photos on rejected products without public exposure',()=>{
