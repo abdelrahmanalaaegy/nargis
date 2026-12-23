@@ -118,7 +118,7 @@ test('photo save and delete execute minimal writes then verify with an uncached 
  }};
  const api={hasSession:()=>true,rest:async(...args)=>{writes.push(args);}};
  const compile=source=>new Function('window','api','listingPhotoKeyV5','validId','demoOn','photoDataURL',source+';return window;');
- const helpers=[()=> 'catalog_id',()=>true,()=>false,value=>value];
+ const helpers=[()=> 'catalog_id',()=>true,()=>false,value=>'data:image/webp;base64,'+value];
  const saveWindow=compile(extract('nargisSaveListingPhotoV5'))(windowMock,api,...helpers);
  const saved=await saveWindow.nargisSaveListingPhotoV5('product','item-1','data:image/webp;base64,AAAA');
  assert.equal(saved.id,'photo-1');
