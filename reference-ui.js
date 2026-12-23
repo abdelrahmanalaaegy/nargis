@@ -1028,7 +1028,7 @@ window.nargisMerchantAdsV2Price=async function(placements,days){
 window.nargisMerchantAdsV2Create=async function(body){
  try{
   const result=await api.rpc('create_merchant_ad_request_v2',{
-   p_business_id:body.business_id,p_idempotency_key:body.idempotency_key,p_title:body.title,
+   p_business_id:body.business_id,p_idempotency_key:body.idempotency_key,p_title:body.title,p_ad_kind:body.ad_kind,
    p_placements:body.placements,p_duration_days:body.duration_days,p_creative_type:body.creative_type,
    p_creative_b64:body.creative_b64,p_transfer_number:body.transfer_number,p_proof_type:body.proof_type,p_proof_b64:body.proof_b64
   },{timeoutMs:20000,diagnosticScope:'merchant-ad-submit'});
