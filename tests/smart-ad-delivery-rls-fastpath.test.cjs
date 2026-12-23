@@ -42,7 +42,7 @@ test('resident listing-photo reads avoid recursive policies and preserve owner/a
   assert.match(migration, /can_read_listing_photo_v2[\s\S]*?security definer[\s\S]*?set search_path=''[\s\S]*?set row_security=off/i);
   assert.match(migration, /join nargis_public_lookup\.visible_business_ids v on v\.business_id=c\.business_id/);
   assert.match(migration, /join nargis_public_lookup\.visible_business_ids v on v\.business_id=o\.business_id/);
-  assert.match(migration, /b\.owner_id=\(select auth\.uid\(\)\)/);
+  assert.match(migration, /b\.owner_id=\(select auth\.uid\(\)\)[\s\S]*?b\.deleted_at is null/);
   assert.match(migration, /create policy listing_photo_public_fast_v2[\s\S]*?can_read_listing_photo_v2\(id\)/);
   assert.match(migration, /create policy listing_photos_v5_read_authenticated_fast_v2[\s\S]*?can_read_listing_photo_v2\(id\)/);
   assert.match(migration, /drop policy if exists nargis_listing_photo_deleted_business_guard_anon_v1 on public\.listing_photos_v5/);
