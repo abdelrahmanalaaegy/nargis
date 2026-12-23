@@ -59,8 +59,6 @@ function clearRoleHomeCache({ preserveCurrent = false } = {}) {
 if (typeof window !== 'undefined') {
   window.addEventListener('nargis-auth-changed', () => clearRoleHomeCache({ preserveCurrent: true }));
   // A write should refresh the feed in the background, not discard its last visible copy.
-  // Keep the last visible copy while a background refresh is running.
-  window.addEventListener('nargis-data-cache-invalidated', () => {});
 }
 
 function useRoleHomeFeed(role,active,ready) {
