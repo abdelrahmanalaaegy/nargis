@@ -18,7 +18,7 @@ export function createResidentHome(shared) {
     const forceRefreshRef=useRef(false);
     const [reload,setReload]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
-    useEffect(()=>{const changed=()=>setReload(x=>x+1);window.addEventListener('nargis-demo-change',changed);return()=>window.removeEventListener('nargis-demo-change',changed);},[]);
+    useEffect(()=>{const changed=()=>setReload(x=>x+1);const refresh=()=>{forceRefreshRef.current=true;setReload(x=>x+1);};window.addEventListener('nargis-demo-change',changed);window.addEventListener('nargis-data-cache-invalidated',refresh);return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('nargis-data-cache-invalidated',refresh);};},[]);
     useEffect(()=>{
       const region=document.getElementById('region');
       if(!region)return;
@@ -32,7 +32,7 @@ export function createResidentHome(shared) {
       setFeed(old=>({...old,state:old.rows.length?'ready':'loading',error:false}));
       const force=forceRefreshRef.current;
       window.nargisHomeFeed(force,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});}})
-        .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));});
+        .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setFeed(old=>({...old,state:old.rows.length?'ready':'error',error:true}));window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>window.nargisRefreshSettled?.());
       return()=>controller.abort();
     },[active,ready,reload,areaVersion]);
     useEffect(()=>{
@@ -41,7 +41,7 @@ export function createResidentHome(shared) {
       const pending=window.nargisVisibleSectionIds(force,{signal:controller.signal});
       forceRefreshRef.current=false;
       pending.then(ids=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setVisibleSections(new Set(ids));setSectionsError(false);setSectionsSlow(false);}})
-       .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setSectionsError(true);});
+       .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setSectionsError(true);window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>window.nargisRefreshSettled?.());
       return()=>controller.abort();
     },[active,ready,reload]);
     useEffect(()=>{const refresh=()=>{const now=Date.now();if(now-lastSuccessfulLoad.current>=60000&&now-lastResumeRefresh.current>=1000){lastResumeRefresh.current=now;setReload(value=>value+1);}};const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
