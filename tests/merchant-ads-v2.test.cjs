@@ -107,16 +107,21 @@ test('merchant price quote is explicitly allowlisted as a cancellable read-only 
  assert.match(backend,/function nargisIsReadOnlyRpc\(name\)\{return \[[^\]]*merchant_ad_price_v2/);
  assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
  assert.match(merchant,/!paymentReady/);
- assert.match(merchant,/emptyLabel/);
+ assert.match(merchant,/ResidentPlacementPreview/);
 });
-test('merchant ad wizard uses one placement preview and custom file inputs with crop zoom',()=>{
- assert.match(merchant,/merchant-ads-stepper/);
- assert.match(merchant,/merchant-ad-device/);
- assert.doesNotMatch(merchant,/merchant-ad-device-top|merchant-ad-device-context/);
- assert.match(merchant,/إطار الهاتف للتوضيح فقط/);
+test('merchant placement preview reuses resident context and stays above the placement list',()=>{
+ const residentPreview=read('src/ads-preview.jsx');
+ assert.match(merchant,/import \{PlacementPreview as ResidentPlacementPreview\} from '\.\/ads-preview\.jsx'/);
+ assert.match(merchant,/function MerchantPlacementPreview/);
+ assert.match(merchant,/شوف الإعلان في مكانه داخل تطبيق السكان/);
+ assert.ok(merchant.indexOf('merchant-preview-focus')<merchant.indexOf('merchant-ad-placement-list'));
+ assert.match(merchant,/activePlacements\.map\(item=><button/);
+ assert.match(merchant,/setPreviewPlacement\(item\.id\)/);
+ assert.match(merchant,/showContextInput=\{false\}/);
+ assert.match(residentPreview,/contextual&&showContextInput/);
+ assert.doesNotMatch(merchant,/merchant-ad-device|merchant-ad-preview-wrap|إطار الهاتف للتوضيح فقط/);
  assert.match(merchant,/merchant-file-picker/);
  assert.match(merchant,/merchant-zoom-control/);
- assert.doesNotMatch(merchant,/merchant-ad-placement-preview/);
 });
 test('legacy request codes are mapped to Arabic labels instead of raw enum values',()=>{
  assert.match(merchant,/const legacyPackage=\{plus:'باقة بلس'/);
