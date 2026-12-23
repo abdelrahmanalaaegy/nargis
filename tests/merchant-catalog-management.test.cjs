@@ -118,13 +118,13 @@ test('owners can correct photos on rejected products without public exposure',()
 
 
 test('listing photo owner checks run through a narrowly scoped definer predicate',()=>{
- assert.match(photoOwnerPolicyMigration,/create or replace function nargis_private\\.can_manage_listing_photo_parent_v1/i);
- assert.match(photoOwnerPolicyMigration,/security definer/i);
- assert.match(photoOwnerPolicyMigration,/set row_security to 'off'/i);
- assert.match(photoOwnerPolicyMigration,/num_nonnulls\\(p_catalog_id,p_offer_id\\)=1/i);
- assert.match(photoOwnerPolicyMigration,/c\\.status in \\('pending','approved','rejected'\\)/i);
- assert.match(photoOwnerPolicyMigration,/b\\.owner_id=\\(select auth\\.uid\\(\\)\\)/i);
- assert.match(photoOwnerPolicyMigration,/grant execute on function nargis_private\\.can_manage_listing_photo_parent_v1\\(uuid,uuid\\) to authenticated/i);
- assert.match(photoOwnerPolicyMigration,/nargis_private\\.can_manage_listing_photo_parent_v1\\(catalog_id,offer_id\\)/i);
- assert.match(photoOwnerPolicyMigration,/review_reason is null/i);
+ assert.ok(photoOwnerPolicyMigration.includes('create or replace function nargis_private.can_manage_listing_photo_parent_v1'));
+ assert.ok(photoOwnerPolicyMigration.includes('security definer'));
+ assert.ok(photoOwnerPolicyMigration.includes("set row_security to 'off'"));
+ assert.ok(photoOwnerPolicyMigration.includes('num_nonnulls(p_catalog_id,p_offer_id)=1'));
+ assert.ok(photoOwnerPolicyMigration.includes("c.status in ('pending','approved','rejected')"));
+ assert.ok(photoOwnerPolicyMigration.includes('b.owner_id=(select auth.uid())'));
+ assert.ok(photoOwnerPolicyMigration.includes('grant execute on function nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid) to authenticated'));
+ assert.ok(photoOwnerPolicyMigration.includes('nargis_private.can_manage_listing_photo_parent_v1(catalog_id,offer_id)'));
+ assert.ok(photoOwnerPolicyMigration.includes('review_reason is null'));
 });
