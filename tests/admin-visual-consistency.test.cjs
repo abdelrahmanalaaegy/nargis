@@ -30,10 +30,10 @@ test('control shortcut icons share a restrained, consistent visual system', () =
   }
 });
 
-test('every NARGIS app uses the branded splash on each app launch', () => {
+test('every NARGIS app shows the full splash once per tab session, then uses compact refresh loading', () => {
   const bootMode = read('boot-mode.js');
-  assert.ok(bootMode.includes("document.documentElement.dataset.launch='intro'"));
-  assert.equal(bootMode.includes('sessionStorage'), false, 'launch splash must not be suppressed after the first visit');
+  assert.ok(bootMode.includes("document.documentElement.dataset.launch=showIntro?'intro':'resume'"));
+  assert.ok(bootMode.includes('sessionStorage'), 'first-visit state is kept for this tab session');
   for (const file of ['index.html', 'business.html', 'control.html']) {
     const html = read(file);
     assert.ok(html.includes('id="boot-splash"'), file + ' contains its branded splash');
