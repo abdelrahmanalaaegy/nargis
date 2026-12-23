@@ -112,6 +112,8 @@ test('merchant price quote is explicitly allowlisted as a cancellable read-only 
 test('merchant ad wizard uses one placement preview and custom file inputs with crop zoom',()=>{
  assert.match(merchant,/merchant-ads-stepper/);
  assert.match(merchant,/merchant-ad-device/);
+ assert.doesNotMatch(merchant,/merchant-ad-device-top|merchant-ad-device-context/);
+ assert.match(merchant,/إطار الهاتف للتوضيح فقط/);
  assert.match(merchant,/merchant-file-picker/);
  assert.match(merchant,/merchant-zoom-control/);
  assert.doesNotMatch(merchant,/merchant-ad-placement-preview/);
