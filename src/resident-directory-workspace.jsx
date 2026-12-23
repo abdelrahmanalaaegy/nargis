@@ -66,8 +66,8 @@ export function createResidentDirectory(shared) {
         ?{...old,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey});
       const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false;
-      const timer=window.setTimeout(()=>{requestStarted=true;window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
-        .then(data=>{if(!cancelled&&data)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});});})
+      const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:controller.signal})
+        .then(data=>{requestStarted=true;if(!cancelled&&data)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...data,queryKey:q,requestKey,refreshing:false,refreshError:false});});})
         .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});},delay);
       return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.();window.nargisCancelDirectoryPage?.();};
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
