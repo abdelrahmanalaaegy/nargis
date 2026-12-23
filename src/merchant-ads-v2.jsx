@@ -91,19 +91,16 @@ function FilePicker({id,label,accept,onChange,file,hint,error}) {
 function PlacementPreview({placement,title,source}) {
  const context=contexts[placement]||contexts.A01;
  return <section className="merchant-ad-preview-wrap" aria-label="معاينة الإعلان في تطبيق السكان">
-  <div className="merchant-ad-preview-heading"><div><small>معاينة مباشرة</small><b>{names[placement]||'موضع الإعلان'}</b><span>{context.note}</span></div><span className="merchant-ad-preview-chip">تطبيق السكان</span></div>
+  <div className="merchant-ad-preview-heading"><div><small>معاينة مباشرة</small><b>{names[placement]||'موضع الإعلان'}</b><span>{context.page} · {context.note}</span></div><span className="merchant-ad-preview-chip">تطبيق السكان</span></div>
   <div className="merchant-ad-device">
    <div className="merchant-ad-device-screen" dir="rtl">
-    <div className="merchant-ad-device-top"><span className="merchant-device-brand">النرجس</span><span>{context.page}</span><span aria-hidden="true">⋮</span></div>
-    <div className="merchant-ad-device-context"><b>{context.section}</b><small>{context.note}</small></div>
     <section className="home-ad-section smart-ad-placement" data-placement={placement} aria-label="إعلان ممول">
      <div className="resident-section-head"><small>إعلان ممول</small></div>
      <div className="home-ad-frame"><CampaignCreative title={title||'عنوان إعلانك'} source={source||null} type="image/webp" preview emptyLabel={source?'جاري تجهيز المعاينة…':'ارفع صورة الإعلان لعرضها هنا'}/></div>
     </section>
-    <div className="merchant-ad-device-foot"><span/><span/><span/></div>
    </div>
   </div>
-  <small className="merchant-ad-preview-footnote">إطار الإعلان ومقاسه مأخوذان من مكوّن الإعلان الفعلي في تطبيق السكان. المعاينة لا تمثل إعلانًا منشورًا.</small>
+  <small className="merchant-ad-preview-footnote">إطار الإعلان ومقاسه مأخوذان من مكوّن الإعلان الفعلي في تطبيق السكان. إطار الهاتف للتوضيح فقط، وليس لقطة للصفحة كاملة.</small>
  </section>;
 }
 function RequestCard({row}) {
