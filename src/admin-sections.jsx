@@ -28,7 +28,7 @@ export default function AdminSections({ready}){
       if(controller.signal.aborted)return;
       if(data?.state!=='ready'){window.nargisStageRefresh?.(()=>setState(data?.state||'error'));window.nargisRefreshError?.();return;}
       window.nargisStageRefresh?.(()=>{setSections(Array.isArray(data.sections)?data.sections:[]);setAudit(Array.isArray(data.audit)?data.audit:[]);setHasLoaded(true);setRefreshRequired(false);setState('ready');});
-    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');window.nargisRefreshError?.();return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setState('error'));window.nargisRefreshError?.();}}).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.();});
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setState('error'));window.nargisRefreshError?.();}}).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.();});
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
 
