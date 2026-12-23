@@ -5,6 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const sql=read('supabase/migrations/20261223160000_nargis_exclusive_ad_placement_reservations_v1.sql');
 const merchant=read('src/merchant-ads-v2.jsx');
+const admin=read('src/admin-merchant-ads-v2.jsx');
 
 test('exclusive placements are serialized and checked on both submit and approval',()=>{
  assert.match(sql,/order by p\.placement_id for update/gi);
