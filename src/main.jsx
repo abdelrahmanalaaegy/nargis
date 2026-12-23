@@ -27,7 +27,9 @@ const deferredInstallPrompt={current:null};
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt.current=event;});
 const legacyScripts = ['legacy-runtime.js'];
 window.nargisReactShell = true;
-window.nargisRefreshSettled=()=>window.dispatchEvent(new Event('nargis-refresh-settled'));
+window.nargisPullRefreshActive=false;
+window.nargisRefreshSettled=()=>{if(window.nargisPullRefreshActive)window.dispatchEvent(new Event('nargis-refresh-settled'));};
+window.nargisRefreshError=()=>{if(window.nargisPullRefreshActive)window.dispatchEvent(new Event('nargis-refresh-error'));};
 
 const applications = {
   resident: { name: 'النرجس', tagline: 'مجتمع أقرب، يوم أجمل', logo: 'assets/brand/resident-full.svg', icon: 'assets/brand/resident-install-v2-192.png', start: 'home', nav: [['#home','الرئيسية','home'],['#directory-ui','استكشف','search'],['#publish','انشر','plus'],['#favorites','المفضلة','heart'],['#account','الحساب','user']] },
@@ -158,10 +160,10 @@ function AppShell({entryRole}={}) {
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
   useEffect(()=>{
     let startY=0,tracking=false,finishTimer=null,messageTimer=null,settleTimer=null;
-    const stop=(message='')=>{setPullRefreshing(false);if(finishTimer)clearTimeout(finishTimer);if(settleTimer)clearTimeout(settleTimer);if(message){setPullMessage(message);if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>setPullMessage(''),3200);}};
+    const stop=(message='')=>{window.nargisPullRefreshActive=false;setPullRefreshing(false);if(finishTimer)clearTimeout(finishTimer);if(settleTimer)clearTimeout(settleTimer);if(message){setPullMessage(message);if(messageTimer)clearTimeout(messageTimer);messageTimer=setTimeout(()=>setPullMessage(''),3200);}};
     const start=event=>{if(event.touches?.length!==1||window.scrollY>1)return;const target=event.target;if(target?.closest?.('input,textarea,select,button,[contenteditable="true"],dialog,[data-no-pull-refresh]'))return;startY=event.touches[0].clientY;tracking=true;};
     const move=event=>{if(!tracking||event.touches?.length!==1)return;const delta=event.touches[0].clientY-startY;if(delta>10&&window.scrollY<=1)event.preventDefault();else if(delta<0)tracking=false;};
-    const end=event=>{if(!tracking)return;tracking=false;const endY=event.changedTouches?.[0]?.clientY??startY;if(endY-startY<72||window.scrollY>1)return;setPullMessage('');setPullRefreshing(true);if(finishTimer)clearTimeout(finishTimer);window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{source:'pull-to-refresh',role}}));finishTimer=setTimeout(()=>stop('التحديث استغرق وقتًا أطول؛ البيانات السابقة ما زالت ظاهرة.'),12000);};
+    const end=event=>{if(!tracking)return;tracking=false;const endY=event.changedTouches?.[0]?.clientY??startY;if(endY-startY<72||window.scrollY>1)return;setPullMessage('');window.nargisPullRefreshActive=true;setPullRefreshing(true);if(finishTimer)clearTimeout(finishTimer);window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{source:'pull-to-refresh',role}}));finishTimer=setTimeout(()=>stop('التحديث استغرق وقتًا أطول؛ البيانات السابقة ما زالت ظاهرة.'),12000);};
     const cancel=()=>{tracking=false;};
     const settled=()=>{if(!document.body.dataset.appRole||document.body.dataset.appRole!==role)return;if(settleTimer)clearTimeout(settleTimer);settleTimer=setTimeout(()=>stop(),650);};
     const failed=()=>stop('تعذر تحديث بعض البيانات؛ بنعرض البيانات السابقة.');
