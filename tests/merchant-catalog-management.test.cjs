@@ -7,9 +7,13 @@ const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
 const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
+const autoModerationMigration=fs.readFileSync('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql','utf8');
+const rejectedPhotoOwnerMigration=fs.readFileSync('supabase/migrations/20261224100000_nargis_rejected_catalog_photo_owner_access_v1.sql','utf8');
+const merchantWriteGrantsMigration=fs.readFileSync('supabase/migrations/20261224110000_nargis_catalog_merchant_write_grants_v1.sql','utf8');
+const photoOwnerPolicyMigration=fs.readFileSync('supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
- assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
+ assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
@@ -49,4 +53,135 @@ test('pending products can receive a photo without becoming public before approv
  assert.match(workspace,/itemId&&item\.status!=='suspended'&&\(type==='catalog_items'\|\|item\.status==='approved'\)\?\<ListingPhotoEditor/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
  assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
+});
+
+
+test('catalog moderation is decided server-side rather than trusted from the merchant payload',()=>{
+ assert.match(autoModerationMigration,/create trigger zzzz_catalog_item_auto_review_v1/);
+ assert.match(autoModerationMigration,/new\.status:=v_decision/);
+ assert.match(autoModerationMigration,/status in \('pending','approved','rejected'\)/);
+ assert.match(autoModerationMigration,/review_reason_code/);
+ assert.match(autoModerationMigration,/drop policy if exists nargis_deep_update_auth/);
+ assert.match(autoModerationMigration,/status in \('pending','approved','rejected'\)/);
+ assert.match(autoModerationMigration,/catalog_item_auto_review_audit/);
+ assert.match(autoModerationMigration,/possible_duplicate/);
+ assert.match(autoModerationMigration,/prohibited_content/);
+ assert.match(autoModerationMigration,/invalid_fields/);
+ assert.match(autoModerationMigration,/char_length\(btrim\(coalesce\(new\.name,''\)\)\)/);
+ assert.match(autoModerationMigration,/status <> 'rejected'/);
+});
+
+test('merchant cannot expose a pending or rejected product photo to the public',()=>{
+ assert.match(autoModerationMigration,/c\.status in \('pending','approved','rejected'\)/);
+ assert.match(autoModerationMigration,/public photo reader additionally requires the parent catalog item to be approved/);
+});
+
+test('merchant product photo editor has a visible contain preview and no technical guidance paragraph',()=>{
+ assert.match(photos,/listing-photo-preview-frame-v5/);
+ assert.match(photos,/listing-photo-preview-v5/);
+ assert.match(runtime,/body:old\?\{image_b64:data\}:\{\[key\]:id,image_b64:data,status:'approved'\}/);
+ assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
+});
+
+test('photo writes avoid same-statement RETURNING and verify the committed owner-visible state',()=>{
+ const saveStart=runtime.indexOf('window.nargisSaveListingPhotoV5=async function');
+ const saveEnd=runtime.indexOf('\n};',saveStart)+3;
+ assert.ok(saveStart>=0&&saveEnd>saveStart);
+ const save=runtime.slice(saveStart,saveEnd);
+ assert.ok(save.includes("prefer:'return=minimal'"));
+ assert.ok(save.includes('const saved=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true})'));
+ assert.ok(!save.includes('return=representation'));
+ const readStart=runtime.indexOf('window.nargisListingPhotoV5=async function');
+ assert.ok(runtime.slice(readStart,readStart+180).includes('{signal,forceRefresh=false}'));
+ const removeStart=runtime.indexOf('window.nargisDeleteListingPhotoV5=async function');
+ const removeEnd=runtime.indexOf('\n};',removeStart)+3;
+ assert.ok(removeStart>=0&&removeEnd>removeStart);
+ const remove=runtime.slice(removeStart,removeEnd);
+ assert.ok(remove.includes("method:'DELETE',prefer:'return=minimal'"));
+ assert.ok(remove.includes('const remaining=await window.nargisListingPhotoV5(kind,id,true,{forceRefresh:true})'));
+ assert.ok(!remove.includes('return=representation'));
+ assert.ok(!remove.includes('nargis-data-cache-invalidated'));
+});
+test('photo save and delete execute minimal writes then verify with an uncached owner read',async()=>{
+ const extract=name=>{
+  const start=runtime.indexOf('window.'+name+'=async function');
+  const end=runtime.indexOf('\n};',start)+3;
+  assert.ok(start>=0&&end>start,`missing ${name}`);
+  return runtime.slice(start,end);
+ };
+ const writes=[];
+ let reads=0;
+ const windowMock={nargisListingPhotoV5:async()=>{
+  reads++;
+  if(reads===1)return null;
+  return {id:'photo-1',status:'approved',revision:2};
+ }};
+ const api={hasSession:()=>true,rest:async(...args)=>{writes.push(args);}};
+ const compile=source=>new Function('window','api','listingPhotoKeyV5','validId','demoOn','photoDataURL',source+';return window;');
+ const helpers=[()=> 'catalog_id',()=>true,()=>false,value=>'data:image/webp;base64,'+value];
+ const saveWindow=compile(extract('nargisSaveListingPhotoV5'))(windowMock,api,...helpers);
+ const saved=await saveWindow.nargisSaveListingPhotoV5('product','item-1','data:image/webp;base64,AAAA');
+ assert.equal(saved.id,'photo-1');
+ assert.equal(writes[0][2].method,'POST');
+ assert.equal(writes[0][2].prefer,'return=minimal');
+ assert.equal(reads,2);
+ assert.equal(writes.length,1);
+
+ writes.length=0;reads=0;
+ windowMock.nargisListingPhotoV5=async()=>{
+  reads++;
+  return reads===1?{id:'photo-1',revision:2,status:'approved'}:null;
+ };
+ const deleteWindow=compile(extract('nargisDeleteListingPhotoV5'))(windowMock,api,...helpers);
+ assert.equal(await deleteWindow.nargisDeleteListingPhotoV5('product','item-1'),true);
+ assert.equal(writes[0][2].method,'DELETE');
+ assert.equal(writes[0][2].prefer,'return=minimal');
+ assert.equal(reads,2);
+ assert.equal(writes.length,1);
+});
+
+test('merchant sees automated moderation status and reasons in product management',()=>{
+ assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
+ assert.match(workspace,/item\.review_reason/);
+ assert.match(workspace,/سبب القرار:/);
+ assert.match(workspace,/قيد التقييم الآلي/);
+ assert.match(workspace,/حفظ المنتج/);
+});
+
+test('all substantive merchant edits are re-evaluated by server rules',()=>{
+ assert.match(autoModerationMigration,/old\.status in \('approved','pending','rejected'\)/);
+ assert.doesNotMatch(autoModerationMigration,/and new\.status='pending'/);
+ assert.match(autoModerationMigration,/new\.description is distinct from old\.description/);
+ assert.match(autoModerationMigration,/Re-check every substantive merchant edit/);
+});
+
+test('merchant data queries include automated review reasons',()=>{
+ assert.match(runtime,/review_reason,review_reason_code/);
+ assert.match(runtime,/review_reason/);
+});
+
+
+test('authenticated merchants have SQL privileges needed by the owner-scoped catalog and photo RLS policies',()=>{
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\.catalog_items to authenticated/i);
+ assert.match(merchantWriteGrantsMigration,/grant insert, update on public\.listing_photos_v5 to authenticated/i);
+});
+
+test('owners can correct photos on rejected products without public exposure',()=>{
+ assert.match(rejectedPhotoOwnerMigration,/c\.status in \('pending','approved','rejected'\)/);
+ assert.match(rejectedPhotoOwnerMigration,/c\.merchant_deleted_at is null/);
+ assert.match(rejectedPhotoOwnerMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
+ assert.match(rejectedPhotoOwnerMigration,/status='approved'/);
+});
+
+
+test('listing photo owner checks run through a narrowly scoped definer predicate',()=>{
+ assert.ok(photoOwnerPolicyMigration.includes('create or replace function nargis_private.can_manage_listing_photo_parent_v1'));
+ assert.ok(photoOwnerPolicyMigration.includes('security definer'));
+ assert.ok(photoOwnerPolicyMigration.includes("set row_security to 'off'"));
+ assert.ok(photoOwnerPolicyMigration.includes('num_nonnulls(p_catalog_id,p_offer_id)=1'));
+ assert.ok(photoOwnerPolicyMigration.includes("c.status in ('pending','approved','rejected')"));
+ assert.ok(photoOwnerPolicyMigration.includes('b.owner_id=(select auth.uid())'));
+ assert.ok(photoOwnerPolicyMigration.includes('grant execute on function nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid) to authenticated'));
+ assert.ok(photoOwnerPolicyMigration.includes('nargis_private.can_manage_listing_photo_parent_v1(catalog_id,offer_id)'));
+ assert.ok(photoOwnerPolicyMigration.includes('review_reason is null'));
 });
