@@ -74,11 +74,12 @@ export function rankAds(campaigns,placementId,context={},now=Date.now()){
   const impressions=Math.max(0,Number(c.delivery_load?.[placementId]??c.impressions)||0)+Math.max(0,Number(c.session_impressions)||0)*10;
   const fairness=100/(1+impressions/100);
   const score=.6*relation.score+.15*clamp(c.priority)+.15*fairness+.1*clamp(c.quality);
-  return [{campaign:c,relation:relation.kind,score}];
+  return [{campaign:c,relation:relation.kind,score,deliveryLoad:impressions}];
  }).sort((a,b)=>{
   // A04 requires direct matches; A05 prefers complementary inventory after A04.
   if(placementId==='A05'){const pref=x=>x.relation==='complement'?2:x.relation==='direct'?1:0;const d=pref(b)-pref(a);if(d)return d;}
   else {const d=({direct:3,complement:2,category:1,general:0}[b.relation]??0)-({direct:3,complement:2,category:1,general:0}[a.relation]??0);if(d)return d;}
+  const loadDiff=a.deliveryLoad-b.deliveryLoad;if(loadDiff)return loadDiff;
   const diff=b.score-a.score;if(diff)return diff;
   if(context.rotationSeed){const hash=id=>{let h=2166136261;for(const char of String(context.rotationSeed)+id)h=Math.imul(h^char.charCodeAt(0),16777619);return h>>>0;};const d=hash(a.campaign.id)-hash(b.campaign.id);if(d)return d;}
   return a.campaign.id.localeCompare(b.campaign.id);
