@@ -88,3 +88,8 @@ test('edited pending catalog products are re-evaluated by server rules',()=>{
  assert.match(autoModerationMigration,/old\.status in \('pending','rejected'\)/);
  assert.match(autoModerationMigration,/new\.description is distinct from old\.description/);
 });
+
+test('merchant data queries include automated review reasons',()=>{
+ assert.match(runtime,/review_reason,review_reason_code/);
+ assert.match(runtime,/review_reason/);
+});
