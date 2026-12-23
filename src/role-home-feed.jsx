@@ -59,7 +59,8 @@ function clearRoleHomeCache({ preserveCurrent = false } = {}) {
 if (typeof window !== 'undefined') {
   window.addEventListener('nargis-auth-changed', () => clearRoleHomeCache({ preserveCurrent: true }));
   // A write should refresh the feed in the background, not discard its last visible copy.
-  window.addEventListener('nargis-data-cache-invalidated', clearRoleHomeMemoryCache);
+  // Keep the last visible copy while a background refresh is running.
+  window.addEventListener('nargis-data-cache-invalidated', () => {});
 }
 
 function useRoleHomeFeed(role,active,ready) {
@@ -74,7 +75,7 @@ function useRoleHomeFeed(role,active,ready) {
   useEffect(()=>{
     if(role!=='control'&&role!=='business')return;
     const key=roleHomeKey(role);
-    const invalidate=()=>{roleHomeCache.delete(key);setReload(x=>x+1)};
+    const invalidate=()=>{setReload(x=>x+1)};
     const authChanged=()=>{if(roleHomeKey(role)!==key){roleHomeCache.delete(key);removeRoleHomePersistentCache(key);setFeed({state:'loading'});}setReload(x=>x+1);};
     const complianceReady=event=>{
       const currentKey=roleHomeKey(role);
@@ -119,7 +120,7 @@ function useRoleHomeFeed(role,active,ready) {
                 :'تعذر تحميل البيانات من الخادم.';
         setFeed({state:'error',message});
       }
-    }).finally(()=>clearTimeout(timer));
+    }).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
     return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
   },[role,active,ready,reload,isAdminReview]);
   return {feed,retry:()=>{if(role==='control'||role==='business'){clearRoleHomeMemoryCache();if(role==='business')removeRoleHomePersistentCache(roleHomeKey(role));}setReload(x=>x+1);}};
