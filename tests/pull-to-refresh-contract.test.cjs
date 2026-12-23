@@ -34,7 +34,7 @@ test('ad placements reserve the exact ad-frame ratio and preload selected creati
 });
 
 test('directory and offers refresh paths report completion and retain existing offers on failure',()=>{
- assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshSettled/);
- assert.match(read('src/resident-offers.jsx'),/nargisRefreshSettled/);
+ assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshTaskDone/);
+ assert.match(read('src/resident-offers.jsx'),/nargisRefreshTaskDone/);
  assert.match(read('src/resident-offers.jsx'),/old\.offers\?\.length\?old:/);
 });
