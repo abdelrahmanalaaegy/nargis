@@ -96,7 +96,8 @@ test('ad screens have bounded reads and writes with retryable Arabic errors, and
  assert.match(bridge,/NARGIS_AD_DECISION_TIMEOUT/);
  assert.match(merchant,/استغرق تحميل بيانات الإعلان أكثر من 12 ثانية/);
  assert.match(merchant,/canvasFitBlob\(proof\)/);
- assert.match(merchant,/تعذر حساب السعر/);
+ assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
+ assert.match(merchant,/لا يمكن حساب إجمالي صحيح/);
  assert.match(admin,/استغرق تحميل مركز الإعلانات أكثر من 12 ثانية/);
 });
 
