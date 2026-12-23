@@ -17,7 +17,6 @@ alter table public.ad_merchant_requests_v2
   check (
     cardinality(placements) between 1 and 10
     and array_position(placements,null) is null
-    and cardinality(placements)=cardinality(array(select distinct unnest(placements)))
     and placements <@ array['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10']::text[]
   );
 
