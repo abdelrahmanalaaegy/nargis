@@ -41,7 +41,7 @@ export function createResidentOffers(shared) {
       if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
       const controller=new AbortController();setFeed(old=>({...old,state:old.offers?.length?'ready':'loading'}));
       const timer=setTimeout(()=>window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted){lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',...data});}})
-        .catch(()=>{if(!controller.signal.aborted){setFeed(old=>old.offers?.length?old:{state:'error',offers:[],demo:false});window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>window.nargisRefreshSettled?.()),180);
+        .catch(()=>{if(!controller.signal.aborted){setFeed(old=>old.offers?.length?old:{state:'error',offers:[],demo:false});window.nargisRefreshError?.();}}).finally(()=>{if(!controller.signal.aborted)window.nargisRefreshSettled?.();}),180);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
