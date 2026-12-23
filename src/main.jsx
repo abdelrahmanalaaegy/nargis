@@ -27,6 +27,7 @@ const deferredInstallPrompt={current:null};
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt.current=event;});
 const legacyScripts = ['legacy-runtime.js'];
 window.nargisReactShell = true;
+window.nargisRefreshSettled=()=>window.dispatchEvent(new Event('nargis-refresh-settled'));
 
 const applications = {
   resident: { name: 'النرجس', tagline: 'مجتمع أقرب، يوم أجمل', logo: 'assets/brand/resident-full.svg', icon: 'assets/brand/resident-install-v2-192.png', start: 'home', nav: [['#home','الرئيسية','home'],['#directory-ui','استكشف','search'],['#publish','انشر','plus'],['#favorites','المفضلة','heart'],['#account','الحساب','user']] },
