@@ -22,4 +22,5 @@ html{background:#fff;scroll-behavior:smooth}body{margin:0;background:#fff;color:
 html,body{overscroll-behavior-y:none}
 .nargis-pull-refresh{height:24px;min-height:24px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;overflow:hidden}
 .nargis-pull-refresh__flower{width:20px;height:20px;flex:0 0 20px;animation-duration:1s}
+.smart-ad-reserved .home-ad-frame{aspect-ratio:2.5;min-height:0;background:#f2eaff;}
 .nargis-pull-refresh-message{position:fixed;z-index:10000;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:7px 12px;border-radius:20px;background:#fff;color:#51465d;box-shadow:0 3px 14px #17132120;font-size:11px;text-align:center;pointer-events:none}
