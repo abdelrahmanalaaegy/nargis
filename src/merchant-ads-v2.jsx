@@ -87,14 +87,14 @@ function RequestCard({row}) {
  const status=statusLabel[row.status]||'طلب سابق';
  return <article className="panel merchant-ad-request-card">
   <div className="merchant-ad-request-heading"><strong>{row.title||'طلب إعلاني سابق'}</strong><span className={'merchant-ad-status '+row.status}>{status}</span></div>
-  <p>{(row.placements||[]).map(id=>names[id]||'موضع إعلاني').join(' · ')}</p>
+  <p>نوع الإعلان: {adKinds.find(item=>item.id===row.ad_kind)?.label||'غير محدد'} · {(row.placements||[]).map(id=>names[id]||'موضع إعلاني').join(' · ')}</p>
   <div className="merchant-ad-request-meta"><span>{row.duration_days} يوم</span><b>{money(row.total_amount)}</b><small>{new Date(row.created_at).toLocaleDateString('ar-EG')}</small></div>
   {row.status==='rejected'&&<p className="merchant-ad-reason">سبب الرفض: {row.rejection_reason||'لم يُذكر سبب.'}</p>}
   {row.status==='approved'&&<p className="merchant-ad-live">تم اعتماد الإعلان وتشغيله.</p>}
   {row.status==='expired'&&<p>انتهت مدة الإعلان.</p>}
  </article>;
 }
-const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['المواضع والمدة','اختر أماكن الظهور'],['المراجعة والدفع','راجع وأرسل الطلب']];
+const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['أماكن الترويج','اختر موضعًا مناسبًا'],['المراجعة والدفع','راجع وأرسل الطلب']];
 export default function MerchantAdsV2({ready}) {
  const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0),[previewPlacement,setPreviewPlacement]=useState('A01');
  const [adKind,setAdKind]=useState('brand');
