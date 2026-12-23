@@ -151,6 +151,8 @@ test('merchant ad advisor classifies intent, recommends relevant placements, and
  assert.doesNotMatch(merchant,/إعادة الحساب/);
  assert.doesNotMatch(merchant,/priceRevision/);
  assert.doesNotMatch(merchant,/type="checkbox"/);
+ assert.match(merchant,/onClick=\{\(\)=>setPreviewPlacement\(item\.id\)\}/);
+ assert.match(merchant,/أضف هذا الموضع للترويج/);
  assert.match(merchant,/أضف موضعًا ترويجيًا آخر/);
  assert.match(merchant,/معاينة صورتك/);
  assert.match(merchant,/CampaignCreative title=\{title\|\|'عنوان إعلانك'\}/);
