@@ -99,3 +99,24 @@ test('ad screens have bounded reads and writes with retryable Arabic errors, and
  assert.match(merchant,/تعذر حساب السعر/);
  assert.match(admin,/استغرق تحميل مركز الإعلانات أكثر من 12 ثانية/);
 });
+
+
+test('merchant price quote is explicitly allowlisted as a cancellable read-only RPC',()=>{
+ const backend=read('backend.js');
+ assert.match(backend,/function nargisIsReadOnlyRpc\(name\)\{return \[[^\]]*merchant_ad_price_v2/);
+ assert.match(merchant,/السعر اليومي غير محدد من الإدارة/);
+ assert.match(merchant,/!paymentReady/);
+ assert.match(merchant,/emptyLabel/);
+});
+test('merchant ad wizard uses one placement preview and custom file inputs with crop zoom',()=>{
+ assert.match(merchant,/merchant-ads-stepper/);
+ assert.match(merchant,/merchant-ad-device/);
+ assert.match(merchant,/merchant-file-picker/);
+ assert.match(merchant,/merchant-zoom-control/);
+ assert.doesNotMatch(merchant,/merchant-ad-placement-preview/);
+});
+test('legacy request codes are mapped to Arabic labels instead of raw enum values',()=>{
+ assert.match(merchant,/const legacyPackage=\{plus:'باقة بلس'/);
+ assert.match(merchant,/const legacyGoal=\{reach:'زيادة الوصول'/);
+ assert.match(merchant,/||'طلب محفوظ'/);
+});
