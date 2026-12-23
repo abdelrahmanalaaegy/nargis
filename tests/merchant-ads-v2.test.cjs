@@ -79,7 +79,7 @@ test('legacy ad routes and request history remain accessible without being delet
  assert.match(bridge,/window\.nargisMerchantAdsV2Read=async function\(admin=false,\{signal\}=\{\}\)/);
  assert.match(bridge,/api\.rest\('ad_requests_v1'[\s\S]*?requester_id:'eq\.'\+user\.id/);
  assert.doesNotMatch(bridge,/window\.nargisGrowthRead\s*=|merchant_ad_campaigns_v1/);
- assert.match(merchant,/طلبات محفوظة من النظام السابق/);
+ assert.doesNotMatch(merchant,/طلبات محفوظة من النظام السابق|legacyRequests|LegacyRequestCard/);
  assert.match(admin,/طلبات محفوظة من النظام السابق/);
  assert.doesNotMatch(sql,/delete from public\.ad_requests_v1/i);
 });
@@ -121,10 +121,11 @@ test('merchant placement preview reuses resident context and stays above the pla
  assert.match(residentPreview,/contextual&&showContextInput/);
  assert.doesNotMatch(merchant,/merchant-ad-device|merchant-ad-preview-wrap|إطار الهاتف للتوضيح فقط/);
  assert.match(merchant,/merchant-file-picker/);
- assert.match(merchant,/merchant-zoom-control/);
+ assert.doesNotMatch(merchant,/merchant-zoom-control|setZoom|zoom/);
+ assert.match(merchant,/1200 × 480/);
+ assert.match(merchant,/frameBounds:rect/);
 });
-test('legacy request codes are mapped to Arabic labels instead of raw enum values',()=>{
- assert.match(merchant,/const legacyPackage=\{plus:'باقة بلس'/);
- assert.match(merchant,/const legacyGoal=\{reach:'زيادة الوصول'/);
- assert.match(merchant,/||'طلب محفوظ'/);
+test('merchant legacy request history is hidden while new ad history remains visible',()=>{
+ assert.match(merchant,/طلبات الإعلانات الممولة/);
+ assert.doesNotMatch(merchant,/legacyPackage|legacyGoal|LegacyRequestCard|legacyRequests/);
 });
