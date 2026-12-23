@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261223204234_nargis_merchant_catalog_management_v1.sql','utf8');\nconst softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_nargis_catalog_item_soft_delete_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/status:type==='catalog_items'\?prior\.status:'pending'/);
@@ -15,11 +15,11 @@ test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/endpoint:'\/rest\/v1\/'\+type/);
 });
 
-test('merchant product deletion is owner-scoped, confirmed in the UI, and cascades its photo',()=>{
+test('merchant product removal is owner-scoped, confirmed, and preserves linked reports',()=>{
  assert.match(runtime,/window\.nargisDeleteBusinessItem=async function/);
  assert.match(runtime,/owner_id:'eq\.'\+user\.id/);
- assert.match(runtime,/method:'DELETE',prefer:'return=representation'/);
- assert.match(workspace,/حذف المنتج نهائيًا/);
+ assert.match(runtime,/method:'PATCH',body:\{available:false,merchant_deleted_at:new Date\(\)\.toISOString\(\)\}/);
+ assert.match(workspace,/حذف المنتج/);
  assert.match(workspace,/window\.confirm\('حذف المنتج نهائيًا/);
  assert.match(migration,/catalog_items_owner_delete/);
  assert.match(migration,/grant delete on public\.catalog_items/);
