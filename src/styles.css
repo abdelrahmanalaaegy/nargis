@@ -10,3 +10,10 @@ html{background:#fff;scroll-behavior:smooth}body{margin:0;background:#fff;color:
 .rating-loading-skeleton i{min-height:58px}
 @keyframes nargis-rating-shimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.quality-loading-skeleton i,.rating-loading-skeleton i{animation:none}}
+
+
+/* Route chunk loading uses the same flower-only indicator as app refresh. */
+.nargis-route-loading{display:grid;min-height:100vh;place-items:center;background:transparent!important;}
+.nargis-route-loading__flower{display:block;width:30px;height:30px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20transform%3D%22translate(80%2080)%22%3E%3Cellipse%20cy%3D%22-13%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cy%3D%2213%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%239200ff%22%2F%3E%3Cellipse%20cx%3D%22-13%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cx%3D%2213%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23c8ff00%22%2F%3E%3Ccircle%20r%3D%228%22%20fill%3D%22%23ffe000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:center;background-size:contain;animation:nargis-route-flower-spin .9s linear infinite;}
+@keyframes nargis-route-flower-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nargis-route-loading__flower{animation:none}}

@@ -54,3 +54,10 @@ test('all app shells replace the full-page resume skeleton with a tiny rotating 
   assert.match(html,/prefers-reduced-motion:reduce/,path);
  }
 });
+
+test('React lazy-route loading never renders visible loading copy or a page overlay',()=>{
+ const source=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(source,/nargis-route-loading__flower/);
+ assert.doesNotMatch(source,/جاري (?:التحميل|تجهيز)/);
+ assert.match(fs.readFileSync('src/styles.css','utf8'),/nargis-route-loading\{[^}]*background:transparent!important/s);
+});
