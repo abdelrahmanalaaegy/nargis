@@ -19,7 +19,7 @@ export default function AdminSections({ready}){
     if(typeof window.nargisAdminSectionsFeed!=='function'){setState('error');return;}
     const controller=new AbortController();
     let timer;
-    setState('loading');
+    setState(current=>current==='ready'?'ready':'loading');
     const load=Promise.resolve().then(()=>window.nargisAdminSectionsFeed({signal:controller.signal}));
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('ADMIN_READ_TIMEOUT'))},10000)});
     Promise.race([load,timeout]).then(data=>{
@@ -29,9 +29,11 @@ export default function AdminSections({ready}){
       setAudit(Array.isArray(data.audit)?data.audit:[]);
       setRefreshRequired(false);
       setState('ready');
-    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>clearTimeout(timer));
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState(current=>current==='ready'?'ready':'error');window.dispatchEvent(new Event('nargis-refresh-error'));return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setState(current=>current==='ready'?'ready':'error');window.dispatchEvent(new Event('nargis-refresh-error'));}}).finally(()=>{clearTimeout(timer);window.nargisRefreshSettled?.();});
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
+
+  useEffect(()=>{if(!ready)return;const refresh=()=>setAttempt(value=>value+1);window.addEventListener('nargis-data-cache-invalidated',refresh);return()=>window.removeEventListener('nargis-data-cache-invalidated',refresh);},[ready]);
 
   const toggle=async section=>{
     if(busy)return;
