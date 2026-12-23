@@ -27,7 +27,8 @@ export function ListingPhoto({kind,id,className='',fallback=null,alt=''}) {
  return <span ref={ref} className={className+' listing-photo-v5'}>{photo?.key===key?<img src={photo.src} alt={alt} loading="lazy" decoding="async"/>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
 }
 async function prepareSquareListingPhoto(file){
- if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختار صورة بصيغة JPG أو PNG أو WebP، وحجمها لا يزيد عن 8 ميجابايت.');
+ const imageType=String(file?.type||''),fileName=String(file?.name||'');
+ if(!file||(!imageType.startsWith('image/')&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(fileName))||file.size>20*1024*1024)throw Error('اختار صورة JPG أو PNG أو WebP أو HEIC، وحجمها لا يزيد عن 20 ميجابايت.');
  let bitmap=null,url='',source=null,width=0,height=0;
  try{
   if(typeof createImageBitmap==='function'){
@@ -79,6 +80,6 @@ export function ListingPhotoEditor({kind,id}) {
   finally{setDeleting(false);}
  };
  return <section className="panel listing-photo-editor-v5"><h2>{kind==='offer'?'صورة العرض':'صورة المنتج أو الخدمة'}</h2><p>استخدم صورة حقيقية تملك حق نشرها. يقبل التطبيق الصور المدعومة حتى 8 ميجابايت، ويجهزها تلقائيًا داخل مربع مناسب من غير قصّ أجزاء المنتج، ويقلل الحجم والصيغة تلقائيًا. لا تحتاج لمعرفة المقاسات.</p>
- {state==='loading'?<p role="status">جاري تحميل الصورة…</p>:state==='error'?<p role="status">تعذر تحميل الصورة. أعد فتح الصفحة.</p>:<>{(draft||photo?.src)&&<img src={draft||photo.src} alt="معاينة الصورة" className="listing-photo-preview-v5"/>}{photo?.status==='suspended'?<p role="status">الصورة موقوفة من الإدارة.</p>:<><label className="field">اختيار صورة<input ref={fileRef} type="file" accept="image/*" onChange={choose} disabled={busy}/></label><button type="button" className="btn" disabled={!draft||busy||deleting} onClick={save}>حفظ الصورة</button>{photo?.src?<button type="button" className="btn secondary" disabled={busy||deleting} onClick={remove}>{deleting?'جارٍ حذف الصورة…':'حذف الصورة'}</button>:null}</>}</>}
+ {state==='loading'?<p role="status">جاري تحميل الصورة…</p>:state==='error'?<p role="status">تعذر تحميل الصورة. أعد فتح الصفحة.</p>:<>{(draft||photo?.src)&&<img src={draft||photo.src} alt="معاينة الصورة" className="listing-photo-preview-v5"/>}{photo?.status==='suspended'?<p role="status">الصورة موقوفة من الإدارة.</p>:<><label className="field">اختيار صورة<input ref={fileRef} type="file" accept="image/*,.heic,.heif" onChange={choose} disabled={busy}/></label><button type="button" className="btn" disabled={!draft||busy||deleting} onClick={save}>حفظ الصورة</button>{photo?.src?<button type="button" className="btn secondary" disabled={busy||deleting} onClick={remove}>{deleting?'جارٍ حذف الصورة…':'حذف الصورة'}</button>:null}</>}</>}
  <p role="status" aria-live="polite">{message}</p></section>;
 }
