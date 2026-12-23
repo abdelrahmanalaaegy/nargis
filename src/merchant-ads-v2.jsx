@@ -76,9 +76,9 @@ function FilePicker({id,label,accept,onChange,file,hint,error}) {
   <FieldError id={id+'-error'}>{error}</FieldError>
  </div>;
 }
-function MerchantPlacementPreview({placement,title,source,businessName}) {
+function MerchantPlacementPreview({placement,title,source,businessName,businessId}) {
  return <div className="merchant-live-preview">
-  <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:'merchant-preview'}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} showContextInput={false}/>
+  <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:businessId}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} showContextInput={false}/>
  </div>;
 }
 function RequestCard({row}) {
@@ -208,7 +208,7 @@ export default function MerchantAdsV2({ready}) {
     <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>الصورة والقص</h2><p>ارفع الصورة أولًا، ثم اسحبها داخل الإطار أو استخدم التكبير لضبط الجزء الظاهر.</p></div>
     <FilePicker id="merchant-ad-creative" label="صورة الإعلان" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
     {creative&&<div className="merchant-ad-crop-tools">
-     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name}/></div>
+     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} businessId={business}/></div>
      <label className="field merchant-zoom-control"><span>تكبير الصورة <b>{zoom.toFixed(1)}×</b></span><input type="range" min="1" max="3" step=".1" value={zoom} onChange={event=>{touch();setZoom(Number(event.target.value))}}/></label>
      <div className="merchant-crop-hint">اسحب المعاينة لتحريك الصورة. التكبير لا يغيّر إطار الإعلان.</div>
     </div>}
