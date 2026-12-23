@@ -44,6 +44,7 @@ test('storage failure safely avoids replaying the intro on a reload',()=>{
 test('all app shells replace the full-page resume skeleton with a tiny rotating flower only',()=>{
  for(const path of ['index.html','business.html','control.html']){
   const html=fs.readFileSync(path,'utf8');
+  assert.doesNotMatch(html,/body\[data-react-shell-ready\]\s+#root\s*\{/,`${path}: React must stay hidden until boot-ready`);
   assert.match(html,/html\[data-launch="resume"\] #boot-resume\{/,path);
   assert.match(html,/background:transparent!important/,path);
   assert.match(html,/resume-center>\*\{display:none!important\}/,path);

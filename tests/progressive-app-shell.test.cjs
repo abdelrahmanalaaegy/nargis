@@ -6,10 +6,10 @@ const path = require('node:path');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-test('resident, business and admin HTML reveal the React root independently of legacy boot', () => {
+test('resident, business and admin HTML keep React hidden until boot completes', () => {
   for (const file of ['index.html', 'business.html', 'control.html']) {
     const html = read(file);
-    assert.ok(html.includes('body[data-react-shell-ready] #root{visibility:visible!important}'), file);
+    assert.equal(html.includes('body[data-react-shell-ready] #root{visibility:visible!important}'), false, file+' must not reveal route loading UI before boot completes');
     assert.ok(html.includes('html[data-launch=intro] body[data-booting] #boot-splash{display:grid}'), file);
     assert.equal(html.includes('#boot-splash:not([data-failed]){display:none!important}'), false, file+' must not hide the branded splash when React mounts');
     assert.ok(html.includes('body[data-booting] #root,body[data-booting] #main{visibility:hidden!important}'), file);
