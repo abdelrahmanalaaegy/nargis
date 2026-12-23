@@ -79,13 +79,13 @@ function useCroppedPreview(file,x,y,zoom){
  useEffect(()=>{let live=true,url='';if(!file){setPreview('');return()=>{};}canvasBlob(file,2.5,x,y,zoom).then(blob=>{if(!live)return;url=URL.createObjectURL(blob);setPreview(url)}).catch(()=>{if(live)setPreview('')});return()=>{live=false;if(url)URL.revokeObjectURL(url)}},[file,x,y,zoom]);
  return preview;
 }
-function FieldError({children}){return children?<small className="merchant-field-error" role="alert">{children}</small>:null;}
+function FieldError({children,id}){return children?<small id={id} className="merchant-field-error" role="alert">{children}</small>:null;}
 function FilePicker({id,label,accept,onChange,file,hint,error}) {
  return <div className="merchant-file-field">
   <span className="merchant-file-label">{label}</span>
   <label className="merchant-file-picker" htmlFor={id}><span className="merchant-file-icon" aria-hidden="true">＋</span><span><b>{file?.name||'اختيار صورة'}</b><small>{file?'تم اختيار الملف':hint}</small></span><span className="merchant-file-action">تصفح الملفات</span></label>
-  <input id={id} className="merchant-file-native" type="file" accept={accept} onChange={onChange}/>
-  <FieldError>{error}</FieldError>
+  <input id={id} className="merchant-file-native" type="file" accept={accept} onChange={onChange} aria-invalid={Boolean(error)} aria-describedby={error?id+'-error':undefined}/>
+  <FieldError id={id+'-error'}>{error}</FieldError>
  </div>;
 }
 function PlacementPreview({placement,title,source}) {
@@ -154,17 +154,17 @@ export default function MerchantAdsV2({ready}) {
   return()=>{live=false;controller.abort()};
  },[ready,reload]);
  useEffect(()=>{
-  if(!placements.length){setPrice(null);setPriceState('idle');clearFieldError('placements');return;}
-  let live=true;setPriceState('loading');setPrice(null);
+  if(!placements.length){setPrice(null);setPriceState('idle');clearFieldError('placements');clearFieldError('price');return;}
+  let live=true;setPriceState('loading');setPrice(null);clearFieldError('price');
   window.nargisMerchantAdsV2Price(placements,days).then(value=>{
    if(!live)return;setPrice(value);
    const valid=Number(value?.total_amount)>0&&Array.isArray(value?.items)&&value.items.length===placements.length&&value.items.every(item=>Number(item.price_per_day)>0);
    setPriceState(valid?'ready':'unconfigured');
    if(!valid)setFieldError('placements','الإدارة لم تحدد سعرًا يوميًا لكل المواضع المختارة؛ لن نسمح بإرسال طلب مدفوع.');
-   else clearFieldError('placements');
+   else clearFieldError('placements');clearFieldError('price');
   }).catch(error=>{if(live){setPrice(null);setPriceState('error');setFieldError('price',errorText(error));}});
   return()=>{live=false};
- },[placements.join('|'),days,priceRevision]);
+ },[placements.join('|'),days,priceRevision,reload]);
  const toggle=id=>{touch();clearFieldError('placements');setPlacements(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);};
  function chooseImage(event,kind) {
   const file=event.target.files?.[0]||null;touch();clearFieldError(kind);
@@ -179,7 +179,8 @@ export default function MerchantAdsV2({ready}) {
   if(target>=1&&!creative)next.creative='ارفع صورة الإعلان أولًا.';
   if(target>=2){if(!placements.length)next.placements='اختار موضعًا واحدًا على الأقل.';if(!Number.isInteger(Number(days))||Number(days)<1||Number(days)>90)next.days='المدة من يوم إلى 90 يومًا.';}
   if(target>=3){
-   if(!paymentReady)next.wallet=!walletReady?'رقم Vodafone Cash غير متاح؛ اطلب من الإدارة ضبطه قبل الدفع.':'السعر اليومي غير مكتمل؛ لا يمكن تأكيد إجمالي الطلب.';
+   if(!walletReady)next.wallet='رقم Vodafone Cash غير متاح؛ اطلب من الإدارة ضبطه قبل الدفع.';
+   if(!priceReady)next.price='السعر اليومي غير مكتمل؛ لا يمكن تأكيد إجمالي الطلب.';
    if(!transfer.trim()||transfer.trim().length<6)next.transfer='اكتب رقم الهاتف الذي حوّلت منه (6 أرقام على الأقل).';
    if(!proof)next.proof='ارفع صورة إثبات التحويل.';
   }
@@ -191,7 +192,7 @@ export default function MerchantAdsV2({ready}) {
  function updateCropFromPointer(event) {
   if(!dragRef.current)return;const bounds=event.currentTarget.querySelector('.home-ad-frame')?.getBoundingClientRect()||event.currentTarget.getBoundingClientRect(),drag=dragRef.current;
   const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
-  setCropX(clamp(drag.x-dx/bounds.width*100,0,100));setCropY(clamp(drag.y-dy/bounds.height*100,0,100));
+  if(dx||dy)touch();setCropX(clamp(drag.x-dx/bounds.width*100,0,100));setCropY(clamp(drag.y-dy/bounds.height*100,0,100));
  }
  async function submit(event) {
   event.preventDefault();if(busy)return;
@@ -225,8 +226,8 @@ export default function MerchantAdsV2({ready}) {
   <form className="panel merchant-ads-v2-form" onSubmit={submit} noValidate>
    {step===0&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 1 من 4</small><h2>النشاط والعنوان</h2><p>حدد النشاط واكتب عنوانًا قصيرًا يظهر مع صورتك داخل تطبيق السكان.</p></div>
-    <label className="field">النشاط<select required value={business} onChange={event=>{touch();setBusiness(event.target.value);clearFieldError('business')}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><FieldError>{errors.business}</FieldError></label>
-    <label className="field">عنوان الإعلان<input required minLength="2" maxLength="80" value={title} onChange={event=>{touch();setTitle(event.target.value);clearFieldError('title')}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/><FieldError>{errors.title}</FieldError><small>من حرفين إلى 80 حرفًا.</small></label>
+    <label className="field">النشاط<select required aria-invalid={Boolean(errors.business)} value={business} onChange={event=>{touch();setBusiness(event.target.value);clearFieldError('business')}}><option value="">اختار نشاطك</option>{(data.businesses||[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><FieldError>{errors.business}</FieldError></label>
+    <label className="field">عنوان الإعلان<input required aria-invalid={Boolean(errors.title)} minLength="2" maxLength="80" value={title} onChange={event=>{touch();setTitle(event.target.value);clearFieldError('title')}} placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"/><FieldError>{errors.title}</FieldError><small>من حرفين إلى 80 حرفًا.</small></label>
    </section>}
    {step===1&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>الصورة والقص</h2><p>ارفع الصورة أولًا، ثم اسحبها داخل الإطار أو استخدم التكبير لضبط الجزء الظاهر.</p></div>
@@ -250,8 +251,8 @@ export default function MerchantAdsV2({ready}) {
     <div className="merchant-wizard-title"><small>الخطوة 4 من 4</small><h2>المراجعة والدفع</h2><p>راجع بيانات الإعلان، ثم حوّل المبلغ إلى محفظة النرجس وارفع إثبات التحويل.</p></div>
     <div className="merchant-ad-review"><div><small>النشاط</small><b>{(data.businesses||[]).find(item=>item.id===business)?.name||'—'}</b></div><div><small>العنوان</small><b>{title||'—'}</b></div><div><small>المواضع</small><b>{placements.map(id=>names[id]).join('، ')||'—'}</b></div><div><small>المدة</small><b>{days} أيام</b></div></div>
     <div className={'merchant-wallet'+(!walletReady?' unavailable':'')}><div><small>Vodafone Cash — رقم التحويل</small><strong dir="ltr">{walletReady?form.wallet_number:'رقم المحفظة غير متاح'}</strong>{!walletReady&&<small className="merchant-wallet-error">الإدارة لم تضف رقم المحفظة بعد. لا تحوّل أي مبلغ ولا يمكن إرسال الطلب.</small>}</div><button type="button" className="btn secondary" disabled={!walletReady} onClick={()=>navigator.clipboard?.writeText(form.wallet_number).then(()=>setNotice('تم نسخ رقم المحفظة.')).catch(()=>setNotice('تعذر النسخ تلقائيًا؛ انسخ الرقم يدويًا.'))}>نسخ الرقم</button></div>
-    <FieldError>{errors.wallet}</FieldError>
-    <label className="field">رقم المحوّل<input required inputMode="tel" maxLength="30" value={transfer} onChange={event=>{touch();setTransfer(event.target.value);clearFieldError('transfer')}} placeholder="رقم الهاتف الذي تم التحويل منه"/><FieldError>{errors.transfer}</FieldError></label>
+    <FieldError>{errors.wallet}</FieldError><FieldError>{errors.price}</FieldError>
+    <label className="field">رقم المحوّل<input required aria-invalid={Boolean(errors.transfer)} inputMode="tel" maxLength="30" value={transfer} onChange={event=>{touch();setTransfer(event.target.value);clearFieldError('transfer')}} placeholder="رقم الهاتف الذي تم التحويل منه"/><FieldError>{errors.transfer}</FieldError></label>
     <FilePicker id="merchant-ad-proof" label="صورة إثبات التحويل" accept="image/jpeg,image/png,image/webp" file={proof} hint="JPG أو PNG أو WebP — الصورة لا تظهر للزوار" error={errors.proof} onChange={event=>chooseImage(event,'proof')}/>
     {proof&&<p className="merchant-proof-selected">تم اختيار الإثبات: {proof.name}</p>}
     {!priceReady&&<p className="merchant-payment-block" role="alert">لن يمكن إرسال الطلب قبل أن تضبط الإدارة سعرًا يوميًا لكل موضع مختار.</p>}
