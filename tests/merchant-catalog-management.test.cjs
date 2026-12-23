@@ -88,6 +88,7 @@ test('merchant sees automated moderation status and reasons in product managemen
 
 test('all substantive merchant edits are re-evaluated by server rules',()=>{
  assert.match(autoModerationMigration,/old\.status in \('approved','pending','rejected'\)/);
+ assert.doesNotMatch(autoModerationMigration,/and new\.status='pending'/);
  assert.match(autoModerationMigration,/new\.description is distinct from old\.description/);
  assert.match(autoModerationMigration,/Re-check every substantive merchant edit/);
 });
