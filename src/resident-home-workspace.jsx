@@ -29,7 +29,7 @@ export function createResidentHome(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisHomeFeed!=='function')return;
       const controller=new AbortController();
-      const refreshTask=const refreshTask=window.nargisRefreshTaskStarted?.();
+      const refreshTask=window.nargisRefreshTaskStarted?.();
       setFeed(old=>{const fallbackState=old.rows.length?'ready':'loading';return {...old,state:old.state==='ready'?'ready':fallbackState,error:false};});
       const force=forceRefreshRef.current;
       window.nargisHomeFeed(force,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});});})
@@ -39,7 +39,7 @@ export function createResidentHome(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;
       const controller=new AbortController(),force=forceRefreshRef.current;
-      window.nargisRefreshTaskStarted?.();
+      const refreshTask=window.nargisRefreshTaskStarted?.();
       const pending=window.nargisVisibleSectionIds(force,{signal:controller.signal});
       forceRefreshRef.current=false;
       pending.then(ids=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setVisibleSections(new Set(ids));setSectionsError(false);setSectionsSlow(false);});})
