@@ -12,7 +12,7 @@ test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
- assert.match(runtime,/endpoint:'\/rest\/v1\/ '\+type/);
+ assert.match(runtime,/endpoint:'\/rest\/v1\/'\+type/);
 });
 
 test('merchant product deletion is owner-scoped, confirmed in the UI, and cascades its photo',()=>{
