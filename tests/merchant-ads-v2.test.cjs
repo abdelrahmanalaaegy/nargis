@@ -6,7 +6,7 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
 const sql=read('supabase/migrations/20261222180000_nargis_merchant_ads_lifecycle_v2.sql');
 const quote=read('supabase/migrations/20261222180100_nargis_merchant_ad_price_quote_v2.sql');
 const expiry=read('supabase/migrations/20261222180200_nargis_merchant_ad_expiry_state_v2.sql');
-const intent=read('supabase/migrations/20261223110000_nargis_merchant_ad_intent_and_all_placements_v2.sql');
+const intent=read('supabase/migrations/20261223112111_nargis_merchant_ad_intent_and_all_placements_v2.sql');
 const a06=read('supabase/migrations/20261222180300_nargis_a06_business_ads_v2.sql');
 const merchant=read('src/merchant-ads-v2.jsx');
 const admin=read('src/admin-merchant-ads-v2.jsx');
