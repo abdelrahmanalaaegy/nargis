@@ -8,9 +8,9 @@ export function useRatingSummaries(rows,enabled,revision=0){
   if(!enabled||!ids)return;
   if(typeof window.nargisRatingSummaries!=='function'){setResult({key:ids,values:{},error:true,loading:false});return;}
   const controller=new AbortController();
-  window.nargisRefreshTaskStarted?.();
+  const refreshTask=window.nargisRefreshTaskStarted?.();
   setResult(old=>({key:ids,values:old.key===ids?old.values:{},error:false,loading:true}));
-  window.nargisRatingSummaries(ids.split(','),{signal:controller.signal}).then(values=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setResult({key:ids,values:values&&typeof values==='object'&&!Array.isArray(values)?values:{},error:false,loading:false}));}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setResult(old=>({key:ids,values:old.values||{},error:true,loading:false})));window.nargisRefreshError?.();}}).finally(()=>window.nargisRefreshTaskDone?.());
+  window.nargisRatingSummaries(ids.split(','),{signal:controller.signal}).then(values=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setResult({key:ids,values:values&&typeof values==='object'&&!Array.isArray(values)?values:{},error:false,loading:false}));}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setResult(old=>({key:ids,values:old.values||{},error:true,loading:false})));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.();});
   return()=>controller.abort();
  },[enabled,ids,revision,reload]);
  return {values:enabled&&result.key===ids?result.values:{},loading:enabled&&!!ids&&(result.key!==ids||result.loading),error:enabled&&result.key===ids&&result.error,retry:()=>setReload(value=>value+1)};
