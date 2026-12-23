@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {CampaignCreative} from './smart-ads-ui.jsx';
 import './merchant-ads-v2.css';
 
