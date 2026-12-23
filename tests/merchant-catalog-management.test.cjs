@@ -90,6 +90,11 @@ test('new photo inserts avoid same-statement RETURNING and verify the committed 
  assert.match(save[0],/const saved=await window\.nargisListingPhotoV5\(kind,id,true,\{forceRefresh:true\}\)/);
  assert.doesNotMatch(save[0],/return=representation/);
  assert.match(runtime,/window\.nargisListingPhotoV5=async function\(kind,id,owner=false,\{signal,forceRefresh=false\}=\{\}\)/);
+ const remove=runtime.match(/window\\.nargisDeleteListingPhotoV5=async function\\([\\s\\S]*?\\n};/);
+ assert.ok(remove);
+ assert.match(remove[0],/method:'DELETE',prefer:'return=minimal'/);
+ assert.match(remove[0],/const remaining=await window\\.nargisListingPhotoV5\\(kind,id,true,\\{forceRefresh:true\\}\\)/);
+ assert.doesNotMatch(remove[0],/return=representation|nargis-data-cache-invalidated/);
 });
 test('merchant sees automated moderation status and reasons in product management',()=>{
  assert.match(workspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
