@@ -4,10 +4,12 @@ const dateText=value=>{
   const date=new Date(value);
   return Number.isNaN(date.getTime())?'':date.toLocaleString('ar-EG');
 };
+const stageRefresh=callback=>typeof window.nargisStageRefresh==='function'?window.nargisStageRefresh(callback):callback();
 
 export default function AdminSections({ready}){
   const [state,setState]=useState('loading');
   const [sections,setSections]=useState([]);
+  const [hasLoaded,setHasLoaded]=useState(false);
   const [audit,setAudit]=useState([]);
   const [busy,setBusy]=useState('');
   const [notice,setNotice]=useState('');
@@ -18,20 +20,20 @@ export default function AdminSections({ready}){
     if(!ready)return;
     if(typeof window.nargisAdminSectionsFeed!=='function'){setState('error');return;}
     const controller=new AbortController();
+    const refreshTask=window.nargisRefreshTaskStarted?.();
     let timer;
-    setState('loading');
+    setState(current=>current==='ready'?'ready':'loading');
     const load=Promise.resolve().then(()=>window.nargisAdminSectionsFeed({signal:controller.signal}));
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('ADMIN_READ_TIMEOUT'))},10000)});
     Promise.race([load,timeout]).then(data=>{
       if(controller.signal.aborted)return;
-      if(data?.state!=='ready'){setState(data?.state||'error');return;}
-      setSections(Array.isArray(data.sections)?data.sections:[]);
-      setAudit(Array.isArray(data.audit)?data.audit:[]);
-      setRefreshRequired(false);
-      setState('ready');
-    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');}).finally(()=>clearTimeout(timer));
+      if(data?.state!=='ready'){stageRefresh(()=>setState(data?.state||'error'));window.nargisRefreshError?.();return;}
+      stageRefresh(()=>{setSections(Array.isArray(data.sections)?data.sections:[]);setAudit(Array.isArray(data.audit)?data.audit:[]);setHasLoaded(true);setRefreshRequired(false);setState('ready');});
+    }).catch(error=>{if(error?.message==='ADMIN_READ_TIMEOUT'){setState('error');return;}if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){stageRefresh(()=>setState('error'));window.nargisRefreshError?.();}}).finally(()=>{clearTimeout(timer);if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
     return()=>{clearTimeout(timer);controller.abort()};
   },[ready,attempt]);
+
+  useEffect(()=>{if(!ready)return;const refresh=()=>setAttempt(value=>value+1);window.addEventListener('nargis-data-cache-invalidated',refresh);return()=>window.removeEventListener('nargis-data-cache-invalidated',refresh);},[ready]);
 
   const toggle=async section=>{
     if(busy)return;
@@ -76,7 +78,8 @@ export default function AdminSections({ready}){
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول</b><p>سجّل الدخول بحساب الإدارة لعرض إعدادات الأقسام.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='unauthorized'?<section className="role-home-message"><b>لا توجد صلاحية إدارة</b><p>هذه الصفحة متاحة لأعضاء الإدارة المعتمدين فقط.</p></section>:null}
     {state==='error'?<section className="role-home-message" role="alert"><b>تعذر تحميل الأقسام</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button></section>:null}
-    {state==='ready'?<>
+    {state==='error'&&hasLoaded?<p className="business-form-status" role="status">تعذر تحديث السجل؛ البيانات المعروضة محفوظة.</p>:null}
+    {state==='ready'||hasLoaded?<>
       <section className="control-live-total"><b>{sections.length}</b><span>قسم ودليل متاح للتحكم المركزي</span></section>
       <div className="admin-section-list">
         {sections.map(section=><article className="panel admin-section-card" key={section.id}>
