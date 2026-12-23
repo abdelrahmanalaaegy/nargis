@@ -1,21 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {CampaignCreative} from './smart-ads-ui.jsx';
+import {PlacementPreview as ResidentPlacementPreview} from './ads-preview.jsx';
 import './merchant-ads-v2.css';
 
 const money=value=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value||0))+' ج.م';
 const names={A01:'أعلى الرئيسية',A02:'بعد الأقسام',A03:'قبل مجتمع النرجس',A04:'أعلى نتائج البحث',A05:'وسط نتائج البحث',A06:'صفحة العروض',A07:'داخل الأقسام',A08:'تفاصيل النشاط أو المنتج',A09:'مجتمع النرجس',A10:'مين عنده؟'};
-const contexts={
- A01:{page:'الرئيسية',section:'أعلى الصفحة',note:'بعد شريط البحث وقبل الأقسام'},
- A02:{page:'الرئيسية',section:'الأقسام',note:'بعد شبكة الأقسام'},
- A03:{page:'الرئيسية',section:'محلات قريبة منك',note:'قبل مجتمع النرجس'},
- A04:{page:'استكشف النرجس',section:'نتائج البحث',note:'أعلى نتائج البحث'},
- A05:{page:'استكشف النرجس',section:'نتائج البحث',note:'وسط نتائج البحث'},
- A06:{page:'العروض',section:'صفحة العروض',note:'داخل صفحة العروض'},
- A07:{page:'استكشف النرجس',section:'القسم المختار',note:'داخل صفحة القسم'},
- A08:{page:'تفاصيل النشاط أو المنتج',section:'التفاصيل',note:'داخل صفحة التفاصيل'},
- A09:{page:'مجتمع النرجس',section:'منشورات المجتمع',note:'داخل المجتمع'},
- A10:{page:'مين عنده؟',section:'طلبات الجيران',note:'داخل صفحة الطلبات'}
-};
 const statusLabel={pending:'مستني المراجعة',approved:'الإعلان شغال',rejected:'مرفوض',expired:'انتهى'};
 const legacyPackage={plus:'باقة بلس',reach:'باقة الوصول',target:'باقة الاستهداف'};
 const legacyGoal={reach:'زيادة الوصول',target:'استهداف الجمهور',awareness:'التعريف بالنشاط',visits:'زيادة الزيارات',sales:'زيادة الطلبات'};
@@ -88,20 +76,10 @@ function FilePicker({id,label,accept,onChange,file,hint,error}) {
   <FieldError id={id+'-error'}>{error}</FieldError>
  </div>;
 }
-function PlacementPreview({placement,title,source}) {
- const context=contexts[placement]||contexts.A01;
- return <section className="merchant-ad-preview-wrap" aria-label="معاينة الإعلان في تطبيق السكان">
-  <div className="merchant-ad-preview-heading"><div><small>معاينة مباشرة</small><b>{names[placement]||'موضع الإعلان'}</b><span>{context.page} · {context.note}</span></div><span className="merchant-ad-preview-chip">تطبيق السكان</span></div>
-  <div className="merchant-ad-device">
-   <div className="merchant-ad-device-screen" dir="rtl">
-    <section className="home-ad-section smart-ad-placement" data-placement={placement} aria-label="إعلان ممول">
-     <div className="resident-section-head"><small>إعلان ممول</small></div>
-     <div className="home-ad-frame"><CampaignCreative title={title||'عنوان إعلانك'} source={source||null} type="image/webp" preview emptyLabel={source?'جاري تجهيز المعاينة…':'ارفع صورة الإعلان لعرضها هنا'}/></div>
-    </section>
-   </div>
-  </div>
-  <small className="merchant-ad-preview-footnote">إطار الإعلان ومقاسه مأخوذان من مكوّن الإعلان الفعلي في تطبيق السكان. إطار الهاتف للتوضيح فقط، وليس لقطة للصفحة كاملة.</small>
- </section>;
+function MerchantPlacementPreview({placement,title,source,businessName,query,setQuery}) {
+ return <div className="merchant-live-preview">
+  <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:'merchant-preview'}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} query={query} setQuery={setQuery}/>
+ </div>;
 }
 function RequestCard({row}) {
  const status=statusLabel[row.status]||'طلب سابق';
@@ -128,7 +106,7 @@ function LegacyRequestCard({row}) {
 }
 const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['المواضع والمدة','اختر أماكن الظهور'],['المراجعة والدفع','راجع وأرسل الطلب']];
 export default function MerchantAdsV2({ready}) {
- const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0);
+ const [data,setData]=useState({state:'loading'}),[reload,setReload]=useState(0),[step,setStep]=useState(0),[previewPlacement,setPreviewPlacement]=useState('A01'),[previewQuery,setPreviewQuery]=useState('');
  const [business,setBusiness]=useState(''),[title,setTitle]=useState(''),[placements,setPlacements]=useState([]),[days,setDays]=useState(7);
  const [creative,setCreative]=useState(null),[proof,setProof]=useState(null),[transfer,setTransfer]=useState('');
  const [cropX,setCropX]=useState(50),[cropY,setCropY]=useState(50),[zoom,setZoom]=useState(1);
@@ -137,7 +115,7 @@ export default function MerchantAdsV2({ready}) {
  const keyRef=useRef(''),dragRef=useRef(null);
  const creativePreview=useCroppedPreview(creative,cropX,cropY,zoom);
  const form=data.form||{},activePlacements=(form.placements||[]).filter(item=>item.enabled);
- const previewPlacement=placements[0]||activePlacements[0]?.id||'A01';
+ const visiblePreviewPlacement=placements.includes(previewPlacement)?previewPlacement:placements[0]||activePlacements[0]?.id||'A01';
  const walletReady=typeof form.wallet_number==='string'&&form.wallet_number.trim().length>=6;
  const priceReady=priceState==='ready'&&Number(price?.total_amount)>0&&Array.isArray(price?.items)&&price.items.length===placements.length&&price.items.every(item=>Number(item.price_per_day)>0);
  const paymentReady=walletReady&&priceReady;
@@ -162,7 +140,7 @@ export default function MerchantAdsV2({ready}) {
   }).catch(error=>{if(live){setPrice(null);setPriceState('error');setFieldError('price',errorText(error));}});
   return()=>{live=false};
  },[placements.join('|'),days,priceRevision,reload]);
- const toggle=id=>{touch();clearFieldError('placements');setPlacements(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);};
+ const toggle=id=>{touch();clearFieldError('placements');setPlacements(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];setPreviewPlacement(next.includes(id)?id:next[0]||activePlacements[0]?.id||'A01');return next;});};
  function chooseImage(event,kind) {
   const file=event.target.files?.[0]||null;touch();clearFieldError(kind);
   if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)){
@@ -230,19 +208,19 @@ export default function MerchantAdsV2({ready}) {
     <div className="merchant-wizard-title"><small>الخطوة 2 من 4</small><h2>الصورة والقص</h2><p>ارفع الصورة أولًا، ثم اسحبها داخل الإطار أو استخدم التكبير لضبط الجزء الظاهر.</p></div>
     <FilePicker id="merchant-ad-creative" label="صورة الإعلان" accept="image/jpeg,image/png,image/webp" file={creative} hint="JPG أو PNG أو WebP — حتى 8 ميجابايت" error={errors.creative} onChange={event=>chooseImage(event,'creative')}/>
     {creative&&<div className="merchant-ad-crop-tools">
-     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><PlacementPreview placement={previewPlacement} title={title} source={creativePreview}/></div>
+     <div className="merchant-ad-crop-stage" onPointerDown={event=>{dragRef.current={clientX:event.clientX,clientY:event.clientY,x:cropX,y:cropY};event.currentTarget.setPointerCapture?.(event.pointerId)}} onPointerMove={updateCropFromPointer} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} query={previewQuery} setQuery={setPreviewQuery}/></div>
      <label className="field merchant-zoom-control"><span>تكبير الصورة <b>{zoom.toFixed(1)}×</b></span><input type="range" min="1" max="3" step=".1" value={zoom} onChange={event=>{touch();setZoom(Number(event.target.value))}}/></label>
      <div className="merchant-crop-hint">اسحب المعاينة لتحريك الصورة. التكبير لا يغيّر إطار الإعلان.</div>
     </div>}
    </section>}
    {step===2&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 3 من 4</small><h2>المواضع والمدة</h2><p>اختار المواضع المطلوبة. السعر اليومي ظاهر بجوار كل موضع، والمعاينة واحدة وتتغير مع اختيارك.</p></div>
+    {placements.length>0&&<div className="merchant-preview-focus"><div className="merchant-preview-focus-heading"><b>مكان ظهور إعلانك</b><small>المعاينة بتتغير فورًا حسب الموضع المحدد</small></div><div className="merchant-preview-focus-options" aria-label="اختيار معاينة الموضع">{placements.map(id=><button type="button" key={id} className={visiblePreviewPlacement===id?'active':''} aria-pressed={visiblePreviewPlacement===id} onClick={()=>setPreviewPlacement(id)}>{names[id]}</button>)}</div><MerchantPlacementPreview placement={visiblePreviewPlacement} title={title} source={creativePreview} businessName={(data.businesses||[]).find(item=>item.id===business)?.name} query={previewQuery} setQuery={setPreviewQuery}/></div>}
     <div className="merchant-ad-placement-list">{activePlacements.length?activePlacements.map(item=><label key={item.id} className={'merchant-ad-placement'+(placements.includes(item.id)?' selected':'')}><input type="checkbox" checked={placements.includes(item.id)} onChange={()=>toggle(item.id)}/><span className="merchant-placement-copy"><b>{item.name||names[item.id]}</b><small>{Number(item.price_per_day)>0?money(item.price_per_day)+' / يوم':'السعر اليومي غير محدد من الإدارة'}</small></span>{placements.includes(item.id)&&<span className="merchant-placement-check" aria-hidden="true">✓</span>}</label>):<p className="merchant-ads-hint">لا توجد مواضع مفعّلة حاليًا.</p>}</div>
     <FieldError>{errors.placements}</FieldError>
     <label className="field merchant-duration-field">مدة الإعلان بالأيام<input type="number" min="1" max="90" required value={days} onChange={event=>{touch();setDays(clamp(Number(event.target.value)||1,1,90));clearFieldError('days')}}/><small>من يوم إلى 90 يومًا.</small><FieldError>{errors.days}</FieldError></label>
     {placements.length>0&&<div className="merchant-ad-price-status" role="status">{priceState==='loading'?'بنحسب الإجمالي من أسعار الإدارة…':priceState==='ready'?'تم تأكيد الأسعار من الخادم.':priceState==='unconfigured'?'لا يمكن حساب إجمالي صحيح: سعر يومي واحد أو أكثر غير محدد من الإدارة.':priceState==='error'?(errors.price||'تعذر الاتصال بخدمة التسعير.'):'اختر موضعًا لحساب الإجمالي.'}<button type="button" className="btn secondary" onClick={()=>setPriceRevision(value=>value+1)} disabled={priceState==='loading'}>إعادة الحساب</button></div>}
     {errors.price&&<FieldError>{errors.price}</FieldError>}
-    {placements.length>0&&<PlacementPreview placement={previewPlacement} title={title} source={creativePreview}/>}
    </section>}
    {step===3&&<section className="merchant-wizard-panel">
     <div className="merchant-wizard-title"><small>الخطوة 4 من 4</small><h2>المراجعة والدفع</h2><p>راجع بيانات الإعلان، ثم حوّل المبلغ إلى محفظة النرجس وارفع إثبات التحويل.</p></div>
