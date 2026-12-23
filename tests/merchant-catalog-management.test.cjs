@@ -10,6 +10,7 @@ const softDeleteMigration=fs.readFileSync('supabase/migrations/20261223205140_na
 const autoModerationMigration=fs.readFileSync('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql','utf8');
 const rejectedPhotoOwnerMigration=fs.readFileSync('supabase/migrations/20261224100000_nargis_rejected_catalog_photo_owner_access_v1.sql','utf8');
 const merchantWriteGrantsMigration=fs.readFileSync('supabase/migrations/20261224110000_nargis_catalog_merchant_write_grants_v1.sql','utf8');
+const photoOwnerPolicyMigration=fs.readFileSync('supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
  assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
@@ -113,4 +114,17 @@ test('owners can correct photos on rejected products without public exposure',()
  assert.match(rejectedPhotoOwnerMigration,/c\.merchant_deleted_at is null/);
  assert.match(rejectedPhotoOwnerMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
  assert.match(rejectedPhotoOwnerMigration,/status='approved'/);
+});
+
+
+test('listing photo owner checks run through a narrowly scoped definer predicate',()=>{
+ assert.match(photoOwnerPolicyMigration,/create or replace function nargis_private\\.can_manage_listing_photo_parent_v1/i);
+ assert.match(photoOwnerPolicyMigration,/security definer/i);
+ assert.match(photoOwnerPolicyMigration,/set row_security to 'off'/i);
+ assert.match(photoOwnerPolicyMigration,/num_nonnulls\\(p_catalog_id,p_offer_id\\)=1/i);
+ assert.match(photoOwnerPolicyMigration,/c\\.status in \\('pending','approved','rejected'\\)/i);
+ assert.match(photoOwnerPolicyMigration,/b\\.owner_id=\\(select auth\\.uid\\(\\)\\)/i);
+ assert.match(photoOwnerPolicyMigration,/grant execute on function nargis_private\\.can_manage_listing_photo_parent_v1\\(uuid,uuid\\) to authenticated/i);
+ assert.match(photoOwnerPolicyMigration,/nargis_private\\.can_manage_listing_photo_parent_v1\\(catalog_id,offer_id\\)/i);
+ assert.match(photoOwnerPolicyMigration,/review_reason is null/i);
 });
