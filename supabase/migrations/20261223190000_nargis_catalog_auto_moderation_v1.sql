@@ -34,11 +34,12 @@ begin
   ) and not exists (
     select 1 from public.admin_members a where a.user_id=(select auth.uid())
   ) then
-    if old.status='rejected'
+    if old.status in ('approved','pending','rejected')
        and (new.name is distinct from old.name
          or new.kind is distinct from old.kind
          or new.description is distinct from old.description
          or new.price is distinct from old.price) then
+      -- Re-check every substantive merchant edit, including already-published products.
       new.status:='pending';
       new.review_reason:=null;
       new.review_reason_code:=null;
@@ -80,7 +81,7 @@ begin
   if tg_op='INSERT' then
     v_should_evaluate:=true;
   elsif tg_op='UPDATE'
-     and old.status in ('pending','rejected')
+     and old.status in ('approved','pending','rejected')
      and new.status='pending'
      and (new.name is distinct from old.name
        or new.kind is distinct from old.kind
