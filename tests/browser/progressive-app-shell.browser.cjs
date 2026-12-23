@@ -57,13 +57,13 @@ async function waitForServer() {
         const measure = performance.getEntriesByName('nargis-' + role + '-start-to-react-shell').at(-1);
         return {
           role: document.body.dataset.appRole,
-          rootVisible: !!root && getComputedStyle(root).visibility !== 'hidden',
+          rootHidden: !!root && getComputedStyle(root).visibility === 'hidden',
           legacyStillGated: !!main && getComputedStyle(main).visibility === 'hidden',
           shellMs: measure?.duration ?? null
         };
       }, role);
       assert.equal(shell.role, role);
-      assert.equal(shell.rootVisible, true, role + ' React root must appear before legacy readiness');
+      assert.equal(shell.rootHidden, true, role + ' React root must stay hidden while refresh indicator is active');
       assert.equal(shell.legacyStillGated, true, role + ' legacy area must remain gated before runtime readiness');
       assert.equal(typeof shell.shellMs, 'number', role + ' shell timing must be recorded');
 
@@ -78,7 +78,9 @@ async function waitForServer() {
         };
       }, role);
       assert.equal(typeof legacy.legacyMs, 'number', role + ' legacy timing must be recorded');
-      assert.equal(legacy.booting, false, role + ' boot overlay should finish after legacy readiness');
+      assert.equal(legacy.booting, false, role + ' boot indicator should finish after legacy readiness');
+      const rootVisibleAfterBoot = await page.evaluate(() => getComputedStyle(document.getElementById('root')).visibility !== 'hidden');
+      assert.equal(rootVisibleAfterBoot, true, role + ' React root must appear after boot readiness');
       const residentRequests = requested.filter(url => /resident-(home|discovery-v2)|startup-community/.test(url));
       assert.equal(residentRequests.length > 0, residentCss, role + ' resident-only CSS request policy');
       results.push({ role, shellMs: Number(shell.shellMs.toFixed(1)), legacyMs: Number(legacy.legacyMs.toFixed(1)), residentCssRequests: residentRequests.length });
