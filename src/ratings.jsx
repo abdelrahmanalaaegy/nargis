@@ -3,13 +3,14 @@ export function useRatingSummaries(rows,enabled,revision=0){
  const ids=[...new Set((rows||[]).filter(r=>!r.demo).map(r=>r.id))].sort().join(',');
  const [result,setResult]=useState({key:'',values:{},error:false,loading:false});
  const [reload,setReload]=useState(0);
- useEffect(()=>{const invalidate=()=>setReload(value=>value+1);window.addEventListener('nargis-rating-summaries-invalidated',invalidate);return()=>window.removeEventListener('nargis-rating-summaries-invalidated',invalidate)},[]);
+ useEffect(()=>{const invalidate=()=>setReload(value=>value+1);window.addEventListener('nargis-rating-summaries-invalidated',invalidate);window.addEventListener('nargis-data-cache-invalidated',invalidate);return()=>{window.removeEventListener('nargis-rating-summaries-invalidated',invalidate);window.removeEventListener('nargis-data-cache-invalidated',invalidate);}},[]);
  useEffect(()=>{
   if(!enabled||!ids)return;
   if(typeof window.nargisRatingSummaries!=='function'){setResult({key:ids,values:{},error:true,loading:false});return;}
   const controller=new AbortController();
+  window.nargisRefreshTaskStarted?.();
   setResult(old=>({key:ids,values:old.key===ids?old.values:{},error:false,loading:true}));
-  window.nargisRatingSummaries(ids.split(','),{signal:controller.signal}).then(values=>{if(!controller.signal.aborted)setResult({key:ids,values:values&&typeof values==='object'&&!Array.isArray(values)?values:{},error:false,loading:false});}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>({key:ids,values:old.values||{},error:true,loading:false}));});
+  window.nargisRatingSummaries(ids.split(','),{signal:controller.signal}).then(values=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setResult({key:ids,values:values&&typeof values==='object'&&!Array.isArray(values)?values:{},error:false,loading:false}));}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setResult(old=>({key:ids,values:old.values||{},error:true,loading:false})));window.nargisRefreshError?.();}}).finally(()=>window.nargisRefreshTaskDone?.());
   return()=>controller.abort();
  },[enabled,ids,revision,reload]);
  return {values:enabled&&result.key===ids?result.values:{},loading:enabled&&!!ids&&(result.key!==ids||result.loading),error:enabled&&result.key===ids&&result.error,retry:()=>setReload(value=>value+1)};
