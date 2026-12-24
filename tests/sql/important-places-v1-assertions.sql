@@ -2,7 +2,7 @@
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 do $block$
-declare saved public.important_places; edited public.important_places;
+declare saved public.important_places;
 begin
  saved := public.important_place_save_v1(
   null,'mobile_ration','سيارة تموين النرجس','تمر على المنطقة أسبوعيًا','شارع رئيسي','12345',
@@ -12,13 +12,37 @@ begin
  );
  if saved.id is null or saved.has_image is not true then raise exception 'admin place insert failed'; end if;
  if jsonb_array_length(saved.schedule)<>1 then raise exception 'schedule was not preserved'; end if;
+end
+$block$;
+
+reset role;
+set role anon;
+do $block$
+declare image_value text;
+begin
+ if (select count(*) from public.important_places)<>1 then raise exception 'active place is not publicly visible'; end if;
+ select public.important_place_image_v1(id) into image_value from public.important_places limit 1;
+ if image_value is null then raise exception 'active place image is not publicly readable'; end if;
+end
+$block$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $block$
+declare place_id uuid; edited public.important_places;
+begin
+ select id into place_id from public.important_places limit 1;
  edited := public.important_place_save_v1(
-  saved.id,'mobile_ration','سيارة تموين النرجس','محدث','شارع رئيسي','12345',
-  29.8,31.3,'__REMOVE_IMAGE__',saved.schedule,'حسب الجدول الأسبوعي',false,10
+  place_id,'mobile_ration','سيارة تموين النرجس','محدث','شارع رئيسي','12345',
+  29.8,31.3,'__REMOVE_IMAGE__',
+  '[{"day":"sat","start":"09:00","end":"11:00","location":"ميدان النرجس"}]'::jsonb,
+  'حسب الجدول الأسبوعي',false,10
  );
  if edited.is_active or edited.has_image then raise exception 'admin hide/image removal failed'; end if;
 end
 $block$;
+
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 do $block$
 begin
@@ -34,6 +58,7 @@ begin
  end;
 end
 $block$;
+
 reset role;
 set role anon;
 do $block$
