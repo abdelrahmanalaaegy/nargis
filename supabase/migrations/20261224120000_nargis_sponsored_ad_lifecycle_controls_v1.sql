@@ -219,10 +219,10 @@ begin
  if p_admin and not exists(select 1 from public.admin_members where user_id=uid) then raise exception 'admin required' using errcode='42501'; end if;
  select coalesce(jsonb_agg(jsonb_build_object(
    'id',r.id,'business_id',r.business_id,'business_name',b.name,'title',r.title,'ad_kind',r.ad_kind,'placements',r.placements,
-   'duration_days',r.duration_days,'total_amount',r.total_amount,'creative_type',case when r.status='pending' then r.creative_type else null end,
-   'creative_b64',case when r.status='pending' then r.creative_b64 else null end,
-   'transfer_number',r.transfer_number,'proof_type',case when r.status='pending' then r.proof_type else null end,
-   'proof_b64',case when r.status='pending' then r.proof_b64 else null end,
+   'duration_days',r.duration_days,'total_amount',r.total_amount,'creative_type',case when r.status='pending' and p_admin then r.creative_type else null end,
+   'creative_b64',case when r.status='pending' and p_admin then r.creative_b64 else null end,
+   'transfer_number',r.transfer_number,'proof_type',case when r.status='pending' and p_admin then r.proof_type else null end,
+   'proof_b64',case when r.status='pending' and p_admin then r.proof_b64 else null end,
    'status',case when r.status='approved' and c.ends_at<=now() then 'expired' else r.status end,
    'rejection_reason',r.rejection_reason,'campaign_id',r.campaign_id,'created_at',r.created_at,
    'decided_at',r.decided_at,'reservation_expires_at',r.reservation_expires_at,
