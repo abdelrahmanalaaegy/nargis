@@ -33,7 +33,22 @@ test('control router recognizes both list and item detail routes',()=>{
   assert.match(routes,/routeHash\}\s*<AdminCatalogArchive ready=\{legacyReady\} routeHash=\{routeHash\}/);
 });
 
-test('manual activity taxonomy editor uses secured category options and an audited revision-safe update',()=>{\n  const ui=fs.readFileSync('src/taxonomy-review.jsx','utf8');\n  const runtime=fs.readFileSync('reference-ui.js','utf8');\n  const migration=fs.readFileSync('supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql','utf8');\n  assert.match(ui,/تغيير القسم والتخصص/);\n  assert.match(ui,/taxonomyOptions\\.specialties\\.filter/);\n  assert.match(ui,/nargisTaxonomyManualUpdate/);\n  assert.match(runtime,/admin_taxonomy_options_v1/);\n  assert.match(runtime,/admin_business_taxonomy_manual_update_v1/);\n  assert.match(migration,/nargis_private\\.business_taxonomy_admin_change_audit/);\n  assert.match(migration,/FOR UPDATE/);\n  assert.match(migration,/v_queue\\.snapshot_revision<>p_expected_revision/);\n  assert.match(migration,/GRANT EXECUTE ON FUNCTION public\\.admin_business_taxonomy_manual_update_v1/);\n});\n\ntest('decision APIs and mandatory audit reasons remain intact',()=>{
+test('manual activity taxonomy editor uses secured category options and an audited revision-safe update',()=>{
+  const ui=fs.readFileSync('src/taxonomy-review.jsx','utf8');
+  const runtime=fs.readFileSync('reference-ui.js','utf8');
+  const migration=fs.readFileSync('supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql','utf8');
+  assert.match(ui,/تغيير القسم والتخصص/);
+  assert.match(ui,/taxonomyOptions\.specialties\.filter/);
+  assert.match(ui,/nargisTaxonomyManualUpdate/);
+  assert.match(runtime,/admin_taxonomy_options_v1/);
+  assert.match(runtime,/admin_business_taxonomy_manual_update_v1/);
+  assert.match(migration,/nargis_private\.business_taxonomy_admin_change_audit/);
+  assert.match(migration,/FOR UPDATE/);
+  assert.match(migration,/v_queue\.snapshot_revision<>p_expected_revision/);
+  assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.admin_business_taxonomy_manual_update_v1/);
+});
+
+test('decision APIs and mandatory audit reasons remain intact',()=>{
   assert.match(taxonomy,/nargisTaxonomyReviewDecision/);
   assert.match(taxonomy,/سبب القرار — مطلوب للتوثيق/);
   assert.match(taxonomy,/expected_revision:selected\.review_revision/);
