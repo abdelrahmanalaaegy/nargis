@@ -42,7 +42,7 @@ test('archiving preserves reports, photo rows and auto-review history',()=>{
 test('merchant policies cannot edit or re-publish an administratively archived product',()=>{
   assert.match(migration,/admin_deleted_at is null/);
   assert.match(migration,/drop policy if exists nargis_deep_update_auth/);
-  assert.match(migration,/drop policy if exists catalog_items_owner_update/);
+  assert.match(hardeningMigration,/drop policy if exists catalog_items_owner_update/);
   assert.match(migration,/catalog_items_authenticated_read/);
 });
 
