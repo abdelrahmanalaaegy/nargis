@@ -88,7 +88,7 @@ export function createResidentHome(shared) {
       <SmartPlacement placement="A03" match={homeAds.ads.A03} reserve={homeAds.state==='loading'}/>
       <section className="community-hub" aria-label="مجتمع النرجس">
         <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
-        <a className="community-important-places" href="#important-places"><span><Icon name="map-pinned" size={27}/></span><div><b>أماكن تهمك</b><small>الشرطة والمستشفيات والمدارس والتموين ومواعيد السيارات</small></div><strong>استكشف ‹</strong></a>
+        <a className="community-important-places" href="#important-places"><span><Icon name="map-pin" size={27}/></span><div><b>أماكن تهمك</b><small>الشرطة والمستشفيات والمدارس والتموين ومواعيد السيارات</small></div><strong>استكشف ‹</strong></a>
         {visibleSections?.has('requests')?<a className="community-request-hero" href="#community/requests"><div><b>مين عنده؟</b><span>اسأل جيرانك عن منتج أو خدمة</span><strong>شوف الطلبات ‹</strong></div><img src="assets/hd/request.webp" alt="" width="508" height="347" loading="lazy"/></a>:null}
         <div className="community-hub-grid">{[['used','بيع وشراء المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].filter(([route])=>visibleSections?.has(route==='urgent'?'requests':route)).map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
       </section>
