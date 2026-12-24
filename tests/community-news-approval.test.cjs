@@ -6,6 +6,7 @@ const read=path=>fs.readFileSync(path,'utf8');
 const form=read('n04.js');
 const moderation=read('n07.js');
 const controlHome=read('src/control-home-workspace.jsx');
+const roles=read('scripts/n29-roles.js');
 const migration=read('supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql');
 const workflow=read('.github/workflows/nargis-taxonomy-compliance.yml');
 
@@ -39,6 +40,11 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
   assert.match(moderation,/photoDataURL\(photo\.image_b64\)/);
   assert.match(moderation,/#photo-review\/0\/pending/);
   assert.match(controlHome,/#moderate\/community_posts\/pending\/0\/news/);
+  assert.match(controlHome,/#admin-news-create/);
+  assert.match(moderation,/page==='admin-news-create'/);
+  assert.match(roles,/'admin-news-create'/);
+  assert.match(form,/adminNews/);
+  assert.match(form,/status:adminNews\?'approved':'pending'/);
 });
 
 test('database forces member news inserts and edits back to pending without changing other post types',()=>{
