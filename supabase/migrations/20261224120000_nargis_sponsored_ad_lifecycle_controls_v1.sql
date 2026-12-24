@@ -226,7 +226,8 @@ begin
    'status',case when r.status='approved' and c.ends_at<=now() then 'expired' else r.status end,
    'rejection_reason',r.rejection_reason,'campaign_id',r.campaign_id,'created_at',r.created_at,
    'decided_at',r.decided_at,'reservation_expires_at',r.reservation_expires_at,
-   'campaign_status',c.lifecycle_status,'campaign_pause_reason',c.pause_reason,'campaign_cancellation_reason',c.cancellation_reason,\n   'campaign_starts_at',c.starts_at,'campaign_ends_at',c.ends_at,
+   'campaign_status',c.lifecycle_status,'campaign_pause_reason',c.pause_reason,'campaign_cancellation_reason',c.cancellation_reason,
+   'campaign_starts_at',c.starts_at,'campaign_ends_at',c.ends_at,
    'cancelled_at',r.cancelled_at,'cancellation_reason',r.cancellation_reason,
    'lifecycle_audit',coalesce((select jsonb_agg(jsonb_build_object('action',a.action,'reason',a.reason,'previous_state',a.previous_state,'new_state',a.new_state,'created_at',a.created_at) order by a.created_at desc)
      from public.ad_lifecycle_audit_v2 a where a.entity_type='request' and a.entity_id=r.id
