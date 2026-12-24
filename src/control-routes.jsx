@@ -29,8 +29,8 @@ const controlLinks=[
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
-      {routeHash==='#taxonomy'&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady}/></LazyRoute>}
-      {routeHash==='#catalog-archive'&&<LazyRoute key={routeHash}><AdminCatalogArchive ready={legacyReady}/></LazyRoute>}
+      {(routeHash==='#taxonomy'||routeHash.startsWith('#taxonomy/item/'))&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
+      {(routeHash==='#catalog-archive'||routeHash.startsWith('#catalog-archive/item/'))&&<LazyRoute key={routeHash}><AdminCatalogArchive ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {(routeHash==='#ads-admin'||routeHash==='#growth-admin')&&<LazyRoute key={routeHash}><UnifiedAds ready={legacyReady}/></LazyRoute>}
       {routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
       {routeHash.startsWith('#ratings-admin')&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role="control" ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
