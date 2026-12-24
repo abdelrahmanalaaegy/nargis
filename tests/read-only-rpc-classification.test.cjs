@@ -8,6 +8,7 @@ const allowlist = backend.match(/function nargisIsReadOnlyRpc\(name\)\{return \[
 
 test('verified read-only RPCs are classified as idempotent reads', () => {
   for (const rpc of [
+    'admin_taxonomy_review_feed_v1',
     'merchant_ad_campaigns_v1',
     'get_business_directory_sections',
     'v5_admin_access_list',
@@ -15,4 +16,5 @@ test('verified read-only RPCs are classified as idempotent reads', () => {
   ]) {
     assert.match(allowlist, new RegExp(`'${rpc}'`), `${rpc} must be explicitly classified as read-only`);
   }
+  assert.doesNotMatch(allowlist, /'admin_taxonomy_review_decision_v1'/, 'write decisions must never be classified as read-only');
 });
