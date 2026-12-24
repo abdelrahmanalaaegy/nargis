@@ -508,8 +508,11 @@ async function businessStartup(browser) {
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
     } catch (error) {
-      const browserState = await page.evaluate(() => ({
+      const browserState = await page.evaluate(async () => ({
         hash: location.hash,
+        identity: window.nargisIdentityKey?.() || 'unavailable',
+        merchantSession: await window.nargisMerchantSessionCheck?.().catch(error => 'error:' + error.message),
+        storedSession: (() => { try { const value = JSON.parse(localStorage.getItem('nargis-session-v2:tvjghotcgsdzafnkeudn') || 'null'); return value && { hasAccessToken: !!value.access_token, expiresAt: value.expires_at, userId: value.user?.id || null }; } catch { return 'invalid'; } })(),
         mainText: document.querySelector('#main')?.innerText?.slice(0, 1200) || '',
         homeText: document.querySelector('.business-home')?.innerText?.slice(0, 1200) || '',
         startup: window.nargisGetStartupDiagnostics?.() || [],
