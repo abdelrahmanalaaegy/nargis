@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const migration=fs.readFileSync('supabase/migrations/20261224163000_nargis_admin_catalog_soft_delete_v1.sql','utf8');
+const hardeningMigration=fs.readFileSync('supabase/migrations/20261224170000_nargis_admin_catalog_archive_policy_hardening_v1.sql','utf8');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/admin-catalog-archive.jsx','utf8');
 const routes=fs.readFileSync('src/control-routes.jsx','utf8');
@@ -66,5 +67,6 @@ test('admin archive workspace is reachable from the control app',()=>{
 test('archived products are hidden from merchant editing and photo management',()=>{
   assert.match(runtime,/admin_deleted_at:'is.null'/);
   assert.match(runtime,/merchant_deleted_at:'is.null',admin_deleted_at:'is.null'/);
-  assert.match(migration,/c\.admin_deleted_at is null/);
+  assert.match(hardeningMigration,/c\.admin_deleted_at is null/);
+  assert.match(hardeningMigration,/drop policy if exists catalog_items_owner_update/);
 });
