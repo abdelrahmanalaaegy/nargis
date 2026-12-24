@@ -81,7 +81,8 @@
   clearTimeout(timer);
   const finish=()=>{document.body.removeAttribute('data-booting');splash.remove();resume.remove();performance.mark('nargis-boot-visible');};
   const reveal=()=>{if(!reduced&&!failed){panel.classList.add('boot-exit');setTimeout(finish,intro?200:140);}else finish();};
-  const remaining=intro&&!reduced&&!failed?Math.max(0,1300-(performance.now()-started)):0;
+  // The intro animation has already been running while the app boots. Keep only a short minimum hold after startup.js executes; a long hold hides ready content behind the splash on slower devices.
+  const remaining=intro&&!reduced&&!failed?Math.max(0,450-(performance.now()-started)):0;
   if(remaining)setTimeout(reveal,remaining);else reveal();
  },{once:true});
  performance.mark('nargis-boot-started');
