@@ -553,7 +553,7 @@ async function businessStartup(browser) {
         startup: window.nargisGetStartupDiagnostics?.() || [],
         sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2')),
         runtimeSessionKey: await fetch([...document.scripts].map(script => script.src).find(src => src.includes('legacy-runtime.js'))).then(response => response.text()).then(source => {
-          const match = source.match(/sessionKey=['"]([^'"]+)['"]/);
+          const match = source.match(/const url=['"][^'"]+['"],key=['"][^'"]+['"],sessionKey=['"]([^'"]+)['"]/);
           return { value: match?.[1] || null, hasScopedKey: source.includes('nargis-session-v2:tvjghotcgsdzafnkeudn'), hasLegacyKey: source.includes("sessionKey='nargis-session-v2'") };
         }).catch(error => ({ error: error.message }))
       })).catch(() => ({}));
