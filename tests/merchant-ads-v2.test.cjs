@@ -180,6 +180,8 @@ test('sponsored ad lifecycle supports owner cancellation and admin pause, resume
  assert.match(lifecycle,/ad_lifecycle_audit_v2/);
  assert.match(lifecycle,/c\.lifecycle_status='active' and c\.enabled/i);
  assert.match(lifecycle,/campaign_ends_at/);
+ const guardFix=read('supabase/migrations/20261224170000_nargis_sponsored_ad_paused_cancel_guard_fix_v1.sql');
+ assert.match(guardFix,/action not in \('admin_resume','admin_cancel','owner_cancel_campaign'\)/i);
  assert.doesNotMatch(lifecycle,/delete from public\.(ad_campaigns_v1|ad_bookings_v1|ad_daily_stats_v1)/i);
  assert.match(read('reference-ui.js'),/admin_merchant_ad_campaign_action_v2/);
  assert.match(read('reference-ui.js'),/cancel_merchant_ad_request_v2/);
