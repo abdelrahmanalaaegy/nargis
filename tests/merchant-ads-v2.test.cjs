@@ -191,6 +191,10 @@ test('sponsored ad lifecycle supports owner cancellation and admin pause, resume
  const legacyBackfill=read('supabase/migrations/20261224175000_nargis_sponsored_ad_legacy_pause_backfill_v1.sql');
  assert.match(legacyBackfill,/enabled=false/i);
  assert.match(legacyBackfill,/lifecycle_status='paused'/i);
+ const readCompat=read('supabase/migrations/20261224180000_nargis_sponsored_ad_admin_read_payload_compat_v1.sql');
+ assert.match(readCompat,/to_jsonb\(c\)/i);
+ assert.match(readCompat,/jsonb_agg\(to_jsonb\(cr\)\)/i);
+ assert.match(readCompat,/jsonb_agg\(to_jsonb\(b\)\)/i);
  assert.doesNotMatch(lifecycle,/delete from public\.(ad_campaigns_v1|ad_bookings_v1|ad_daily_stats_v1)/i);
  assert.match(read('reference-ui.js'),/admin_merchant_ad_campaign_action_v2/);
  assert.match(read('reference-ui.js'),/cancel_merchant_ad_request_v2/);
