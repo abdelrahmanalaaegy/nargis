@@ -6,6 +6,7 @@ DECLARE
   v_review uuid;
   v_revision bigint;
   v_count bigint;
+  v_options jsonb;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
   PERFORM set_config('request.jwt.claims','{"session_id":"00000000-0000-4000-8000-000000000002"}',false);
@@ -70,6 +71,53 @@ BEGIN
   IF NOT has_function_privilege('authenticated','public.admin_taxonomy_review_feed_v1()','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated role is missing feed RPC access';
   END IF;
+
+  v_options := public.admin_taxonomy_options_v1();
+  IF v_options->>'state'<>'ready' OR jsonb_array_length(v_options->'categories')=0 OR jsonb_array_length(v_options->'specialties')=0 THEN
+    RAISE EXCEPTION 'admin taxonomy options are missing';
+  END IF;
+
+  SELECT review_id INTO v_review FROM nargis_private.business_taxonomy_review_queue
+  WHERE business_id='43562d1d-7ad7-4863-95d6-ad4184e81996' AND issue_type='missing_specialty';
+  v_result := public.admin_business_taxonomy_manual_update_v1(
+    v_review,'43562d1d-7ad7-4863-95d6-ad4184e81996','shops',
+    'c43460a5-12ef-48d3-b105-075b1f955c39',
+    'Admin confirmed clothing is the primary activity.',2
+  );
+  IF v_result->>'state'<>'saved' THEN RAISE EXCEPTION 'manual taxonomy change was not saved'; END IF;
+  IF (SELECT category_id FROM public.businesses WHERE id='43562d1d-7ad7-4863-95d6-ad4184e81996')<>'shops'
+    OR (SELECT subcategory_id FROM public.businesses WHERE id='43562d1d-7ad7-4863-95d6-ad4184e81996')<>'c43460a5-12ef-48d3-b105-075b1f955c39'::uuid THEN
+    RAISE EXCEPTION 'manual taxonomy values were not applied';
+  END IF;
+  IF (SELECT state FROM nargis_private.business_taxonomy_review_queue WHERE review_id=v_review)<>'approved' THEN
+    RAISE EXCEPTION 'manual taxonomy change did not close its review item';
+  END IF;
+  IF (SELECT count(*) FROM nargis_private.business_taxonomy_admin_change_audit WHERE business_id='43562d1d-7ad7-4863-95d6-ad4184e81996')<>1 THEN
+    RAISE EXCEPTION 'manual taxonomy change audit was not written';
+  END IF;
+
+  SELECT review_id INTO v_review FROM nargis_private.business_taxonomy_review_queue
+  WHERE business_id='034a1c01-584a-42a7-ac05-d137d2deb535' AND issue_type='missing_specialty';
+  BEGIN
+    PERFORM public.admin_business_taxonomy_manual_update_v1(
+      v_review,'034a1c01-584a-42a7-ac05-d137d2deb535','homebiz',
+      '1fdd08ea-c5db-4a54-956a-5a854026f137','Stale manual taxonomy change.',7
+    );
+    RAISE EXCEPTION 'stale manual taxonomy change unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '40001' THEN NULL;
+  END;
+
+  IF has_function_privilege('anon','public.admin_taxonomy_options_v1()','EXECUTE')
+    OR has_function_privilege('anon','public.admin_business_taxonomy_manual_update_v1(uuid,uuid,text,uuid,text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has manual taxonomy RPC access';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.admin_taxonomy_options_v1()','EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.admin_business_taxonomy_manual_update_v1(uuid,uuid,text,uuid,text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated role is missing manual taxonomy RPC access';
+  END IF;
+  IF has_table_privilege('authenticated','nargis_private.business_taxonomy_admin_change_audit','SELECT') THEN
+    RAISE EXCEPTION 'authenticated role unexpectedly has direct manual audit access';
+  END IF;
 END $$;
 
 SET ROLE anon;
@@ -77,6 +125,7 @@ DO $$
 BEGIN
   BEGIN
     PERFORM public.admin_taxonomy_review_feed_v1();
+    PERFORM public.admin_taxonomy_options_v1();
     RAISE EXCEPTION 'anon call unexpectedly succeeded';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
