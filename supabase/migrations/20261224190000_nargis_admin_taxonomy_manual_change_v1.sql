@@ -157,7 +157,7 @@ BEGIN
   UPDATE nargis_private.business_taxonomy_review_queue
     SET state='approved',snapshot_revision=v_business.review_revision,
       updated_at=now(),reviewed_at=now(),reviewed_by=v_actor
-    WHERE review_id=v_queue.review_id;
+    WHERE business_id=p_business_id AND state IN ('pending','deferred','info_requested');
 
   RETURN jsonb_build_object('state','saved','business_id',p_business_id,
     'review_revision',v_business.review_revision,
