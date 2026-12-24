@@ -5,14 +5,14 @@ import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
 
-const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني'};
-const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be']};
+const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني',whatsapp_group:'جروب واتساب'};
+const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
 function visibleBusinessSocialLinks(value){
  const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
  return Object.keys(publicSocialLabels).flatMap(key=>{
   const raw=source[key];if(typeof raw!=='string'||raw.length>300)return [];
   try{const url=new URL(raw);if(url.protocol!=='https:'||url.username||url.password)return [];
-   if(key!=='website'&&!publicSocialHosts[key].some(host=>url.hostname===host||url.hostname.endsWith('.'+host)))return [];
+   if(key==='whatsapp_group'){if(url.hostname!=='chat.whatsapp.com')return [];}else if(key!=='website'&&!publicSocialHosts[key].some(host=>url.hostname===host||url.hostname.endsWith('.'+host)))return [];
    return [{key,label:publicSocialLabels[key],href:url.href}];
   }catch{return [];}
  });

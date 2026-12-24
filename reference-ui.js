@@ -509,7 +509,7 @@ window.nargisJoinStoreLoyalty=async function(id){
  return 'joined';
 };
 window.nargisRecordStoreInteraction=(id,event)=>record05(id,event);
-const businessSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be']};
+const businessSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
 const BUSINESS_FORM_REFERENCE_TTL_MS=5*60*1000;
 let businessFormReferenceCache=null;
 let businessFormReferencePromise=null;
@@ -536,12 +536,12 @@ const businessManageFeedCache=new Map();
 })();
 function normalizeBusinessSocialLinks(value){
  const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{},result={};
- for(const key of ['facebook','instagram','tiktok','youtube','website']){
+ for(const key of ['facebook','instagram','tiktok','youtube','website','whatsapp_group']){
   const raw=String(source[key]||'').trim();if(!raw)continue;
   if(raw.length>300)throw Error('رابط '+key+' أطول من المسموح.');
   let url;try{url=new URL(raw)}catch{throw Error('أدخل رابطًا كاملًا وصحيحًا لحساب '+key+'.');}
   if(url.protocol!=='https:'||url.username||url.password)throw Error('استخدم رابط HTTPS آمنًا لحساب '+key+'.');
-  if(key!=='website'&&!businessSocialHosts[key].some(host=>url.hostname===host||url.hostname.endsWith('.'+host)))throw Error('الرابط لا يطابق منصة '+key+'.');
+  if(key==='whatsapp_group'){if(url.hostname!=='chat.whatsapp.com')throw Error('استخدم رابط دعوة جروب واتساب الرسمي من chat.whatsapp.com.');}else if(key!=='website'&&!businessSocialHosts[key].some(host=>url.hostname===host||url.hostname.endsWith('.'+host)))throw Error('الرابط لا يطابق منصة '+key+'.');
   result[key]=url.href;
  }
  return result;
@@ -556,7 +556,7 @@ window.nargisBusinessFormData=async function(id='',{signal}={}){
  const allowed=new Set(['shops','grocery','food','beauty','services','home_services','homebiz','delivery','health','education','games','car_services']);
  const {directorySections,categoryRows,specialties,directoryMap}=references;
  const activeIds=new Set(directorySections.map(x=>x.id)),businessTypes=categoryRows.filter(row=>allowed.has(row.id)&&activeIds.has(row.id)).map(row=>[row.id,row.name]),modes={...serviceModes12};
- let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:''},contact_consent:false,directory_section_ids:['shops']};
+ let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:''},contact_consent:false,directory_section_ids:['shops']};
  if(id){if(!validId(id))return {state:'error'};const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,status,deleted_at',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};business={...business,...rows[0],contact_consent:false};const [memberships,complianceRows,photoRows]=await Promise.all([api.rpc('get_business_directory_sections',{p_business_id:id},{signal}),api.rpc('get_my_business_compliance_v1',{}, {signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return []; }),api.rest('entity_photos',{select:'photo_kind,image_b64,status,created_at',business_id:'eq.'+id,photo_kind:'in.(card,cover)',status:'eq.approved',order:'created_at.desc,id.desc',limit:'10'},{signal})]);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));const compliance=(Array.isArray(complianceRows)?complianceRows:[]).find(row=>String(row.business_id)===String(id));business.complianceIssues=Array.isArray(compliance?.issue_codes)?compliance.issue_codes:[];business.activity_photos={};for(const photo of photoRows||[]){if(['card','cover'].includes(photo.photo_kind)&&!business.activity_photos[photo.photo_kind]){const src=photoDataURL(photo.image_b64);if(src)business.activity_photos[photo.photo_kind]={src};}}if(business.complianceIssues.includes('category_inactive')){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];business.subcategory_id='';}else if(business.complianceIssues.includes('specialty_missing_or_inactive'))business.subcategory_id='';}
  else{const draft=storage.get('nargis-preview-draft',{});if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,40):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};}
  if(!id&&!businessTypes.some(row=>row[0]===business.category_id)){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];}
