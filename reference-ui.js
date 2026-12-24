@@ -398,6 +398,30 @@ window.nargisTaxonomyReviewDecision=async function({review_id,business_id,decisi
  if(!data||data.state!=='saved')throw Error('لم يؤكد الخادم تسجيل القرار.');
  return data;
 };
+window.nargisTaxonomyOptions=async function({signal}={}) {
+ if(!api.hasSession())return {state:'signed-out'};
+ const result=await api.rpc('admin_taxonomy_options_v1',{}, {timeoutMs:12000,diagnosticScope:'admin-review',signal});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||data.state!=='ready'||!Array.isArray(data.categories)||!Array.isArray(data.specialties))throw Error('تعذر تحميل قائمة التصنيفات والتخصصات.');
+ return data;
+};
+window.nargisTaxonomyManualUpdate=async function({review_id,business_id,category_id,specialty_id=null,reason,expected_revision}={}) {
+ if(!validId(review_id)||!validId(business_id)||typeof category_id!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(category_id)
+   ||(specialty_id!==null&&!validId(specialty_id))||typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500
+   ||!Number.isSafeInteger(Number(expected_revision)))throw Error('بيانات تعديل التصنيف غير صالحة.');
+ if(!api.hasSession())throw Object.assign(new Error('انتهت جلسة الإدارة. سجّل الدخول مجددًا.'),{status:401});
+ const result=await api.rpc('admin_business_taxonomy_manual_update_v1',{
+   p_review_id:review_id,p_business_id:business_id,p_category_id:category_id,
+   p_subcategory_id:specialty_id,p_reason:reason.trim(),p_expected_revision:Number(expected_revision)
+ },{timeoutMs:12000,diagnosticScope:'admin-review'});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||!['saved','unchanged'].includes(data.state))throw Error('لم يؤكد الخادم حفظ تعديل التخصص.');
+ if(data.state==='saved'&&typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function'){
+  window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/businesses'}}));
+  window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/business_subcategories'}}));
+ }
+ return data;
+};
 window.nargisCachedVisibleSectionIds=()=>{const rows=api.cached('/rest/v1/app_sections?select=id&is_enabled=eq.true&limit=100');return Array.isArray(rows)?rows.map(x=>x.id):null;};
 window.nargisVisibleSectionIds=async function(forceRefresh=false,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
