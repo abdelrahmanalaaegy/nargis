@@ -243,7 +243,13 @@ $$;
 set request.jwt.claim.sub = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 insert into public.community_posts (id, author_id, kind, area_id, title, description, source, status)
 values ('33333333-3333-4333-8333-333333333333', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'news', 'n1', 'خبر من الإدارة', 'تفاصيل خبر الإدارة', 'مصدر الإدارة', 'approved');
-do $ begin if (select status from public.community_posts where id='33333333-3333-4333-8333-333333333333') <> 'approved' then raise exception 'admin news should publish directly'; end if; end $;
+do $admin$
+begin
+  if (select status from public.community_posts where id = '33333333-3333-4333-8333-333333333333') <> 'approved' then
+    raise exception 'admin news should publish directly';
+  end if;
+end
+$admin$;
 update public.community_posts
 set status = 'approved'
 where id = '11111111-1111-4111-8111-111111111111';
