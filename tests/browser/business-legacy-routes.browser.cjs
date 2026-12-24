@@ -37,7 +37,7 @@ async function waitForServer() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
-      localStorage.setItem('nargis-session-v2', JSON.stringify({
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-legacy-route-access',
         refresh_token: 'synthetic-legacy-route-refresh',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
