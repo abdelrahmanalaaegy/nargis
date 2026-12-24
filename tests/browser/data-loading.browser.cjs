@@ -551,7 +551,11 @@ async function businessStartup(browser) {
         mainText: document.querySelector('#main')?.innerText?.slice(0, 1200) || '',
         homeText: document.querySelector('.business-home')?.innerText?.slice(0, 1200) || '',
         startup: window.nargisGetStartupDiagnostics?.() || [],
-        sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2'))
+        sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2')),
+        runtimeSessionKey: await fetch([...document.scripts].map(script => script.src).find(src => src.includes('legacy-runtime.js'))).then(response => response.text()).then(source => {
+          const match = source.match(/sessionKey=['"]([^'"]+)['"]/);
+          return { value: match?.[1] || null, hasScopedKey: source.includes('nargis-session-v2:tvjghotcgsdzafnkeudn'), hasLegacyKey: source.includes("sessionKey='nargis-session-v2'") };
+        }).catch(error => ({ error: error.message }))
       })).catch(() => ({}));
       throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
     }
