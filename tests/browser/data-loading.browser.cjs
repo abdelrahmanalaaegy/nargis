@@ -96,7 +96,45 @@ async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     window.__nargisLongTasks = [];
-    try { new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__nargisLongTasks.push({ start: Math.round(entry.startTime), duration: Math.round(entry.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch {}
+    window.__NARGIS_BOOT_TIMELINE = { apiCalls: { homeFeed: [], sections: [], ratings: [] } };
+    const timeline = window.__NARGIS_BOOT_TIMELINE;
+    const markOnce = name => { if (timeline[name] == null) timeline[name] = Number(performance.now().toFixed(1)); };
+    const inspectHome = () => {
+      if (document.querySelector('.resident-home')) markOnce('homeAttached');
+      const card = document.querySelector('.resident-business-card');
+      if (card && timeline.cardAttached == null) {
+        markOnce('cardAttached');
+        requestAnimationFrame(() => {
+          markOnce('cardNextFrame');
+          if (card.isConnected && card.getBoundingClientRect().width > 0 && getComputedStyle(card).visibility !== 'hidden') markOnce('cardVisibleFrame');
+        });
+      }
+      if (document.body && !document.body.hasAttribute('data-booting')) markOnce('bootVisible');
+    };
+    try {
+      new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__nargisLongTasks.push({ start: Math.round(entry.startTime), duration: Math.round(entry.duration) }); }).observe({ type: 'longtask', buffered: true });
+      new PerformanceObserver(list => { for (const entry of list.getEntries()) timeline[entry.name === 'first-contentful-paint' ? 'firstContentfulPaint' : 'firstPaint'] = Number(entry.startTime.toFixed(1)); }).observe({ type: 'paint', buffered: true });
+    } catch {}
+    new MutationObserver(inspectHome).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-booting'] });
+    const watchApi = (name, bucket) => Object.defineProperty(window, name, {
+      configurable: true,
+      set(fn) {
+        Object.defineProperty(window, name, { configurable: true, writable: true, value: function(...args) {
+          const row = { calledAt: Number(performance.now().toFixed(1)), force: args[0] === true };
+          timeline.apiCalls[bucket].push(row);
+          let result;
+          try { result = fn.apply(this, args); } catch (error) { row.error = String(error); throw error; }
+          return Promise.resolve(result).then(value => {
+            row.resolvedAt = Number(performance.now().toFixed(1));
+            if (bucket === 'homeFeed') row.rowCount = Array.isArray(value?.rows) ? value.rows.length : null;
+            return value;
+          }, error => { row.rejectedAt = Number(performance.now().toFixed(1)); row.error = String(error?.message || error); throw error; });
+        } });
+      }
+    });
+    watchApi('nargisHomeFeed', 'homeFeed');
+    watchApi('nargisVisibleSectionIds', 'sections');
+    watchApi('nargisRatingSummaries', 'ratings');
     localStorage.setItem('nargis-demo', 'false');
     const expiredSession = JSON.stringify({
       access_token: 'expired-access-token',
@@ -215,11 +253,14 @@ async function residentRecovery(browser) {
     }
     const residentContentMs = await page.evaluate(() => Number(performance.now().toFixed(1)));
     const residentDiagnostics = residentContentMs < 3000 ? null : await page.evaluate(() => ({
-      navigation: (() => { const entry = performance.getEntriesByType('navigation')[0]; return entry ? { domInteractive: Math.round(entry.domInteractive), domContentLoaded: Math.round(entry.domContentLoadedEventEnd), load: Math.round(entry.loadEventEnd) } : null; })(),
+      navigation: (() => { const entry = performance.getEntriesByType('navigation')[0]; return entry ? { responseEnd: Math.round(entry.responseEnd), domInteractive: Math.round(entry.domInteractive), domContentLoaded: Math.round(entry.domContentLoadedEventEnd), load: Math.round(entry.loadEventEnd) } : null; })(),
+      timeline: window.__NARGIS_BOOT_TIMELINE || {},
+      marks: performance.getEntriesByType('mark').filter(entry => /nargis|boot/i.test(entry.name)).map(entry => ({ name: entry.name, at: Number(entry.startTime.toFixed(1)) })),
+      stylesheets: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean),
       resources: performance.getEntriesByType('resource')
-        .filter(entry => /legacy-runtime|resident|\.js(?:\?|$)|\/rest\/v1\//.test(entry.name))
-        .map(entry => ({ name: entry.name.split('/').slice(-2).join('/').slice(0, 100), type: entry.initiatorType, start: Math.round(entry.startTime), duration: Math.round(entry.duration), transfer: entry.transferSize }))
-        .slice(-30),
+        .filter(entry => /\\.(?:js|css)(?:\\?|$)|legacy-runtime|legacy-resident|\\/rest\\/v1\\//.test(entry.name))
+        .map(entry => ({ name: entry.name.split('/').slice(-2).join('/').slice(0, 120), type: entry.initiatorType, start: Math.round(entry.startTime), duration: Math.round(entry.duration), transfer: entry.transferSize }))
+        .slice(-50),
       longTasks: window.__nargisLongTasks || []
     }));
     assert.ok(residentContentMs < 3000, 'resident primary business cards must render within 3 seconds on simulated 4G: ' + residentContentMs + (residentDiagnostics ? '; diagnostics=' + JSON.stringify({ residentDiagnostics, observed, pageErrors, browserLogs }) : ''));
