@@ -35,7 +35,7 @@ async function inspectRole(browser, role, path) {
     // Merchant route profiling is an authenticated-user scenario. Supply a local-only
     // synthetic session so the shell does not correctly redirect this test to #account.
     if (location.pathname === '/business.html') {
-      localStorage.setItem('nargis-session-v2', JSON.stringify({
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-role-performance-access',
         refresh_token: 'synthetic-role-performance-refresh',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
