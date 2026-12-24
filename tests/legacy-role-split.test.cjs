@@ -87,6 +87,7 @@ test('legacy role split extracts control and merchant APIs from the shared runti
     'nargisMerchantAdsV2CancelCampaign',
   ]) {
     assert.match(parts.business, new RegExp('window\\.' + api + '='));
+    assert.doesNotMatch(parts.control, new RegExp('window\\.' + api + '='));
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
 
