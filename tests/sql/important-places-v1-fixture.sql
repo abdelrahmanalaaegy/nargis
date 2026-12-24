@@ -13,4 +13,5 @@ begin
 end
 $block$;
 create table public.admin_members(user_id uuid primary key);
+grant select on public.admin_members to authenticated;
 insert into public.admin_members(user_id) values('11111111-1111-4111-8111-111111111111');
