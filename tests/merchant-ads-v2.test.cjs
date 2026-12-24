@@ -197,6 +197,8 @@ test('sponsored ad lifecycle supports owner cancellation and admin pause, resume
  assert.match(readCompat,/jsonb_agg\(to_jsonb\(b\)\)/i);
  const readAcl=read('supabase/migrations/20261224181000_nargis_sponsored_ad_admin_read_acl_v1.sql');
  assert.match(readAcl,/not exists\(select 1 from public\.admin_members where user_id=auth\.uid\(\)\)/i);
+ const sessionGuards=read('supabase/migrations/20261224182000_nargis_sponsored_ad_active_session_guards_v1.sql');
+ assert.equal((sessionGuards.match(/perform nargis_private\.require_active_session\(\)/g)||[]).length,4);
  assert.doesNotMatch(lifecycle,/delete from public\.(ad_campaigns_v1|ad_bookings_v1|ad_daily_stats_v1)/i);
  assert.match(read('reference-ui.js'),/admin_merchant_ad_campaign_action_v2/);
  assert.match(read('reference-ui.js'),/cancel_merchant_ad_request_v2/);
