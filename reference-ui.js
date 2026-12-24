@@ -390,7 +390,7 @@ window.nargisImportantPlacesAdminFeed=async function({signal}={}){
  return {state:'ready',rows:Array.isArray(result)?result:[]};
 };
 window.nargisImportantPlaceSave=async function(place){
- if(!place||!['police','hospital','health_unit','school','bakery','ration_outlet','mobile_ration','post_office','atm','government_service','youth_center','civil_defense','public_transport','other'].includes(place.category)
+ if(!place||!['police','hospital','health_unit','ambulance','pharmacy','school','bakery','ration_outlet','mobile_ration','post_office','atm','government_service','youth_center','civil_defense','public_transport','other'].includes(place.category)
  ||typeof place.name!=='string'||place.name.trim().length<2||place.name.trim().length>120
  ||typeof place.address!=='string'||place.address.trim().length<3||place.address.trim().length>240
  ||!Array.isArray(place.schedule)||place.schedule.length>30
