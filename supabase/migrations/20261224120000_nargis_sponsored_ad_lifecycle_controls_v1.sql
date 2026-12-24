@@ -250,7 +250,7 @@ grant execute on function public.merchant_ad_requests_v2(boolean) to authenticat
 
 -- Preserve the existing admin campaign payload while exposing lifecycle fields.
 create or replace function nargis_growth_private.ad_admin_campaigns_read_v1(p_limit integer default 2001,p_offset integer default 0)
-returns setof jsonb language plpgsql stable security definer set search_path='' as $
+returns setof jsonb language plpgsql stable security definer set search_path='' as $admin_campaign_read$
 begin
   perform nargis_private.require_active_session();
   return query
@@ -278,6 +278,6 @@ begin
   )
   from campaign_page c left join creative_rows cr on cr.campaign_id=c.id left join booking_rows br on br.campaign_id=c.id
   order by c.created_at desc,c.id asc;
-end $;
+end $admin_campaign_read$;
 
 commit;
