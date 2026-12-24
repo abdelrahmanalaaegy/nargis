@@ -458,6 +458,11 @@ async function businessStartup(browser) {
   await page.route('**/*', async route => {
     const request = route.request();
     const url = new URL(request.url());
+    // Run under the canonical merchant origin to exercise the real origin guard
+    // while serving the app bundle locally and keeping all Supabase traffic mocked.
+    if (url.hostname === 'nargis-business.pages.dev') {
+      return route.fetch({ url: origin + url.pathname + url.search }).then(response => route.fulfill({ response }));
+    }
     if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
     if (!url.hostname.endsWith('.supabase.co')) return route.continue();
     if (url.hostname !== stagingHost) {
@@ -504,7 +509,7 @@ async function businessStartup(browser) {
   });
 
   try {
-    await page.goto(origin + '/business.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
     } catch (error) {
