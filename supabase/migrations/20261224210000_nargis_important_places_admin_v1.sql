@@ -3,7 +3,7 @@ begin;
 create table if not exists public.important_places (
   id uuid primary key default gen_random_uuid(),
   category text not null check (category in (
-    'police','hospital','health_unit','school','bakery','ration_outlet',
+    'police','hospital','health_unit','ambulance','pharmacy','school','bakery','ration_outlet',
     'mobile_ration','post_office','atm','government_service','youth_center',
     'civil_defense','public_transport','other'
   )),
