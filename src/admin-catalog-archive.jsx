@@ -10,8 +10,10 @@ const scopeText={active:'المنتجات النشطة',archived:'المنتجا
 export default function AdminCatalogArchive({ready,routeHash='#catalog-archive'}){
   const routeParts=String(routeHash||'#catalog-archive').split('/');
   const detailId=routeParts[1]==='item'?safeDecode(routeParts[2]):'';
-  const initialScope=['active','archived','all'].includes(routeParts[3])?routeParts[3]:'active';
-  const initialQuery=safeDecode(routeParts[4]||'');
+  const scopePart=routeParts[1]==='item'?routeParts[3]:routeParts[2];
+  const queryPart=routeParts[1]==='item'?routeParts[4]:routeParts[3];
+  const initialScope=['active','archived','all'].includes(scopePart)?scopePart:'active';
+  const initialQuery=safeDecode(queryPart||'');
   const [state,setState]=useState('loading');
   const [scope,setScope]=useState(initialScope);
   const [query,setQuery]=useState(initialQuery);
@@ -99,7 +101,7 @@ export default function AdminCatalogArchive({ready,routeHash='#catalog-archive'}
     {state==='integration_pending'&&<section className="admin-catalog-archive-state">خدمة الأرشفة غير متصلة. لا توجد بيانات تجريبية أو إجراءات شكلية.</section>}
     {state==='ready'&&<>
       {!detailId&&<label className="admin-catalog-archive-search"><span>ابحث باسم المنتج أو النشاط</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="اكتب اسم المنتج أو النشاط…" /></label>}
-      <div className="admin-catalog-archive-layout">
+      <div className={'admin-catalog-archive-layout'+(detailId?' detail-only':'')}>
         {!detailId&&<section className="admin-catalog-archive-list" aria-label={scopeText[scope]}>
           <div className="admin-catalog-archive-list-head"><b>{scopeText[scope]}</b><span>{number(rows.length)} نتيجة</span></div>
           {rows.map(item=><button type="button" key={item.id} className={'admin-catalog-archive-row'+(selected?.id===item.id?' selected':'')} onClick={()=>{window.location.hash='#catalog-archive/item/'+encodeURIComponent(item.id)+'/'+scope+'/'+encodeURIComponent(query);}}>
@@ -112,8 +114,8 @@ export default function AdminCatalogArchive({ready,routeHash='#catalog-archive'}
           {!rows.length&&<p className="admin-catalog-archive-empty">لا توجد منتجات في هذه القائمة.</p>}
         </section>}
         {detailId&&<section className="admin-catalog-archive-detail">
-          {!selected?<div className="admin-catalog-archive-empty">{state==='ready'?'تعذر العثور على المنتج في القائمة الحالية.':'جاري تحميل بيانات المنتج…'}<p><a className="btn secondary" href="#catalog-archive">العودة إلى قائمة المنتجات</a></p></div>:<>
-            <a className="form-back" href="#catalog-archive">‹ العودة إلى قائمة المنتجات</a>
+          {!selected?<div className="admin-catalog-archive-empty">{state==='ready'?'تعذر العثور على المنتج في القائمة الحالية.':'جاري تحميل بيانات المنتج…'}<p><a className="btn secondary" href={'#catalog-archive/list/'+scope+'/'+encodeURIComponent(query)}>العودة إلى قائمة المنتجات</a></p></div>:<>
+            <a className="form-back" href={'#catalog-archive/list/'+scope+'/'+encodeURIComponent(query)}>‹ العودة إلى قائمة المنتجات</a>
             <div className="admin-catalog-archive-detail-head"><small>{selected.admin_deleted_at?'منتج مؤرشف':'منتج نشط'}</small><h2>{window.nargisSafeUiText?.(selected.name)||selected.name}</h2><p>{window.nargisSafeUiText?.(selected.business_name)||selected.business_name}</p></div>
             <dl className="admin-catalog-archive-facts">
               <div><dt>حالة المراجعة</dt><dd>{statusText[selected.status]||selected.status}</dd></div>
