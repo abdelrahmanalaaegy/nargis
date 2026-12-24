@@ -135,35 +135,36 @@ async function adminAccountsControl18(v,raw='0',query=''){
   }
  });
 }
-function businessControlCard18(r){
- const deleted=!!r.deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
- const state=deleted?'مؤرشف':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
- const publication=deleted?'مخفي من الدليل':r.status!=='approved'?'غير منشور':r.paused?'متوقف من صاحب النشاط':adminPaused?'متوقف إداريًا':'متاح للجمهور';
- const badgeClass=deleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':r.status==='pending'?'is-pending':'is-paused';
- return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div><p class="account-state18">حالة النشر: '+publication+'</p>'+
+function businessControlCard18(r,primaryId=''){
+ const deleted=!!r.deleted_at,ownerDeleted=!!r.merchant_deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
+ const state=deleted?'مؤرشف إداريًا':ownerDeleted?'مخفي بواسطة صاحب النشاط':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
+ const publication=deleted||ownerDeleted?'مخفي من الدليل':r.status!=='approved'?'غير منشور':r.paused?'متوقف من صاحب النشاط':adminPaused?'متوقف إداريًا':'متاح للجمهور';
+ const badgeClass=deleted||ownerDeleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':r.status==='pending'?'is-pending':'is-paused';
+ return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div><p class="account-state18">حالة النشر: '+publication+'</p>'+(primaryId?(r.business_id===primaryId?'<p class="account-state-detail18">النسخة الأساسية المعتمدة لهذا الاسم</p>':'<p class="account-state-detail18">سجل منفصل مكرر بالاسم نفسه</p>'):'')+
   (adminPaused?'<p class="account-state-detail18">الإيقاف الإداري: مفعّل</p>':'')+(r.paused?'<p class="account-state-detail18">الإيقاف من صاحب النشاط: مفعّل</p>':'')+
   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
   (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
-  '<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':adminPaused?'resume':'pause')+'" data-paused="'+adminPaused+'" data-revision="'+r.review_revision+'">'+
+  (deleted||ownerDeleted?'':'<a class="btn secondary" href="#moderate/businesses/all/0/'+encodeURIComponent(r.name)+'">مراجعة الحالة</a>')+(deleted||ownerDeleted?'':'<button type="button" class="btn secondary" data-admin-edit-business="'+r.business_id+'">تعديل البيانات</button>')+(ownerDeleted?'':'<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':adminPaused?'resume':'pause')+'" data-paused="'+adminPaused+'" data-revision="'+r.review_revision+'">'+
   (!deleted&&!adminPaused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
   '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
   '<div class="actions"><button class="btn '+(deleted||adminPaused?'secondary':'')+'">'+(deleted?'استعادة النشاط':adminPaused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
   (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
-  '</div><p role="status"></p></form></dialog></article>';
+  '</div><p role="status"></p></form></dialog>')+'</article>';
 }
 function businessControlRows18(rows){
  const groups=new Map();
  const normalize=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s\-_.،,]+/g,'').toLowerCase();
  for(const row of rows){
-  const email=String(row.owner_email||'').trim().toLowerCase(),name=normalize(row.name);
-  const key=email&&name?email+'|'+name:'single:'+row.business_id;
+  const owner=String(row.owner_id||''),name=normalize(row.name);
+  const key=owner&&name?owner+'|'+name:'single:'+row.business_id;
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);
  }
  return [...groups.values()].map(group=>{
   if(group.length===1)return businessControlCard18(group[0]);
   const first=group[0];
+  const primary=group.find(row=>row.status==='approved'&&!row.deleted_at&&!row.merchant_deleted_at)||group.find(row=>!row.deleted_at&&!row.merchant_deleted_at)||first;
   const stateSummary=[['approved','معتمد'],['rejected','مرفوض'],['pending','قيد المراجعة']].map(([status,label])=>{const count=group.filter(row=>row.status===status).length;return count?count+' '+label:null;}).filter(Boolean).join(' · ');
-  return '<section class="panel account-duplicate-group18"><div class="account-card18__identity"><div><h2>'+esc(first.name)+'</h2><p class="account-email18">'+esc(first.owner_email||'')+'</p></div><span class="account-duplicate-count18">'+group.length+' سجلات منفصلة</span></div><p class="account-duplicate-summary18">'+stateSummary+'</p><p>هذه سجلات مستقلة بالاسم والبريد نفسيهما. لكل سجل حالة وقرار منفصل؛ لم يتم حذف أو دمج أي سجل.</p><details><summary>عرض السجلات والإجراءات</summary><div class="account-duplicate-records18">'+group.map(businessControlCard18).join('')+'</div></details></section>';
+  return '<section class="panel account-duplicate-group18"><div class="account-card18__identity"><div><h2>'+esc(first.name)+'</h2><p class="account-email18">'+esc(first.owner_email||'')+'</p></div><span class="account-duplicate-count18">'+group.length+' سجلات منفصلة</span></div><p class="account-duplicate-summary18">'+stateSummary+'</p><p>هذه سجلات مستقلة بالاسم والبريد نفسيهما. لكل سجل حالة وقرار منفصل؛ لم يتم حذف أو دمج أي سجل.</p><details><summary>عرض السجلات والإجراءات</summary><div class="account-duplicate-records18">'+group.map(row=>businessControlCard18(row,primary.business_id)).join('')+'</div></details></section>';
  }).join('');
 }
 async function adminBusinessesControl18(v,raw='0',query=''){
@@ -178,6 +179,63 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  (businessControlRows18(rows.slice(0,25))||empty('لا توجد أنشطة مطابقة',''))+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
+ main.querySelectorAll('[data-admin-edit-business]').forEach(button=>button.onclick=async()=>{
+  const businessId=button.dataset.adminEditBusiness;
+  button.disabled=true;
+  try{
+   const detail=await api.rpc('admin_business_detail_v1',{p_business:businessId});
+   if(!detail||detail.business_id!==businessId)throw Error('تعذر تحميل بيانات النشاط.');
+   if(detail.deleted_at||detail.admin_deleted_at){const note=document.createElement('p');note.className='notice';note.textContent='هذا السجل مؤرشف؛ لا يمكن تعديل بياناته من شاشة الإدارة.';button.insertAdjacentElement('afterend',note);return;}
+   const serviceOptions=[['contact','تواصل مباشر'],['visit','زيارة المكان'],['delivery','توصيل'],['home_visit','خدمة منزلية'],['appointment','بموعد']];
+   const dialog=document.createElement('dialog');
+   dialog.className='account-action-sheet18 business-edit-sheet18';
+   dialog.setAttribute('aria-label','تعديل بيانات النشاط');
+   dialog.innerHTML='<div class="account-action-sheet18__head"><h3>تعديل بيانات النشاط</h3><button type="button" class="btn secondary" data-close-business-edit>إغلاق</button></div>'+
+    '<p class="notice">التعديل يحافظ على حالة النشر الحالية. اسم النشاط والتصنيف والتخصص وروابط التواصل والصور والمنتجات وملكية النشاط لها مسارات مستقلة ولا تتغير من هذه الشاشة.</p>'+
+    '<form class="business-admin-edit18">'+
+    '<label class="field">اسم النشاط (للعرض فقط)<input maxlength="80" readonly aria-readonly="true" value="'+esc(detail.name||'')+'"></label>'+
+    '<label class="field">وصف النشاط<textarea name="description" minlength="5" maxlength="500" required>'+esc(detail.description||'')+'</textarea></label>'+
+    '<label class="field">رقم التواصل<input name="public_phone" inputmode="numeric" maxlength="11" required value="'+esc(detail.public_phone||'')+'"></label>'+
+    '<label class="field">العنوان أو وصف المكان<input name="public_location" maxlength="120" value="'+esc(detail.public_location||'')+'"></label>'+
+    '<label class="field">مواعيد العمل<input name="hours_text" maxlength="120" value="'+esc(detail.hours_text||'')+'"></label>'+
+    '<label class="field">طريقة تقديم الخدمة<select name="service_mode">'+serviceOptions.map(([value,label])=>'<option value="'+value+'" '+(detail.service_mode===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+    '<label class="field">سبب التعديل الإداري<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
+    '<p class="muted">حالة النشر الحالية: '+esc(detail.status||'غير محددة')+' · رقم المراجعة: '+esc(detail.review_revision)+'</p>'+
+    '<div class="actions"><button class="btn" type="submit">حفظ التعديلات</button></div><p role="status" aria-live="polite"></p></form>';
+   main.appendChild(dialog);
+   const close=()=>{if(typeof dialog.close==='function')dialog.close();dialog.remove();};
+   dialog.querySelector('[data-close-business-edit]').onclick=close;
+   dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
+   dialog.querySelector('form').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,submit=event.submitter,status=form.querySelector('[role=status]');
+    const data=new FormData(form);
+    const payload={description:String(data.get('description')||'').trim(),
+     public_phone:String(data.get('public_phone')||'').trim(),public_location:String(data.get('public_location')||'').trim(),
+     hours_text:String(data.get('hours_text')||'').trim(),service_mode:String(data.get('service_mode')||'contact')};
+    if(!/^01[0125][0-9]{8}$/.test(payload.public_phone)){status.textContent='رقم الهاتف المصري غير صحيح.';return;}
+    submit.disabled=true;submit.setAttribute('aria-busy','true');
+    try{
+     const result=await api.rpc('admin_business_update_v1',{p_business:businessId,p_payload:payload,p_reason:String(data.get('reason')||'').trim(),p_expected_revision:Number(detail.review_revision)});
+     if(result?.state!=='saved')throw Error('لم يؤكد الخادم حفظ التعديلات.');
+     window.nargisSuccessV51?.('تم حفظ بيانات النشاط مع الحفاظ على حالة النشر');
+     if(current(v)){close();route();}
+    }catch(error){
+     status.textContent=String(error?.message||'').includes('business changed')?'تغيرت بيانات النشاط بعد فتح الشاشة. أغلقها وأعد تحميل السجل قبل التعديل.':
+      String(error?.message||'').includes('super admin required')?'الحساب الحالي لا يملك صلاحية السوبر أدمن.':
+      String(error?.message||'').includes('business admin access required')?'الحساب الحالي غير مخوّل لإدارة هذا النشاط.':
+      String(error?.message||'').includes('active user session required')?'انتهت جلسة الدخول؛ سجّل الدخول مرة أخرى.':
+      window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ التعديلات. لم يتم تأكيد أي تغيير.')||'تعذر حفظ التعديلات. لم يتم تأكيد أي تغيير.';
+     submit.disabled=false;submit.removeAttribute('aria-busy');
+    }
+   };
+   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  }catch(error){
+   const note=document.createElement('p');note.className='notice';
+   note.textContent=window.nargisSafeUiErrorMessage?.(error,'تعذر تحميل بيانات النشاط.')||'تعذر تحميل بيانات النشاط.';
+   button.insertAdjacentElement('afterend',note);
+  }finally{button.disabled=false;}
+ });
  main.querySelectorAll('.business-action-sheet18').forEach(dialog=>{
   const opener=dialog.parentElement.querySelector('[data-open-account-actions]');
   const closer=dialog.querySelector('[data-close-account-actions]');
@@ -202,8 +260,13 @@ async function adminBusinessesControl18(v,raw='0',query=''){
    if(result!==true)throw Error('stale');
    window.nargisSuccessV51?.('تم حفظ قرار النشاط');
    if(current(v))route();
-  }catch{
-   status.textContent='تعذر حفظ القرار. حدّث القائمة وتحقق من حالة النشاط.';
+  }catch(error){
+   const message=String(error?.message||'');
+   status.textContent=message.includes('super admin required')?'الحساب الحالي لا يملك صلاحية السوبر أدمن.':
+    message.includes('business admin access required')?'الحساب الحالي غير مخوّل لإدارة هذا النشاط.':
+    message.includes('active user session required')?'انتهت جلسة الدخول؛ سجّل الدخول مرة أخرى.':
+    message.includes('protected owner activity')?'هذا النشاط ما زال ضمن الأنشطة المحمية ولا يمكن تنفيذ القرار عليه.':
+    'تعذر حفظ القرار. قد تكون حالة النشاط تغيرت بعد تحميل الصفحة؛ حدّث القائمة وتحقق من الحالة.';
    btn.disabled=false;btn.removeAttribute('aria-busy');
   }
  });
