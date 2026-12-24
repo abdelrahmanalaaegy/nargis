@@ -442,6 +442,9 @@ async function residentGuestAds(browser) {
 
 
 async function businessStartup(browser) {
+  const previewHtml = await fetch(origin + '/business.html').then(response => response.text());
+  const previewRuntime = previewHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
+  process.stdout.write('BUSINESS PREVIEW BUILD ' + JSON.stringify({ previewRuntime }) + '\\n');
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const requestTrace = [];
