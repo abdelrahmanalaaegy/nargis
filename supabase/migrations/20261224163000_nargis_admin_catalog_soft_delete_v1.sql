@@ -297,3 +297,41 @@ revoke all on function nargis_private.admin_catalog_archive_feed_v1(text,text,in
 revoke all on function nargis_private.admin_catalog_archive_decide_v1(uuid,text,text,bigint) from public,anon,authenticated;
 grant execute on function nargis_private.admin_catalog_archive_feed_v1(text,text,integer,integer) to authenticated;
 grant execute on function nargis_private.admin_catalog_archive_decide_v1(uuid,text,text,bigint) to authenticated;
+
+
+-- Public-schema RPC wrappers are the only client entry points. The implementation
+-- remains in the private schema and performs its own membership/session checks.
+create or replace function public.admin_catalog_archive_feed_v1(
+  p_scope text default 'active',
+  p_search text default null,
+  p_limit integer default 100,
+  p_offset integer default 0
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select nargis_private.admin_catalog_archive_feed_v1(p_scope,p_search,p_limit,p_offset);
+$function$;
+
+create or replace function public.admin_catalog_archive_decide_v1(
+  p_catalog_item_id uuid,
+  p_action text,
+  p_reason text,
+  p_expected_revision bigint
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select nargis_private.admin_catalog_archive_decide_v1(
+    p_catalog_item_id,p_action,p_reason,p_expected_revision
+  );
+$function$;
+
+revoke all on function public.admin_catalog_archive_feed_v1(text,text,integer,integer) from public,anon;
+revoke all on function public.admin_catalog_archive_decide_v1(uuid,text,text,bigint) from public,anon;
+grant execute on function public.admin_catalog_archive_feed_v1(text,text,integer,integer) to authenticated;
+grant execute on function public.admin_catalog_archive_decide_v1(uuid,text,text,bigint) to authenticated;
