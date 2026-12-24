@@ -37,6 +37,7 @@ test('database requires admin membership for place management and preserves sche
  assert.match(migration,/important_place_save_v1/);
  assert.match(migration,/jsonb_typeof\(schedule\) = 'array'/);
  assert.match(migration,/image_data_url/);
+ assert.match(migration,/p_image_data_url in \('','__REMOVE_IMAGE__'\)/,'empty image input must normalize to removal rather than violate the image constraint');
 });
 test('admin UI supports image compression and recurring visit schedule',()=>{
  assert.match(ui,/compressImage/);
