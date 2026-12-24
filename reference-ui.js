@@ -276,7 +276,7 @@ window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل حذف المنتج.');
  const [business]=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});
  if(!business||business.status!=='approved'||business.deleted_at)throw Error('لا تملك صلاحية حذف هذا المنتج.');
- const rows=await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null'},{method:'PATCH',body:{available:false,merchant_deleted_at:new Date().toISOString()},prefer:'return=representation'});
+ const rows=await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null'},{method:'PATCH',body:{available:false,merchant_deleted_at:new Date().toISOString()},prefer:'return=representation'});
  if(!rows?.length)throw Error('لم يتم حذف المنتج. ربما لم يعد متاحًا أو سبق حذفه.');
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/catalog_items'}}));
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
@@ -610,7 +610,7 @@ window.nargisBusinessManageFeed=async function(id,{signal}={}){
  const cacheKey=user.id+'|'+id,cached=businessManageFeedCache.get(cacheKey);
  if(cached&&Date.now()-cached.at<20000)return cached.value;
  const businesses=await api.rest('businesses',{select:'id,name,description,status,category_id,area_id,paused,deleted_at,social_links',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureActive();if(!businesses.length)return {state:'unavailable'};
- const [items,offers]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at,review_reason,review_reason_code',business_id:'eq.'+id,merchant_deleted_at:'is.null',order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal})]);
+ const [items,offers]=await Promise.all([api.rest('catalog_items',{select:'id,business_id,kind,name,description,price,available,status,created_at,review_reason,review_reason_code',business_id:'eq.'+id,merchant_deleted_at:'is.null',admin_deleted_at:'is.null',order:'created_at.desc,id.desc',limit:'25'},{signal}),api.rest('offers',{select:'id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'25'},{signal})]);
  ensureActive();
  const value={state:'ready',business:businesses[0],items,offers};businessManageFeedCache.set(cacheKey,{at:Date.now(),value});return value;
 };
@@ -627,7 +627,7 @@ window.nargisBusinessItemFormData=async function(type,businessId,itemId='',{sign
  const user=await api.user();ensureActive();if(!user)return {state:'signed-out'};if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))return {state:'unavailable'};
  const businesses=await api.rest('businesses',{select:'id,name,status,owner_id,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureActive();const business=businesses[0];if(!business||business.status!=='approved'||business.deleted_at)return {state:'unavailable'};
  const fresh=type==='offers'?{title:'',description:'',price:'',old_price:'',starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()}:{name:'',kind:'product',description:'',price:'',available:true};let item=fresh;
- if(itemId){const fields=type==='offers'?offerFields:'id,business_id,kind,name,description,price,available,status,created_at,review_reason,review_reason_code';const rows=await api.rest(type,{select:fields,id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null'}:{}),limit:'1'},{signal});ensureActive();if(!rows.length||rows[0].status==='suspended')return {state:'unavailable'};item=rows[0];}
+ if(itemId){const fields=type==='offers'?offerFields:'id,business_id,kind,name,description,price,available,status,created_at,review_reason,review_reason_code,admin_deleted_at';const rows=await api.rest(type,{select:fields,id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null',admin_deleted_at:'is.null'}:{}),limit:'1'},{signal});ensureActive();if(!rows.length||rows[0].status==='suspended')return {state:'unavailable'};item=rows[0];}
  ensureActive();
  return {state:'ready',business,item};
 };
@@ -635,7 +635,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
  const itemLabel=type==='offers'?'العرض':'المنتج أو الخدمة';
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل الحفظ.');if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))throw Error('بيانات '+itemLabel+' غير صالحة.');
  const businesses=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});if(!businesses[0]||businesses[0].status!=='approved'||businesses[0].deleted_at)throw Error('اعتماد النشاط وظهوره مطلوب قبل إضافة المنتجات أو الخدمات.');
- const editing=Boolean(itemId);if(editing){const rows=await api.rest(type,{select:'id,status'+(type==='catalog_items'?',merchant_deleted_at':''),id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null'}:{}),limit:'1'});const prior=rows[0];if(!prior||prior.status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
+ const editing=Boolean(itemId);if(editing){const rows=await api.rest(type,{select:'id,status'+(type==='catalog_items'?',merchant_deleted_at,admin_deleted_at':''),id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null',admin_deleted_at:'is.null'}:{}),limit:'1'});const prior=rows[0];if(!prior||prior.status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
  let payload;
  if(type==='offers'){
   const title=String(form.title||'').trim(),description=String(form.description||'').trim(),price=Number(form.price),oldPrice=form.old_price===''||form.old_price==null?null:Number(form.old_price),start=new Date(form.starts_at),end=new Date(form.ends_at);
