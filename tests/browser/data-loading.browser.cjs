@@ -1,12 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
 const http = require('node:http');
 
-const origin = 'http://127.0.0.1:4174';
+let origin = '';
 const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function testAccessToken(userId = 'browser-test-user') {
@@ -20,47 +19,40 @@ function testAccessToken(userId = 'browser-test-user') {
     exp: Math.floor(Date.now() / 1000) + 3600
   }) + '.test-signature';
 }
-// Serve the exact build artifact under test. Vite preview can resolve a
-// different configured outDir when the workflow has built both baseline and
-// branch artifacts; a tiny static server makes the selected directory explicit.
-const staticServerSource = String.raw`
-  const http = require('node:http');
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const root = path.resolve(process.argv[1]);
-  const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon' };
-  http.createServer((req,res) => {
-    let pathname;
-    try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
-    catch { res.writeHead(400).end(); return; }
-    const file = path.resolve(root, '.' + pathname);
-    if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
-    fs.stat(file, (error, stat) => {
-      const target = !error && stat.isDirectory() ? path.join(file, 'index.html') : file;
-      fs.readFile(target, (readError, data) => {
-        if (readError) { res.writeHead(404).end('Not found'); return; }
-        res.writeHead(200, { 'content-type': types[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' });
-        res.end(data);
-      });
+
+// Serve this test's exact dist directory in-process on an OS-assigned port.
+// Avoid fixed-port collisions with Vite/other browser jobs, which could silently
+// leave the browser talking to a stale server even when this server failed to bind.
+const fs = require('node:fs');
+const path = require('node:path');
+const buildRoot = path.resolve(process.cwd(), 'dist');
+const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon' };
+const staticServer = http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch { res.writeHead(400).end(); return; }
+  const file = path.resolve(buildRoot, '.' + pathname);
+  if (file !== buildRoot && !file.startsWith(buildRoot + path.sep)) { res.writeHead(403).end(); return; }
+  fs.stat(file, (error, stat) => {
+    const target = !error && stat.isDirectory() ? path.join(file, 'index.html') : file;
+    fs.readFile(target, (readError, data) => {
+      if (readError) { res.writeHead(404).end('Not found'); return; }
+      res.writeHead(200, { 'content-type': types[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.end(data);
     });
-  }).listen(4174, '127.0.0.1');
-`;
-const server = spawn(process.execPath, ['-e', staticServerSource, process.cwd() + '/dist'], {
-  stdio: 'ignore',
-  cwd: process.cwd()
+  });
 });
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try {
-      const response = await fetch(origin);
-      if (response.ok) return;
-    } catch {}
-    await sleep(250);
-  }
-  throw new Error('Vite preview did not become ready');
+async function startStaticServer() {
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject);
+    staticServer.listen(0, '127.0.0.1', resolve);
+  });
+  origin = 'http://127.0.0.1:' + staticServer.address().port;
 }
-
+async function waitForServer() {
+  const response = await fetch(origin);
+  if (!response.ok) throw new Error('Exact branch build server returned HTTP ' + response.status);
+}
 function corsHeaders() {
   return {
     'access-control-allow-origin': '*',
@@ -777,6 +769,7 @@ async function browserHttpCacheProbe(browser) {
 (async () => {
   let browser;
   try {
+    await startStaticServer();
     await waitForServer();
     browser = await makeBrowser();
     await residentRecovery(browser);
@@ -787,7 +780,7 @@ async function browserHttpCacheProbe(browser) {
     await browserHttpCacheProbe(browser);
   } finally {
     if (browser) await browser.close();
-    server.kill('SIGTERM');
+    if (staticServer.listening) await new Promise(resolve => staticServer.close(resolve));
   }
 })().catch(error => {
   process.stderr.write((error && error.stack) || String(error));
