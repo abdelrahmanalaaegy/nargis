@@ -48,6 +48,7 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
   assert.match(form,/adminNews/);
   assert.match(form,/adminNews\?'إنشاء خبر إداري':'اقتراح خبر'/);
   assert.match(form,/adminNews\?'admin-center':'my-posts'/);
+  assert.match(form,/مدة ظهور الخبر: '\+postLifetime16\(kind\)/);
   assert.match(form,/href='#admin-center'>‹ الإدارة/);
   assert.match(form,/status:adminNews\?'approved':'pending'/);
 });
