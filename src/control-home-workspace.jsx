@@ -13,7 +13,8 @@ export function createControlHome(shared) {
       ]},
       {title:'جودة المحتوى',items:[
         ['#ratings-admin','تقييمات الأنشطة','star'],
-        ['#listing-photo-review/0/approved','صور المنتجات والعروض','image']
+        ['#listing-photo-review/0/approved','صور المنتجات والعروض','image'],
+        ['#catalog-archive','أرشيف المنتجات','package']
       ]},
       {title:'الإعلانات والتواصل',items:[
         ['#growth-admin','مركز الإعلانات','megaphone'],
