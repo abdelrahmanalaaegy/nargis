@@ -833,6 +833,7 @@ async function smartAdAdminAllowed({signal}={}){
  const saved=await api.rpc('save_smart_ad_v1',{p_id:id||null,p_campaign:campaign,p_creative:creative||null,p_booking:booking||null},{diagnosticScope:'smart-ads-center'});
  if(!validId(saved))throw Error('تعذر تأكيد الحفظ');return saved;
 };
+window.nargisSmartAdPause=async function(id,reason){return window.nargisSmartAdLifecycleAction(id,'pause',reason);};
 window.nargisSmartAdLifecycleAction=async function(id,action,reason=''){
  if(!validId(id)||!['pause','resume','cancel'].includes(action)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
  if(['pause','cancel'].includes(action)&&String(reason||'').trim().length<2)throw Error('lifecycle reason required');
@@ -841,7 +842,6 @@ window.nargisSmartAdLifecycleAction=async function(id,action,reason=''){
  window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/ad_campaigns_v1'}}));
  return result;
 };
-window.nargisSmartAdPause=async function(id,reason){return window.nargisSmartAdLifecycleAction(id,'pause',reason);};
 window.nargisRecordSmartAd=async function(id,placement,event,session){
  if(!validId(id)||!validId(session)||!/^A(?:0[1-9]|10)$/.test(placement)||!['impression','click'].includes(event))return false;
  return api.adEvent({p_campaign_id:id,p_placement:placement,p_event:event,p_session:session});
