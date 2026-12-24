@@ -43,4 +43,5 @@ test('admin UI supports image compression and recurring visit schedule',()=>{
  assert.match(ui,/image\/jpeg,image\/png,image\/webp/);
  assert.match(ui,/جدول المرور أو المواعيد المتغيرة/);
  assert.match(ui,/إضافة موعد/);
+ assert.match(ui,/image_data_url:row\.has_image&&image_data_url===null\?null/,'failed image preview must preserve the existing image');
 });
