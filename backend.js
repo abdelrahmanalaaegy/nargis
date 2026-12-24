@@ -170,7 +170,8 @@ function nargisSessionMatchesProject(value){
   const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
   const claims=JSON.parse(new TextDecoder().decode(bytes));
   const projectRef=new URL(url).hostname.split('.')[0];
-  return claims.iss===url.replace(/\\/+$/,'')+'/auth/v1'||claims.ref===projectRef;
+  const issuer=url.endsWith('/')?url.slice(0,-1):url;
+  return claims.iss===issuer+'/auth/v1'||claims.ref===projectRef;
  }catch{return false;}
 }
 function nargisLoadSession(){
