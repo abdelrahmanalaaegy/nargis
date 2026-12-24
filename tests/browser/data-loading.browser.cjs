@@ -19,7 +19,7 @@ function testAccessToken(userId = 'browser-test-user') {
     exp: Math.floor(Date.now() / 1000) + 3600
   }) + '.test-signature';
 }
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort', '--outDir', process.cwd() + '/dist'], {
   stdio: 'ignore',
   cwd: process.cwd(),
   // Do not let a runner-level output-directory override accidentally serve the
