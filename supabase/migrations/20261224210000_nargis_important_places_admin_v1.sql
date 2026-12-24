@@ -117,7 +117,7 @@ begin
   else
     update public.important_places set category=p_category,name=btrim(p_name),description=coalesce(p_description,''),address=btrim(p_address),
       phone=nullif(btrim(coalesce(p_phone,'')),''),latitude=p_latitude,longitude=p_longitude,
-      image_data_url=coalesce(p_image_data_url,image_data_url),schedule=coalesce(p_schedule,'[]'::jsonb),
+      image_data_url=case when p_image_data_url='__REMOVE_IMAGE__' then null else coalesce(p_image_data_url,image_data_url) end,schedule=coalesce(p_schedule,'[]'::jsonb),
       hours_text=coalesce(p_hours_text,''),is_active=coalesce(p_is_active,true),sort_order=coalesce(p_sort_order,100)
     where id=p_id returning * into result;
     if result.id is null then raise exception 'place not found' using errcode = 'P0002'; end if;
