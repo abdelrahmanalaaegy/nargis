@@ -78,6 +78,8 @@ async function makeBrowser() {
 async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
+    window.__nargisLongTasks = [];
+    try { new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__nargisLongTasks.push({ start: Math.round(entry.startTime), duration: Math.round(entry.duration) }); }).observe({ type: 'longtask', buffered: true }); } catch {}
     localStorage.setItem('nargis-demo', 'false');
     const expiredSession = JSON.stringify({
       access_token: 'expired-access-token',
@@ -195,7 +197,15 @@ async function residentRecovery(browser) {
       throw error;
     }
     const residentContentMs = await page.evaluate(() => Number(performance.now().toFixed(1)));
-    assert.ok(residentContentMs < 3000, 'resident primary business cards must render within 3 seconds on simulated 4G: ' + residentContentMs);
+    const residentDiagnostics = residentContentMs < 3000 ? null : await page.evaluate(() => ({
+      navigation: (() => { const entry = performance.getEntriesByType('navigation')[0]; return entry ? { domInteractive: Math.round(entry.domInteractive), domContentLoaded: Math.round(entry.domContentLoadedEventEnd), load: Math.round(entry.loadEventEnd) } : null; })(),
+      resources: performance.getEntriesByType('resource')
+        .filter(entry => /legacy-runtime|resident|\.js(?:\?|$)|\/rest\/v1\//.test(entry.name))
+        .map(entry => ({ name: entry.name.split('/').slice(-2).join('/').slice(0, 100), type: entry.initiatorType, start: Math.round(entry.startTime), duration: Math.round(entry.duration), transfer: entry.transferSize }))
+        .slice(-30),
+      longTasks: window.__nargisLongTasks || []
+    }));
+    assert.ok(residentContentMs < 3000, 'resident primary business cards must render within 3 seconds on simulated 4G: ' + residentContentMs + (residentDiagnostics ? '; diagnostics=' + JSON.stringify({ residentDiagnostics, observed, pageErrors, browserLogs }) : ''));
     // Under 4x CPU throttling the delayed request can finish before React commits
     // the placeholder. Accept either a visible placeholder or an already-resolved
     // summary, then verify the card geometry remains stable in both cases.
