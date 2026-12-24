@@ -40,7 +40,7 @@ const assignedGroups={
   ['window.nargisAdTargets=async function(kind,{signal}={}){','window.nargisUnreadV51=async function(){',['nargisAdTargets','nargisAdSave','nargisAdDelete'],[],[]],
   ["window.nargisAdminReadCacheGet=key=>nargisAdminReadCacheV1.get(nargisAdminReadKeyV1(key))?.value||null;","window.addEventListener('nargis-auth-changed',nargisAdminReadCacheClearV1);",['nargisAdminReadCacheGet'],[],[]],
   ['window.nargisSmartAdAdminRead=async function(){','window.nargisSmartAdSave=async function(id,campaign,creative,booking){',['nargisSmartAdAdminRead'],[],[]],
-  ['window.nargisSmartAdSave=async function(id,campaign,creative,booking){','window.nargisSmartAdPause=async function(id){',['nargisSmartAdSave'],[],[]],
+  ['window.nargisSmartAdSave=async function(id,campaign,creative,booking){','window.nargisSmartAdPause=async function(id,reason){',['nargisSmartAdSave'],[],[]],
   ['window.nargisSmartAdPause=async function(id,reason){','window.nargisRecordSmartAd=async function(id,placement,event,session){',['nargisSmartAdPause','nargisSmartAdLifecycleAction'],[],[]],
   ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisTrialPolicy=async function(body){',['nargisConvertAdRequest','nargisMerchantAdsV2Decide','nargisMerchantAdsV2Settings'],[],[]],
   ['window.nargisTrialPolicy=async function(body){','window.nargisRecordSearchInterest=async function(topics,area,session){',['nargisTrialPolicy'],[],[]],
