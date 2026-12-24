@@ -85,17 +85,39 @@ function MerchantPlacementPreview({placement,title,source,businessName,businessI
   <ResidentPlacementPreview placement={placement} row={{title:title||'عنوان إعلانك',target_kind:'business',business_id:businessId}} source={source||null} type="image/webp" target={businessName||'صفحة النشاط'} showContextInput={false}/>
  </div>;
 }
-function RequestCard({row}) {
+function RequestCard({row,onChanged}) {
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const status=statusLabel[row.status]||'طلب سابق';
  const reservationExpired=row.reservation_expires_at&&new Date(row.reservation_expires_at).getTime()<=Date.now();
+ const canCancelRequest=row.status==='pending';
+ const canCancelCampaign=row.status==='approved'&&row.campaign_id&&['active','paused'].includes(row.campaign_status);
+ async function cancel(){
+  if(busy)return;
+  const campaign=!!canCancelCampaign;
+  if(!window.confirm(campaign?'إلغاء الحملة نهائيًا؟ ستختفي من التطبيق ولن يمكن تشغيلها مرة أخرى.':'إلغاء طلب الإعلان قبل المراجعة؟'))return;
+  const reason=window.prompt('سبب الإلغاء (اختياري):','');
+  if(reason===null)return;
+  setBusy(true);setMessage('');
+  try{
+   if(campaign)await window.nargisMerchantAdsV2CancelCampaign(row.campaign_id,reason);
+   else await window.nargisMerchantAdsV2CancelRequest(row.id,reason);
+   setMessage(campaign?'تم إلغاء الحملة نهائيًا.':'تم إلغاء طلب الإعلان.');
+   onChanged?.();
+  }catch(error){setMessage(errorText(error));}
+  finally{setBusy(false);}
+ }
  return <article className="panel merchant-ad-request-card">
   <div className="merchant-ad-request-heading"><strong>{row.title||'طلب إعلاني سابق'}</strong><span className={'merchant-ad-status '+row.status}>{status}</span></div>
   <p>نوع الإعلان: {adKinds.find(item=>item.id===row.ad_kind)?.label||'غير محدد'} · {(row.placements||[]).map(id=>names[id]||'موضع إعلاني').join(' · ')}</p>
   <div className="merchant-ad-request-meta"><span>{row.duration_days} يوم</span><b>{money(row.total_amount)}</b><small>{new Date(row.created_at).toLocaleDateString('ar-EG')}</small></div>
   {row.status==='pending'&&row.reservation_expires_at&&<p role="status">{reservationExpired?'انتهى الحجز المؤقت للمكان؛ طلبك ما زال قيد المراجعة، لكن المكان لم يعد محجوزًا لك.':'المكان محجوز مؤقتًا لطلبك حتى '+new Date(row.reservation_expires_at).toLocaleString('ar-EG')+'.'}</p>}
   {row.status==='rejected'&&<p className="merchant-ad-reason">سبب الرفض: {row.rejection_reason||'لم يُذكر سبب.'}</p>}
-  {row.status==='approved'&&<p className="merchant-ad-live">تم اعتماد الإعلان وتشغيله.</p>}
+  {row.status==='approved'&&row.campaign_status==='active'&&<p className="merchant-ad-live">تم اعتماد الإعلان وتشغيله.</p>}
+  {row.campaign_status==='paused'&&<p className="merchant-ad-reason">الحملة موقوفة مؤقتًا من الإدارة. {row.campaign_pause_reason?'السبب: '+row.campaign_pause_reason:''}</p>}
+  {(row.status==='cancelled'||row.campaign_status==='cancelled')&&<p className="merchant-ad-reason">تم الإلغاء نهائيًا. {row.cancellation_reason||row.campaign_cancellation_reason?'السبب: '+(row.cancellation_reason||row.campaign_cancellation_reason):''}</p>}
   {row.status==='expired'&&<p>انتهت مدة الإعلان.</p>}
+  {(canCancelRequest||canCancelCampaign)&&<button type="button" className="btn secondary" disabled={busy} onClick={cancel}>{busy?'جارٍ الإلغاء…':canCancelCampaign?'إلغاء الحملة نهائيًا':'إلغاء طلب الإعلان'}</button>}
+  {message&&<p className="merchant-ads-message" role="status">{message}</p>}
  </article>;
 }
 const steps=[['بيانات الإعلان','النشاط والعنوان'],['الصورة والقص','ارفع واضبط الصورة'],['أماكن الترويج','اختر موضعًا مناسبًا'],['المراجعة والدفع','راجع وأرسل الطلب']];
@@ -261,6 +283,6 @@ export default function MerchantAdsV2({ready}) {
   </form>
   {placements.length>0&&<div className="merchant-ads-sticky-total" aria-live="polite"><div><small>إجمالي الإعلان الممول · {days} أيام</small><strong>{priceReady?money(price.total_amount):priceState==='loading'?'جاري الحساب…':priceState==='unconfigured'?'السعر غير مكتمل':'غير متاح حاليًا'}</strong></div><span>{placements.length} مواضع مختارة</span></div>}
    {notice&&<p className="merchant-ads-message" role="status">{notice}</p>}
-  <section className="merchant-ads-history"><h2>طلبات الإعلانات الممولة</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row}/>):<section className="panel">لسه مفيش طلبات إعلانات ممولة.</section>}</section>
+  <section className="merchant-ads-history"><h2>طلبات الإعلانات الممولة</h2>{(data.requests||[]).length?data.requests.map(row=><RequestCard key={row.id} row={row} onChanged={()=>setReload(value=>value+1)}/>):<section className="panel">لسه مفيش طلبات إعلانات ممولة.</section>}</section>
  </main>;
 }
