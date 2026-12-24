@@ -23,6 +23,12 @@ begin
  if (select count(*) from public.important_places)<>1 then raise exception 'active place is not publicly visible'; end if;
  select public.important_place_image_v1(id) into image_value from public.important_places limit 1;
  if image_value is null then raise exception 'active place image is not publicly readable'; end if;
+ if (select has_image from public.important_places limit 1) is not true then raise exception 'public image availability flag is missing'; end if;
+ begin
+  perform image_data_url from public.important_places limit 1;
+  raise exception 'public role unexpectedly read inline image bytes';
+ exception when insufficient_privilege then null;
+ end;
 end
 $block$;
 
