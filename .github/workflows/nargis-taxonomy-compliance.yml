@@ -87,6 +87,12 @@ jobs:
         run: |
           createdb nargis_news_approval
           PGDATABASE=nargis_news_approval psql -v ON_ERROR_STOP=1 -f tests/sql/community-news-approval-v1.test.sql
+      - name: Verify admin-managed important places in isolated PostgreSQL
+        run: |
+          createdb nargis_important_places
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-v1-fixture.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_nargis_important_places_admin_v1.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-v1-assertions.sql
 
   node-quality:
     if: github.repository == 'abdelrahmanalaaegy/nargis'
