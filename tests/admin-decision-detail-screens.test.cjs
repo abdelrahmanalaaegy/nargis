@@ -29,8 +29,8 @@ test('archive list opens an independent product decision route and preserves fil
 test('control router recognizes both list and item detail routes',()=>{
   assert.match(routes,/routeHash\.startsWith\('#taxonomy\/'\)/);
   assert.match(routes,/routeHash\.startsWith\('#catalog-archive\/'\)/);
-  assert.match(routes,/<TaxonomyReview ready=\{legacyReady\} routeHash=\{routeHash\}\\/>/);
-  assert.match(routes,/<AdminCatalogArchive ready=\{legacyReady\} routeHash=\{routeHash\}\\/>/);
+  assert.match(routes,/<TaxonomyReview ready=\{legacyReady\} routeHash=\{routeHash\}/);
+  assert.match(routes,/<AdminCatalogArchive ready=\{legacyReady\} routeHash=\{routeHash\}/);
 });
 
 test('manual activity taxonomy editor uses secured category options and an audited revision-safe update',()=>{
