@@ -24,6 +24,8 @@ test('important places admin is exposed only in the control route and protected 
 });
 test('public API returns active places only and admin mutation is validated',()=>{
  assert.match(runtime,/is_active:'eq\.true'/);
+ assert.match(runtime,/public:true,signal/);
+ assert.match(fs.readFileSync('backend.js','utf8'),/publicReadTables=new Set\(\['important_places'/);
  assert.match(runtime,/place\.category/);
  assert.match(runtime,/place\.schedule/);
  assert.match(migration,/important_places_public_read_v1/);
