@@ -9,6 +9,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/admin-catalog-archive.jsx','utf8');
 const routes=fs.readFileSync('src/control-routes.jsx','utf8');
 const home=fs.readFileSync('src/control-home-workspace.jsx','utf8');
+const roleGuard=fs.readFileSync('scripts/n29-roles.js','utf8');
 
 test('admin catalog archive is reversible and never hard-deletes the catalog row',()=>{
   assert.match(migration,/admin_deleted_at timestamptz/);
@@ -64,6 +65,7 @@ test('admin archive UI uses server-backed feed and requires a documented reason'
 test('admin archive workspace is reachable from the control app',()=>{
   assert.match(routes,/#catalog-archive/);
   assert.match(home,/أرشيف المنتجات/);
+  assert.ok(roleGuard.includes("const admin=new Set(") && roleGuard.includes("'catalog-archive'"));
 });
 
 test('archived products are hidden from merchant editing and photo management',()=>{
