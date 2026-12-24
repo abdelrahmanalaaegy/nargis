@@ -12,6 +12,8 @@ test('news submissions are proposals with a required source and optional reviewe
   assert.match(form,/const news=kind==='news'/);
   assert.match(form,/لن يظهر الخبر للناس إلا بعد اعتماده/);
   assert.match(form,/name='source' required minlength='3'/);
+  assert.match(form,/d.source=d.source\?\.trim\(\)\|\|null/);
+  assert.match(form,/source is required|مصدرًا واضحًا للخبر/);
   assert.match(form,/name='news_image' type='file' accept='image\/\*'/);
   assert.match(form,/إرسال الخبر للمراجعة/);
   assert.match(form,/body=id\?\{\.\.\.d,status:'pending'\}:news\?\{\.\.\.d,status:'pending'\}:d/);
@@ -34,7 +36,8 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
 });
 
 test('database forces member news inserts and edits back to pending without changing other post types',()=>{
-  assert.match(migration,/new\.kind = 'news'[\s\S]*?new\.status := 'pending'/);
+  assert.match(migration,/tg_table_name = 'community_posts'[\s\S]*?new\.kind = 'news'[\s\S]*?new\.status := 'pending'/);
+  assert.match(migration,/news source is required/);
   assert.match(migration,/old\.kind = 'news' and new\.kind is distinct from old\.kind/);
   assert.match(migration,/if new\.kind = 'news' then[\s\S]*?new\.status := 'pending'/);
   assert.match(migration,/kind = 'news'[\s\S]*?status = 'pending'/);
@@ -42,7 +45,7 @@ test('database forces member news inserts and edits back to pending without chan
 });
 
 test('community photos are also held for review and the isolated PostgreSQL test runs in CI',()=>{
-  assert.match(migration,/tg_table_name = 'entity_photos'[\s\S]*?new\.post_id is not null then new\.status := 'pending'/);
+  assert.match(migration,/new\.status := case when new\.post_id is not null then 'pending' else 'approved' end/);
   assert.match(migration,/if new\.post_id is not null then[\s\S]*?new\.status := 'pending'/);
   assert.match(workflow,/tests\/sql\/community-news-approval-v1\.test\.sql/);
 });
