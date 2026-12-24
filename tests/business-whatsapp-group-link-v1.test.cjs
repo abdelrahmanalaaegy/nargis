@@ -21,4 +21,7 @@ test('public business cards expose the saved group link safely',()=>{
  assert.match(details,/businessWhatsAppGroupAction12/);
  assert.match(details,/url\.hostname!=='chat\.whatsapp\.com'/);
  assert.match(cards,/businessWhatsAppGroupAction12\(b\)/);
+ const resident=read('src/resident-store-workspace.jsx');
+ assert.match(resident,/whatsapp_group:'جروب واتساب'/);
+ assert.match(resident,/url\\.hostname!=='chat\\.whatsapp\\.com'/);
 });
