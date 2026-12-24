@@ -396,7 +396,7 @@ window.nargisImportantPlaceSave=async function(place){
  const result=await api.rpc('important_place_save_v1',{
   p_id:place.id||null,p_category:place.category,p_name:place.name.trim(),p_description:String(place.description||'').slice(0,1200),
   p_address:place.address.trim(),p_phone:place.phone||null,p_latitude:place.latitude??null,p_longitude:place.longitude??null,
-  p_image_data_url:place.image_data_url||null,p_schedule:place.schedule,p_hours_text:String(place.hours_text||'').slice(0,240),
+  p_image_data_url:place.image_data_url===''?'__REMOVE_IMAGE__':place.image_data_url||null,p_schedule:place.schedule,p_hours_text:String(place.hours_text||'').slice(0,240),
   p_is_active:place.is_active!==false,p_sort_order:Number.isSafeInteger(Number(place.sort_order))?Number(place.sort_order):100
  },{timeoutMs:15000,diagnosticScope:'admin-important-places'});
  const row=Array.isArray(result)?result[0]:result;
