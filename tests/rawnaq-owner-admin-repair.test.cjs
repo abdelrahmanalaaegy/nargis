@@ -25,7 +25,7 @@ test('Rawnaq owner duplicate points to approved non-deleted primary without merg
   assert.match(ownerHome,/item\.status==='approved'/);
   assert.match(ownerHome,/إدارة النسخة الأساسية/);
   assert.match(ownerHome,/نسخة أخرى محفوظة من الاسم نفسه/);
-  assert.match(ownerHome,/replace\(\/[\\u064B-\\u065F\\u0670]\//);
+  assert.match(ownerHome,/normalize\('NFKC'\)/);\n  assert.match(ownerHome,/u064B/);
   assert.doesNotMatch(ownerHome,/690b7849-de04-476a-b608-a85b610df24e/);
 });
 
@@ -102,5 +102,5 @@ test('admin moderation route supports rejection with a required reason',()=>{
   assert.match(moderationUi,/async function moderate07/);
   assert.match(moderationUi,/\['rejected','suspended','dismissed'\]/);
   assert.match(moderationUi,/await write05\(table,\{status:next,review_reason:reason\}/);
-  assert.match(moderationUi,/سبب الرفض أو الإيقاف/);
+  assert.match(moderationUi,/سبب قرار المراجعة/);\n  assert.match(moderationUi,/data-save-reason07/);
 });
