@@ -16,6 +16,12 @@ begin
     return new;
   end if;
 
+  if tg_table_name = 'community_posts'
+     and new.kind = 'news'
+     and char_length(btrim(coalesce(new.source, ''))) < 3 then
+    raise exception 'news source is required' using errcode = '23514';
+  end if;
+
   if tg_op = 'UPDATE'
      and exists (select 1 from public.admin_members where user_id = uid) then
     return new;
