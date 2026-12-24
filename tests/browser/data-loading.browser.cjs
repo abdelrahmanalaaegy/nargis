@@ -443,6 +443,14 @@ async function businessStartup(browser) {
   const page = await context.newPage();
   const requestTrace = [];
   const pageErrors = [];
+  const failedRequests = [];
+  const scriptResponses = [];
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'unknown' }));
+  page.on('response', response => {
+    if (/legacy-runtime|legacy-business|business\.html/.test(response.url())) {
+      scriptResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') pageErrors.push(message.text()); });
   const timing = {
@@ -515,15 +523,19 @@ async function businessStartup(browser) {
     } catch (error) {
       const browserState = await page.evaluate(async () => ({
         hash: location.hash,
+        runtimeReady: typeof window.nargisIdentityKey === 'function',
+        merchantCheckReady: typeof window.nargisMerchantSessionCheck === 'function',
         identity: window.nargisIdentityKey?.() || 'unavailable',
         merchantSession: await window.nargisMerchantSessionCheck?.().catch(error => 'error:' + error.message),
+        loadedScripts: [...document.scripts].map(script => script.src).filter(Boolean),
+        resourceEntries: performance.getEntriesByType('resource').filter(entry => /legacy-runtime|legacy-business/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), size: entry.transferSize || 0 })),
         storedSession: (() => { try { const value = JSON.parse(localStorage.getItem('nargis-session-v2:tvjghotcgsdzafnkeudn') || 'null'); return value && { hasAccessToken: !!value.access_token, expiresAt: value.expires_at, userId: value.user?.id || null }; } catch { return 'invalid'; } })(),
         mainText: document.querySelector('#main')?.innerText?.slice(0, 1200) || '',
         homeText: document.querySelector('.business-home')?.innerText?.slice(0, 1200) || '',
         startup: window.nargisGetStartupDiagnostics?.() || [],
         sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2'))
       })).catch(() => ({}));
-      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors }) + '\\n' + error.message);
+      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
     }
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
