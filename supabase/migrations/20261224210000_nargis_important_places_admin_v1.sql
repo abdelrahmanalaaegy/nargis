@@ -13,7 +13,7 @@ create table if not exists public.important_places (
   phone text null check (phone is null or char_length(phone) <= 40),
   latitude double precision null check (latitude is null or latitude between -90 and 90),
   longitude double precision null check (longitude is null or longitude between -180 and 180),
-  image_data_url text null check (image_data_url is null or (left(image_data_url, 23) in ('data:image/jpeg;base64,','data:image/png;base64,','data:image/webp;base64,') and char_length(image_data_url) <= 300000)),
+  image_data_url text null check (image_data_url is null or (image_data_url ~ '^data:image/(jpeg|png|webp);base64,' and char_length(image_data_url) <= 300000)),
   schedule jsonb not null default '[]'::jsonb check (jsonb_typeof(schedule) = 'array' and pg_column_size(schedule) <= 12000),
   hours_text text not null default '' check (char_length(hours_text) <= 240),
   is_active boolean not null default true,
@@ -70,5 +70,64 @@ with check (exists (select 1 from public.admin_members a where a.user_id = (sele
 
 grant select on public.important_places to anon, authenticated;
 grant insert, update, delete on public.important_places to authenticated;
+
+create or replace function public.important_places_admin_feed_v1()
+returns setof public.important_places
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or not exists (select 1 from public.admin_members a where a.user_id = auth.uid()) then
+    raise exception 'admin membership required' using errcode = '42501';
+  end if;
+  return query select * from public.important_places order by sort_order, category, name limit 500;
+end
+$;
+
+create or replace function public.important_place_save_v1(
+  p_id uuid,
+  p_category text,
+  p_name text,
+  p_description text,
+  p_address text,
+  p_phone text,
+  p_latitude double precision,
+  p_longitude double precision,
+  p_image_data_url text,
+  p_schedule jsonb,
+  p_hours_text text,
+  p_is_active boolean,
+  p_sort_order integer
+) returns public.important_places
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare result public.important_places;
+begin
+  if auth.uid() is null or not exists (select 1 from public.admin_members a where a.user_id = auth.uid()) then
+    raise exception 'admin membership required' using errcode = '42501';
+  end if;
+  if p_id is null then
+    insert into public.important_places(category,name,description,address,phone,latitude,longitude,image_data_url,schedule,hours_text,is_active,sort_order)
+    values(p_category,btrim(p_name),coalesce(p_description,''),btrim(p_address),nullif(btrim(coalesce(p_phone,'')),''),p_latitude,p_longitude,p_image_data_url,coalesce(p_schedule,'[]'::jsonb),coalesce(p_hours_text,''),coalesce(p_is_active,true),coalesce(p_sort_order,100))
+    returning * into result;
+  else
+    update public.important_places set category=p_category,name=btrim(p_name),description=coalesce(p_description,''),address=btrim(p_address),
+      phone=nullif(btrim(coalesce(p_phone,'')),''),latitude=p_latitude,longitude=p_longitude,
+      image_data_url=coalesce(p_image_data_url,image_data_url),schedule=coalesce(p_schedule,'[]'::jsonb),
+      hours_text=coalesce(p_hours_text,''),is_active=coalesce(p_is_active,true),sort_order=coalesce(p_sort_order,100)
+    where id=p_id returning * into result;
+    if result.id is null then raise exception 'place not found' using errcode = 'P0002'; end if;
+  end if;
+  return result;
+end
+$;
+
+revoke all on function public.important_places_admin_feed_v1() from public, anon;
+revoke all on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) from public, anon;
+grant execute on function public.important_places_admin_feed_v1() to authenticated;
+grant execute on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) to authenticated;
 
 commit;
