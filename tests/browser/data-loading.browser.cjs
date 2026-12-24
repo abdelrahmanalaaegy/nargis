@@ -280,14 +280,14 @@ async function residentRecovery(browser) {
 
 async function residentColdHomeBudget(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
+  await context.addInitScript(token => {
     localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-      access_token: testAccessToken('resident-test-user'),
+      access_token: token,
       refresh_token: 'valid-resident-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-test-user' }
     }));
-  });
+  }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
   const requests = [];
   const businessRequests = [];
@@ -524,14 +524,14 @@ async function businessStartup(browser) {
     // Context init scripts can run against the initial opaque about:blank document,
     // which makes localStorage setup nondeterministic across browser versions.
     await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => {
+    await page.evaluate(token => {
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-        access_token: testAccessToken('business-test-user'),
+        access_token: token,
         refresh_token: 'valid-test-refresh-token',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: 'business-test-user' }
       }));
-    });
+    }, testAccessToken('business-test-user'));
     await page.reload({ waitUntil: 'domcontentloaded' });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
@@ -578,14 +578,14 @@ async function businessStartup(browser) {
 
 async function cacheInvalidationImpact(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
+  await context.addInitScript(token => {
     localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-      access_token: testAccessToken('resident-cache-test-user'),
+      access_token: token,
       refresh_token: 'cache-test-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-cache-test-user' }
     }));
-  });
+  }, testAccessToken('resident-cache-test-user'));
   const page = await context.newPage();
   const observed = { homeReads: [], adPlacements: [], noticeWrites: 0, impressions: 0, forbiddenHosts: [] };
   await page.route('**/*', async route => {
