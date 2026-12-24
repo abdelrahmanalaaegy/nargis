@@ -21,7 +21,7 @@ async function signalBootReady(page){await page.evaluate(()=>window.dispatchEven
 async function installMocks(context,role){
  await context.addInitScript(({role,userId,businessId,pngUrl})=>{
   localStorage.setItem('nargis-demo','false');
-  if(role==='business')localStorage.setItem('nargis-session-v2',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Date.now()+3600000,user:{id:userId}}));
+  if(role==='business')localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Date.now()+3600000,user:{id:userId}}));
   window.__savedActivityPhotos=[];
   window.__mockBusinessFormData=async()=>({state:'ready',categories:[['shops','متاجر']],specialties:[{id:'specialty-1',category_id:'shops',name:'ملابس',group:'التخصصات'}],directorySections:[],directoryMap:[],modes:{contact:'تواصل'},business:{name:'نشاط معاينة الصور',category_id:'shops',subcategory_id:'specialty-1',area_id:'n1',description:'وصف نشاط معاينة الصور يساعد الجيران على فهم الخدمة.',public_location:'',hours_text:'',service_mode:'contact',public_phone:'01012345678',social_links:{},contact_consent:true,directory_section_ids:['shops'],activity_photos:{},complianceIssues:[]}});
   window.__mockSaveBusiness=async(id,form)=>{window.__savedActivityPhotos=Object.entries(form.photos||{}).map(([kind,image_b64])=>({kind,image_b64}));return {id:businessId,status:'approved'};};
