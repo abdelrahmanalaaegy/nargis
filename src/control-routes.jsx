@@ -21,6 +21,7 @@ const controlLinks=[
   const loadHome=()=>homePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
   const ControlHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
+  const AdminImportantPlaces=React.lazy(()=>import('./important-places.jsx').then(m=>({default:m.AdminImportantPlaces})));
   const TaxonomyReview=React.lazy(()=>import('./taxonomy-review.jsx'));
   const UnifiedAds=React.lazy(()=>import('./admin-merchant-ads-v2.jsx'));
   const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
@@ -29,6 +30,7 @@ const controlLinks=[
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
+      {routeHash==='#important-places-admin'&&<LazyRoute key={routeHash}><AdminImportantPlaces ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {(routeHash==='#taxonomy'||routeHash.startsWith('#taxonomy/'))&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {(routeHash==='#catalog-archive'||routeHash.startsWith('#catalog-archive/'))&&<LazyRoute key={routeHash}><AdminCatalogArchive ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {(routeHash==='#ads-admin'||routeHash==='#growth-admin')&&<LazyRoute key={routeHash}><UnifiedAds ready={legacyReady}/></LazyRoute>}
