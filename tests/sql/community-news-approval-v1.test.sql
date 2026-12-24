@@ -19,6 +19,7 @@ $$;
 create table public.admin_members (user_id uuid primary key);
 create table public.app_sections (id text primary key, is_enabled boolean not null default true);
 insert into public.app_sections (id) values ('news'), ('requests');
+insert into public.admin_members (user_id) values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
 
 create table public.community_posts (
   id uuid primary key,
@@ -211,6 +212,18 @@ begin
 end
 $$;
 
+-- A news proposal without a reviewable source is rejected at the database boundary.
+do $
+begin
+  begin
+    insert into public.community_posts (id, author_id, kind, area_id, title, description, source)
+    values ('44444444-4444-4444-8444-444444444444', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'news', 'n1', 'خبر بلا مصدر', 'تفاصيل', '  ');
+    raise exception 'news without source unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end
+$;
+
 -- Other community post types keep their current direct-publication behavior.
 insert into public.community_posts (id, author_id, kind, area_id, title, description)
 values (
@@ -226,10 +239,11 @@ begin
 end
 $$;
 
--- Admin approval is allowed; a later owner edit returns the news item to pending.
-insert into public.admin_members (user_id)
-values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+-- Admin approval and direct admin publication are allowed.
 set request.jwt.claim.sub = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+insert into public.community_posts (id, author_id, kind, area_id, title, description, source, status)
+values ('33333333-3333-4333-8333-333333333333', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'news', 'n1', 'خبر من الإدارة', 'تفاصيل خبر الإدارة', 'مصدر الإدارة', 'approved');
+do $ begin if (select status from public.community_posts where id='33333333-3333-4333-8333-333333333333') <> 'approved' then raise exception 'admin news should publish directly'; end if; end $;
 update public.community_posts
 set status = 'approved'
 where id = '11111111-1111-4111-8111-111111111111';
