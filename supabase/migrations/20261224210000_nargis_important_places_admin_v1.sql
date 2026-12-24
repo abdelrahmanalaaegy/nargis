@@ -126,6 +126,8 @@ end
 $;
 
 revoke all on function public.important_places_admin_feed_v1() from public, anon;
+revoke all on function public.important_place_image_v1(uuid) from public;
+grant execute on function public.important_place_image_v1(uuid) to anon, authenticated;
 revoke all on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) from public, anon;
 grant execute on function public.important_places_admin_feed_v1() to authenticated;
 grant execute on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) to authenticated;
