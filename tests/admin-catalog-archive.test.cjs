@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const migration=fs.readFileSync('supabase/migrations/20261224163000_nargis_admin_catalog_soft_delete_v1.sql','utf8');
 const hardeningMigration=fs.readFileSync('supabase/migrations/20261224170000_nargis_admin_catalog_archive_policy_hardening_v1.sql','utf8');
 const photoVisibilityMigration=fs.readFileSync('supabase/migrations/20261224173000_nargis_admin_archived_photo_visibility_v1.sql','utf8');
+const nullGuardMigration=fs.readFileSync('supabase/migrations/20261224180000_nargis_admin_catalog_archive_null_guards_v1.sql','utf8');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const workspace=fs.readFileSync('src/admin-catalog-archive.jsx','utf8');
 const routes=fs.readFileSync('src/control-routes.jsx','utf8');
@@ -75,4 +76,9 @@ test('archived products are hidden from merchant editing and photo management',(
 test('archived product photos remain available to admins but not public or merchant readers',()=>{
   assert.match(photoVisibilityMigration,/c\.admin_deleted_at is null/);
   assert.match(photoVisibilityMigration,/public\.admin_members/);
+});
+
+test('null archive actions and scopes fail closed',()=>{
+  assert.match(nullGuardMigration,/p_action is null or p_action not in/);
+  assert.match(nullGuardMigration,/p_scope is null or p_scope not in/);
 });
