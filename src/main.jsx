@@ -250,6 +250,12 @@ function AppShell({entryRole}={}) {
       if(root)root.setAttribute('aria-busy','false');
       // Auth callbacks and the legacy role router may replace the hash during boot.
       setRouteHash(location.hash||'#'+app.start);
+      // Start the resident public home reads before the lazy route and style gates open.
+      // The backend's short-lived public GET cache lets the mounted route reuse these results.
+      if(role==='resident'&&(!location.hash||location.hash==='#home')){
+        Promise.resolve(window.nargisHomeFeed?.(false)).catch(()=>{});
+        Promise.resolve(window.nargisVisibleSectionIds?.(false)).catch(()=>{});
+      }
       setLegacyReady(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
