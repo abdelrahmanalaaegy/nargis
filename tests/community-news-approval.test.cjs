@@ -17,7 +17,7 @@ test('news submissions are proposals with a required source and optional reviewe
   assert.match(form,/source is required|مصدرًا واضحًا للخبر/);
   assert.match(form,/name='news_image' type='file' accept='image\/\*'/);
   assert.match(form,/إرسال الخبر للمراجعة/);
-  assert.match(form,/ملاحظة الإدارة: \\${esc\\(p\\.review_reason\\)}/);
+  assert.match(form,/ملاحظة الإدارة: \$\{esc\(p\.review_reason\)\}/);
   assert.match(form,/review_revision,review_reason/);
   assert.match(form,/اقتراح خبر/);
   assert.match(form,/الأخبار المعتمدة من إدارة النرجس فقط/);
