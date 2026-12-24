@@ -432,14 +432,6 @@ async function residentGuestAds(browser) {
 
 async function businessStartup(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-      access_token: 'valid-test-access-token',
-      refresh_token: 'valid-test-refresh-token',
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      user: { id: 'business-test-user' }
-    }));
-  });
   const page = await context.newPage();
   const requestTrace = [];
   const pageErrors = [];
@@ -517,7 +509,19 @@ async function businessStartup(browser) {
   });
 
   try {
+    // Seed the session only after the browser has a real canonical origin.
+    // Context init scripts can run against the initial opaque about:blank document,
+    // which makes localStorage setup nondeterministic across browser versions.
     await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+        access_token: 'valid-test-access-token',
+        refresh_token: 'valid-test-refresh-token',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: 'business-test-user' }
+      }));
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
     } catch (error) {
