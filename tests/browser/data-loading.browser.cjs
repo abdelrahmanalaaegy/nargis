@@ -446,9 +446,13 @@ async function residentGuestAds(browser) {
 
 
 async function businessStartup(browser) {
+  const builtHtml = readFileSync(process.cwd() + '/dist/business.html', 'utf8');
+  const builtRuntime = builtHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
   const previewHtml = await fetch(origin + '/business.html').then(response => response.text());
   const previewRuntime = previewHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
-  process.stdout.write('BUSINESS PREVIEW BUILD ' + JSON.stringify({ previewRuntime }) + '\\n');
+  assert.ok(builtRuntime, 'branch build must contain a versioned legacy runtime');
+  assert.equal(previewRuntime, builtRuntime, 'Vite preview must serve the exact branch dist build, not a stale baseline');
+  process.stdout.write('BUSINESS PREVIEW BUILD ' + JSON.stringify({ builtRuntime, previewRuntime }) + '\\n');
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const requestTrace = [];
