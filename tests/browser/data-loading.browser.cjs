@@ -50,7 +50,7 @@ async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     localStorage.setItem('nargis-demo', 'false');
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
       access_token: 'expired-access-token',
       refresh_token: 'expired-refresh-token',
       expires_at: 1,
@@ -266,7 +266,7 @@ async function residentRecovery(browser) {
 async function residentColdHomeBudget(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
       access_token: 'valid-resident-access-token',
       refresh_token: 'valid-resident-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -429,7 +429,7 @@ async function residentGuestAds(browser) {
 async function businessStartup(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
       access_token: 'valid-test-access-token',
       refresh_token: 'valid-test-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -524,7 +524,7 @@ async function businessStartup(browser) {
 async function cacheInvalidationImpact(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
       access_token: 'cache-test-access-token',
       refresh_token: 'cache-test-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
