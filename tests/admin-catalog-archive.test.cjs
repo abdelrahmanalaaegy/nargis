@@ -62,3 +62,9 @@ test('admin archive workspace is reachable from the control app',()=>{
   assert.match(routes,/#catalog-archive/);
   assert.match(home,/أرشيف المنتجات/);
 });
+
+test('archived products are hidden from merchant editing and photo management',()=>{
+  assert.match(runtime,/admin_deleted_at:'is.null'/);
+  assert.match(runtime,/merchant_deleted_at:'is.null',admin_deleted_at:'is.null'/);
+  assert.match(migration,/c\.admin_deleted_at is null/);
+});
