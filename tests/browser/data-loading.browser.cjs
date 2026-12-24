@@ -8,6 +8,17 @@ const http = require('node:http');
 const origin = 'http://127.0.0.1:4174';
 const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function testAccessToken(userId = 'browser-test-user') {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return encode({ alg: 'none', typ: 'JWT' }) + '.' + encode({
+    iss: 'https://' + stagingHost + '/auth/v1',
+    ref: 'tvjghotcgsdzafnkeudn',
+    sub: userId,
+    role: 'authenticated',
+    aud: 'authenticated',
+    exp: Math.floor(Date.now() / 1000) + 3600
+  }) + '.test-signature';
+}
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
   stdio: 'ignore',
   env: process.env
@@ -271,7 +282,7 @@ async function residentColdHomeBudget(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => {
     localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-      access_token: 'valid-resident-access-token',
+      access_token: testAccessToken('resident-test-user'),
       refresh_token: 'valid-resident-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-test-user' }
@@ -515,7 +526,7 @@ async function businessStartup(browser) {
     await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-        access_token: 'valid-test-access-token',
+        access_token: testAccessToken('business-test-user'),
         refresh_token: 'valid-test-refresh-token',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: 'business-test-user' }
@@ -569,7 +580,7 @@ async function cacheInvalidationImpact(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.addInitScript(() => {
     localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-      access_token: 'cache-test-access-token',
+      access_token: testAccessToken('resident-cache-test-user'),
       refresh_token: 'cache-test-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-cache-test-user' }
