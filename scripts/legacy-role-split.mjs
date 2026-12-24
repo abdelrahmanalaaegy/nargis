@@ -44,7 +44,6 @@ const assignedGroups={
   ['window.nargisSmartAdPause=async function(id,reason){','window.nargisRecordSmartAd=async function(id,placement,event,session){',['nargisSmartAdPause','nargisSmartAdLifecycleAction'],[],[]],
   ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisMerchantAdsV2CancelRequest=async function(id,reason=\'\'){',['nargisConvertAdRequest','nargisMerchantAdsV2Decide'],[],[]],
   ['window.nargisMerchantAdsV2Settings=async function(wallet,placements){','window.nargisTrialPolicy=async function(body){',['nargisMerchantAdsV2Settings'],[],[]],
-  ['window.nargisMerchantAdsV2CancelRequest=async function(id,reason=\'\'){','window.nargisMerchantAdsV2Settings=async function(wallet,placements){',['nargisMerchantAdsV2CancelRequest','nargisMerchantAdsV2CancelCampaign'],[],[]],
   ['window.nargisTrialPolicy=async function(body){','window.nargisRecordSearchInterest=async function(topics,area,session){',['nargisTrialPolicy'],[],[]],
   ['window.nargisNoticePermissionSet=async function(id,enabled){','window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);',['nargisNoticePermissionSet','nargisNoticeUpload'],[],[]]
  ],
@@ -53,7 +52,8 @@ const assignedGroups={
   ['window.nargisGrowthAccept=async function(id,price){','window.nargisGrowthPackage=async function(id,body){',['nargisGrowthAccept'],[],[]],
   ['const businessSocialHosts={','// Smart navigation and bounded advertising;',['nargisBusinessFormData','nargisBusinessNameAvailable','nargisSaveBusiness','nargisSoftDeleteBusiness','nargisRestoreBusiness','nargisBusinessManageFeed','nargisBusinessMetrics','nargisBusinessItemFormData','nargisSaveBusinessItem'],['businessSocialHosts','BUSINESS_FORM_REFERENCE_TTL_MS','businessFormReferenceCache','businessFormReferencePromise','merchantMetricsCache','businessManageFeedCache'],['loadBusinessFormReferences','normalizeBusinessSocialLinks']],
   ['window.nargisMerchantDemand=async function(id,{signal}={}){','window.nargisConvertAdRequest=async function(id,topics){',['nargisMerchantDemand'],[],[]],
-  ['window.nargisMerchantSearchInterest=async function(id){','window.nargisNoticePermissionSet=async function(id,enabled){',['nargisMerchantSearchInterest','nargisMerchantAdsV2Price','nargisMerchantAdsV2Create'],[],[]]
+  ['window.nargisMerchantSearchInterest=async function(id){','window.nargisNoticePermissionSet=async function(id,enabled){',['nargisMerchantSearchInterest','nargisMerchantAdsV2Price','nargisMerchantAdsV2Create'],[],[]],
+  ['window.nargisMerchantAdsV2CancelRequest=async function(id,reason=\'\'){','window.nargisMerchantAdsV2Settings=async function(wallet,placements){',['nargisMerchantAdsV2CancelRequest','nargisMerchantAdsV2CancelCampaign'],[],[]]
  ]
 };
 export function splitLegacy(source){
