@@ -56,6 +56,7 @@ function legacyRuntime(readLegacy) {
 function legacyShell() {
   let outputDirectory = path.join(root, 'dist'), building=false;
   const entryChunks=new Set();
+  let residentPreloadFiles=[];
   return {
     name: 'nargis-safe-static-shell',
     configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building)buildTarget(); },
@@ -77,6 +78,23 @@ function legacyShell() {
       const visit=name=>{if(entryChunks.has(name))return;const chunk=bundle[name];if(!chunk||chunk.type!=='chunk')throw Error('Missing static dependency '+name);entryChunks.add(name);for(const dep of chunk.imports)visit(dep);};
       for(const [name,chunk] of Object.entries(bundle))if(chunk.type==='chunk'&&chunk.isEntry)visit(name);
       if(!entryChunks.size)throw Error('Missing entry chunks');
+
+      // Start fetching the resident home route's lazy module graph from HTML parse,
+      // instead of waiting for the React shell effect after the legacy runtime boots.
+      const residentRoots=Object.entries(bundle).filter(([,chunk])=>chunk.type==='chunk'&&
+        Object.keys(chunk.modules||{}).some(id=>/(?:^|\\/)src\\/(?:resident-routes|resident-home-workspace)\\.jsx$/.test(id)));
+      const residentFiles=new Set(),seen=new Set(),queue=residentRoots.map(([name])=>name);
+      while(queue.length){
+        const name=queue.shift();
+        if(seen.has(name))continue;
+        seen.add(name);
+        const chunk=bundle[name];
+        if(!chunk||chunk.type!=='chunk')continue;
+        residentFiles.add(chunk.fileName);
+        for(const dep of chunk.imports||[])queue.push(dep);
+      }
+      residentPreloadFiles=[...residentFiles].sort();
+      if(!residentPreloadFiles.length)throw Error('Missing resident home route preload graph');
     },
     async closeBundle() {
       if(!building)return;
@@ -120,7 +138,9 @@ function legacyShell() {
         if(!html.includes(preload))throw Error('Runtime preload missing: '+entry);
         const role=entry==='business.html'?'business':entry==='control.html'?'control':'resident';
         const extra=roleURLs[role]?'<link rel="preload" as="script" data-legacy-role="'+role+'" href="'+roleURLs[role]+'">':'';
-        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">').replace(preload,'href="'+runtimeURL+'"').replace('</head>',extra+'</head>'));
+        const residentHomePreloads=role==='resident'?residentPreloadFiles.map(name=>'<link rel="modulepreload" data-resident-home-preload href="./'+name+'">').join(''):'';
+        if(role==='resident'&&!residentHomePreloads)throw Error('Resident home modulepreload hints missing');
+        writeFileSync(file, html.replace(link, '<link rel="manifest" href="./' + manifest + '">').replace(preload,'href="'+runtimeURL+'"').replace('</head>',extra+residentHomePreloads+'</head>'));
       }
       const buildDir = path.join(out, 'build');
       const buildFiles = existsSync(buildDir) ? readdirSync(buildDir).filter(x => /\.(js|css|webmanifest|svg)$/.test(x)).sort() : [];
