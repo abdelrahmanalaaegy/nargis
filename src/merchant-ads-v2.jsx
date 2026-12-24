@@ -87,7 +87,7 @@ function MerchantPlacementPreview({placement,title,source,businessName,businessI
 }
 function RequestCard({row,onChanged}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const status=statusLabel[row.status]||'طلب سابق';
+ const status=row.campaign_status==='cancelled'?'ملغي نهائيًا':row.campaign_status==='paused'?'موقوف مؤقتًا':statusLabel[row.status]||'طلب سابق';
  const reservationExpired=row.reservation_expires_at&&new Date(row.reservation_expires_at).getTime()<=Date.now();
  const canCancelRequest=row.status==='pending';
  const canCancelCampaign=row.status==='approved'&&row.campaign_id&&['active','paused'].includes(row.campaign_status);
