@@ -16,6 +16,8 @@ test('news submissions are proposals with a required source and optional reviewe
   assert.match(form,/source is required|مصدرًا واضحًا للخبر/);
   assert.match(form,/name='news_image' type='file' accept='image\/\*'/);
   assert.match(form,/إرسال الخبر للمراجعة/);
+  assert.match(form,/اقتراح خبر/);
+  assert.match(form,/الأخبار المعتمدة من إدارة النرجس فقط/);
   assert.match(form,/body=id\?\{\.\.\.d,status:'pending'\}:news\?\{\.\.\.d,status:'pending'\}:d/);
   assert.match(form,/compressPhoto\(imageFile\)/);
   assert.match(form,/post_id:id,image_b64,status:'pending'/);
