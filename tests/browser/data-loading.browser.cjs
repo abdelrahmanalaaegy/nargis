@@ -524,14 +524,17 @@ async function businessStartup(browser) {
     // Context init scripts can run against the initial opaque about:blank document,
     // which makes localStorage setup nondeterministic across browser versions.
     await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(token => {
+    const businessToken = testAccessToken('business-test-user');
+    // Install the fixture before the next document's scripts execute. This keeps
+    // auth initialization deterministic even when the shell boots immediately.
+    await page.addInitScript(token => {
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: token,
         refresh_token: 'valid-test-refresh-token',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: 'business-test-user' }
       }));
-    }, testAccessToken('business-test-user'));
+    }, businessToken);
     await page.reload({ waitUntil: 'domcontentloaded' });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
