@@ -76,7 +76,7 @@ export default function AdminCatalogArchive({ready,routeHash='#catalog-archive'}
   };
 
   return <main className="admin-catalog-archive">
-    <a className="form-back" href="#admin-center">‹ العودة إلى الإدارة</a>
+    <a className="form-back" href={detailId?'#catalog-archive/list/'+scope+'/'+encodeURIComponent(query):"#admin-center"}>{detailId?"‹ العودة إلى قائمة المنتجات":"‹ العودة إلى الإدارة"}</a>
     {!detailId&&<header className="admin-catalog-archive-heading">
       <small>إدارة المحتوى وسجل الحفظ</small>
       <h1>أرشيف المنتجات</h1>
