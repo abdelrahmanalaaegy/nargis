@@ -1083,3 +1083,35 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 });
 window.addEventListener('nargis-auth-changed',()=>{lastOpenedNoticeV2='';openPendingNoticeV2()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(openPendingNoticeV2,1000),{once:true});else setTimeout(openPendingNoticeV2,1000);
+
+
+// Admin-only reversible catalog archiving. Authorization and revision checks are enforced again in SQL.
+window.nargisAdminCatalogArchiveFeed=async function({scope='active',search='',signal}={}){
+ const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
+ ensureActive();
+ const user=await api.user();ensureActive();
+ if(!user)return {state:'signed-out'};
+ const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
+ ensureActive();if(!members.length)return {state:'unauthorized'};
+ const result=await api.rpc('admin_catalog_archive_feed_v1',{
+  p_scope:scope,p_search:String(search||'').trim()||null,p_limit:150,p_offset:0
+ },{timeoutMs:12000,diagnosticScope:'admin-catalog-archive',signal});
+ ensureActive();
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||!['ready','unauthorized','session_blocked'].includes(data.state))throw Error('تعذر تحميل أرشيف المنتجات.');
+ return data;
+};
+window.nargisAdminCatalogArchiveDecision=async function({catalog_item_id,action,reason,expected_revision}={}){
+ if(!validId(catalog_item_id)||!['archive','restore'].includes(action)
+   ||typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500
+   ||!Number.isSafeInteger(Number(expected_revision)))throw Error('بيانات إجراء الأرشفة غير صالحة.');
+ if(!api.hasSession())throw Object.assign(new Error('انتهت جلسة الإدارة. سجّل الدخول مجددًا.'),{status:401});
+ const result=await api.rpc('admin_catalog_archive_decide_v1',{
+  p_catalog_item_id:catalog_item_id,p_action:action,p_reason:reason.trim(),
+  p_expected_revision:Number(expected_revision)
+ },{timeoutMs:12000,diagnosticScope:'admin-catalog-archive'});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||!['saved','stale','already_archived','not_archived','not_found','unauthorized','session_blocked'].includes(data.state))
+  throw Error('لم يؤكد الخادم حفظ إجراء الأرشفة.');
+ return data;
+};
