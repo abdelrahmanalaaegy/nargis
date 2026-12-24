@@ -21,7 +21,10 @@ function testAccessToken(userId = 'browser-test-user') {
 }
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
   stdio: 'ignore',
-  env: process.env
+  cwd: process.cwd(),
+  // Do not let a runner-level output-directory override accidentally serve the
+  // main baseline instead of the branch build under test.
+  env: { ...process.env, NARGIS_DIST_DIR: process.cwd() + '/dist' }
 });
 
 async function waitForServer() {
