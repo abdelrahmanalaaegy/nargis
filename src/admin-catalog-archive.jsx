@@ -44,6 +44,8 @@ export default function AdminCatalogArchive({ready}){
   const submit=async()=>{
     if(!selected||busy||reason.trim().length<5)return;
     const action=selected.admin_deleted_at?'restore':'archive';
+    const prompt=action==='archive'?'تأكيد أرشفة المنتج؟ سيختفي من الظهور العام مع الاحتفاظ بالبلاغات وسجل المراجعة.':'تأكيد استعادة المنتج إلى حالته السابقة؟';
+    if(typeof window.confirm==='function'&&!window.confirm(prompt))return;
     if(typeof window.nargisAdminCatalogArchiveDecision!=='function'){setNotice('خدمة الأرشفة غير متصلة؛ لم يتم تغيير أي بيانات.');return;}
     setBusy(true);setNotice('');
     try{
