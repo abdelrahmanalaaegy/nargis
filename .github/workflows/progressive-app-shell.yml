@@ -65,7 +65,7 @@ jobs:
           npm --prefix "$GITHUB_WORKSPACE/baseline-main" run build
           mv "$GITHUB_WORKSPACE/baseline-main/dist" /tmp/nargis-main-dist
           rm -rf "$GITHUB_WORKSPACE/baseline-main"
-          NARGIS_DIST_DIR="$GITHUB_WORKSPACE/dist" npm run build
+          npm run build -- --outDir "$GITHUB_WORKSPACE/dist"
       - run: npm test
       - name: Install isolated browser test runner
         run: npm install --no-save --package-lock=false playwright
