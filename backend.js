@@ -171,7 +171,7 @@ function nargisSessionMatchesProject(value){
   const claims=JSON.parse(new TextDecoder().decode(bytes));
   const projectRef=new URL(url).hostname.split('.')[0];
   const issuer=url.endsWith('/')?url.slice(0,-1):url;
-  return claims.iss===issuer+'/auth/v1'||claims.ref===projectRef;
+  return claims.iss===issuer+'/auth/v1'&&(!claims.ref||claims.ref===projectRef);
  }catch{return false;}
 }
 function nargisLoadSession(){
