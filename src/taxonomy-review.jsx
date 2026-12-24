@@ -119,7 +119,7 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
   };
 
   return <main className="taxonomy-review-page">
-    <a className="form-back" href="#admin-center">‹ العودة إلى الإدارة</a>
+    <a className="form-back" href={detailId?'#taxonomy/list/'+queue+'/'+encodeURIComponent(query):"#admin-center"}>{detailId?"‹ العودة إلى قائمة الأنشطة":"‹ العودة إلى الإدارة"}</a>
     {!detailId&&<header className="taxonomy-review-heading">
       <small>مركز جودة بيانات الأنشطة</small>
       <h1>مراجعة التصنيفات والتخصصات</h1>
