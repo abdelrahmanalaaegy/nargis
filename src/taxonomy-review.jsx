@@ -103,7 +103,7 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
     {state==='integration_pending'&&<section className="taxonomy-review-state" role="status"><b>واجهة المراجعة جاهزة للربط</b><p>لم يتم توصيل خدمة البيانات الآمنة بعد. لن نعرض بيانات تجريبية أو نسمح بتسجيل قرارات غير محفوظة.</p></section>}
 
     {state==='ready'&&<>
-      {!detailId&&<label className="taxonomy-review-search"><span>بحث داخل القائمة</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="اسم النشاط أو وصفه أو التصنيف…" /></label>
+      {!detailId&&<label className="taxonomy-review-search"><span>بحث داخل القائمة</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="اسم النشاط أو وصفه أو التصنيف…" /></label>}
       <div className="taxonomy-review-workspace">
         {!detailId&&<section className="taxonomy-review-list" aria-label="الأنشطة المطلوب مراجعتها">
           <div className="taxonomy-review-list-head"><b>{queue==='missing_specialty'?'التخصصات غير المحددة':'التصنيفات المقترحة'}</b><span>{number(rows.length)} نتيجة</span></div>
