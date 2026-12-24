@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $$
+do $block$
 declare saved public.important_places; edited public.important_places;
 begin
  saved := public.important_place_save_v1(
@@ -18,9 +18,9 @@ begin
  );
  if edited.is_active or edited.has_image then raise exception 'admin hide/image removal failed'; end if;
 end
-$$;
+$block$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
-do $$
+do $block$
 begin
  begin
   perform public.important_place_save_v1(null,'school','مدرسة','', 'عنوان المدرسة',null,null,null,null,'[]'::jsonb,'',true,100);
@@ -33,13 +33,13 @@ begin
  exception when insufficient_privilege then null;
  end;
 end
-$$;
+$block$;
 reset role;
 set role anon;
-do $$
+do $block$
 begin
  if (select count(*) from public.important_places)<>0 then raise exception 'inactive place visible to public'; end if;
  if public.important_place_image_v1('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is not null then raise exception 'inactive/missing image unexpectedly exposed'; end if;
 end
-$$;
+$block$;
 reset role;
