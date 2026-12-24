@@ -14,6 +14,7 @@ create table if not exists public.important_places (
   latitude double precision null check (latitude is null or latitude between -90 and 90),
   longitude double precision null check (longitude is null or longitude between -180 and 180),
   image_data_url text null check (image_data_url is null or (image_data_url ~ '^data:image/(jpeg|png|webp);base64,' and char_length(image_data_url) <= 300000)),
+  has_image boolean generated always as (image_data_url is not null) stored,
   schedule jsonb not null default '[]'::jsonb check (jsonb_typeof(schedule) = 'array' and pg_column_size(schedule) <= 12000),
   hours_text text not null default '' check (char_length(hours_text) <= 240),
   is_active boolean not null default true,
