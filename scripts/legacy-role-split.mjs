@@ -20,7 +20,7 @@ const groups={
 };
 const assignedGroups={
  resident:[
-  ['window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){','// The React discovery cards request',['nargisHomeFeed'],[],[]],
+  ['window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){','// The React discovery cards request',['nargisHomeFeed','nargisImportantPlacesFeed','nargisImportantPlaceImage'],[],[]],
   ["window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);",'window.nargisRoleHomeFeed=async function(role,{signal}={}){',['nargisOpenDirectory','nargisSaveFavorite','nargisFavoriteBusinessIds'],[],[]],
   ['window.nargisCachedVisibleSectionIds=()=>{','window.nargisDirectorySelection=()=>',['nargisCachedVisibleSectionIds','nargisVisibleSectionIds'],[],[]],
   ['window.nargisDirectorySelection=()=>',"window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){",['nargisDirectorySelection','nargisDirectoryUpdate','nargisDirectoryFilters','nargisDirectorySpecialties','nargisCancelDirectoryPage','nargisDirectoryPage'],['directoryPageRequestEpoch'],[]],
@@ -34,7 +34,7 @@ const assignedGroups={
   ['window.nargisGrowthQuote=async function(id,body){','window.nargisGrowthAccept=async function(id,price){',['nargisGrowthQuote'],[],[]],
   ['window.nargisGrowthPackage=async function(id,body){','window.nargisGrowthCreative=async function(id){',['nargisGrowthPackage'],[],[]],
   ['window.nargisGrowthCreative=async function(id){','window.nargisBroadcastRead=async function(){',['nargisGrowthCreative'],[],[]],
-  ['window.nargisAdminSectionsFeed=async function({signal}={}){','window.nargisCachedVisibleSectionIds=',['nargisAdminSectionsFeed','nargisSetSectionVisibility','nargisTaxonomyReviewFeed','nargisTaxonomyReviewDecision','nargisTaxonomyOptions','nargisTaxonomyManualUpdate'],[],[]],
+  ['window.nargisAdminSectionsFeed=async function({signal}={}){','window.nargisCachedVisibleSectionIds=',['nargisAdminSectionsFeed','nargisImportantPlacesAdminFeed','nargisImportantPlaceSave','nargisSetSectionVisibility','nargisTaxonomyReviewFeed','nargisTaxonomyReviewDecision','nargisTaxonomyOptions','nargisTaxonomyManualUpdate'],[],[]],
   ['window.nargisBroadcastRead=async function(){','window.nargisSmartInbox=async function(user,unread=false){',['nargisBroadcastRead','nargisNoticeTargets','nargisBroadcast'],[],[]],
   ['window.nargisAdminTasksV51=async function(user){','// Smart Ads V1:',['nargisAdminTasksV51'],[],[]],
   ['window.nargisAdTargets=async function(kind,{signal}={}){','window.nargisUnreadV51=async function(){',['nargisAdTargets','nargisAdSave','nargisAdDelete'],[],[]],
