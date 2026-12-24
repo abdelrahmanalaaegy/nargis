@@ -383,9 +383,14 @@ window.nargisImportantPlacesAdminFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  if(!api.hasSession())return {state:'signed-out'};
  const user=await api.user();if(!user)return {state:'signed-out'};
- const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
- if(!admins.length)return {state:'unauthorized'};
- const result=await api.rpc('important_places_admin_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'admin-important-places'});
+ // The protected SECURITY DEFINER RPC owns the membership check. Do not read admin_members directly.
+ let result;
+ try{
+  result=await api.rpc('important_places_admin_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'admin-important-places'});
+ }catch(error){
+  if(String(error?.code||'')==='42501'||Number(error?.status)===403)return {state:'unauthorized'};
+  throw error;
+ }
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return {state:'ready',rows:Array.isArray(result)?result:[]};
 };
