@@ -76,8 +76,12 @@ for all to authenticated
 using (exists (select 1 from public.admin_members a where a.user_id = (select auth.uid())))
 with check (exists (select 1 from public.admin_members a where a.user_id = (select auth.uid())));
 
-grant select on public.important_places to anon, authenticated;
-grant insert, update, delete on public.important_places to authenticated;
+-- Keep public directory fields readable, but never expose inline image bytes through PostgREST table reads.
+revoke all on table public.important_places from anon, authenticated;
+grant select (
+  id, category, name, description, address, phone, latitude, longitude,
+  has_image, schedule, hours_text, is_active, sort_order, updated_at
+) on public.important_places to anon, authenticated;
 
 drop function if exists public.important_places_admin_feed_v1();
 create function public.important_places_admin_feed_v1()
