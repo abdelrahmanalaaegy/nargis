@@ -148,7 +148,7 @@ window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){
 };
 window.nargisImportantPlacesFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const rows=await api.rest('important_places',{select:'id,category,name,description,address,phone,latitude,longitude,has_image,schedule,hours_text,sort_order,updated_at',is_active:'eq.true',order:'sort_order.asc,name.asc',limit:'300'},{signal});
+ const rows=await api.rest('important_places',{select:'id,category,name,description,address,phone,latitude,longitude,has_image,schedule,hours_text,sort_order,updated_at',is_active:'eq.true',order:'sort_order.asc,name.asc',limit:'300'},{public:true,signal});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return Array.isArray(rows)?rows:[];
 };
