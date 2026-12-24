@@ -16,11 +16,17 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
   const initialQuery=safeDecode(queryPart||'');
   const [state,setState]=useState('loading');
   const [feed,setFeed]=useState({items:[],audit:[],counts:{missing_specialty:0,category_mismatch:0}});
+  const [taxonomyOptions,setTaxonomyOptions]=useState({categories:[],specialties:[]});
+  const [optionsState,setOptionsState]=useState('idle');
   const [queue,setQueue]=useState(initialQueue);
   const [query,setQuery]=useState(initialQuery);
   const [selected,setSelected]=useState(null);
   const [decision,setDecision]=useState('approve');
   const [reason,setReason]=useState('');
+  const [manualReason,setManualReason]=useState('');
+  const [selectedCategoryId,setSelectedCategoryId]=useState('');
+  const [selectedSpecialtyId,setSelectedSpecialtyId]=useState('');
+  const [manualSaved,setManualSaved]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [attempt,setAttempt]=useState(0);
@@ -35,6 +41,16 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
       const result=await window.nargisTaxonomyReviewFeed({signal});
       if(signal?.aborted)return;
       if(result?.state!=='ready'){setState(result?.state==='signed-out'?'signedOut':result?.state||'error');return;}
+      if(detailId){
+        setOptionsState('loading');
+        try{
+          if(typeof window.nargisTaxonomyOptions!=='function')throw new Error('TAXONOMY_OPTIONS_UNAVAILABLE');
+          const options=await window.nargisTaxonomyOptions({signal});
+          if(signal?.aborted)return;
+          if(options?.state!=='ready'||!Array.isArray(options.categories)||!Array.isArray(options.specialties))throw new Error('TAXONOMY_OPTIONS_UNAVAILABLE');
+          setTaxonomyOptions({categories:options.categories,specialties:options.specialties});setOptionsState('ready');
+        }catch(error){if(signal?.aborted)return;setOptionsState('error');}
+      }
       setFeed({items:Array.isArray(result.items)?result.items:[],audit:Array.isArray(result.audit)?result.audit:[],counts:result.counts||{}});
       setState('ready');
     }catch(error){if(!signal?.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState(error?.status===401?'signedOut':error?.status===403?'unauthorized':'error');}
@@ -50,13 +66,34 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
   useEffect(()=>{
     if(!detailId){setSelected(null);return;}
     const item=feed.items.find(row=>String(row.review_id)===detailId);
-    if(item){setSelected(item);setDecision(item.is_stale?'refresh':'approve');setReason('');}
+    if(item){setSelected(item);setDecision(item.is_stale?'refresh':'approve');setReason('');setManualReason('');setSelectedCategoryId(String(item.current_category_id||''));setSelectedSpecialtyId(String(item.current_specialty_id||''));setManualSaved(false);}
   },[detailId,feed.items]);
 
   const rows=useMemo(()=>feed.items.filter(item=>
     item.issue_type===queue &&
     (!query.trim()||[item.business_name,item.description,item.current_category_name,item.current_specialty_name,item.suggested_category_name,item.suggested_specialty_name].some(v=>String(v||'').toLocaleLowerCase('ar').includes(query.trim().toLocaleLowerCase('ar'))))
   ),[feed.items,queue,query]);
+
+  const saveManualTaxonomy=async()=>{
+    if(!selected||busy||selected.is_stale||!selectedCategoryId||manualReason.trim().length<5)return;
+    if(typeof window.nargisTaxonomyManualUpdate!=='function'){setNotice('خدمة تعديل التخصص غير متصلة؛ لم يتم تغيير أي بيانات.');return;}
+    setBusy(true);setNotice('');
+    try{
+      const result=await window.nargisTaxonomyManualUpdate({
+        review_id:selected.review_id,business_id:selected.business_id,category_id:selectedCategoryId,
+        specialty_id:selectedSpecialtyId||null,reason:manualReason.trim(),expected_revision:selected.review_revision
+      });
+      if(result?.state==='unchanged'){setNotice('التصنيف والتخصص المختاران هما المسجلان بالفعل. لم يحدث تغيير.');return;}
+      if(result?.state!=='saved')throw new Error('لم يؤكد الخادم حفظ التخصص.');
+      const category=taxonomyOptions.categories.find(row=>String(row.id)===selectedCategoryId);
+      const specialty=taxonomyOptions.specialties.find(row=>String(row.id)===selectedSpecialtyId);
+      setSelected(current=>({...current,current_category_id:selectedCategoryId,current_category_name:category?.name||current.current_category_name,current_specialty_id:selectedSpecialtyId||null,current_specialty_name:specialty?.name||null,review_revision:result.review_revision,is_stale:false}));
+      setFeed(current=>({...current,items:current.items.filter(row=>row.review_id!==selected.review_id),counts:{...current.counts,[selected.issue_type]:Math.max(0,Number(current.counts?.[selected.issue_type]||0)-1)}}));
+      setManualSaved(true);setManualReason('');
+      setNotice('تم تغيير تصنيف النشاط وتخصصه، وتوثيق التعديل وإغلاق طلب المراجعة.');
+    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ التخصص. لم يتم تأكيد أي تغيير.')||'تعذر حفظ التخصص. لم يتم تأكيد أي تغيير.');}
+    finally{setBusy(false);}
+  };
 
   const submit=async()=>{
     if(!selected||busy||!reason.trim())return;
@@ -126,11 +163,23 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
               <div><small>التصنيف المقترح</small><b>{selected.suggested_category_name||'لا تغيير'}</b><span>{selected.suggested_specialty_name||'بدون تخصص'}</span></div>
             </div>
             <div className="taxonomy-review-evidence"><b>سبب الاقتراح</b><p>{window.nargisSafeUiText?.(selected.rationale,'لا توجد ملاحظة إضافية.')||'لا توجد ملاحظة إضافية.'}</p><small>درجة الثقة: {selected.confidence_label||'غير محددة'}</small></div>
+            <section className="taxonomy-review-manual">
+              <div><small>تعديل يدوي موثّق</small><h3>تغيير القسم والتخصص</h3><p>اختر التصنيف الصحيح من القوائم المعتمدة. لن يتغير النشاط قبل الحفظ.</p></div>
+              {optionsState==='loading'&&<p className="taxonomy-review-manual-state">جاري تحميل التصنيفات والتخصصات…</p>}
+              {optionsState==='error'&&<p className="taxonomy-review-manual-state" role="alert">تعذر تحميل خيارات التصنيف. أعد تحميل تفاصيل النشاط.</p>}
+              {optionsState==='ready'&&!manualSaved&&<>
+                <label className="taxonomy-review-field"><span>القسم</span><select value={selectedCategoryId} onChange={event=>{setSelectedCategoryId(event.target.value);setSelectedSpecialtyId('');}}><option value="">اختر القسم</option>{taxonomyOptions.categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+                <label className="taxonomy-review-field"><span>التخصص</span><select value={selectedSpecialtyId} onChange={event=>setSelectedSpecialtyId(event.target.value)}><option value="">بدون تخصص</option>{taxonomyOptions.specialties.filter(specialty=>String(specialty.category_id)===selectedCategoryId).map(specialty=><option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}</select></label>
+                <label className="taxonomy-review-field"><span>سبب تغيير التصنيف — مطلوب للتوثيق</span><textarea value={manualReason} onChange={event=>setManualReason(event.target.value)} rows={3} maxLength={500} placeholder="اكتب سبب اختيار القسم والتخصص الجديد…" /></label>
+                <button className="btn taxonomy-review-manual-submit" type="button" disabled={busy||selected.is_stale||!selectedCategoryId||manualReason.trim().length<5||(selectedCategoryId===String(selected.current_category_id||'')&&selectedSpecialtyId===String(selected.current_specialty_id||''))} onClick={saveManualTaxonomy}>{busy?'جارٍ حفظ التعديل…':'حفظ القسم والتخصص الجديد'}</button>
+              </>}
+              {manualSaved&&<p className="taxonomy-review-manual-success" role="status">تم الحفظ بنجاح. التخصص الحالي الآن: {selected.current_specialty_name||'بدون تخصص'}.</p>}
+            </section>
             {selected.is_stale&&<div className="taxonomy-review-state" role="alert">بيانات النشاط اتغيرت بعد إنشاء الاقتراح. حدّث القائمة قبل تسجيل أي قرار.</div>}
             {!selected.suggested_category_id&&!selected.suggested_specialty_id&&<div className="taxonomy-review-state">لا يوجد اقتراح تصنيف آمن لهذا النشاط حاليًا. استخدم التأجيل أو طلب معلومات إضافية، ولا تعتمد تغييرًا غير مدعوم.</div>}
-            <label className="taxonomy-review-field"><span>الإجراء</span><select value={decision} onChange={e=>setDecision(e.target.value)}>{selected.is_stale&&<option value="refresh">إعادة فحص الاقتراح بعد تحديث البيانات</option>}<option value="approve">اعتماد الاقتراح</option><option value="reject">رفض الاقتراح</option><option value="defer">تأجيل المراجعة</option><option value="request_info">طلب معلومات إضافية</option></select></label>
+            {!manualSaved&&<><label className="taxonomy-review-field"><span>الإجراء</span><select value={decision} onChange={e=>setDecision(e.target.value)}>{selected.is_stale&&<option value="refresh">إعادة فحص الاقتراح بعد تحديث البيانات</option>}<option value="approve">اعتماد الاقتراح</option><option value="reject">رفض الاقتراح</option><option value="defer">تأجيل المراجعة</option><option value="request_info">طلب معلومات إضافية</option></select></label>
             <label className="taxonomy-review-field"><span>سبب القرار — مطلوب للتوثيق</span><textarea value={reason} onChange={e=>setReason(e.target.value)} rows={3} maxLength={500} placeholder="اكتب سبب القرار أو المعلومة المطلوبة…" /></label>
-            <button className="btn taxonomy-review-submit" type="button" disabled={busy||!reason.trim()||(selected.is_stale&&decision!=='refresh')||(decision==='approve'&&!selected.suggested_category_id&&!selected.suggested_specialty_id)} onClick={submit}>{busy?'جارٍ تسجيل القرار…':'تسجيل القرار'}</button>
+            <button className="btn taxonomy-review-submit" type="button" disabled={busy||!reason.trim()||(selected.is_stale&&decision!=='refresh')||(decision==='approve'&&!selected.suggested_category_id&&!selected.suggested_specialty_id)} onClick={submit}>{busy?'جارٍ تسجيل القرار…':'تسجيل قرار الاقتراح'}</button></>}
           </>}
           <p className="taxonomy-review-notice" role="status" aria-live="polite">{notice}</p>
         </section>}
