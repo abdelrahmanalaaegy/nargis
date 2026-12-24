@@ -5,7 +5,7 @@ do $block$
 declare saved public.important_places;
 begin
  saved := public.important_place_save_v1(
-  '','mobile_ration','سيارة تموين النرجس','تمر على المنطقة أسبوعيًا','شارع رئيسي','12345',
+  null,'mobile_ration','سيارة تموين النرجس','تمر على المنطقة أسبوعيًا','شارع رئيسي','12345',
   29.8,31.3,'data:image/webp;base64,QUJD',
   '[{"day":"sat","start":"09:00","end":"11:00","location":"ميدان النرجس"}]'::jsonb,
   'حسب الجدول الأسبوعي',true,10
