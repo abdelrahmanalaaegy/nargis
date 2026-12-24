@@ -43,11 +43,12 @@ test('admin feed uses the protected membership-checking RPC without direct admin
  const start=runtime.indexOf('window.nargisImportantPlacesAdminFeed=async function');
  const end=runtime.indexOf('window.nargisImportantPlaceSave=async function',start);
  const feed=runtime.slice(start,end);
+ const backend=fs.readFileSync('backend.js','utf8');
  assert.ok(start>=0&&end>start,'admin feed function must exist');
- assert.doesNotMatch(feed,/api\\.rest\\('admin_members'/,'admin feed must not read protected membership table directly');
- assert.match(feed,/api\\.rpc\\('important_places_admin_feed_v1'/);
- assert.match(feed,/42501/,'non-admin database rejection must map to unauthorized state');
- assert.match(fs.readFileSync('backend.js','utf8'),/nargisIsReadOnlyRpc\\(name\\)\\{return \\[.*important_places_admin_feed_v1/s,'feed RPC must be treated as a cancellable read');
+ assert.equal(feed.includes("api.rest('admin_members'"),false,'admin feed must not read protected membership table directly');
+ assert.ok(feed.includes("api.rpc('important_places_admin_feed_v1'"),'feed must rely on the protected membership-checking RPC');
+ assert.ok(feed.includes("'42501'"),'non-admin database rejection must map to unauthorized state');
+ assert.ok(backend.includes("function nargisIsReadOnlyRpc(name){return ['important_places_admin_feed_v1'"),'feed RPC must be treated as a cancellable read');
 });
 
 test('admin UI supports image compression and recurring visit schedule',()=>{
