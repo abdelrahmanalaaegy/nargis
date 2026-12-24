@@ -213,7 +213,7 @@ end
 $$;
 
 -- A news proposal without a reviewable source is rejected at the database boundary.
-do $
+do $news$
 begin
   begin
     insert into public.community_posts (id, author_id, kind, area_id, title, description, source)
@@ -222,7 +222,7 @@ begin
   exception when check_violation then null;
   end;
 end
-$;
+$news$;
 
 -- Other community post types keep their current direct-publication behavior.
 insert into public.community_posts (id, author_id, kind, area_id, title, description)
