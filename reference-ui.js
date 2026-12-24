@@ -1113,5 +1113,8 @@ window.nargisAdminCatalogArchiveDecision=async function({catalog_item_id,action,
  const data=Array.isArray(result)?result[0]:result;
  if(!data||!['saved','stale','already_archived','not_archived','not_found','unauthorized','session_blocked'].includes(data.state))
   throw Error('لم يؤكد الخادم حفظ إجراء الأرشفة.');
+ if(data.state==='saved'&&typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function'){
+  for(const endpoint of ['/rest/v1/catalog_items','/rest/v1/listing_photos_v5'])window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint}}));
+ }
  return data;
 };
