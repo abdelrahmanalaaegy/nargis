@@ -57,12 +57,17 @@ async function waitForServer(origin) {
           const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
           await context.addInitScript(({ userId }) => {
             localStorage.setItem('nargis-demo', 'false');
-            localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+            const visualSession = JSON.stringify({
               access_token: 'isolated-visual-test-access',
               refresh_token: 'isolated-visual-test-refresh',
               expires_at: Math.floor(Date.now() / 1000) + 3600,
               user: { id: userId }
-            }));
+            });
+            // The same test compares main (legacy key) with the scoped-session branch.
+            // Seed both: each build reads only its own namespace, and the new build
+            // prefers the scoped value then removes the legacy copy.
+            localStorage.setItem('nargis-session-v2', visualSession);
+            localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', visualSession);
           }, { userId });
           await page.route('**/*', async routeRequest => {
             const request = routeRequest.request();
