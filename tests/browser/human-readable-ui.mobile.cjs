@@ -57,7 +57,7 @@ async function waitForServer(origin) {
           const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
           await context.addInitScript(({ userId }) => {
             localStorage.setItem('nargis-demo', 'false');
-            localStorage.setItem('nargis-session-v2', JSON.stringify({
+            localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
               access_token: 'isolated-visual-test-access',
               refresh_token: 'isolated-visual-test-refresh',
               expires_at: Math.floor(Date.now() / 1000) + 3600,
