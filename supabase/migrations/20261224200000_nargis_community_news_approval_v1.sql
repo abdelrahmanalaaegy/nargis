@@ -16,10 +16,11 @@ begin
     return new;
   end if;
 
-  if tg_table_name = 'community_posts'
-     and new.kind = 'news'
-     and char_length(btrim(coalesce(new.source, ''))) < 3 then
-    raise exception 'news source is required' using errcode = '23514';
+  if tg_table_name = 'community_posts' then
+    if new.kind = 'news'
+       and char_length(btrim(coalesce(new.source, ''))) < 3 then
+      raise exception 'news source is required' using errcode = '23514';
+    end if;
   end if;
 
   if tg_op = 'UPDATE'
