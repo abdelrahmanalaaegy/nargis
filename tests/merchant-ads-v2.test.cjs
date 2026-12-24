@@ -165,3 +165,27 @@ test('merchant ad advisor classifies intent, recommends relevant placements, and
  assert.match(intent,/ad_kind text not null default 'brand'/);
  assert.match(intent,/'ad_kind',r\.ad_kind/);
 });
+
+
+test('sponsored ad lifecycle supports owner cancellation and admin pause, resume, and terminal cancellation',()=>{
+ const lifecycle=read('supabase/migrations/20261224120000_nargis_sponsored_ad_lifecycle_controls_v1.sql');
+ assert.match(lifecycle,/status in \('pending','approved','rejected','expired','cancelled'\)/i);
+ assert.match(lifecycle,/where id=p_id and requester_id=uid for update/i);
+ assert.match(lifecycle,/b\.owner_id=uid/i);
+ assert.match(lifecycle,/exists\(select 1 from public\.admin_members where user_id=uid\)/i);
+ assert.match(lifecycle,/campaign is terminal|cancelled campaign is terminal/i);
+ assert.match(lifecycle,/admin_pause/);
+ assert.match(lifecycle,/admin_resume/);
+ assert.match(lifecycle,/admin_cancel/);
+ assert.match(lifecycle,/ad_lifecycle_audit_v2/);
+ assert.match(lifecycle,/c\.lifecycle_status='active' and c\.enabled/i);
+ assert.match(lifecycle,/campaign_ends_at/);
+ assert.doesNotMatch(lifecycle,/delete from public\.(ad_campaigns_v1|ad_bookings_v1|ad_daily_stats_v1)/i);
+ assert.match(read('reference-ui.js'),/admin_merchant_ad_campaign_action_v2/);
+ assert.match(read('reference-ui.js'),/cancel_merchant_ad_request_v2/);
+ assert.match(read('reference-ui.js'),/cancel_merchant_ad_campaign_v2/);
+ assert.match(merchant,/إلغاء طلب الإعلان/);
+ assert.match(merchant,/إلغاء الحملة نهائيًا/);
+ assert.match(read('src/smart-ads-studio.jsx'),/إعادة التشغيل/);
+ assert.match(read('src/smart-ads-studio.jsx'),/إلغاء نهائي/);
+});
