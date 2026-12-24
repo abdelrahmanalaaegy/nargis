@@ -1,0 +1,48 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=path=>fs.readFileSync(path,'utf8');
+const form=read('n04.js');
+const moderation=read('n07.js');
+const migration=read('supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql');
+const workflow=read('.github/workflows/nargis-taxonomy-compliance.yml');
+
+test('news submissions are proposals with a required source and optional reviewed image',()=>{
+  assert.match(form,/const news=kind==='news'/);
+  assert.match(form,/لن يظهر الخبر للناس إلا بعد اعتماده/);
+  assert.match(form,/name='source' required minlength='3'/);
+  assert.match(form,/name='news_image' type='file' accept='image\\/\\*'/);
+  assert.match(form,/إرسال الخبر للمراجعة/);
+  assert.match(form,/body=id\\?\\{\\.\\.\\.d,status:'pending'\\}:news\\?\\{\\.\\.\\.d,status:'pending'\\}:d/);
+  assert.match(form,/compressPhoto\\(imageFile\\)/);
+  assert.match(form,/post_id:id,image_b64,status:'pending'/);
+});
+
+test('public news feeds still show only approved posts',()=>{
+  assert.match(form,/status:'eq\\.approved'/);
+  assert.match(form,/kind:'in\\.\\('\+types\\.join\\(','\\)\\+'\\)'/);
+});
+
+test('admins get a dedicated news queue with revision-safe moderation and photo visibility',()=>{
+  assert.match(moderation,/rawQuery==='news'/);
+  assert.match(moderation,/params\\.kind='eq\\.news'/);
+  assert.match(moderation,/#moderate\\/community_posts\\/pending\\/0\\/news/);
+  assert.match(moderation,/review_revision/);
+  assert.match(moderation,/photoDataURL\\(photo\\.image_b64\\)/);
+  assert.match(moderation,/#photo-review\\/0\\/pending/);
+});
+
+test('database forces member news inserts and edits back to pending without changing other post types',()=>{
+  assert.match(migration,/new\\.kind = 'news'[\\s\\S]*?new\\.status := 'pending'/);
+  assert.match(migration,/old\\.kind = 'news' and new\\.kind is distinct from old\\.kind/);
+  assert.match(migration,/if new\\.kind = 'news' then[\\s\\S]*?new\\.status := 'pending'/);
+  assert.match(migration,/kind = 'news'[\\s\\S]*?status = 'pending'/);
+  assert.doesNotMatch(migration,/update public\\.community_posts/i);
+});
+
+test('community photos are also held for review and the isolated PostgreSQL test runs in CI',()=>{
+  assert.match(migration,/tg_table_name = 'entity_photos'[\\s\\S]*?new\\.post_id is not null then new\\.status := 'pending'/);
+  assert.match(migration,/if new\\.post_id is not null then[\\s\\S]*?new\\.status := 'pending'/);
+  assert.match(workflow,/tests\\/sql\\/community-news-approval-v1\\.test\\.sql/);
+});
