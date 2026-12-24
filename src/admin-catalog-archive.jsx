@@ -119,7 +119,7 @@ export default function AdminCatalogArchive({ready}){
         </section>
       </div>
       <section className="admin-catalog-archive-audit"><div><small>سجل الأرشفة والاستعادة</small><h2>آخر الإجراءات الإدارية</h2></div>
-        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{row.action==='archive'?'أرشفة منتج':'استعادة منتج'} · {row.catalog_item_id}</b><small>{dateText(row.created_at)}</small><p>السبب: {window.nargisSafeUiText?.(row.reason)||row.reason}</p></article>):<p className="admin-catalog-archive-empty">لا توجد إجراءات مسجلة.</p>}
+        {feed.audit.length?feed.audit.map(row=><article key={row.id}><b>{row.action==='archive'?'أرشفة منتج':'استعادة منتج'}</b><small>{dateText(row.created_at)}</small><p>السبب: {window.nargisSafeUiText?.(row.reason)||row.reason}</p></article>):<p className="admin-catalog-archive-empty">لا توجد إجراءات مسجلة.</p>}
       </section>
     </>}
   </main>;
