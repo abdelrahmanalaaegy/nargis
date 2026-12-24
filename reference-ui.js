@@ -833,10 +833,14 @@ async function smartAdAdminAllowed({signal}={}){
  const saved=await api.rpc('save_smart_ad_v1',{p_id:id||null,p_campaign:campaign,p_creative:creative||null,p_booking:booking||null},{diagnosticScope:'smart-ads-center'});
  if(!validId(saved))throw Error('تعذر تأكيد الحفظ');return saved;
 };
-window.nargisSmartAdPause=async function(id){
- if(!validId(id)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
- const rows=await api.rest('ad_campaigns_v1',{id:'eq.'+id},{method:'PATCH',body:{enabled:false},prefer:'return=representation',diagnosticScope:'smart-ads-center'});
- if(!Array.isArray(rows)||rows.length!==1)throw Error('تعذر إيقاف الحملة');return true;
+window.nargisSmartAdPause=async function(id,reason){return window.nargisSmartAdLifecycleAction(id,'pause',reason);};
+window.nargisSmartAdLifecycleAction=async function(id,action,reason=''){
+ if(!validId(id)||!['pause','resume','cancel'].includes(action)||await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
+ if(['pause','cancel'].includes(action)&&String(reason||'').trim().length<2)throw Error('lifecycle reason required');
+ const result=await api.rpc('admin_merchant_ad_campaign_action_v2',{p_campaign_id:id,p_action:action,p_reason:String(reason||'').trim()||null},{timeoutMs:20000,diagnosticScope:'smart-ads-lifecycle'});
+ if(!result||result.action!==action)throw Error('تعذر تأكيد إجراء الحملة'); 
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/ad_campaigns_v1'}}));
+ return result;
 };
 window.nargisRecordSmartAd=async function(id,placement,event,session){
  if(!validId(id)||!validId(session)||!/^A(?:0[1-9]|10)$/.test(placement)||!['impression','click'].includes(event))return false;
@@ -1053,6 +1057,20 @@ window.nargisMerchantAdsV2Decide=async function(id,approve,reason=''){
  if(!validId(id)||typeof approve!=='boolean')throw Error('طلب غير صالح');
  try{return await api.rpc('decide_merchant_ad_request_v2',{p_id:id,p_approve:approve,p_reason:reason||null},{timeoutMs:20000,diagnosticScope:'merchant-ad-review'});}
  catch(error){if(error?.code==='NARGIS_TIMEOUT')throw new Error('NARGIS_AD_DECISION_TIMEOUT');throw error;}
+};
+window.nargisMerchantAdsV2CancelRequest=async function(id,reason=''){
+ if(!validId(id))throw Error('طلب غير صالح');
+ const result=await api.rpc('cancel_merchant_ad_request_v2',{p_id:id,p_reason:String(reason||'').trim()||null},{timeoutMs:20000,diagnosticScope:'merchant-ad-cancel'});
+ if(!result||result.status!=='cancelled')throw Error('تعذر تأكيد إلغاء الطلب');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/ad_merchant_requests_v2'}}));
+ return result;
+};
+window.nargisMerchantAdsV2CancelCampaign=async function(id,reason=''){
+ if(!validId(id))throw Error('حملة غير صالحة');
+ const result=await api.rpc('cancel_merchant_ad_campaign_v2',{p_campaign_id:id,p_reason:String(reason||'').trim()||null},{timeoutMs:20000,diagnosticScope:'merchant-ad-cancel'});
+ if(!result||result.status!=='cancelled')throw Error('تعذر تأكيد إلغاء الحملة');
+ window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/ad_campaigns_v1'}}));
+ return result;
 };
 window.nargisMerchantAdsV2Settings=async function(wallet,placements){
  if(await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');

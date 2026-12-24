@@ -165,3 +165,46 @@ test('merchant ad advisor classifies intent, recommends relevant placements, and
  assert.match(intent,/ad_kind text not null default 'brand'/);
  assert.match(intent,/'ad_kind',r\.ad_kind/);
 });
+
+
+test('sponsored ad lifecycle supports owner cancellation and admin pause, resume, and terminal cancellation',()=>{
+ const lifecycle=read('supabase/migrations/20261224120000_nargis_sponsored_ad_lifecycle_controls_v1.sql');
+ assert.match(lifecycle,/status in \('pending','approved','rejected','expired','cancelled'\)/i);
+ assert.match(lifecycle,/where id=p_id and requester_id=uid for update/i);
+ assert.match(lifecycle,/b\.owner_id=uid/i);
+ assert.match(lifecycle,/exists\(select 1 from public\.admin_members where user_id=uid\)/i);
+ assert.match(lifecycle,/campaign is terminal|cancelled campaign is terminal/i);
+ assert.match(lifecycle,/admin_pause/);
+ assert.match(lifecycle,/admin_resume/);
+ assert.match(lifecycle,/admin_cancel/);
+ assert.match(lifecycle,/ad_lifecycle_audit_v2/);
+ assert.match(lifecycle,/c\.lifecycle_status='active' and c\.enabled/i);
+ assert.match(lifecycle,/campaign_ends_at/);
+ const guardFix=read('supabase/migrations/20261224170000_nargis_sponsored_ad_paused_cancel_guard_fix_v1.sql');
+ assert.match(guardFix,/action not in \('admin_resume','admin_cancel','owner_cancel_campaign'\)/i);
+ const nullGuard=read('supabase/migrations/20261224173000_nargis_sponsored_ad_admin_action_null_guard_v1.sql');
+ assert.match(nullGuard,/p_action is null or p_action not in/i);
+ const eligibility=read('supabase/migrations/20261224174000_nargis_sponsored_ad_resume_eligibility_guard_v1.sql');
+ assert.match(eligibility,/approval_status is distinct from 'approved'/i);
+ assert.match(eligibility,/payment_status is distinct from 'confirmed'/i);
+ assert.match(eligibility,/ends_at is null or c\.ends_at<=now\(\)/i);
+ const legacyBackfill=read('supabase/migrations/20261224175000_nargis_sponsored_ad_legacy_pause_backfill_v1.sql');
+ assert.match(legacyBackfill,/enabled=false/i);
+ assert.match(legacyBackfill,/lifecycle_status='paused'/i);
+ const readCompat=read('supabase/migrations/20261224180000_nargis_sponsored_ad_admin_read_payload_compat_v1.sql');
+ assert.match(readCompat,/to_jsonb\(c\)/i);
+ assert.match(readCompat,/jsonb_agg\(to_jsonb\(cr\)\)/i);
+ assert.match(readCompat,/jsonb_agg\(to_jsonb\(b\)\)/i);
+ const readAcl=read('supabase/migrations/20261224181000_nargis_sponsored_ad_admin_read_acl_v1.sql');
+ assert.match(readAcl,/not exists\(select 1 from public\.admin_members where user_id=auth\.uid\(\)\)/i);
+ const sessionGuards=read('supabase/migrations/20261224182000_nargis_sponsored_ad_active_session_guards_v1.sql');
+ assert.equal((sessionGuards.match(/perform nargis_private\.require_active_session\(\)/g)||[]).length,4);
+ assert.doesNotMatch(lifecycle,/delete from public\.(ad_campaigns_v1|ad_bookings_v1|ad_daily_stats_v1)/i);
+ assert.match(read('reference-ui.js'),/admin_merchant_ad_campaign_action_v2/);
+ assert.match(read('reference-ui.js'),/cancel_merchant_ad_request_v2/);
+ assert.match(read('reference-ui.js'),/cancel_merchant_ad_campaign_v2/);
+ assert.match(merchant,/إلغاء طلب الإعلان/);
+ assert.match(merchant,/إلغاء الحملة نهائيًا/);
+ assert.match(read('src/smart-ads-studio.jsx'),/إعادة التشغيل/);
+ assert.match(read('src/smart-ads-studio.jsx'),/إلغاء نهائي/);
+});
