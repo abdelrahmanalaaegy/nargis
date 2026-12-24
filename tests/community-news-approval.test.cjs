@@ -23,7 +23,7 @@ test('news submissions are proposals with a required source and optional reviewe
   assert.match(form,/review_revision,review_reason/);
   assert.match(form,/اقتراح خبر/);
   assert.match(form,/الأخبار المعتمدة من إدارة النرجس فقط/);
-  assert.match(form,/body=id\?\{\.\.\.d,status:'pending'\}:news\?\{\.\.\.d,status:adminNews\?'approved':'pending'\}:d/);
+  assert.match(form,/body=id\?\{\.\.\.d,status:adminNews\?'approved':'pending'\}:news\?\{\.\.\.d,status:adminNews\?'approved':'pending'\}:d/);
   assert.match(form,/compressPhoto\(imageFile\)/);
   assert.match(form,/post_id:id,image_b64,status:'pending'/);
 });
