@@ -162,7 +162,33 @@ const api=(()=>{
    history.replaceState(null,'',location.pathname+(location.search||'')+'#account');
   }
  }
-try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{}
+const legacySessionKey='nargis-session-v2';
+function nargisSessionMatchesProject(value){
+ const token=String(value?.access_token||''),segment=token.split('.')[1];if(!segment)return false;
+ try{
+  const binary=atob(segment.replace(/-/g,'+').replace(/_/g,'/'));
+  const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+  const claims=JSON.parse(new TextDecoder().decode(bytes));
+  const projectRef=new URL(url).hostname.split('.')[0];
+  return claims.iss===url.replace(/\\/+$/,'')+'/auth/v1'||claims.ref===projectRef;
+ }catch{return false;}
+}
+function nargisLoadSession(){
+ let currentRaw=null;try{currentRaw=localStorage.getItem(sessionKey)}catch{}
+ if(currentRaw){try{const current=JSON.parse(currentRaw);if(sessionKey!==legacySessionKey){try{localStorage.removeItem(legacySessionKey)}catch{}}return current}catch{}}
+ if(sessionKey!==legacySessionKey){
+  let legacyRaw=null;try{legacyRaw=localStorage.getItem(legacySessionKey)}catch{}
+  if(legacyRaw){
+   try{
+    const candidate=JSON.parse(legacyRaw);
+    if(nargisSessionMatchesProject(candidate)){localStorage.setItem(sessionKey,legacyRaw);localStorage.removeItem(legacySessionKey);return candidate;}
+   }catch{}
+   try{localStorage.removeItem(legacySessionKey)}catch{}
+  }
+ }
+ return null;
+}
+session=nargisLoadSession();
  function save(s){sessionUserVerified=false;const changed=Boolean(session)!==Boolean(s)||session?.user?.id!==s?.user?.id;sessionEpoch++;userCache=null;userLookup=null;if(changed)identityEpoch++;session=s;try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{}if(typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function'){window.dispatchEvent(new Event('nargis-auth-session-updated'));if(changed)window.dispatchEvent(new Event('nargis-auth-changed'));}}
  const requestCache=new Map(),requestInflight=new Map(),rpcInflight=new Map(),rpcMemo=new Map(),restReadGate=nargisCreateRequestGate(3);let requestCacheEpoch=0,rpcMemoEpoch=0;
  function clearRequestCaches(){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;}
