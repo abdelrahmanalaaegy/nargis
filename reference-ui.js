@@ -392,7 +392,7 @@ window.nargisImportantPlaceSave=async function(place){
  ||typeof place.name!=='string'||place.name.trim().length<2||place.name.trim().length>120
  ||typeof place.address!=='string'||place.address.trim().length<3||place.address.trim().length>240
  ||!Array.isArray(place.schedule)||place.schedule.length>30
- ||(place.image_data_url!=null&&(!/^data:image\/(?:jpeg|png|webp);base64,/.test(place.image_data_url)||place.image_data_url.length>300000)))throw Error('راجع بيانات المكان والصورة والجدول.');
+ ||(place.image_data_url!=null&&place.image_data_url!==''&&(!/^data:image\/(?:jpeg|png|webp);base64,/.test(place.image_data_url)||place.image_data_url.length>300000)))throw Error('راجع بيانات المكان والصورة والجدول.');
  const result=await api.rpc('important_place_save_v1',{
   p_id:place.id||null,p_category:place.category,p_name:place.name.trim(),p_description:String(place.description||'').slice(0,1200),
   p_address:place.address.trim(),p_phone:place.phone||null,p_latitude:place.latitude??null,p_longitude:place.longitude??null,
