@@ -85,6 +85,7 @@ const route06=route;
 route=function(){
  const [page,kind,state='pending',offset='0',searchQuery='']=(location.hash.slice(1)||'home').split('/');
  if(['admin','review-items','review-community','review05'].includes(page)){location.hash='admin-center';return;}
+ if(page==='admin-news-create'){const v=++viewVersion;main.textContent='جاري التحميل…';(async()=>{if(!await needAdmin(v)||!current(v))return;await postForm(v,'news')})().catch(()=>fail(v));return;}
  if(page==='moderate'||page==='admin-center'){const v=++viewVersion;main.textContent='جاري التحميل…';(page==='moderate'?moderate07(v,kind,state,offset,searchQuery):admin07(v)).catch(()=>fail(v));return;}
  return route06();
 };
