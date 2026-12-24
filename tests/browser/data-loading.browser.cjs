@@ -50,12 +50,16 @@ async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
     localStorage.setItem('nargis-demo', 'false');
-    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+    const expiredSession = JSON.stringify({
       access_token: 'expired-access-token',
       refresh_token: 'expired-refresh-token',
       expires_at: 1,
       user: { id: 'resident-test-user' }
-    }));
+    });
+    // This fixture is also used against build variants; seed both namespaces so
+    // the test exercises refresh regardless of whether the runtime is legacy or scoped.
+    localStorage.setItem('nargis-session-v2', expiredSession);
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', expiredSession);
   });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
