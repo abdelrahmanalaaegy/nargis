@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const http = require('node:http');
+const { brotliCompressSync, gzipSync } = require('node:zlib');
 
 let origin = '';
 const projectRef = 'tvjghotcgsdzafnkeudn';
@@ -37,8 +38,24 @@ const staticServer = http.createServer((req, res) => {
     const target = !error && stat.isDirectory() ? path.join(file, 'index.html') : file;
     fs.readFile(target, (readError, data) => {
       if (readError) { res.writeHead(404).end('Not found'); return; }
-      res.writeHead(200, { 'content-type': types[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' });
-      res.end(data);
+      const contentType = types[path.extname(target)] || 'application/octet-stream';
+      const accepts = String(req.headers['accept-encoding'] || '');
+      const compressible = /^(text\/|application\/(?:javascript|json|manifest\+json)|image\/svg\+xml)/i.test(contentType);
+      let body = data;
+      let contentEncoding = '';
+      // Cloudflare serves Brotli/gzip for text assets. Mirror that transport here;
+      // an identity-only fixture overstates startup cost on the real production path.
+      if (compressible && /(?:^|,)\s*br(?:\s*;[^,]*)?(?:,|$)/i.test(accepts)) {
+        body = brotliCompressSync(data);
+        contentEncoding = 'br';
+      } else if (compressible && /(?:^|,)\s*gzip(?:\s*;[^,]*)?(?:,|$)/i.test(accepts)) {
+        body = gzipSync(data);
+        contentEncoding = 'gzip';
+      }
+      const headers = { 'content-type': contentType, 'cache-control': 'no-store', 'content-length': body.length, 'vary': 'Accept-Encoding' };
+      if (contentEncoding) headers['content-encoding'] = contentEncoding;
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : body);
     });
   });
 });
