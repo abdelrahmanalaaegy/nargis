@@ -7,6 +7,23 @@ export function createBusinessHome(shared) {
     const [businessFilter,setBusinessFilter]=useState('all');
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
+    const duplicateRecords=useMemo(()=>{
+      const normalize=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s\-_.،,]+/g,'').toLowerCase();
+      const groups=new Map();
+      for(const business of businesses){
+        const key=normalize(business.name);
+        if(!key)continue;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(business);
+      }
+      const records=new Map();
+      for(const group of groups.values()){
+        if(group.length<2)continue;
+        const primary=group.find(item=>!item.deletedAt&&item.status==='approved')||group.find(item=>!item.deletedAt)||group[0];
+        for(const item of group)records.set(item.id,{primary,isPrimary:item.id===primary.id,count:group.length});
+      }
+      return records;
+    },[businesses]);
     const counts=useMemo(()=>businesses.reduce((total,b)=>{
       if(b.deletedAt){total.deleted++;return total;}
       if(b.status==='approved'&&!b.paused)total.approved++;
@@ -59,8 +76,9 @@ export function createBusinessHome(shared) {
           <div className="merchant-business-filters" role="group" aria-label="تصفية الأنشطة حسب الحالة">{filters.map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}<span>{filter.count.toLocaleString('ar-EG')}</span></button>)}</div>
           {filteredBusinesses.length?<div className="owned-businesses">{filteredBusinesses.map((b,i)=><article className="owned-business" key={b.id}>
           <ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/>
-          <div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.deletedAt?'deleted':b.status}`}>{b.deletedAt?'محذوف من دليل السكان':businessState[b.status]||'الحالة قيد التحقق'}{!b.deletedAt&&b.paused?' · متوقف مؤقتًا':''}</span></div>
-          <a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>
+          <div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.deletedAt?'deleted':b.status}`}>{b.deletedAt?'محذوف من دليل السكان':businessState[b.status]||'الحالة قيد التحقق'}{!b.deletedAt&&b.paused?' · متوقف مؤقتًا':''}</span>
+          {duplicateRecords.has(b.id)?<small className="merchant-duplicate-guidance">{duplicateRecords.get(b.id).isPrimary?'النسخة الأساسية لهذا الاسم':'نسخة أخرى محفوظة من الاسم نفسه'} · {duplicateRecords.get(b.id).count} سجلات منفصلة</small>:null}</div>
+          {duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?<a className="owned-business-action" href={`#manage/${encodeURIComponent(duplicateRecords.get(b.id).primary.id)}`}>إدارة النسخة الأساسية</a>:<a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>}
           {b.status==='approved'&&!b.deletedAt?<a className="owned-business-quality" href={`#rating-feedback/${encodeURIComponent(b.id)}`}>التقييمات والجودة</a>:null}
           {b.status==='rejected'&&!b.deletedAt?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}
         </article>)}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
