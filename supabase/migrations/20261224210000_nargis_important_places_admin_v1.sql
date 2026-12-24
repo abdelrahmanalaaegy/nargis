@@ -13,9 +13,16 @@ create table if not exists public.important_places (
   phone text null check (phone is null or char_length(phone) <= 40),
   latitude double precision null check (latitude is null or latitude between -90 and 90),
   longitude double precision null check (longitude is null or longitude between -180 and 180),
-  image_data_url text null check (image_data_url is null or (image_data_url ~ '^data:image/(jpeg|png|webp);base64,' and char_length(image_data_url) <= 300000)),
+  image_data_url text null check (
+    image_data_url is null or (
+      image_data_url ~ '^data:image/(jpeg|png|webp);base64,'
+      and char_length(image_data_url) <= 300000
+    )
+  ),
   has_image boolean generated always as (image_data_url is not null) stored,
-  schedule jsonb not null default '[]'::jsonb check (jsonb_typeof(schedule) = 'array' and pg_column_size(schedule) <= 12000),
+  schedule jsonb not null default '[]'::jsonb check (
+    jsonb_typeof(schedule) = 'array' and pg_column_size(schedule) <= 12000
+  ),
   hours_text text not null default '' check (char_length(hours_text) <= 240),
   is_active boolean not null default true,
   sort_order integer not null default 100,
@@ -33,7 +40,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $function$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.admin_members a where a.user_id = auth.uid()
@@ -51,7 +58,7 @@ begin
   new.updated_at := now();
   return new;
 end
-$$;
+$function$;
 
 revoke all on function nargis_private.important_places_admin_guard_v1() from public, anon, authenticated;
 drop trigger if exists important_places_admin_guard_v1 on public.important_places;
@@ -72,19 +79,51 @@ with check (exists (select 1 from public.admin_members a where a.user_id = (sele
 grant select on public.important_places to anon, authenticated;
 grant insert, update, delete on public.important_places to authenticated;
 
-create or replace function public.important_places_admin_feed_v1()
-returns setof public.important_places
+drop function if exists public.important_places_admin_feed_v1();
+create function public.important_places_admin_feed_v1()
+returns setof jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 begin
-  if auth.uid() is null or not exists (select 1 from public.admin_members a where a.user_id = auth.uid()) then
+  if auth.uid() is null or not exists (
+    select 1 from public.admin_members a where a.user_id = auth.uid()
+  ) then
     raise exception 'admin membership required' using errcode = '42501';
   end if;
-  return query select * from public.important_places order by sort_order, category, name limit 500;
+  return query
+    select (to_jsonb(p) - 'image_data_url') || jsonb_build_object('has_image', p.image_data_url is not null)
+    from public.important_places p
+    order by p.sort_order, p.category, p.name
+    limit 500;
 end
-$;
+$function$;
+
+create or replace function public.important_place_image_v1(p_id uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare result text;
+begin
+  if not exists (
+    select 1 from public.important_places p
+    where p.id = p_id and (
+      p.is_active = true or exists (
+        select 1 from public.admin_members a where a.user_id = auth.uid()
+      )
+    )
+  ) then
+    return null;
+  end if;
+  select p.image_data_url into result
+  from public.important_places p where p.id = p_id;
+  return result;
+end
+$function$;
 
 create or replace function public.important_place_save_v1(
   p_id uuid,
@@ -104,33 +143,55 @@ create or replace function public.important_place_save_v1(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare result public.important_places;
 begin
-  if auth.uid() is null or not exists (select 1 from public.admin_members a where a.user_id = auth.uid()) then
+  if auth.uid() is null or not exists (
+    select 1 from public.admin_members a where a.user_id = auth.uid()
+  ) then
     raise exception 'admin membership required' using errcode = '42501';
   end if;
   if p_id is null then
-    insert into public.important_places(category,name,description,address,phone,latitude,longitude,image_data_url,schedule,hours_text,is_active,sort_order)
-    values(p_category,btrim(p_name),coalesce(p_description,''),btrim(p_address),nullif(btrim(coalesce(p_phone,'')),''),p_latitude,p_longitude,p_image_data_url,coalesce(p_schedule,'[]'::jsonb),coalesce(p_hours_text,''),coalesce(p_is_active,true),coalesce(p_sort_order,100))
-    returning * into result;
+    insert into public.important_places(
+      category,name,description,address,phone,latitude,longitude,image_data_url,
+      schedule,hours_text,is_active,sort_order
+    ) values (
+      p_category,btrim(p_name),coalesce(p_description,''),btrim(p_address),
+      nullif(btrim(coalesce(p_phone,'')),''),p_latitude,p_longitude,
+      nullif(p_image_data_url,'__REMOVE_IMAGE__'),coalesce(p_schedule,'[]'::jsonb),
+      coalesce(p_hours_text,''),coalesce(p_is_active,true),coalesce(p_sort_order,100)
+    ) returning * into result;
   else
-    update public.important_places set category=p_category,name=btrim(p_name),description=coalesce(p_description,''),address=btrim(p_address),
-      phone=nullif(btrim(coalesce(p_phone,'')),''),latitude=p_latitude,longitude=p_longitude,
-      image_data_url=case when p_image_data_url='__REMOVE_IMAGE__' then null else coalesce(p_image_data_url,image_data_url) end,schedule=coalesce(p_schedule,'[]'::jsonb),
-      hours_text=coalesce(p_hours_text,''),is_active=coalesce(p_is_active,true),sort_order=coalesce(p_sort_order,100)
+    update public.important_places set
+      category=p_category,
+      name=btrim(p_name),
+      description=coalesce(p_description,''),
+      address=btrim(p_address),
+      phone=nullif(btrim(coalesce(p_phone,'')),''),
+      latitude=p_latitude,
+      longitude=p_longitude,
+      image_data_url=case
+        when p_image_data_url='__REMOVE_IMAGE__' then null
+        else coalesce(p_image_data_url,image_data_url)
+      end,
+      schedule=coalesce(p_schedule,'[]'::jsonb),
+      hours_text=coalesce(p_hours_text,''),
+      is_active=coalesce(p_is_active,true),
+      sort_order=coalesce(p_sort_order,100)
     where id=p_id returning * into result;
-    if result.id is null then raise exception 'place not found' using errcode = 'P0002'; end if;
+    if result.id is null then
+      raise exception 'place not found' using errcode = 'P0002';
+    end if;
   end if;
   return result;
 end
-$;
+$function$;
 
 revoke all on function public.important_places_admin_feed_v1() from public, anon;
 revoke all on function public.important_place_image_v1(uuid) from public;
-grant execute on function public.important_place_image_v1(uuid) to anon, authenticated;
 revoke all on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) from public, anon;
 grant execute on function public.important_places_admin_feed_v1() to authenticated;
+grant execute on function public.important_place_image_v1(uuid) to anon, authenticated;
 grant execute on function public.important_place_save_v1(uuid,text,text,text,text,text,double precision,double precision,text,jsonb,text,boolean,integer) to authenticated;
 
 commit;
