@@ -34,9 +34,11 @@ function legacyReader(staging) {
   return file=>{
     let content=readFileSync(path.join(root,file==='n29-roles.js'?'scripts/n29-roles.js':file),'utf8');
     if(staging&&file==='backend.js'){
-      const marker=/const url='https:\/\/[^']+',key='[^']+'/;
+      const marker=/const url='https:\/\/[^']+',key='[^']+',sessionKey='[^']+'/;
       if(!marker.test(content))throw Error('Backend configuration marker missing');
-      content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"'");
+      const projectRef=staging.url.match(/^https:\/\/([a-z0-9]{20})\.supabase\.co$/)?.[1];
+      if(!projectRef)throw Error('Invalid Supabase project reference');
+      content=content.replace(marker,()=> "const url='"+staging.url+"',key='"+staging.key+"',sessionKey='nargis-session-v2:"+projectRef+"'");
     }
     if(staging&&file==='_headers'){
       if(!content.includes(sharedBackend))throw Error('CSP backend marker missing');
