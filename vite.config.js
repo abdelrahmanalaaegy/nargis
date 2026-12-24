@@ -18,8 +18,8 @@ const staticShellFiles = [
   'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
 ];
 
-// Cloudflare's branch identity is authoritative: main uses production;
-// every preview/local build must provide an isolated staging backend.
+// Every Cloudflare, preview, and local build is deliberately pinned to the
+// approved isolated staging project; production Supabase is never selected here.
 const sharedBackend='https://bgvexegmjzzwjnovikqx.supabase.co';
 function buildTarget() {
   const target=resolveNargisBuildTarget(process.env);
