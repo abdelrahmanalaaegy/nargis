@@ -166,7 +166,7 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
             <section className="taxonomy-review-manual">
               <div><small>تعديل يدوي موثّق</small><h3>تغيير القسم والتخصص</h3><p>اختر التصنيف الصحيح من القوائم المعتمدة. لن يتغير النشاط قبل الحفظ.</p></div>
               {optionsState==='loading'&&<p className="taxonomy-review-manual-state">جاري تحميل التصنيفات والتخصصات…</p>}
-              {optionsState==='error'&&<p className="taxonomy-review-manual-state" role="alert">تعذر تحميل خيارات التصنيف. أعد تحميل تفاصيل النشاط.</p>}
+              {optionsState==='error'&&<div className="taxonomy-review-manual-state" role="alert"><p>تعذر تحميل خيارات التصنيف.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة تحميل الخيارات</button></div>}
               {optionsState==='ready'&&!manualSaved&&<>
                 <label className="taxonomy-review-field"><span>القسم</span><select value={selectedCategoryId} onChange={event=>{setSelectedCategoryId(event.target.value);setSelectedSpecialtyId('');}}><option value="">اختر القسم</option>{taxonomyOptions.categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
                 <label className="taxonomy-review-field"><span>التخصص</span><select value={selectedSpecialtyId} onChange={event=>setSelectedSpecialtyId(event.target.value)}><option value="">بدون تخصص</option>{taxonomyOptions.specialties.filter(specialty=>String(specialty.category_id)===selectedCategoryId).map(specialty=><option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}</select></label>
