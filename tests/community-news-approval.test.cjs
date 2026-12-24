@@ -7,6 +7,7 @@ const form=read('n04.js');
 const moderation=read('n07.js');
 const controlHome=read('src/control-home-workspace.jsx');
 const roles=read('scripts/n29-roles.js');
+const intents=read('n13.js');
 const migration=read('supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql');
 const workflow=read('.github/workflows/nargis-taxonomy-compliance.yml');
 
@@ -43,6 +44,7 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
   assert.match(controlHome,/#admin-news-create/);
   assert.match(moderation,/page==='admin-news-create'/);
   assert.match(roles,/'admin-news-create'/);
+  assert.match(intents,/k==='admin-news-create'\)return p\.length===1/);
   assert.match(form,/adminNews/);
   assert.match(form,/adminNews\?'إنشاء خبر إداري':'اقتراح خبر'/);
   assert.match(form,/status:adminNews\?'approved':'pending'/);
