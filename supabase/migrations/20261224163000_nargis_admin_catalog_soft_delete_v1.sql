@@ -81,6 +81,7 @@ with check (
 
 -- This older permissive policy is OR-combined with catalog_items_owner_update;
 -- replace its owner branch as well so it cannot bypass the archive lock.
+drop policy if exists catalog_items_owner_update on public.catalog_items;
 drop policy if exists nargis_deep_update_auth on public.catalog_items;
 create policy nargis_deep_update_auth on public.catalog_items
 for update to authenticated
