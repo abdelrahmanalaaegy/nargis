@@ -258,7 +258,7 @@ async function residentRecovery(browser) {
       marks: performance.getEntriesByType('mark').filter(entry => /nargis|boot/i.test(entry.name)).map(entry => ({ name: entry.name, at: Number(entry.startTime.toFixed(1)) })),
       stylesheets: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean),
       resources: performance.getEntriesByType('resource')
-        .filter(entry => /\\.(?:js|css)(?:\\?|$)|legacy-runtime|legacy-resident|\\/rest\\/v1\\//.test(entry.name))
+        .filter(entry => /\.(?:js|css)(?:\?|$)|legacy-runtime|legacy-resident|\/rest\/v1\//.test(entry.name))
         .map(entry => ({ name: entry.name.split('/').slice(-2).join('/').slice(0, 120), type: entry.initiatorType, start: Math.round(entry.startTime), duration: Math.round(entry.duration), transfer: entry.transferSize }))
         .slice(-50),
       longTasks: window.__nargisLongTasks || []
