@@ -309,7 +309,7 @@ create or replace function public.admin_catalog_archive_feed_v1(
 )
 returns jsonb
 language sql
-security invoker
+security definer
 set search_path = ''
 as $function$
   select nargis_private.admin_catalog_archive_feed_v1(p_scope,p_search,p_limit,p_offset);
@@ -323,7 +323,7 @@ create or replace function public.admin_catalog_archive_decide_v1(
 )
 returns jsonb
 language sql
-security invoker
+security definer
 set search_path = ''
 as $function$
   select nargis_private.admin_catalog_archive_decide_v1(
