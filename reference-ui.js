@@ -152,12 +152,6 @@ window.nargisImportantPlacesFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return Array.isArray(rows)?rows:[];
 };
-window.nargisImportantPlaceImage=async function(id){
- if(!validId(id))throw Error('مكان غير صالح.');
- const result=await api.rpc('important_place_image_v1',{p_id:id},{timeoutMs:10000,diagnosticScope:'important-place-image'});
- const value=Array.isArray(result)?result[0]:result;
- return typeof value==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/.test(value)?value:null;
-};
 // The React discovery cards request one approved public cover only when visible.
 const approvedBusinessPhotoCache=new Map(),approvedBusinessPhotoQueue=new Map(),approvedBusinessPhotoInFlight=new Map();
 let approvedBusinessPhotoTimer=null,approvedBusinessPhotoEpoch=0;
@@ -367,6 +361,12 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
  return {state:'ready',queue,total};
 };
 
+window.nargisImportantPlaceImage=async function(id){
+ if(!validId(id))throw Error('مكان غير صالح.');
+ const result=await api.rpc('important_place_image_v1',{p_id:id},{timeoutMs:10000,diagnosticScope:'important-place-image'});
+ const value=Array.isArray(result)?result[0]:result;
+ return typeof value==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/.test(value)?value:null;
+};
 window.nargisAdminSectionsFeed=async function({signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
  ensureActive();
