@@ -122,3 +122,13 @@ test('read-only GET stops after the third failed attempt and preserves the real 
  await assert.rejects(api.rest('businesses'),error=>error.code==='57014'&&error.status===500);
  assert.equal(calls.length,3);
 });
+
+test('admin taxonomy options RPC supports route-scoped cancellation',async()=>{
+ const {api,calls}=setup([[200,{state:'ready',categories:[],specialties:[]}]],{access_token:'test',refresh_token:'refresh',expires_at:Date.now()/1000+3600,user:{id:'admin'}});
+ const controller=new AbortController();
+ const result=await api.rpc('admin_taxonomy_options_v1',{}, {signal:controller.signal,diagnosticScope:'admin-review'});
+ assert.equal(result.state,'ready');
+ assert.equal(calls.length,1);
+ assert.match(calls[0].url,/\/rest\/v1\/rpc\/admin_taxonomy_options_v1/);
+ assert.equal(calls[0].method,'POST');
+});
