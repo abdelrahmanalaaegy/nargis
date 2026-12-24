@@ -68,6 +68,7 @@ test('legacy role split extracts control and merchant APIs from the shared runti
     'nargisNoticeTargets',
     'nargisBroadcast',
     'nargisSmartAdPause',
+    'nargisSmartAdLifecycleAction',
     'nargisTrialPolicy',
     'nargisNoticePermissionSet',
   ]) {
