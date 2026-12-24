@@ -247,4 +247,37 @@ grant execute on function nargis_ads_private.merchant_ad_requests_v2(boolean) to
 revoke all on function public.merchant_ad_requests_v2(boolean) from public,anon,authenticated;
 grant execute on function public.merchant_ad_requests_v2(boolean) to authenticated;
 
+
+-- Preserve the existing admin campaign payload while exposing lifecycle fields.
+create or replace function nargis_growth_private.ad_admin_campaigns_read_v1(p_limit integer default 2001,p_offset integer default 0)
+returns setof jsonb language plpgsql stable security definer set search_path='' as $
+begin
+  perform nargis_private.require_active_session();
+  return query
+  with campaign_page as materialized (
+    select c.* from public.ad_campaigns_v1 c
+    order by c.created_at desc,c.id asc
+    limit least(greatest(coalesce(p_limit,2001),1),2001)
+    offset greatest(coalesce(p_offset,0),0)
+  ), creative_rows as (
+    select cr.campaign_id,jsonb_agg(jsonb_build_object('campaign_id',cr.campaign_id,'media_type',cr.media_type)) as items
+    from public.ad_creatives_v1 cr join campaign_page cp on cp.id=cr.campaign_id group by cr.campaign_id
+  ), booking_rows as (
+    select b.campaign_id,jsonb_agg(jsonb_build_object('campaign_id',b.campaign_id,'agreed_amount',b.agreed_amount,
+      'received_amount',b.received_amount,'status',b.status,'confirmed_at',b.confirmed_at,'currency',b.currency)) as items
+    from public.ad_bookings_v1 b join campaign_page cp on cp.id=b.campaign_id group by b.campaign_id
+  )
+  select jsonb_build_object(
+    'id',c.id,'business_id',c.business_id,'title',c.title,'target_kind',c.target_kind,'target_value',c.target_value,
+    'placements',c.placements,'topics',c.topics,'keywords',c.keywords,'areas',c.areas,'starts_at',c.starts_at,
+    'ends_at',c.ends_at,'enabled',c.enabled,'approval_status',c.approval_status,'payment_status',c.payment_status,
+    'priority',c.priority,'quality',c.quality,'created_at',c.created_at,
+    'lifecycle_status',c.lifecycle_status,'paused_at',c.paused_at,'pause_reason',c.pause_reason,
+    'cancelled_at',c.cancelled_at,'cancellation_reason',c.cancellation_reason,
+    'ad_creatives_v1',coalesce(cr.items,'[]'::jsonb),'ad_bookings_v1',coalesce(br.items,'[]'::jsonb)
+  )
+  from campaign_page c left join creative_rows cr on cr.campaign_id=c.id left join booking_rows br on br.campaign_id=c.id
+  order by c.created_at desc,c.id asc;
+end $;
+
 commit;
