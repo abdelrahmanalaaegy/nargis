@@ -8,17 +8,17 @@ const adminUi=read('n18.js');
 const moderationUi=read('n07.js');
 const ownerSaveUi=read('reference-ui.js');
 const ownerHome=read('src/business-home-workspace.jsx');
-const controlMigration=read('supabase/migrations/20261224210000_nargis_rawnaq_superadmin_control_allowlist_v1.sql');
-const detailEdit=read('supabase/migrations/20261224220000_nargis_admin_business_edit_v1.sql');
-const auditFix=read('supabase/migrations/20261224221000_nargis_admin_business_edit_audit_fix_v1.sql');
-const grants=read('supabase/migrations/20261224222000_nargis_admin_business_edit_exec_grants_v1.sql');
-const archiveState=read('supabase/migrations/20261224223000_nargis_admin_business_owner_archive_state_v1.sql');
-const adminScope=read('supabase/migrations/20261224225000_nargis_rawnaq_admin_member_scope_v1.sql');
-const safeFields=read('supabase/migrations/20261224230000_nargis_admin_business_edit_safe_fields_v1.sql');
-const identityGuard=read('supabase/migrations/20261224231000_nargis_admin_business_edit_identity_guard_v1.sql');
-const protectedFinalScope=read('supabase/migrations/20261224234500_nargis_protected_business_control_final_scope_v1.sql');
-const emailPrivacy=read('supabase/migrations/20261224233000_nargis_admin_business_email_privacy_v1.sql');
-const acl=read('supabase/migrations/20261224224000_nargis_admin_business_list_acl_v1.sql');
+const controlMigration=read('supabase/migrations/20261224150325_nargis_rawnaq_superadmin_control_allowlist_v1.sql');
+const detailEdit=read('supabase/migrations/20261224151342_nargis_admin_business_edit_v1.sql');
+const auditFix=read('supabase/migrations/20261224151402_nargis_admin_business_edit_audit_fix_v1.sql');
+const grants=read('supabase/migrations/20261224151542_nargis_admin_business_edit_exec_grants_v1.sql');
+const archiveState=read('supabase/migrations/20261224151622_nargis_admin_business_owner_archive_state_v1.sql');
+const adminScope=read('supabase/migrations/20261224151921_nargis_rawnaq_admin_member_scope_v1.sql');
+const safeFields=read('supabase/migrations/20261224151947_nargis_admin_business_edit_safe_fields_v1.sql');
+const identityGuard=read('supabase/migrations/20261224152217_nargis_admin_business_edit_identity_guard_v1.sql');
+const protectedFinalScope=read('supabase/migrations/20261224152622_nargis_protected_business_control_final_scope_v1.sql');
+const emailPrivacy=read('supabase/migrations/20261224152426_nargis_admin_business_email_privacy_v1.sql');
+const acl=read('supabase/migrations/20261224151653_nargis_admin_business_list_acl_v1.sql');
 
 test('Rawnaq owner duplicate points to approved non-deleted primary without merging records',()=>{
   assert.match(ownerHome,/const duplicateRecords=useMemo/);
@@ -29,7 +29,7 @@ test('Rawnaq owner duplicate points to approved non-deleted primary without merg
   assert.doesNotMatch(ownerHome,/690b7849-de04-476a-b608-a85b610df24e/);
 });
 
-test('protected activity control is allowlisted only for Rawnaq and still requires super-admin',()=>{
+test('protected activity control stays limited to the explicit Rawnaq allowlist',()=>{
   assert.match(controlMigration,/nargis_private\.v5_is_super_admin\(\)/);
   assert.match(controlMigration,/protected_business_control_allowlist/);
   assert.match(controlMigration,/690b7849-de04-476a-b608-a85b610df24e/);
