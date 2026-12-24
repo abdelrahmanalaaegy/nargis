@@ -9,7 +9,8 @@ export function createControlHome(shared) {
         ['#admin-accounts/0','إدارة الحسابات','user'],
         ['#admin-businesses-control/0','التحكم في الأنشطة','briefcase'],
         ['#taxonomy','التصنيفات والتخصصات','list'],
-        ['#admin-sections','إدارة أقسام التطبيق','settings']
+        ['#admin-sections','إدارة أقسام التطبيق','settings'],
+        ['#important-places-admin','إدارة أماكن تهمك','map-pin']
       ]},
       {title:'جودة المحتوى',items:[
         ['#ratings-admin','تقييمات الأنشطة','star'],
