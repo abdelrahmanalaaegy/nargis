@@ -95,6 +95,12 @@ BEGIN
     RAISE EXCEPTION 'invalid manual taxonomy update' USING errcode='22023';
   END IF;
 
+  PERFORM q.review_id
+  FROM nargis_private.business_taxonomy_review_queue q
+  WHERE q.business_id=p_business_id AND q.state IN ('pending','deferred','info_requested')
+  ORDER BY q.review_id
+  FOR UPDATE;
+
   SELECT * INTO v_queue
   FROM nargis_private.business_taxonomy_review_queue q
   WHERE q.review_id=p_review_id AND q.business_id=p_business_id
@@ -148,11 +154,12 @@ BEGIN
     review_id,business_id,actor_id,reason,
     previous_category_id,previous_subcategory_id,new_category_id,new_subcategory_id,
     previous_revision,new_revision
-  ) VALUES (
-    v_queue.review_id,p_business_id,v_actor,btrim(p_reason),
+  )
+  SELECT q.review_id,p_business_id,v_actor,btrim(p_reason),
     v_previous_category,v_previous_subcategory,p_category_id,p_subcategory_id,
     v_previous_revision,v_business.review_revision
-  );
+  FROM nargis_private.business_taxonomy_review_queue q
+  WHERE q.business_id=p_business_id AND q.state IN ('pending','deferred','info_requested');
 
   UPDATE nargis_private.business_taxonomy_review_queue
     SET state='approved',snapshot_revision=v_business.review_revision,
