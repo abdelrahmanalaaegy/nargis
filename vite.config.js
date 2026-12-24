@@ -82,7 +82,7 @@ function legacyShell() {
       // Start fetching the resident home route's lazy module graph from HTML parse,
       // instead of waiting for the React shell effect after the legacy runtime boots.
       const residentRoots=Object.entries(bundle).filter(([,chunk])=>chunk.type==='chunk'&&
-        Object.keys(chunk.modules||{}).some(id=>/(?:^|\\/)src\\/(?:resident-routes|resident-home-workspace)\\.jsx$/.test(id)));
+        Object.keys(chunk.modules||{}).some(id=>id.endsWith('/src/resident-routes.jsx')||id.endsWith('/src/resident-home-workspace.jsx')));
       const residentFiles=new Set(),seen=new Set(),queue=residentRoots.map(([name])=>name);
       while(queue.length){
         const name=queue.shift();
