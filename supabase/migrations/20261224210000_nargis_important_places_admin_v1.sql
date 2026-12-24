@@ -162,7 +162,7 @@ begin
     ) values (
       p_category,btrim(p_name),coalesce(p_description,''),btrim(p_address),
       nullif(btrim(coalesce(p_phone,'')),''),p_latitude,p_longitude,
-      nullif(p_image_data_url,'__REMOVE_IMAGE__'),coalesce(p_schedule,'[]'::jsonb),
+      case when p_image_data_url is null or p_image_data_url in ('','__REMOVE_IMAGE__') then null else p_image_data_url end,coalesce(p_schedule,'[]'::jsonb),
       coalesce(p_hours_text,''),coalesce(p_is_active,true),coalesce(p_sort_order,100)
     ) returning * into result;
   else
@@ -175,8 +175,9 @@ begin
       latitude=p_latitude,
       longitude=p_longitude,
       image_data_url=case
-        when p_image_data_url='__REMOVE_IMAGE__' then null
-        else coalesce(p_image_data_url,image_data_url)
+        when p_image_data_url is null then image_data_url
+        when p_image_data_url in ('','__REMOVE_IMAGE__') then null
+        else p_image_data_url
       end,
       schedule=coalesce(p_schedule,'[]'::jsonb),
       hours_text=coalesce(p_hours_text,''),
