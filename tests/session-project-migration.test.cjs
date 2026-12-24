@@ -14,8 +14,8 @@ const source=fs.readFileSync('backend.js','utf8').replace(
 );
 assert.notEqual(source,fs.readFileSync('backend.js','utf8'),'test must instrument the active project config');
 
-function tokenFor(ref){
-  const payload=Buffer.from(JSON.stringify({iss:'https://'+ref+'.supabase.co/auth/v1',ref})).toString('base64url');
+function tokenFor(ref, claims={}){
+  const payload=Buffer.from(JSON.stringify({iss:'https://'+ref+'.supabase.co/auth/v1',ref,...claims})).toString('base64url');
   return 'header.'+payload+'.signature';
 }
 function makeClient(initial){
@@ -44,6 +44,14 @@ test('migrates a legacy browser session only when its JWT issuer matches the act
 
 test('discards a legacy browser session issued by a different Supabase project',()=>{
   const session={access_token:tokenFor('bgvexegmjzzwjnovikqx'),refresh_token:'old-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'old-project-user'}};
+  const {api,values}=makeClient(session);
+  assert.equal(api.hasSession(),false);
+  assert.equal(values.has(projectSessionKey),false);
+  assert.equal(values.has(legacySessionKey),false);
+});
+
+test('rejects a foreign issuer even when an untrusted ref claim names the active project',()=>{
+  const session={access_token:tokenFor('foreign-project',{ref:projectRef}),refresh_token:'foreign-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'foreign-user'}};
   const {api,values}=makeClient(session);
   assert.equal(api.hasSession(),false);
   assert.equal(values.has(projectSessionKey),false);
