@@ -10,8 +10,10 @@ const statusText={loading:'جاري تحميل قوائم المراجعة…',s
 export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
   const routeParts=String(routeHash||'#taxonomy').split('/');
   const detailId=routeParts[1]==='item'?safeDecode(routeParts[2]):'';
-  const initialQueue=['missing_specialty','category_mismatch'].includes(routeParts[3])?routeParts[3]:'missing_specialty';
-  const initialQuery=safeDecode(routeParts[4]||'');
+  const queuePart=routeParts[1]==='item'?routeParts[3]:routeParts[2];
+  const queryPart=routeParts[1]==='item'?routeParts[4]:routeParts[3];
+  const initialQueue=['missing_specialty','category_mismatch'].includes(queuePart)?queuePart:'missing_specialty';
+  const initialQuery=safeDecode(queryPart||'');
   const [state,setState]=useState('loading');
   const [feed,setFeed]=useState({items:[],audit:[],counts:{missing_specialty:0,category_mismatch:0}});
   const [queue,setQueue]=useState(initialQueue);
@@ -74,7 +76,7 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
       if(result?.state!=='saved')throw new Error('لم يتم تأكيد حفظ القرار. لم يتم تغيير أي بيانات.');
       setNotice('تم تسجيل القرار وتحديث بيانات المراجعة.');
       setReason('');setSelected(null);
-      window.location.hash='#taxonomy';
+      window.location.hash='#taxonomy/list/'+queue+'/'+encodeURIComponent(query);
     }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ القرار. لم يتم تأكيد أي تغيير.')||'تعذر حفظ القرار. لم يتم تأكيد أي تغيير.');}
     finally{setBusy(false);}
   };
@@ -104,7 +106,7 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
 
     {state==='ready'&&<>
       {!detailId&&<label className="taxonomy-review-search"><span>بحث داخل القائمة</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="اسم النشاط أو وصفه أو التصنيف…" /></label>}
-      <div className="taxonomy-review-workspace">
+      <div className={'taxonomy-review-workspace'+(detailId?' detail-only':'')}>
         {!detailId&&<section className="taxonomy-review-list" aria-label="الأنشطة المطلوب مراجعتها">
           <div className="taxonomy-review-list-head"><b>{queue==='missing_specialty'?'التخصصات غير المحددة':'التصنيفات المقترحة'}</b><span>{number(rows.length)} نتيجة</span></div>
           {rows.map(item=><button type="button" key={item.review_id} className={'taxonomy-review-row'+(selected?.review_id===item.review_id?' selected':'')} onClick={()=>{window.location.hash='#taxonomy/item/'+encodeURIComponent(item.review_id)+'/'+queue+'/'+encodeURIComponent(query);}}>
@@ -116,8 +118,8 @@ export default function TaxonomyReview({ready,routeHash='#taxonomy'}){
           {!rows.length&&<p className="taxonomy-review-empty">لا توجد أنشطة في هذه القائمة حسب البيانات الحالية.</p>}
         </section>}
         {detailId&&<section className="taxonomy-review-detail">
-          {!selected?<div className="taxonomy-review-empty">{state==='ready'?'تعذر العثور على النشاط في قائمة المراجعة الحالية.':'جاري تحميل بيانات النشاط…'}<p><a className="btn secondary" href="#taxonomy">العودة إلى قائمة الأنشطة</a></p></div>:<>
-            <a className="form-back" href="#taxonomy">‹ العودة إلى قائمة الأنشطة</a>
+          {!selected?<div className="taxonomy-review-empty">{state==='ready'?'تعذر العثور على النشاط في قائمة المراجعة الحالية.':'جاري تحميل بيانات النشاط…'}<p><a className="btn secondary" href={'#taxonomy/list/'+queue+'/'+encodeURIComponent(query)}>العودة إلى قائمة الأنشطة</a></p></div>:<>
+            <a className="form-back" href={'#taxonomy/list/'+queue+'/'+encodeURIComponent(query)}>‹ العودة إلى قائمة الأنشطة</a>
             <div className="taxonomy-review-detail-title"><small>تفاصيل النشاط</small><h2>{window.nargisSafeUiText?.(selected.business_name)||selected.business_name}</h2><p>{window.nargisSafeUiText?.(selected.description,'لا يوجد وصف مسجل.')||'لا يوجد وصف مسجل.'}</p></div>
             <div className="taxonomy-review-comparison">
               <div><small>التصنيف الحالي</small><b>{selected.current_category_name||'غير محدد'}</b><span>{selected.current_specialty_name||'بدون تخصص'}</span></div>
