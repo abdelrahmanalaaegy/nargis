@@ -20,7 +20,7 @@ function RequestReview({row,onRefresh}){
   finally{setBusy(false);}
  };
  return <article className="panel admin-merchant-ad-card">
-  <div className="admin-merchant-ad-heading"><div><small>{row.business_name||'نشاط غير معروف'}</small><h3>{row.title}</h3></div><span className={'merchant-ad-status '+row.status}>{row.status==='pending'?'مستني المراجعة':row.status==='approved'?'شغال':row.status==='rejected'?'مرفوض':'انتهى'}</span></div>
+  <div className="admin-merchant-ad-heading"><div><small>{row.business_name||'نشاط غير معروف'}</small><h3>{row.title}</h3></div><span className={'merchant-ad-status '+row.status}>{row.campaign_status==='cancelled'?'ملغاة نهائيًا':row.campaign_status==='paused'?'موقوفة مؤقتًا':row.status==='pending'?'مستني المراجعة':row.status==='approved'?'شغال':row.status==='rejected'?'مرفوض':row.status==='cancelled'?'ملغي':'انتهى'}</span></div>
   <div className="admin-merchant-ad-summary"><span>المبلغ المطلوب</span><strong>{money(row.total_amount)}</strong><span>المدة: {row.duration_days} يوم</span><span>رقم المحوّل: <b dir="ltr">{row.transfer_number}</b></span></div>
   <p className="admin-merchant-ad-placements">نوع الإعلان: <b>{adKindNames[row.ad_kind]||'غير محدد'}</b><br/>أماكن الظهور: {(row.placements||[]).map(id=>placementNames[id]||id).join(' · ')}</p>
   {row.status==='pending'&&row.reservation_expires_at&&<p role="status">{new Date(row.reservation_expires_at).getTime()<=Date.now()?'انتهى الحجز المؤقت لهذا الطلب؛ المكان قد يكون متاحًا لطلب آخر. يجب التأكد من التعارض قبل الموافقة.':'هذا الطلب يحجز المواضع الحصرية مؤقتًا حتى '+new Date(row.reservation_expires_at).toLocaleString('ar-EG')+'.'}</p>}
