@@ -335,3 +335,40 @@ revoke all on function public.admin_catalog_archive_feed_v1(text,text,integer,in
 revoke all on function public.admin_catalog_archive_decide_v1(uuid,text,text,bigint) from public,anon;
 grant execute on function public.admin_catalog_archive_feed_v1(text,text,integer,integer) to authenticated;
 grant execute on function public.admin_catalog_archive_decide_v1(uuid,text,text,bigint) to authenticated;
+
+
+-- Also block merchant photo writes against admin-archived catalog items.
+create or replace function nargis_private.can_manage_listing_photo_parent_v1(
+  p_catalog_id uuid,
+  p_offer_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+set row_security to 'off'
+as $function$
+  select auth.uid() is not null
+    and num_nonnulls(p_catalog_id,p_offer_id)=1
+    and (
+      exists(
+        select 1 from public.catalog_items c
+        join public.businesses b on b.id=c.business_id
+        where c.id=p_catalog_id
+          and c.status in ('pending','approved','rejected')
+          and c.merchant_deleted_at is null
+          and c.admin_deleted_at is null
+          and b.status='approved'
+          and b.deleted_at is null
+          and b.owner_id=(select auth.uid())
+      )
+      or exists(
+        select 1 from public.offers o
+        join public.businesses b on b.id=o.business_id
+        where o.id=p_offer_id and o.status='approved'
+          and b.status='approved' and b.deleted_at is null
+          and b.owner_id=(select auth.uid())
+      )
+    );
+$function$;
