@@ -42,7 +42,7 @@ const assignedGroups={
   ['window.nargisSmartAdAdminRead=async function(){','window.nargisSmartAdSave=async function(id,campaign,creative,booking){',['nargisSmartAdAdminRead'],[],[]],
   ['window.nargisSmartAdSave=async function(id,campaign,creative,booking){','window.nargisSmartAdPause=async function(id,reason){',['nargisSmartAdSave'],[],[]],
   ['window.nargisSmartAdPause=async function(id,reason){','window.nargisRecordSmartAd=async function(id,placement,event,session){',['nargisSmartAdPause','nargisSmartAdLifecycleAction'],[],[]],
-  ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisTrialPolicy=async function(body){',['nargisConvertAdRequest','nargisMerchantAdsV2Decide','nargisMerchantAdsV2Settings'],[],[]],
+  ['window.nargisConvertAdRequest=async function(id,topics){','window.nargisTrialPolicy=async function(body){',['nargisConvertAdRequest','nargisMerchantAdsV2Decide','nargisMerchantAdsV2CancelRequest','nargisMerchantAdsV2CancelCampaign','nargisMerchantAdsV2Settings'],[],[]],
   ['window.nargisTrialPolicy=async function(body){','window.nargisRecordSearchInterest=async function(topics,area,session){',['nargisTrialPolicy'],[],[]],
   ['window.nargisNoticePermissionSet=async function(id,enabled){','window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);',['nargisNoticePermissionSet','nargisNoticeUpload'],[],[]]
  ],
