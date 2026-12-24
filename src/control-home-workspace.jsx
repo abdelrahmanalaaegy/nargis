@@ -13,6 +13,7 @@ export function createControlHome(shared) {
       ]},
       {title:'جودة المحتوى',items:[
         ['#ratings-admin','تقييمات الأنشطة','star'],
+        ['#admin-news-create','إنشاء خبر إداري','plus'],
         ['#moderate/community_posts/pending/0/news','مراجعة أخبار المنطقة','clipboard-list'],
         ['#listing-photo-review/0/approved','صور المنتجات والعروض','image'],
         ['#catalog-archive','أرشيف المنتجات','package']
