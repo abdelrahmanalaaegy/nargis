@@ -441,6 +441,10 @@ async function businessStartup(browser) {
     }));
   });
   const page = await context.newPage();
+  const requestTrace = [];
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') pageErrors.push(message.text()); });
   const timing = {
     userStartedAt: 0,
     userRespondedAt: 0,
@@ -463,6 +467,7 @@ async function businessStartup(browser) {
     if (request.method() === 'OPTIONS') return reply(route, 204, null);
 
     const path = url.pathname;
+    requestTrace.push(request.method() + ' ' + path + (url.searchParams.has('limit') ? ' limit=' + url.searchParams.get('limit') : ''));
     if (path === '/auth/v1/user') {
       timing.userStartedAt ||= Date.now();
       await sleep(50);
@@ -477,7 +482,7 @@ async function businessStartup(browser) {
         display_name: 'أحمد محمد',
         contact_phone: '01012345678',
         area_id: 'n1',
-        building_number: '12'
+        building_number: null
       }]);
     }
     if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
@@ -500,7 +505,18 @@ async function businessStartup(browser) {
 
   try {
     await page.goto(origin + '/business.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.owned-business', { timeout: 15000 });
+    try {
+      await page.waitForSelector('.owned-business', { timeout: 15000 });
+    } catch (error) {
+      const browserState = await page.evaluate(() => ({
+        hash: location.hash,
+        mainText: document.querySelector('#main')?.innerText?.slice(0, 1200) || '',
+        homeText: document.querySelector('.business-home')?.innerText?.slice(0, 1200) || '',
+        startup: window.nargisGetStartupDiagnostics?.() || [],
+        sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2'))
+      })).catch(() => ({}));
+      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors }) + '\\n' + error.message);
+    }
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
