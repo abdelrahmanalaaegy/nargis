@@ -1,18 +1,20 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const fs = require('node:fs');
+const path = require('node:path');
 const { chromium } = require('playwright');
 const http = require('node:http');
 
 let origin = '';
-const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+const projectRef = 'tvjghotcgsdzafnkeudn';
+const stagingHost = projectRef + '.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function testAccessToken(userId = 'browser-test-user') {
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
   return encode({ alg: 'none', typ: 'JWT' }) + '.' + encode({
     iss: 'https://' + stagingHost + '/auth/v1',
-    ref: 'tvjghotcgsdzafnkeudn',
+    ref: projectRef,
     sub: userId,
     role: 'authenticated',
     aud: 'authenticated',
@@ -23,8 +25,6 @@ function testAccessToken(userId = 'browser-test-user') {
 // Serve this test's exact dist directory in-process on an OS-assigned port.
 // Avoid fixed-port collisions with Vite/other browser jobs, which could silently
 // leave the browser talking to a stale server even when this server failed to bind.
-const fs = require('node:fs');
-const path = require('node:path');
 const buildRoot = path.resolve(process.cwd(), 'dist');
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon' };
 const staticServer = http.createServer((req, res) => {
@@ -460,7 +460,7 @@ async function residentGuestAds(browser) {
 
 
 async function businessStartup(browser) {
-  const builtHtml = readFileSync(process.cwd() + '/dist/business.html', 'utf8');
+  const builtHtml = fs.readFileSync(path.join(buildRoot, 'business.html'), 'utf8');
   const builtRuntime = builtHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
   const previewHtml = await fetch(origin + '/business.html').then(response => response.text());
   const previewRuntime = previewHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
