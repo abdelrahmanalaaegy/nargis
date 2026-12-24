@@ -477,7 +477,7 @@ async function businessStartup(browser) {
         display_name: 'أحمد محمد',
         contact_phone: '01012345678',
         area_id: 'n1',
-        building_number: null
+        building_number: '12'
       }]);
     }
     if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
