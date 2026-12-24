@@ -39,6 +39,18 @@ test('database requires admin membership for place management and preserves sche
  assert.match(migration,/image_data_url/);
  assert.match(migration,/p_image_data_url in \('','__REMOVE_IMAGE__'\)/,'empty image input must normalize to removal rather than violate the image constraint');
 });
+test('admin feed uses the protected membership-checking RPC without direct admin_members reads',()=>{
+ const start=runtime.indexOf('window.nargisImportantPlacesAdminFeed=async function');
+ const end=runtime.indexOf('window.nargisImportantPlaceSave=async function',start);
+ const feed=runtime.slice(start,end);
+ const backend=fs.readFileSync('backend.js','utf8');
+ assert.ok(start>=0&&end>start,'admin feed function must exist');
+ assert.equal(feed.includes("api.rest('admin_members'"),false,'admin feed must not read protected membership table directly');
+ assert.ok(feed.includes("api.rpc('important_places_admin_feed_v1'"),'feed must rely on the protected membership-checking RPC');
+ assert.ok(feed.includes("'42501'"),'non-admin database rejection must map to unauthorized state');
+ assert.ok(backend.includes("function nargisIsReadOnlyRpc(name){return ['important_places_admin_feed_v1'"),'feed RPC must be treated as a cancellable read');
+});
+
 test('admin UI supports image compression and recurring visit schedule',()=>{
  assert.match(ui,/compressImage/);
  assert.match(ui,/image\/jpeg,image\/png,image\/webp/);
