@@ -44,6 +44,7 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
   assert.match(moderation,/page==='admin-news-create'/);
   assert.match(roles,/'admin-news-create'/);
   assert.match(form,/adminNews/);
+  assert.match(form,/adminNews\?'إنشاء خبر إداري':'اقتراح خبر'/);
   assert.match(form,/status:adminNews\?'approved':'pending'/);
 });
 
