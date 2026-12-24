@@ -588,6 +588,9 @@ async function businessStartup(browser) {
       }));
     }, businessToken);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    // The business shell's default account route is not the authenticated home.
+    // Explicitly open the home route so this fixture verifies owned-activity startup.
+    await page.evaluate(() => { if (location.hash !== '#home') location.hash = '#home'; });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
     } catch (error) {
