@@ -46,6 +46,7 @@ test('admins get a dedicated news queue with revision-safe moderation and photo 
   assert.match(roles,/'admin-news-create'/);
   assert.match(intents,/k==='admin-news-create'\)return p\.length===1/);
   assert.match(form,/adminNews/);
+  assert.match(form,/adminNews\?'تم نشر الخبر الإداري، لكن تعذر إرفاق الصورة/);
   assert.match(form,/adminNews\?'إنشاء خبر إداري':'اقتراح خبر'/);
   assert.match(form,/adminNews\?'admin-center':'my-posts'/);
   assert.match(form,/مدة ظهور الخبر: '\+postLifetime16\(kind\)/);
