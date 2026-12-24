@@ -12,6 +12,21 @@ begin
  );
  if saved.id is null or saved.has_image is not true then raise exception 'admin place insert failed'; end if;
  if jsonb_array_length(saved.schedule)<>1 then raise exception 'schedule was not preserved'; end if;
+ begin
+  insert into public.important_places(category,name,address) values('school','كتابة مباشرة','عنوان تجريبي');
+  raise exception 'admin unexpectedly inserted through the table directly';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  update public.important_places set sort_order=999;
+  raise exception 'admin unexpectedly updated through the table directly';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform image_data_url from public.important_places limit 1;
+  raise exception 'admin unexpectedly read inline image bytes through the table';
+ exception when insufficient_privilege then null;
+ end;
 end
 $block$;
 
@@ -27,6 +42,21 @@ begin
  begin
   perform image_data_url from public.important_places limit 1;
   raise exception 'public role unexpectedly read inline image bytes';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  insert into public.important_places(category,name,address) values('school','تجاوز صلاحيات','عنوان تجريبي');
+  raise exception 'public role unexpectedly inserted a place directly';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  update public.important_places set is_active=false;
+  raise exception 'public role unexpectedly updated a place directly';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform * from public.important_places_admin_feed_v1();
+  raise exception 'public role unexpectedly read the admin feed';
  exception when insufficient_privilege then null;
  end;
 end
