@@ -20,12 +20,34 @@ function testAccessToken(userId = 'browser-test-user') {
     exp: Math.floor(Date.now() / 1000) + 3600
   }) + '.test-signature';
 }
-const server = spawn('./node_modules/.bin/vite', ['preview', '--host', '127.0.0.1', '--port', '4174', '--strictPort', '--outDir', process.cwd() + '/dist'], {
+// Serve the exact build artifact under test. Vite preview can resolve a
+// different configured outDir when the workflow has built both baseline and
+// branch artifacts; a tiny static server makes the selected directory explicit.
+const staticServerSource = String.raw`
+  const http = require('node:http');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.resolve(process.argv[1]);
+  const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon' };
+  http.createServer((req,res) => {
+    let pathname;
+    try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+    catch { res.writeHead(400).end(); return; }
+    const file = path.resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+    fs.stat(file, (error, stat) => {
+      const target = !error && stat.isDirectory() ? path.join(file, 'index.html') : file;
+      fs.readFile(target, (readError, data) => {
+        if (readError) { res.writeHead(404).end('Not found'); return; }
+        res.writeHead(200, { 'content-type': types[path.extname(target)] || 'application/octet-stream', 'cache-control': 'no-store' });
+        res.end(data);
+      });
+    });
+  }).listen(4174, '127.0.0.1');
+`;
+const server = spawn(process.execPath, ['-e', staticServerSource, process.cwd() + '/dist'], {
   stdio: 'ignore',
-  cwd: process.cwd(),
-  // Do not let a runner-level output-directory override accidentally serve the
-  // main baseline instead of the branch build under test.
-  env: { ...process.env, NARGIS_DIST_DIR: process.cwd() + '/dist' }
+  cwd: process.cwd()
 });
 
 async function waitForServer() {
