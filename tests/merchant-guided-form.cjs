@@ -42,7 +42,7 @@ test('add activity remains in the account menu while the home CTA is first-activ
   const home = read('src/business-home-workspace.jsx');
   const account = read('n02.js');
   assert.match(home, /businesses\.length\?<>/);
-  assert.match(home, /merchant-home-empty[\\s\\S]*?href="#business\/new"/);
+  assert.match(home, /merchant-home-empty[\s\S]*?href="#business\/new"/);
   assert.match(account, /<a href="#business\/new">إضافة نشاط/);
   assert.match(account, /role==='business'&&!businessProfileOnly/);
 });
