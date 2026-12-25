@@ -52,7 +52,7 @@ language sql stable security definer set search_path=''
 as $$
  select v.id,v.name,v.venue_type,v.address,v.area_id,v.operational_status
  from public.commercial_venues v
- where v.is_approved=true and v.is_active=true and v.venue_type='mall' and v.operational_status not in ('closed','cancelled')
+ where v.is_approved=true and v.is_active=true and v.venue_type='mall' and v.operational_status not in ('temporarily_closed','closed','cancelled')
  order by v.sort_order,v.name
 $$;
 
