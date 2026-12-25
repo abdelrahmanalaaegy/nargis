@@ -501,7 +501,7 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  };
  const placesQuery=async()=>{
   if(safeCat)return [];
-  const p={select:'id,category,name,description,address,phone,latitude,longitude,hours_text,updated_at,sort_order',is_active:'eq.true',order:'updated_at.desc,id.asc',limit:'25',offset:String(safePage*24),...smartSearchV51(term,['name','description','address'])};
+  const p={select:'id,category,name,description,address,phone,latitude,longitude,hours_text,updated_at,sort_order',is_active:'eq.true',order:'updated_at.desc,id.asc',limit:'25',offset:String(safePage*24),...smartSearchV51(term,['name','description','address','category'])};
   return api.rest('important_places',p,{public:true,signal});
  };
  const postQuery=async()=>{
