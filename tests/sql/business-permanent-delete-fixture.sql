@@ -260,7 +260,21 @@ create table public.business_verifications(id uuid primary key,business_id uuid 
 create table public.favorites(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table public.group_campaigns(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table public.loyalty_programs(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
-create table public.reports(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
+create table public.community_posts(id uuid primary key);
+create table public.reports(
+  id uuid primary key,
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  business_id uuid references public.businesses(id) on delete cascade,
+  post_id uuid references public.community_posts(id) on delete cascade,
+  offer_id uuid references public.offers(id) on delete cascade,
+  catalog_id uuid references public.catalog_items(id) on delete cascade,
+  reason text not null check (char_length(btrim(reason)) between 5 and 500),
+  status text not null check (status in ('pending','resolved','dismissed')),
+  created_at timestamptz not null default now(),
+  review_revision bigint not null default 1,
+  review_reason text check (review_reason is null or char_length(review_reason)<=500),
+  check (num_nonnulls(business_id,post_id,offer_id,catalog_id)=1)
+);
 create table public.request_replies(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table public.verification_details(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table nargis_private.business_ratings(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
