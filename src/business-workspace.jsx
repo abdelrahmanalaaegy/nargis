@@ -251,9 +251,11 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   useEffect(()=>{
     if(!active||!ready||mode!=='manage')return;
     let cancelled=false;const controller=new AbortController();setQuality({state:'loading',issues:[]});
-    if(typeof window.nargisBusinessQualityFeed!=='function'){setQuality({state:'error',issues:[]});return()=>controller.abort();}
+    const retryWhenOnline=()=>setQualityAttempt(value=>value+1);
+    window.addEventListener('online',retryWhenOnline);
+    if(typeof window.nargisBusinessQualityFeed!=='function'){setQuality({state:'error',issues:[]});return()=>{controller.abort();window.removeEventListener('online',retryWhenOnline);};}
     window.nargisBusinessQualityFeed(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setQuality({state:'ready',issues:Array.isArray(result?.issues)?result.issues:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setQuality({state:'error',issues:[]});});
-    return()=>{cancelled=true;controller.abort();};
+    return()=>{cancelled=true;controller.abort();window.removeEventListener('online',retryWhenOnline);};
   },[active,ready,mode,businessId,qualityAttempt]);
   useEffect(()=>{
     if(!active||!ready||mode!=='manage'||deleted)return;
