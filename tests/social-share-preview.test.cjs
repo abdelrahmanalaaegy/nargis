@@ -1,0 +1,94 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { onRequest, pageHtml } = await import('../functions/share/store/[id].js');
+
+const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
+
+test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
+  const entries = [
+    ['index.html', 'resident-install-v2-512.png'],
+    ['business.html', 'business-install-v2-512.png'],
+    ['control.html', 'control-install-v2-512.png']
+  ];
+  for (const [file, image] of entries) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.match(html, /property="og:title"/, file);
+    assert.match(html, /property="og:description"/, file);
+    assert.match(html, /property="og:image"/, file);
+    assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
+    assert.ok(html.includes(image), file + ' must use its own role artwork');
+  }
+});
+
+test('store share HTML escapes merchant content and emits crawler metadata', () => {
+  const html = pageHtml(
+    { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
+    'https://elnargis.pages.dev/share/store/' + id,
+    'https://elnargis.pages.dev/share/store/' + id + '?image=1',
+    'image/webp'
+  );
+  assert.match(html, /property="og:title"/);
+  assert.match(html, /property="og:description" content="وصف &amp; تفاصيل"/);
+  assert.match(html, /property="og:image:type" content="image\/webp"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.doesNotMatch(html, /<img src=x onerror/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+});
+
+test('normal browser opens the original in-app store route, not the metadata document', async () => {
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id, {
+      headers: { 'user-agent': 'Mozilla/5.0 Chrome/130 Safari/537.36' }
+    }),
+    params: { id }
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/#store/' + id);
+});
+
+test('WhatsApp crawler receives server-rendered metadata for a published store only', async t => {
+  const originalFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    seen.push(url);
+    if (url.pathname.endsWith('/businesses')) {
+      return Response.json([{
+        id, name: 'متجر تجريبي', description: 'وصف المتجر', status: 'approved',
+        paused: false, deleted_at: null
+      }]);
+    }
+    if (url.pathname.endsWith('/entity_photos')) return Response.json([]);
+    throw new Error('Unexpected public query: ' + url.pathname);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id, {
+      headers: { 'user-agent': 'WhatsApp/2.24.1' }
+    }),
+    params: { id }
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  const html = await response.text();
+  assert.match(html, /متجر تجريبي \| النرجس/);
+  assert.match(html, /وصف المتجر/);
+  assert.match(html, /resident-install-v2-512\.png/);
+  assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
+    url.searchParams.get('status') === 'eq.approved' &&
+    url.searchParams.get('paused') === 'eq.false' &&
+    url.searchParams.get('deleted_at') === 'is.null'));
+});
+
+test('invalid IDs are rejected before any public database request', async () => {
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/not-a-uuid', {
+      headers: { 'user-agent': 'WhatsApp' }
+    }),
+    params: { id: 'not-a-uuid' }
+  });
+  assert.equal(response.status, 404);
+});
