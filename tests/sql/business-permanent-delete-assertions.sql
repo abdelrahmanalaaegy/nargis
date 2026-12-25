@@ -25,7 +25,8 @@ insert into public.businesses(id,owner_id,name,status,paused,review_revision) va
  ('20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','نشاط مكافأة','approved',false,1),
  ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000004','نشاط محمي','approved',false,1),
  ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000001','نشاط ارتباط إضافي','approved',false,1),
- ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000001','نشاط إداري','approved',false,3);
+ ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000001','نشاط إداري','approved',false,3),
+ ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','نشاط مسموح للمشرف','approved',false,1);
 
 insert into public.catalog_items(id,business_id,name) values
  ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','منتج مؤقت');
@@ -48,6 +49,9 @@ insert into public.request_replies values ('6b000000-0000-4000-8000-000000000001
 insert into public.verification_details values ('6c000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 insert into nargis_private.business_ratings values ('6d000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 insert into nargis_private.protected_business_control_allowlist values ('6e000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
+
+insert into nargis_private.admin_control_audit(actor_id,target_type,target_id,action,reason,before_state,after_state)
+values ('10000000-0000-4000-8000-000000000002','business','20000000-0000-4000-8000-000000000001','business_soft_delete','سبب قديم يحتوي تفاصيل النشاط','{}','{}');
 
 insert into nargis_private.business_taxonomy_review_queue
 (review_id,business_id,issue_type,confidence,rationale,state,snapshot_revision)
@@ -126,6 +130,7 @@ do $$ begin
   if not exists(select 1 from nargis_private.catalog_item_admin_archive_audit where business_id is null and catalog_item_id is null and reason='تم حذف النشاط نهائيًا') then raise exception 'catalog admin audit was not scrubbed'; end if;
   if not exists(select 1 from nargis_private.catalog_item_auto_review_audit where business_id is null and catalog_item_id is null and reason is null) then raise exception 'catalog auto-review audit was not scrubbed'; end if;
   if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000001' and actor_role='merchant' and reason is null) then raise exception 'merchant deletion audit missing'; end if;
+  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000001' and action='business_soft_delete' and reason='تم حذف النشاط نهائيًا') then raise exception 'old admin reason was not scrubbed'; end if;
 end $$;
 
 -- Every unresolved ad or award obligation fails closed without deleting the business.
@@ -178,10 +183,19 @@ select pg_temp.set_actor('10000000-0000-4000-8000-000000000004',false);
 do $$ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000007','نشاط محمي',null,1);
  if r->>'state'<>'protected_owner' then raise exception 'expected protected_owner, got %',r; end if;
-end $$;
+end $;
+
+-- A protected owner can only remove an activity explicitly allowlisted by control.
+insert into nargis_private.protected_business_control_allowlist(id,business_id)
+values ('6f000000-0000-4000-8000-000000000011','20000000-0000-4000-8000-000000000011');
+select pg_temp.set_actor('10000000-0000-4000-8000-000000000004',false);
+do $ declare r jsonb; begin
+ r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000011','نشاط مسموح للمشرف',null,1);
+ if r->>'state'<>'deleted' then raise exception 'allowlisted protected activity should be deletable, got %',r; end if;
+end $;
 
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000001',false);
-do $$ declare r jsonb; begin
+do $ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000008','نشاط ارتباط إضافي',null,1);
  if r->>'state'<>'blocked_dependency' then raise exception 'expected blocked_dependency, got %',r; end if;
  if not exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000008') then raise exception 'blocked dependency business was deleted'; end if;
