@@ -38,7 +38,7 @@ test('React owns the role navigation and legacy UI binds without replacing the s
 test('role landing pages are React owned and use scoped or verified account data',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-home-workspace.jsx')+read('src/control-home-workspace.jsx')+read('src/business-routes.jsx')+read('src/control-routes.jsx'),legacy=read('reference-ui.js'),roles=read('scripts/n29-roles.js');
   assert.match(app,/role==='business'.*<BusinessHome/s);
-  assert.match(app,/role==='control'.*<ControlHome/s);assert.match(read('src/business-home-workspace.jsx'),/إدارة نشاطك/);assert.match(read('src/control-home-workspace.jsx'),/لوحة المراجعة/);
+  assert.match(app,/role==='control'.*<ControlHome/s);assert.match(read('src/business-home-workspace.jsx'),/اختار نشاطك وكمّل شغلك من مكان واحد/);assert.doesNotMatch(read('src/business-home-workspace.jsx'),/إدارة نشاطك/);assert.match(read('src/control-home-workspace.jsx'),/لوحة المراجعة/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
   assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#taxonomy'\|\|hash.startsWith\('#taxonomy\/'\)\|\|hash==='#catalog-archive'\|\|hash.startsWith\('#catalog-archive\/'\)\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\|\|hash==='#important-places-admin'\)\)/);
   assert.match(app,/hash==='#important-places-admin'/);
@@ -94,8 +94,10 @@ test('business dashboard does not present unverified interaction counts while ba
   assert.match(legacy,/nargisBusinessMetrics[\s\S]*?api\.rpc\('merchant_metrics',\{p_business:id\},\{[\s\S]*?signal/);
   assert.match(migration,/b\.id=p_business and b\.owner_id=auth\.uid\(\)/);
   assert.match(migration,/e\.day>=current_date-29/);
-  assert.match(app,/حضور نشاطك/);
-  assert.match(app,/لا توجد إحصائيات موثوقة متاحة حاليًا/);
+  assert.match(app,/إحصائيات نشاطك/);
+  assert.match(app,/مشاهدات النشاط/);
+  assert.match(app,/فتح المنتجات/);
+  assert.match(app,/ضغطات التواصل/);
   assert.doesNotMatch(app,/metricsState/);
   assert.doesNotMatch(app,/\['view','مشاهدات'\]/);
 });
