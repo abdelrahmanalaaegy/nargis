@@ -10,11 +10,11 @@ function decodePhoto(value) {
   if (!type) return null;
   try { const binary=atob(value),bytes=new Uint8Array(binary.length); for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i); return {bytes,type}; } catch { return null; }
 }
-async function publicRows(table,params,env) {
+async function publicRows(table,params,env,cacheTtl=60) {
   const supabaseUrl=String(env?.NARGIS_PHONE_STAGING_URL||''),publicKey=String(env?.NARGIS_PHONE_STAGING_KEY||'');
   if(env?.NARGIS_PHONE_STAGING!=='1'||supabaseUrl!==REQUIRED_SUPABASE_URL||!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(publicKey)) throw new Error('Approved staging bindings are unavailable');
   const url=new URL('/rest/v1/'+table,supabaseUrl); for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
-  const response=await fetch(url,{headers:{apikey:publicKey,Authorization:'Bearer '+publicKey},cf:{cacheTtl:60,cacheEverything:true}});
+  const response=await fetch(url,{headers:{apikey:publicKey,Authorization:'Bearer '+publicKey},cf:{cacheTtl,cacheEverything:cacheTtl>0}});
   if(!response.ok)throw new Error('Public content lookup failed'); return response.json();
 }
 async function publishedProduct(id,env) {
@@ -24,7 +24,7 @@ async function publishedProduct(id,env) {
   const business=Array.isArray(businesses)?businesses[0]||null:null; return business?{...product,business}:null;
 }
 async function approvedProductPhoto(id,env) {
-  const rows=await publicRows('listing_photos_v5',{select:'image_b64,status,review_revision',catalog_id:'eq.'+id,status:'eq.approved',order:'review_revision.desc,id.desc',limit:'8'},env);
+  const rows=await publicRows('listing_photos_v5',{select:'image_b64,status,review_revision',catalog_id:'eq.'+id,status:'eq.approved',order:'review_revision.desc,id.desc',limit:'8'},env,0);
   if(!Array.isArray(rows))return null;
   const selected=rows.filter(row=>row.status==='approved'&&row.image_b64).sort((a,b)=>Number(b.review_revision||0)-Number(a.review_revision||0))[0];
   const photo=selected?decodePhoto(selected.image_b64):null;
