@@ -24,7 +24,11 @@ test('WhatsApp receives approved product metadata and the approved product photo
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1/); assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
+ assert.match(html,/share\/product\/.+\?image=1/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1'),params:{id},env});
+ assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.ok((await image.arrayBuffer()).byteLength>0);
+ assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
 });
 test('product without approved photo exposes a same-origin image endpoint and serves fallback bytes',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch;
