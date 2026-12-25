@@ -88,11 +88,11 @@ async function waitForServer() {
 
     await page.goto(origin + '/control.html#business-quality', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.appRole === 'control', null, { timeout: 10000 });
-    await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 10000 });
+    await page.waitForFunction(() => typeof window.nargisAdminBusinessComplianceFeed === 'function', null, { timeout: 10000 });
     await page.getByRole('heading', { name: 'فحص سلامة بيانات الأنشطة' }).waitFor({ state: 'visible', timeout: 15000 });
     await page.getByText('مخبز تجريبي', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await page.getByText('اسم نشاط مكرر', { exact: true }).count(), 1);
-    assert.ok(await page.getByText('تم فحص ٩٦ نشاط', { exact: false }).count() || await page.getByText('تم فحص 96 نشاط', { exact: false }).count(), 'admin screen must show the background scan scope');
+    assert.match(await page.locator('.business-compliance-meta').innerText(), /٩٦|96/, 'admin screen must show the background scan scope');
     const activityLink = page.locator('.business-compliance-row a');
     assert.equal(await activityLink.count(), 1);
     assert.ok((await activityLink.getAttribute('href')).startsWith('#admin-businesses-control/0/'));
