@@ -20,7 +20,7 @@ const groups={
 };
 const assignedGroups={
  resident:[
-  ['window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){','// The React discovery cards request',['nargisHomeFeed','nargisImportantPlacesFeed','nargisMallRecommendationsFeed'],[],[]],
+  ['window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){','// The React discovery cards request',['nargisHomeFeed','nargisMallRecommendationsFeed','nargisImportantPlacesFeed'],[],[]],
   ["window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);",'window.nargisRoleHomeFeed=async function(role,{signal}={}){',['nargisOpenDirectory','nargisSaveFavorite','nargisFavoriteBusinessIds'],[],[]],
   ['window.nargisCachedVisibleSectionIds=()=>{','window.nargisDirectorySelection=()=>',['nargisCachedVisibleSectionIds','nargisVisibleSectionIds'],[],[]],
   ['window.nargisDirectorySelection=()=>',"window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){",['nargisDirectorySelection','nargisDirectoryUpdate','nargisDirectoryFilters','nargisDirectorySpecialties','nargisCancelDirectoryPage','nargisDirectoryPage'],['directoryPageRequestEpoch'],[]],
@@ -50,7 +50,7 @@ const assignedGroups={
  business:[
   ['window.nargisGrowthRequest=async function(body){','window.nargisGrowthQuote=async function(id,body){',['nargisGrowthRequest'],[],[]],
   ['window.nargisGrowthAccept=async function(id,price){','window.nargisGrowthPackage=async function(id,body){',['nargisGrowthAccept'],[],[]],
-  ['const businessSocialHosts={','// Smart navigation and bounded advertising;',['nargisBusinessFormData','nargisBusinessNameAvailable','nargisSaveBusiness','nargisSoftDeleteBusiness','nargisRestoreBusiness','nargisBusinessManageFeed','nargisBusinessQualityFeed','nargisBusinessMetrics','nargisBusinessItemFormData','nargisSaveBusinessItem','nargisDeleteBusinessPermanentlyV1','nargisMallSuggestionSubmit'],['businessSocialHosts','BUSINESS_FORM_REFERENCE_TTL_MS','businessFormReferenceCache','businessFormReferencePromise','merchantMetricsCache','businessManageFeedCache'],['loadBusinessFormReferences','normalizeBusinessSocialLinks']],
+  ['const businessSocialHosts={','// Smart navigation and bounded advertising;',['nargisBusinessFormData','nargisBusinessNameAvailable','nargisSaveBusiness','nargisMallSuggestionSubmit','nargisSoftDeleteBusiness','nargisRestoreBusiness','nargisBusinessManageFeed','nargisBusinessQualityFeed','nargisBusinessMetrics','nargisBusinessItemFormData','nargisSaveBusinessItem','nargisDeleteBusinessPermanentlyV1'],['businessSocialHosts','BUSINESS_FORM_REFERENCE_TTL_MS','businessFormReferenceCache','businessFormReferencePromise','merchantMetricsCache','businessManageFeedCache'],['loadBusinessFormReferences','normalizeBusinessSocialLinks']],
   ['window.nargisMerchantDemand=async function(id,{signal}={}){','window.nargisConvertAdRequest=async function(id,topics){',['nargisMerchantDemand'],[],[]],
   ['window.nargisMerchantSearchInterest=async function(id){','window.nargisNoticePermissionSet=async function(id,enabled){',['nargisMerchantSearchInterest','nargisMerchantAdsV2Price','nargisMerchantAdsV2Create'],[],[]],
   ['window.nargisMerchantAdsV2CancelRequest=async function(id,reason=\'\'){','window.nargisMerchantAdsV2Settings=async function(wallet,placements){',['nargisMerchantAdsV2CancelRequest','nargisMerchantAdsV2CancelCampaign'],[],[]]
