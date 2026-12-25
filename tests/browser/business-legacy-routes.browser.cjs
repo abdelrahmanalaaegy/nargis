@@ -104,7 +104,7 @@ async function waitForServer() {
         });
       } else {
         await page.evaluate(hash => { location.hash = hash; }, target.href);
-        await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
+        await page.waitForFunction(expected => location.hash === expected && (expected !== '#account' || document.querySelector('#main')?.dataset.accountView === 'menu'), target.href, { timeout: 10000 });
       }
       await page.waitForFunction(expected => {
         const main = document.querySelector('#main');
