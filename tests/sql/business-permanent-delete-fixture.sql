@@ -172,7 +172,7 @@ create table nargis_private.business_taxonomy_review_queue(
   suggested_subcategory_id uuid,
   confidence text not null,
   rationale text not null,
-  state text not null,
+  state text not null check (state in ('pending','approved','rejected','deferred','info_requested')),
   snapshot_revision bigint not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
