@@ -61,8 +61,9 @@ test('merchant personal details have a dedicated account shortcut and page', () 
   const account = read('n02.js');
   const shell = read('src/main.jsx');
   const styles = read('src/merchant-redesign.css');
-  assert.match(account, /href="#profile"/);
-  assert.match(account, /href="#mine"/);
+  assert.match(account, /href="#profile">حسابي<span>‹<\/span><\/a>/);
+  assert.doesNotMatch(account, /business-account-shortcuts/);
+  assert.doesNotMatch(account, /business-account-shortcut/);
   assert.match(account, /businessProfileOnly=role==='business'&&location\.hash==='#profile'/);
   assert.match(account, /page==='account'\|\|page==='profile'\)job=account\(v\)/);
   assert.match(account, /const extra=\['account','business','edit','mine','admin','profile'\]/);
@@ -81,12 +82,13 @@ test('successful product save clears the native image picker and confirms the sa
   assert.doesNotMatch(workspace, /ومضافت صورته/);
 });
 
-test('business account does not repeat the activities shortcut', () => {
+test('business account removes the redundant activities icon and keeps profile in the rectangular menu', () => {
   const account = read('n02.js');
-  assert.match(account, /<h2>متابعة النشاط<\/h2>/);
-  assert.doesNotMatch(account, /<h2>متابعة النشاط<\/h2><div class="account-links16"><a href="#mine">أنشطتي/);
-  assert.match(account, /href="#mine"/);
+  assert.doesNotMatch(account, /business-account-shortcuts|business-account-shortcut/);
+  assert.doesNotMatch(account, /تابع أنشطتك|أنشطتي<\/b>/);
+  assert.match(account, /href="#profile">حسابي<span>‹<\/span><\/a>/);
   assert.match(account, /<a href="#business\/new">إضافة نشاط/);
+  assert.match(account, /businessProfileOnly=role==='business'&&location\.hash==='#profile'/);
 });
 
 test('activity quality scan retries automatically when the device reconnects', () => {
