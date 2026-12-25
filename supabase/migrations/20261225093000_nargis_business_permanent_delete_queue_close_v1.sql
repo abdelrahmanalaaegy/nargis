@@ -208,6 +208,23 @@ begin
          reason = null
    where business_id = p_business_id;
 
+  -- Remove stale notices whose target rows are about to be deleted.
+  -- Keep report notices: the report itself is retained as moderation evidence.
+  delete from public.account_notices n
+   where (n.entity_type = 'businesses' and n.entity_id = p_business_id)
+      or (n.entity_type = 'offers' and n.entity_id in (
+            select o.id from public.offers o where o.business_id = p_business_id
+         ))
+      or (n.entity_type = 'catalog_items' and n.entity_id in (
+            select c.id from public.catalog_items c where c.business_id = p_business_id
+         ))
+      or (n.entity_type = 'request_replies' and n.entity_id in (
+            select rr.id from public.request_replies rr where rr.business_id = p_business_id
+         ))
+      or (n.entity_type = 'entity_photos' and n.entity_id in (
+            select ep.id from public.entity_photos ep where ep.business_id = p_business_id
+         ));
+
   -- Existing admin decisions remain auditable, but free-text reasons can
   -- contain business-specific details and are replaced with a neutral marker.
   update nargis_private.admin_control_audit
