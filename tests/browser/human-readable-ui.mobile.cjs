@@ -202,9 +202,12 @@ async function waitForServer(origin) {
           assert.ok(management.items >= 1, 'products tab must render the isolated product fixture');
           assert.ok(management.actions.length >= 2, 'management route must expose add-product and create-offer actions');
           await page.getByRole('button', { name: 'العروض' }).click();
-          await page.waitForSelector('.managed-item', { timeout: 20000 });
+          await page.waitForFunction(() => document.body.innerText.includes('عرض اختبار بصري') || document.body.innerText.includes('لا توجد عروض بعد'), null, { timeout: 20000 });
           const offerCount = await page.locator('.managed-item').count();
+          const offerRead = supabaseTraffic.requests.some(item => item.method === 'GET' && item.path === '/rest/v1/offers');
+          assert.ok(offerRead, 'management feed must request the isolated offers fixture');
           assert.ok(offerCount >= 1, 'offers tab must render the isolated offer fixture');
+          assert.match(await page.locator('body').innerText(), /عرض اختبار بصري/, 'offers tab must show the mocked offer title');
           await page.getByRole('button', { name: 'المنتجات' }).click();
           await page.waitForSelector('.managed-item', { timeout: 20000 });
           for (const width of [320, 360, 430]) {
