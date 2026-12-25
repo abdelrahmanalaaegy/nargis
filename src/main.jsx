@@ -253,8 +253,10 @@ function AppShell({entryRole}={}) {
       // Start the resident public home reads before the lazy route and style gates open.
       // The backend's short-lived public GET cache lets the mounted route reuse these results.
       if(role==='resident'&&(!location.hash||location.hash==='#home')){
-        Promise.resolve(window.nargisHomeFeed?.(false)).catch(()=>{});
-        Promise.resolve(window.nargisVisibleSectionIds?.(false)).catch(()=>{});
+        // Prefetch is an optimization; a synchronous failure must never fail app boot.
+        const prefetchHomeRead=name=>{try{Promise.resolve(window[name]?.(false)).catch(()=>{});}catch{}};
+        prefetchHomeRead('nargisHomeFeed');
+        prefetchHomeRead('nargisVisibleSectionIds');
       }
       setLegacyReady(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
