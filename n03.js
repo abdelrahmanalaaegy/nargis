@@ -63,6 +63,21 @@ function smartSearchV51(q,fields=['name','description']){
  const clauses=groups.map(group=>'or('+[...group].slice(0,48).join(',')+')');
  return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
 }
+function smartSearchRankV51(rows,q,fields=['name','description']){
+ const stop=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
+ const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
+ const aliases=personalInterestTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
+ return (rows||[]).map((row,index)=>{
+  const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' ');
+  let score=0;
+  if(query&&values.some(value=>value===query))score+=120;
+  else if(query&&values.some(value=>value.startsWith(query)))score+=90;
+  else if(query&&joined.includes(query))score+=65;
+  for(const token of tokens)if(joined.includes(token))score+=18;
+  for(const alias of aliases)if(values.some(value=>value===alias||value.includes(alias)))score+=12;
+  return {row,index,score};
+ }).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.row);
+}
 const catalogFields='id,business_id,kind,name,description,price,available,status,created_at';
 const offerFields='id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at';
 const embedded='businesses!inner(id,name,area_id,category_id,public_phone,status)';
