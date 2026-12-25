@@ -112,9 +112,9 @@ function legacyShell() {
       try {
         compact=(await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:true,legalComments:'inline',sourcemap:false})).code;
       } catch(error) {
-        const match=String(error?.message||error).match(/legacy-runtime\\.js:(\\d+):(\\d+)/);
+        const match=String(error?.message||error).match(/legacy-runtime\.js:(\d+):(\d+)/);
         if(match){
-          const line=runtime.split('\\n')[Number(match[1])-1]||'';
+          const line=runtime.split('\n')[Number(match[1])-1]||'';
           const column=Number(match[2]);
           console.error('LEGACY_RUNTIME_PARSE_CONTEXT '+line.slice(Math.max(0,column-350),Math.min(line.length,column+350)));
         }
