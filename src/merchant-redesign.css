@@ -1568,3 +1568,7 @@ body[data-app-role="business"] .business-account-shortcut-icon{display:grid;plac
 body[data-app-role="business"] .business-account-shortcut b{font-size:15px}
 body[data-app-role="business"] .business-account-shortcut small{font-size:12px;color:#727987;line-height:1.5}
 body[data-app-role="business"] #main[data-account-view="profile"] [data-admin-member]{display:block!important}
+
+body[data-app-role="business"] .business-account-heading{grid-column:1/-1;margin:0 0 2px}
+body[data-app-role="business"] .business-account-heading h1{margin:0 0 5px;font-size:22px}
+body[data-app-role="business"] .business-account-heading p{margin:0;color:#727987;font-size:13px}
