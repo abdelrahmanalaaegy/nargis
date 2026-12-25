@@ -113,7 +113,9 @@ jobs:
         run: node tests/browser/data-loading.browser.cjs
       - name: Restore Playwright after browser fixtures
         if: always() && !cancelled()
-        run: npm install --no-save --package-lock=false playwright
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
       - name: Profile role CSS usage and admin data startup in Chromium
         if: always() && !cancelled()
         run: node tests/browser/role-performance.browser.cjs
