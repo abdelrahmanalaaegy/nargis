@@ -30,24 +30,6 @@ test('directory evidence stays automatic and is not exposed as a merchant field'
   assert.match(form, /directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
 });
 
-test('quality and metrics retries do not reload the activity feed or each other', () => {
-  const workspace = read('src/business-workspace.jsx');
-  assert.match(workspace, /const \[qualityAttempt,setQualityAttempt\]=useState\(0\)/);
-  assert.match(workspace, /const \[metricsAttempt,setMetricsAttempt\]=useState\(0\)/);
-  assert.match(workspace, /\[active,ready,mode,businessId,qualityAttempt\]/);
-  assert.match(workspace, /\[active,ready,mode,businessId,metricsAttempt,deleted\]/);
-  assert.match(workspace, /onClick=\{\(\)=>setQualityAttempt\(value=>value\+1\)\}/);
-  assert.match(workspace, /onClick=\{\(\)=>setMetricsAttempt\(value=>value\+1\)\}/);
-});
- 
-test('quality check retries a transient client-side network failure once', () => {
-  const referenceUi = read('reference-ui.js');
-  assert.match(referenceUi, /const runCheck=\(\)=>api\.rpc\('get_my_business_compliance_v1'/);
-  assert.match(referenceUi, /const transient=error\?\.status===0/);
-  assert.match(referenceUi, /rows=await runCheck\(\)/);
-});
-
-
 test('add activity remains in the account menu while the home CTA is first-activity only', () => {
   const home = read('src/business-home-workspace.jsx');
   const account = read('n02.js');
@@ -91,9 +73,14 @@ test('business account removes the redundant activities icon and keeps profile i
   assert.match(account, /businessProfileOnly=role==='business'&&location\.hash==='#profile'/);
 });
 
-test('activity quality scan retries automatically when the device reconnects', () => {
+test('merchant metrics retry independently from the activity feed', () => {
   const workspace = read('src/business-workspace.jsx');
-  assert.match(workspace, /const retryWhenOnline=\(\)=>setQualityAttempt\(value=>value\+1\)/);
-  assert.match(workspace, /addEventListener\('online',retryWhenOnline\)/);
-  assert.match(workspace, /removeEventListener\('online',retryWhenOnline\)/);
+  assert.match(workspace, /const \\[metricsAttempt,setMetricsAttempt\\]=useState\\(0\\)/);
+  assert.match(workspace, /\\[active,ready,mode,businessId,metricsAttempt,deleted\\]/);
+  assert.match(workspace, /setMetricsAttempt\\(value=>value\\+1\\)/);
+});
+
+test('automated compliance is not exposed in the merchant activity interface', () => {
+  const workspace = read('src/business-workspace.jsx');
+  assert.doesNotMatch(workspace, /business-quality-summary|جودة بيانات النشاط|nargisBusinessQualityFeed/);
 });
