@@ -19,6 +19,7 @@ test('Arabic search normalizes common forms, ignores filler, expands intent alia
  assert.match(searchCore,/mall:\['مول','مولات','مراكز تجارية'/);
  assert.match(searchCore,/const stopWords=new Set/);
  assert.match(searchCore,/personalInterestTopicsV1\(q\)/);
+ assert.match(searchCore,/function personalInterestWithinOneEditV1/);
  assert.match(searchCore,/v\.length>=5/);
  assert.match(searchCore,/v\.slice\(i\+1\)/);
  assert.match(searchCore,/function smartSearchRankV51/);
