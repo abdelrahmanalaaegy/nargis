@@ -19,7 +19,7 @@ test('compliance scan runs on a schedule and admin feed is protected and read-on
  assert.match(sql,/CREATE OR REPLACE FUNCTION nargis_private\.refresh_business_compliance_findings_v1/);
  assert.match(sql,/cron\.schedule\(/);
  assert.ok(sql.includes("'*/15 * * * *'"));
- assert.match(sql,/GRANT EXECUTE ON FUNCTION public\\.admin_business_compliance_feed_v1\\(\\) TO authenticated/);
+ assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.admin_business_compliance_feed_v1() TO authenticated'));
  const start=sql.indexOf('CREATE OR REPLACE FUNCTION public.admin_business_compliance_feed_v1');
  const end=sql.indexOf('$function$;',start);
  assert.ok(start>=0&&end>start,'admin feed function must be present');
@@ -29,7 +29,6 @@ test('compliance scan runs on a schedule and admin feed is protected and read-on
  assert.match(feed,/nargis_private\.is_account_access_allowed/);
  assert.match(feed,/FROM public\.admin_members/);
  assert.match(feed,/RAISE EXCEPTION 'admin access required'/);
- assert.match(feed,/GRANT EXECUTE ON FUNCTION public\.admin_business_compliance_feed_v1\(\) TO authenticated/);
  assert.ok(!/INSERT INTO|UPDATE |DELETE FROM/i.test(feed),'admin feed must not write to business or findings data');
 });
 
