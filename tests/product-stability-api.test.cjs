@@ -7,7 +7,7 @@ const backendSource=fs.readFileSync('backend.js','utf8');
 test('business compliance RPC is registered as a cancellable read-only RPC',()=>{
  const match=backendSource.match(/function nargisIsReadOnlyRpc\\(name\\)\\{return \\[.*?\\]\\.includes\\(name\\);\\}/);
  assert.ok(match,'read-only RPC allowlist must remain discoverable');
- const isReadOnly=vm.runInNewContext('('+match[0]+'; nargisIsReadOnlyRpc)');
+ const isReadOnly=vm.runInNewContext(match[0]+'; nargisIsReadOnlyRpc');
  assert.equal(isReadOnly('get_my_business_compliance_v1'),true);
  assert.equal(isReadOnly('delete_business_permanently_v1'),false);
 });
