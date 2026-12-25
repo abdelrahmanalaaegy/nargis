@@ -376,6 +376,7 @@ async function residentColdHomeBudget(browser) {
   }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
   const requests = [];
+  const requestDetails = [];
   const businessRequests = [];
   const forbiddenHosts = [];
   let authUserCalls = 0;
@@ -395,7 +396,7 @@ async function residentColdHomeBudget(browser) {
       (path === '/rest/v1/ad_creatives_v1' && url.searchParams.get('campaign_id')?.startsWith('in.')) ||
       path === '/rest/v1/rpc/ad_delivery_load_v2' ||
       (path === '/rest/v1/home_ad_slots' && url.searchParams.get('limit') === '3');
-    if (homeRead) requests.push(path);
+    if (homeRead) { requests.push(path); requestDetails.push({ path, query: url.search, authorization: request.headers().authorization || null }); }
     if (path === '/auth/v1/user') { authUserCalls++; return reply(route, 200, { id: 'resident-test-user', email: 'resident@example.invalid' }); }
     if (path === '/rest/v1/app_sections') return reply(route, 200, [
       { id: 'shops' }, { id: 'services' }, { id: 'education' }, { id: 'games' }, { id: 'requests' }, { id: 'offers' }
@@ -426,8 +427,8 @@ async function residentColdHomeBudget(browser) {
     const coldHomeRequests = requests.slice();
     const coreHomeRequests = coldHomeRequests.filter(path => path !== '/rest/v1/entity_photos');
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
-    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + coreHomeRequests.join(','));
-    assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + coreHomeRequests.join(','));
+    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
+    assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
     assert.ok(coldPhotoRequests.length <= 1, 'visible business photos must be fetched in at most one cold-home batch: ' + coldPhotoRequests.join(','));
     assert.ok(coreHomeRequests.includes('/rest/v1/app_sections'), 'sections are part of the cold home request budget');
     assert.ok(coreHomeRequests.includes('/rest/v1/businesses'), 'home feed is part of the cold home request budget');
@@ -447,7 +448,7 @@ async function residentColdHomeBudget(browser) {
     const photoBatchRequests = requests.filter(path => path === '/rest/v1/entity_photos').length - photoCallsBefore;
     assert.equal(photoBatchRequests, 1, 'three photo IDs in one micro-batch must issue one request and cached repeats must issue none');
     assert.deepEqual(forbiddenHosts, []);
-    process.stdout.write('COLD HOME BUDGET ' + JSON.stringify({ requests: coldHomeRequests, businessRequests, homeDataRequestCount: coldHomeRequests.length, authUserCalls, totalRequests: coldHomeRequests.length + authUserCalls, photoBatchRequests }) + '\n');
+    process.stdout.write('COLD HOME BUDGET ' + JSON.stringify({ requests: coldHomeRequests, requestDetails, businessRequests, homeDataRequestCount: coldHomeRequests.length, authUserCalls, totalRequests: coldHomeRequests.length + authUserCalls, photoBatchRequests }) + '\n');
   } finally {
     await context.close();
   }
