@@ -141,6 +141,13 @@ begin
   end if;
 
   if exists (
+    select 1 from public.ad_requests_v1 r
+     where r.business_id = p_business_id and r.status = 'linked'
+  ) then
+    return jsonb_build_object('state','blocked_linked_ad_request');
+  end if;
+
+  if exists (
     select 1
       from public.ad_bookings_v1 b
       join public.ad_campaigns_v1 c on c.id = b.campaign_id
@@ -182,6 +189,8 @@ begin
 
   -- Retain financial campaign, booking, and aggregate statistics, but make the
   -- campaign inert and remove its creative/event-level session identifiers.
+  perform set_config('nargis.ads_lifecycle_action','admin_cancel',true);
+
   update public.ad_campaigns_v1
      set business_id = null,
          title = 'حملة لنشاط محذوف',
