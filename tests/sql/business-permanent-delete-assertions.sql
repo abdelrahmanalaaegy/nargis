@@ -63,6 +63,12 @@ insert into public.group_campaigns values ('68000000-0000-4000-8000-000000000001
 insert into public.loyalty_programs values ('69000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 insert into public.request_replies values ('6b000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 insert into public.verification_details values ('6c000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
+insert into public.account_notices(recipient_id,entity_type,entity_id,new_status) values
+ ('10000000-0000-4000-8000-000000000001','businesses','20000000-0000-4000-8000-000000000001','approved'),
+ ('10000000-0000-4000-8000-000000000001','offers','60000000-0000-4000-8000-000000000001','approved'),
+ ('10000000-0000-4000-8000-000000000001','catalog_items','50000000-0000-4000-8000-000000000001','approved'),
+ ('10000000-0000-4000-8000-000000000001','request_replies','6b000000-0000-4000-8000-000000000001','approved'),
+ ('10000000-0000-4000-8000-000000000001','entity_photos','62000000-0000-4000-8000-000000000001','approved');
 insert into nargis_private.business_ratings values ('6d000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 insert into nargis_private.protected_business_control_allowlist values ('6e000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
 
@@ -137,6 +143,7 @@ do $$ begin
   if exists(select 1 from public.offers where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'offer survived'; end if;
   if exists(select 1 from public.entity_photos where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'entity photo survived'; end if;
   if (select count(*) from public.reports where id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and status='resolved' and business_id is null and offer_id is null and catalog_id is null and post_id is null and review_reason is null and review_revision=2)=3 then null; else raise exception 'moderation reports were not retained and detached'; end if;
+  if exists(select 1 from public.account_notices where entity_type in ('businesses','offers','catalog_items','request_replies','entity_photos') and (entity_id in ('20000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','6b000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001'))) then raise exception 'stale activity notices survived'; end if;
   if (select count(*) from public.account_notices where entity_type='reports' and entity_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and new_status='resolved')<>3 then raise exception 'reporter notices were not created'; end if;
   if (select count(*) from public.moderation_audit where entity_type='reports' and entity_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and previous_status='pending' and new_status='resolved')<>3 then raise exception 'report moderation audit was not recorded'; end if;
   if exists(select 1 from public.listing_photos_v5 where id in ('61000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000002')) then raise exception 'listing photo survived'; end if;
