@@ -50,7 +50,9 @@ test('product image preparation fits the whole image and compresses locally with
 });
 
 test('pending products can receive a photo without becoming public before approval',()=>{
- assert.match(workspace,/itemId&&item\.status!=='suspended'&&\(type==='catalog_items'\|\|item\.status==='approved'\)\?\<ListingPhotoEditor/);
+ assert.match(workspace,/صورة المنتج/);
+ assert.match(workspace,/nargisSaveListingPhotoV5\('product',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/تعذر حفظ الصورة\. المنتج محفوظ ولن نكرر إرساله/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
  assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
 });
