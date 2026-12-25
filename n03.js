@@ -35,14 +35,20 @@ function personalInterestWithinOneEditV1(a,b){
  return edits<=1;
 }
 function personalInterestTopicsV1(query){
- const normalizedQuery=personalInterestNormalizeV1(query),q=' '+normalizedQuery+' ';
+ const q=' '+personalInterestNormalizeV1(query)+' ';
  if(q.trim().length<2)return [];
- const words=normalizedQuery.split(' ').filter(Boolean);
  return Object.entries(personalInterestAliasesV1).filter(([,terms])=>terms.some(term=>{
   const normalized=personalInterestNormalizeV1(term);
-  if(!normalized)return false;
-  if(q.includes(' '+normalized+' '))return true;
-  return normalized.split(' ').some(aliasWord=>aliasWord.length>=4&&words.some(word=>word.length>=4&&personalInterestWithinOneEditV1(word,aliasWord)));
+  return normalized&&q.includes(' '+normalized+' ');
+ })).map(([topic])=>topic).slice(0,3);
+}
+function personalInterestSearchTopicsV1(query){
+ const exact=personalInterestTopicsV1(query);
+ if(exact.length)return exact;
+ const normalizedQuery=personalInterestNormalizeV1(query),words=normalizedQuery.split(' ').filter(Boolean);
+ return Object.entries(personalInterestAliasesV1).filter(([,terms])=>terms.some(term=>{
+  const normalized=personalInterestNormalizeV1(term);
+  return normalized&&normalized.split(' ').some(aliasWord=>aliasWord.length>=4&&words.some(word=>word.length>=4&&personalInterestWithinOneEditV1(word,aliasWord)));
  })).map(([topic])=>topic).slice(0,3);
 }
 
@@ -71,7 +77,7 @@ function smartSearchV51(q,fields=['name','description']){
   return [...set].filter(x=>x.length>=3).slice(0,12);
  };
  const groups=words.map(w=>new Set(variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*'))));
- const topics=personalInterestTopicsV1(q);
+ const topics=personalInterestSearchTopicsV1(q);
  const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,18);
  if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
  const clauses=groups.map(group=>'or('+[...group].slice(0,96).join(',')+')');
@@ -80,7 +86,7 @@ function smartSearchV51(q,fields=['name','description']){
 function smartSearchRankV51(rows,q,fields=['name','description']){
  const stop=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','اشتري','شراء','اجيب','الاقي','اشوف','بيبيع','يبيع','بيع','ممكن','عندكم','موجود','متاح','اقرب','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
  const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
- const aliases=personalInterestTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
+ const aliases=personalInterestSearchTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
  return (rows||[]).map((row,index)=>{
   const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' ');
   let score=0;
