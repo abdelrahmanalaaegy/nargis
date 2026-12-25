@@ -7,10 +7,11 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
 test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const backend=read('backend.js');
- assert.match(backend,/function nargisIsReadOnlyRpc\\(name\\)\\{return \\[\\s\\S]*?'admin_business_compliance_feed_v1'/);
-});
-
-test('admin compliance feed enforces active admin membership and is read-only',()=>{
+ const start=backend.indexOf('function nargisIsReadOnlyRpc');
+ const end=backend.indexOf('function nargisRpcMemoTtl',start);
+ assert.ok(start>=0&&end>start);
+ assert.ok(backend.slice(start,end).includes("'admin_business_compliance_feed_v1'"));
+});test('admin compliance feed enforces active admin membership and is read-only',()=>{
  const sql=read('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql');
  assert.match(sql,/SECURITY DEFINER/);
  assert.match(sql,/nargis_private\.require_active_session\(\)/);
