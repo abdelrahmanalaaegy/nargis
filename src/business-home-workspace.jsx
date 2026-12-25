@@ -65,7 +65,7 @@ export function createBusinessHome(shared) {
         <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>
           <div className="merchant-business-filters merchant-home-filters" role="group" aria-label="تصفية الأنشطة">
-            {filters.filter(filter=>['all','approved','pending','rejected','paused'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
+            {filters.filter(filter=>['all','approved','pending','rejected','paused','deleted'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
           </div>
           {filteredBusinesses.length?<div className="owned-businesses merchant-home-businesses">{filteredBusinesses.map((b,i)=>{
             const target=duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?duplicateRecords.get(b.id).primary.id:b.id;
