@@ -18,9 +18,9 @@ async function publicRows(table,params,env) {
   if(!response.ok)throw new Error('Public content lookup failed'); return response.json();
 }
 async function publishedProduct(id,env) {
-  const rows=await publicRows('catalog_items',{select:'id,name,description,kind,price,available,status,business_id,merchant_deleted_at,admin_deleted_at',id:'eq.'+id,status:'eq.approved',available:'eq.true',merchant_deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},env);
+  const rows=await publicRows('catalog_items',{select:'id,name,description,kind,price,available,status,business_id,merchant_deleted_at,admin_deleted_at',id:'eq.'+id,kind:'eq.product',status:'eq.approved',available:'eq.true',merchant_deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},env);
   const product=Array.isArray(rows)?rows[0]||null:null; if(!product)return null;
-  const businesses=await publicRows('businesses',{select:'id,name,status,paused,deleted_at',id:'eq.'+product.business_id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'1'},env);
+  const businesses=await publicRows('businesses',{select:'id,name,status,paused,deleted_at,admin_deleted_at',id:'eq.'+product.business_id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},env);
   const business=Array.isArray(businesses)?businesses[0]||null:null; return business?{...product,business}:null;
 }
 async function approvedProductPhoto(id,env) {
