@@ -30,7 +30,7 @@ export function ListingDetail({ready,hash}){
   return()=>controller.abort();
  },[ready,kind,id,retry]);
  const detailAds=useSmartPlacements(ready&&!!row,['A08'],{page:'detail',query:row?.title||row?.name||'',businessId:row?.business_id});
- const share=async()=>{const url=new URL('/share/product/'+encodeURIComponent(id),location.origin).toString();setShareNotice('');try{if(navigator.share)await navigator.share({url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);setShareNotice('تم نسخ رابط المنتج الجاهز للمشاركة.');}else setShareNotice('تعذرت المشاركة على هذا الجهاز.');}catch(e){if(e.name!=='AbortError')setShareNotice('تعذرت المشاركة. حاول مرة أخرى.');}};
+ const share=async()=>{let version=String(Date.now());try{const versionResponse=await fetch('/share/product/'+encodeURIComponent(id)+'?version=1',{cache:'no-store'});if(versionResponse.ok){const payload=await versionResponse.json();if(Number.isSafeInteger(payload.revision)&&payload.revision>=0)version=String(payload.revision);}}catch{}const url=new URL('/share/product/'+encodeURIComponent(id)+'?v='+encodeURIComponent(version),location.origin).toString();setShareNotice('');try{if(navigator.share)await navigator.share({url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);setShareNotice('تم نسخ رابط المنتج الجاهز للمشاركة.');}else setShareNotice('تعذرت المشاركة على هذا الجهاز.');}catch(e){if(e.name!=='AbortError')setShareNotice('تعذرت المشاركة. حاول مرة أخرى.');}};
  const fallback=kind==='offer'?'#offers-ui':'#directory-ui';
  const money=value=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))+' ج.م';
  return <main className="smart-page listing-detail"><BackLink fallback={fallback}/>

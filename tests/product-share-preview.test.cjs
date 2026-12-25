@@ -13,22 +13,37 @@ test('product share redirects browser users to the real in-app detail route',asy
  const {onRequest}=await load(); const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'Mozilla/5.0 Chrome/130 Safari/537.36'}}),params:{id}});
  assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id);
 });
+test('share version endpoint returns the latest approved photo revision without caching',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch,requests=[];
+ globalThis.fetch=async (input,init)=>{const u=new URL(input);requests.push({url:u,init});
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج تجريبي',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',review_revision:1,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='},{status:'approved',review_revision:2,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?version=1'),params:{id},env});
+ assert.equal(response.status,200); assert.deepEqual(await response.json(),{revision:2});
+ assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===0&&item.init.cf.cacheEverything===false));
+});
+
 test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch,seen=[];
  globalThis.fetch=async input=>{const u=new URL(input);seen.push(u);
   if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج تجريبي',description:'وصف',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f',merchant_deleted_at:null,admin_deleted_at:null}]);
   if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
-  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);
+  if(u.pathname.endsWith('/listing_photos_v5')){assert.equal(u.searchParams.get('order'),'review_revision.desc,id.desc');return Response.json([{status:'approved',review_revision:1,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='},{status:'approved',review_revision:2,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);}
   throw Error('Unexpected query '+u.pathname);
  };
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1/);
- const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1'),params:{id},env});
+ assert.match(html,/share\/product\/.+\?image=1&amp;v=2/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.ok((await image.arrayBuffer()).byteLength>0);
- assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
+ assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id&&u.searchParams.get('order')==='review_revision.desc,id.desc'));
 });
 test('product without approved photo exposes a same-origin image endpoint and serves fallback bytes',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch;
@@ -41,8 +56,8 @@ test('product without approved photo exposes a same-origin image endpoint and se
  };
  t.after(()=>globalThis.fetch=original);
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1/);
- const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.equal((await image.arrayBuffer()).byteLength,8);
 });
@@ -57,7 +72,7 @@ test('approved product photos larger than 128 KB are not silently discarded',asy
   throw Error('Unexpected query '+u.pathname);
  };
  t.after(()=>globalThis.fetch=original);
- const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1'),params:{id},env});
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0'),params:{id},env});
  assert.equal(response.status,200); assert.equal(response.headers.get('content-type'),'image/webp');
  assert.ok((await response.arrayBuffer()).byteLength>96000);
 });
