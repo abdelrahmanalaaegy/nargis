@@ -41,7 +41,7 @@ test('merchant feed errors show a safe Arabic reason and retry triggers a new fe
   assert.match(home,/feed\.message\|\|'تحقق من الاتصال وحاول مرة أخرى\.'/);
   assert.doesNotMatch(home,/feed\.compliancePending/,'business dashboard must not render a transient quality-check banner');
   assert.doesNotMatch(home,/جاري فحص جودة بيانات الأنشطة/,'quality check progress must stay out of the scrolling dashboard');
-  assert.match(home,/feed\.complianceError/);
-  assert.match(reference,/complianceError:true/);
+  assert.doesNotMatch(home,/feed\.complianceError|compliancePending/);
+  assert.doesNotMatch(reference,/get_my_business_compliance_v1/,'quality checks are loaded only after an activity is opened');
   assert.match(home,/onClick=\{retry\}/);
 });
