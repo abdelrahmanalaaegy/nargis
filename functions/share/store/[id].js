@@ -125,7 +125,9 @@ export async function onRequest({ request, params, env }) {
   }
 
   const userAgent = request.headers.get('user-agent') || '';
-  if (request.method !== 'HEAD' && !isSocialCrawler(userAgent)) {
+  const browserNavigation = request.headers.get('sec-fetch-dest')?.toLowerCase() === 'document' ||
+    request.headers.get('sec-fetch-mode')?.toLowerCase() === 'navigate';
+  if (request.method !== 'HEAD' && (!isSocialCrawler(userAgent) || browserNavigation)) {
     return Response.redirect(appUrl, 302);
   }
 
