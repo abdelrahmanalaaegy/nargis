@@ -47,3 +47,9 @@ test('merchant optional place, hours and social groups use matching collapsed ac
  assert.match(form,/إرسال النشاط للمراجعة/);
  assert.match(styles,/\.business-form-accordion>summary:after/);
 });
+
+test('resident store details expose the optional alternate WhatsApp action',()=>{
+ const store=read('src/resident-store-workspace.jsx');
+ assert.match(store,/result\.business\?\.social_links\?\.whatsapp_phone/);
+ assert.match(store,/publicContact\.whatsappAlternate/);
+});
