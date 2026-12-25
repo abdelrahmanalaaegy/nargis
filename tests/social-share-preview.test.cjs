@@ -63,6 +63,14 @@ test('normal browser opens the original in-app store route, not the metadata doc
   });
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/#store/' + id);
+  const inAppBrowser = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id, {
+      headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Version/4.0 Chrome/130.0 Mobile Safari/537.36 WhatsApp/2.24.1' }
+    }),
+    params: { id }
+  });
+  assert.equal(inAppBrowser.status, 302);
+  assert.equal(inAppBrowser.headers.get('location'), 'https://elnargis.pages.dev/#store/' + id);
 });
 
 test('WhatsApp crawler receives server-rendered metadata for a published store only', async t => {
