@@ -74,7 +74,7 @@ function smartSearchV51(q,fields=['name','description']){
  const topics=personalInterestTopicsV1(q);
  const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,18);
  if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
- const clauses=groups.map(group=>'or('+[...group].slice(0,48).join(',')+')');
+ const clauses=groups.map(group=>'or('+[...group].slice(0,96).join(',')+')');
  return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
 }
 function smartSearchRankV51(rows,q,fields=['name','description']){
