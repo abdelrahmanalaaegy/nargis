@@ -1369,7 +1369,6 @@ body[data-app-role="business"] .business-manage-actions > a.btn{
   min-width:0 !important;
   min-height:48px;
   box-sizing:border-box;
-  grid-column:1 / -1;
   justify-self:stretch;
   align-self:stretch;
   flex:none !important;
