@@ -80,6 +80,15 @@ async function waitForServer() {
       if (target.clickProfile) {
         const profileLink = page.locator('#main .account-menu16 a[href="#profile"]');
         assert.equal(await profileLink.count(), 1, 'حسابي must be a single row inside the account and help menu');
+        const profileInfo = await profileLink.evaluate(link => ({
+          hidden: link.hidden,
+          outerHTML: link.outerHTML,
+          sectionHeading: link.closest('section')?.querySelector('h2')?.innerText || null,
+          sectionText: link.closest('section')?.innerText.slice(0, 220) || null,
+          accountView: document.querySelector('#main')?.dataset.accountView
+        }));
+        process.stdout.write('BUSINESS PROFILE MENU ' + JSON.stringify(profileInfo) + '\\n');
+        assert.equal(profileInfo.hidden, false, 'حسابي must not carry the hidden attribute: ' + JSON.stringify(profileInfo));
         assert.equal(await profileLink.isVisible(), true, 'حسابي must be visible as a rectangular account menu row');
         await profileLink.click();
         await page.waitForFunction(() => location.hash === '#profile' && document.querySelector('#main')?.dataset.accountView === 'profile', null, { timeout: 15000 }).catch(async () => {
