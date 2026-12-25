@@ -57,7 +57,6 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.match(source, /settingsView==='visibility'/);
   assert.match(source, /settingsView==='delete'/);
   assert.doesNotMatch(source, /nargisBusinessQualityFeed|business-quality-summary|جودة بيانات النشاط/);
-  assert.match(source, /business-quality-summary/);
   assert.match(source, /nargisBusinessMetrics/);
   assert.match(source, /مشاهدات النشاط/);
   assert.match(source, /فتح المنتجات/);
