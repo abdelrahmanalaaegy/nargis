@@ -93,6 +93,7 @@ export function pageHtml(store, url, imageUrl, imageType = 'image/png', imageWid
 }
 
 export async function onRequest({ request, params, env }) {
+  if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   const id = String(params.id || '');
   if (!UUID.test(id)) return new Response('Not found', { status: 404 });
 
@@ -105,7 +106,7 @@ export async function onRequest({ request, params, env }) {
       if (!store) return new Response('Not found', { status: 404 });
       const photo = await approvedStorePhoto(id, env);
       if (!photo) return Response.redirect(FALLBACK_IMAGE, 302);
-      return new Response(photo.bytes, {
+      return new Response(request.method === 'HEAD' ? null : photo.bytes, {
         headers: {
           'Content-Type': photo.type,
           'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
