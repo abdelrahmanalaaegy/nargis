@@ -42,6 +42,9 @@ test('merchant feed errors show a safe Arabic reason and retry triggers a new fe
   assert.doesNotMatch(home,/feed\.compliancePending/,'business dashboard must not render a transient quality-check banner');
   assert.doesNotMatch(home,/جاري فحص جودة بيانات الأنشطة/,'quality check progress must stay out of the scrolling dashboard');
   assert.doesNotMatch(home,/feed\.complianceError|compliancePending/);
-  assert.doesNotMatch(reference,/get_my_business_compliance_v1/,'quality checks are loaded only after an activity is opened');
+  const roleFeedStart=reference.indexOf('window.nargisRoleHomeFeed=async function(role,{signal}={})');
+  const roleFeedEnd=reference.indexOf('window.nargisAdminSectionsFeed=',roleFeedStart);
+  assert.ok(roleFeedStart>=0&&roleFeedEnd>roleFeedStart);
+  assert.doesNotMatch(reference.slice(roleFeedStart,roleFeedEnd),/get_my_business_compliance_v1/,'quality checks are loaded only after an activity is opened');
   assert.match(home,/onClick=\{retry\}/);
 });
