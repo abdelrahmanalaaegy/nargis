@@ -1363,6 +1363,7 @@ body[data-app-role="business"] .business-manage-actions{
   gap:12px;
 }
 body[data-app-role="business"] .business-manage-actions > a.btn{
+  grid-column:auto !important;
   display:flex !important;
   width:100% !important;
   max-width:none !important;
