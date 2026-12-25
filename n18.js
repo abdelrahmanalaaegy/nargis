@@ -262,7 +262,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
     const raw=await api.rpc('delete_business_permanently_v1',{p_business_id:form.dataset.business,p_confirmation_name:confirmationName,p_reason:reason,p_expected_revision:Number(form.dataset.revision)});
     const data=Array.isArray(raw)?raw[0]:raw;
     if(data?.state!=='deleted'){
-     const messages={not_found:'النشاط غير موجود.',unauthorized:'الحساب غير مخوّل لحذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط؛ حدّث القائمة وحاول مجددًا.',protected_owner:'هذا النشاط تابع لحساب محمي.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.',reason_required:'سبب الحذف مطلوب.'};
+     const messages={not_found:'النشاط غير موجود.',unauthorized:'الحساب غير مخوّل لحذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط؛ حدّث القائمة وحاول مجددًا.',protected_owner:'هذا النشاط تابع لحساب محمي.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_linked_ad_request:'هناك طلب إعلاني مرتبط بحملة نشطة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.',reason_required:'سبب الحذف مطلوب.'};
      status.textContent=messages[data?.state]||'تعذر تأكيد الحذف النهائي.';button.disabled=false;button.removeAttribute('aria-busy');return;
     }
     window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');
