@@ -35,7 +35,7 @@ async function inspectRole(browser, role, path) {
     // Merchant route profiling is an authenticated-user scenario. Supply a local-only
     // synthetic session so the shell does not correctly redirect this test to #account.
     if (location.pathname === '/business.html') {
-      localStorage.setItem('nargis-session-v2', JSON.stringify({
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-role-performance-access',
         refresh_token: 'synthetic-role-performance-refresh',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -261,6 +261,9 @@ async function inspectRole(browser, role, path) {
        await page.waitForSelector('.control-live-total',{timeout:5000});
        await page.evaluate(()=>{window.__smartAdsRouteStartedAt=performance.now();location.hash='#ads-admin'});
        await page.waitForSelector('.admin-merchant-ads-v2 .admin-merchant-ads-tabs',{timeout:10000});
+       // The install prompt is a real modal and correctly blocks background clicks.
+       // Dismiss it in this isolated route-profiling fixture before testing the ads tabs.
+       await page.locator('dialog.install-offer[open]').evaluateAll(dialogs=>dialogs.forEach(dialog=>dialog.close()));
        await page.locator('.admin-merchant-ads-tabs button').nth(2).click();
        await page.waitForSelector('.studio-summary',{timeout:10000});
        const smartAdsTiming=await page.evaluate(()=>({routeStarted:window.__smartAdsRouteStartedAt,started:window.__smartAdsFeedStartedAt,resolved:window.__smartAdsFeedResolvedAt,visible:performance.now(),calls:window.__smartAdsFeedCalls||0}));

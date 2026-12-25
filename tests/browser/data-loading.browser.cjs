@@ -1,29 +1,75 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
 const { chromium } = require('playwright');
 const http = require('node:http');
+const { brotliCompressSync, gzipSync } = require('node:zlib');
 
-const origin = 'http://127.0.0.1:4174';
-const stagingHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+let origin = '';
+const projectRef = 'tvjghotcgsdzafnkeudn';
+const stagingHost = projectRef + '.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
-  stdio: 'ignore',
-  env: process.env
-});
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try {
-      const response = await fetch(origin);
-      if (response.ok) return;
-    } catch {}
-    await sleep(250);
-  }
-  throw new Error('Vite preview did not become ready');
+function testAccessToken(userId = 'browser-test-user') {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return encode({ alg: 'none', typ: 'JWT' }) + '.' + encode({
+    iss: 'https://' + stagingHost + '/auth/v1',
+    ref: projectRef,
+    sub: userId,
+    role: 'authenticated',
+    aud: 'authenticated',
+    exp: Math.floor(Date.now() / 1000) + 3600
+  }) + '.test-signature';
 }
 
+// Serve this test's exact dist directory in-process on an OS-assigned port.
+// Avoid fixed-port collisions with Vite/other browser jobs, which could silently
+// leave the browser talking to a stale server even when this server failed to bind.
+const buildRoot = path.resolve(process.cwd(), 'dist');
+const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon' };
+const staticServer = http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch { res.writeHead(400).end(); return; }
+  const file = path.resolve(buildRoot, '.' + pathname);
+  if (file !== buildRoot && !file.startsWith(buildRoot + path.sep)) { res.writeHead(403).end(); return; }
+  fs.stat(file, (error, stat) => {
+    const target = !error && stat.isDirectory() ? path.join(file, 'index.html') : file;
+    fs.readFile(target, (readError, data) => {
+      if (readError) { res.writeHead(404).end('Not found'); return; }
+      const contentType = types[path.extname(target)] || 'application/octet-stream';
+      const accepts = String(req.headers['accept-encoding'] || '');
+      const compressible = /^(text\/|application\/(?:javascript|json|manifest\+json)|image\/svg\+xml)/i.test(contentType);
+      let body = data;
+      let contentEncoding = '';
+      // Cloudflare serves Brotli/gzip for text assets. Mirror that transport here;
+      // an identity-only fixture overstates startup cost on the real production path.
+      if (compressible && /(?:^|,)\s*br(?:\s*;[^,]*)?(?:,|$)/i.test(accepts)) {
+        body = brotliCompressSync(data);
+        contentEncoding = 'br';
+      } else if (compressible && /(?:^|,)\s*gzip(?:\s*;[^,]*)?(?:,|$)/i.test(accepts)) {
+        body = gzipSync(data);
+        contentEncoding = 'gzip';
+      }
+      const headers = { 'content-type': contentType, 'cache-control': 'no-store', 'content-length': body.length, 'vary': 'Accept-Encoding' };
+      if (contentEncoding) headers['content-encoding'] = contentEncoding;
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : body);
+    });
+  });
+});
+async function startStaticServer() {
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject);
+    staticServer.listen(0, '127.0.0.1', resolve);
+  });
+  origin = 'http://127.0.0.1:' + staticServer.address().port;
+}
+async function waitForServer() {
+  const response = await fetch(origin);
+  if (!response.ok) throw new Error('Exact branch build server returned HTTP ' + response.status);
+}
 function corsHeaders() {
   return {
     'access-control-allow-origin': '*',
@@ -49,13 +95,57 @@ async function makeBrowser() {
 async function residentRecovery(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(() => {
+    window.__nargisLongTasks = [];
+    window.__NARGIS_BOOT_TIMELINE = { apiCalls: { homeFeed: [], sections: [], ratings: [] } };
+    const timeline = window.__NARGIS_BOOT_TIMELINE;
+    const markOnce = name => { if (timeline[name] == null) timeline[name] = Number(performance.now().toFixed(1)); };
+    const inspectHome = () => {
+      if (document.querySelector('.resident-home')) markOnce('homeAttached');
+      const card = document.querySelector('.resident-business-card');
+      if (card && timeline.cardAttached == null) {
+        markOnce('cardAttached');
+        requestAnimationFrame(() => {
+          markOnce('cardNextFrame');
+          if (card.isConnected && card.getBoundingClientRect().width > 0 && getComputedStyle(card).visibility !== 'hidden') markOnce('cardVisibleFrame');
+        });
+      }
+      if (document.body && !document.body.hasAttribute('data-booting')) markOnce('bootVisible');
+    };
+    try {
+      new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__nargisLongTasks.push({ start: Math.round(entry.startTime), duration: Math.round(entry.duration) }); }).observe({ type: 'longtask', buffered: true });
+      new PerformanceObserver(list => { for (const entry of list.getEntries()) timeline[entry.name === 'first-contentful-paint' ? 'firstContentfulPaint' : 'firstPaint'] = Number(entry.startTime.toFixed(1)); }).observe({ type: 'paint', buffered: true });
+    } catch {}
+    new MutationObserver(inspectHome).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-booting'] });
+    const watchApi = (name, bucket) => Object.defineProperty(window, name, {
+      configurable: true,
+      set(fn) {
+        Object.defineProperty(window, name, { configurable: true, writable: true, value: function(...args) {
+          const row = { calledAt: Number(performance.now().toFixed(1)), force: args[0] === true };
+          timeline.apiCalls[bucket].push(row);
+          let result;
+          try { result = fn.apply(this, args); } catch (error) { row.error = String(error); throw error; }
+          return Promise.resolve(result).then(value => {
+            row.resolvedAt = Number(performance.now().toFixed(1));
+            if (bucket === 'homeFeed') row.rowCount = Array.isArray(value?.rows) ? value.rows.length : null;
+            return value;
+          }, error => { row.rejectedAt = Number(performance.now().toFixed(1)); row.error = String(error?.message || error); throw error; });
+        } });
+      }
+    });
+    watchApi('nargisHomeFeed', 'homeFeed');
+    watchApi('nargisVisibleSectionIds', 'sections');
+    watchApi('nargisRatingSummaries', 'ratings');
     localStorage.setItem('nargis-demo', 'false');
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
+    const expiredSession = JSON.stringify({
       access_token: 'expired-access-token',
       refresh_token: 'expired-refresh-token',
       expires_at: 1,
       user: { id: 'resident-test-user' }
-    }));
+    });
+    // This fixture is also used against build variants; seed both namespaces so
+    // the test exercises refresh regardless of whether the runtime is legacy or scoped.
+    localStorage.setItem('nargis-session-v2', expiredSession);
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', expiredSession);
   });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -155,14 +245,34 @@ async function residentRecovery(browser) {
     // refreshing the expired session while public catalog reads continue independently.
     const refreshAttempt = page.evaluate(() => window.nargisUnreadV51().catch(() => false)).catch(() => false);
     try {
-      await page.waitForSelector('.resident-business-card', { timeout: 15000 });
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.resident-business-card');
+        return card && !document.body.hasAttribute('data-booting') &&
+          card.getBoundingClientRect().width > 0 && getComputedStyle(card).visibility !== 'hidden';
+      }, null, { timeout: 15000 });
     } catch (error) {
       const bodyText = await page.locator('body').innerText().catch(() => '');
-      process.stderr.write('GUEST RESIDENT CARD DEBUG ' + JSON.stringify({ ...observed, bodyText: bodyText.slice(0, 1200) }) + '\\n');
+      const bootState = await page.evaluate(() => ({
+        booting: document.body.hasAttribute('data-booting'),
+        cardCount: document.querySelectorAll('.resident-business-card').length,
+        timeline: window.__NARGIS_BOOT_TIMELINE || {}
+      })).catch(() => ({}));
+      process.stderr.write('GUEST RESIDENT CARD DEBUG ' + JSON.stringify({ ...observed, bootState, bodyText: bodyText.slice(0, 1200) }) + '\\n');
       throw error;
     }
     const residentContentMs = await page.evaluate(() => Number(performance.now().toFixed(1)));
-    assert.ok(residentContentMs < 3000, 'resident primary business cards must render within 3 seconds on simulated 4G: ' + residentContentMs);
+    const residentDiagnostics = residentContentMs < 3000 ? null : await page.evaluate(() => ({
+      navigation: (() => { const entry = performance.getEntriesByType('navigation')[0]; return entry ? { responseEnd: Math.round(entry.responseEnd), domInteractive: Math.round(entry.domInteractive), domContentLoaded: Math.round(entry.domContentLoadedEventEnd), load: Math.round(entry.loadEventEnd) } : null; })(),
+      timeline: window.__NARGIS_BOOT_TIMELINE || {},
+      marks: performance.getEntriesByType('mark').filter(entry => /nargis|boot/i.test(entry.name)).map(entry => ({ name: entry.name, at: Number(entry.startTime.toFixed(1)) })),
+      stylesheets: Array.from(document.styleSheets).map(sheet => sheet.href).filter(Boolean),
+      resources: performance.getEntriesByType('resource')
+        .filter(entry => /\.(?:js|css)(?:\?|$)|legacy-runtime|legacy-resident|\/rest\/v1\//.test(entry.name))
+        .map(entry => ({ name: entry.name.split('/').slice(-2).join('/').slice(0, 120), type: entry.initiatorType, start: Math.round(entry.startTime), duration: Math.round(entry.duration), transfer: entry.transferSize }))
+        .slice(-50),
+      longTasks: window.__nargisLongTasks || []
+    }));
+    assert.ok(residentContentMs < 3000, 'resident primary business cards must render within 3 seconds on simulated 4G: ' + residentContentMs + (residentDiagnostics ? '; diagnostics=' + JSON.stringify({ residentDiagnostics, observed, pageErrors, browserLogs }) : ''));
     // Under 4x CPU throttling the delayed request can finish before React commits
     // the placeholder. Accept either a visible placeholder or an already-resolved
     // summary, then verify the card geometry remains stable in both cases.
@@ -265,16 +375,17 @@ async function residentRecovery(browser) {
 
 async function residentColdHomeBudget(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
-      access_token: 'valid-resident-access-token',
+  await context.addInitScript(token => {
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+      access_token: token,
       refresh_token: 'valid-resident-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-test-user' }
     }));
-  });
+  }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
   const requests = [];
+  const requestDetails = [];
   const businessRequests = [];
   const forbiddenHosts = [];
   let authUserCalls = 0;
@@ -294,7 +405,7 @@ async function residentColdHomeBudget(browser) {
       (path === '/rest/v1/ad_creatives_v1' && url.searchParams.get('campaign_id')?.startsWith('in.')) ||
       path === '/rest/v1/rpc/ad_delivery_load_v2' ||
       (path === '/rest/v1/home_ad_slots' && url.searchParams.get('limit') === '3');
-    if (homeRead) requests.push(path);
+    if (homeRead) { requests.push(path); requestDetails.push({ path, query: url.search, authorization: request.headers().authorization || null }); }
     if (path === '/auth/v1/user') { authUserCalls++; return reply(route, 200, { id: 'resident-test-user', email: 'resident@example.invalid' }); }
     if (path === '/rest/v1/app_sections') return reply(route, 200, [
       { id: 'shops' }, { id: 'services' }, { id: 'education' }, { id: 'games' }, { id: 'requests' }, { id: 'offers' }
@@ -325,8 +436,8 @@ async function residentColdHomeBudget(browser) {
     const coldHomeRequests = requests.slice();
     const coreHomeRequests = coldHomeRequests.filter(path => path !== '/rest/v1/entity_photos');
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
-    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + coreHomeRequests.join(','));
-    assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + coreHomeRequests.join(','));
+    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
+    assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
     assert.ok(coldPhotoRequests.length <= 1, 'visible business photos must be fetched in at most one cold-home batch: ' + coldPhotoRequests.join(','));
     assert.ok(coreHomeRequests.includes('/rest/v1/app_sections'), 'sections are part of the cold home request budget');
     assert.ok(coreHomeRequests.includes('/rest/v1/businesses'), 'home feed is part of the cold home request budget');
@@ -346,7 +457,7 @@ async function residentColdHomeBudget(browser) {
     const photoBatchRequests = requests.filter(path => path === '/rest/v1/entity_photos').length - photoCallsBefore;
     assert.equal(photoBatchRequests, 1, 'three photo IDs in one micro-batch must issue one request and cached repeats must issue none');
     assert.deepEqual(forbiddenHosts, []);
-    process.stdout.write('COLD HOME BUDGET ' + JSON.stringify({ requests: coldHomeRequests, businessRequests, homeDataRequestCount: coldHomeRequests.length, authUserCalls, totalRequests: coldHomeRequests.length + authUserCalls, photoBatchRequests }) + '\n');
+    process.stdout.write('COLD HOME BUDGET ' + JSON.stringify({ requests: coldHomeRequests, requestDetails, businessRequests, homeDataRequestCount: coldHomeRequests.length, authUserCalls, totalRequests: coldHomeRequests.length + authUserCalls, photoBatchRequests }) + '\n');
   } finally {
     await context.close();
   }
@@ -427,16 +538,27 @@ async function residentGuestAds(browser) {
 
 
 async function businessStartup(browser) {
+  const builtHtml = fs.readFileSync(path.join(buildRoot, 'business.html'), 'utf8');
+  const builtRuntime = builtHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
+  const previewHtml = await fetch(origin + '/business.html').then(response => response.text());
+  const previewRuntime = previewHtml.match(/legacy-runtime\.js\?v=([a-f0-9]+)/)?.[1] || null;
+  assert.ok(builtRuntime, 'branch build must contain a versioned legacy runtime');
+  assert.equal(previewRuntime, builtRuntime, 'Vite preview must serve the exact branch dist build, not a stale baseline');
+  process.stdout.write('BUSINESS PREVIEW BUILD ' + JSON.stringify({ builtRuntime, previewRuntime }) + '\\n');
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
-      access_token: 'valid-test-access-token',
-      refresh_token: 'valid-test-refresh-token',
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      user: { id: 'business-test-user' }
-    }));
-  });
   const page = await context.newPage();
+  const requestTrace = [];
+  const pageErrors = [];
+  const failedRequests = [];
+  const scriptResponses = [];
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'unknown' }));
+  page.on('response', response => {
+    if (/legacy-runtime|legacy-business|business\.html/.test(response.url())) {
+      scriptResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') pageErrors.push(message.text()); });
   const timing = {
     userStartedAt: 0,
     userRespondedAt: 0,
@@ -450,6 +572,11 @@ async function businessStartup(browser) {
   await page.route('**/*', async route => {
     const request = route.request();
     const url = new URL(request.url());
+    // Run under the canonical merchant origin to exercise the real origin guard
+    // while serving the app bundle locally and keeping all Supabase traffic mocked.
+    if (url.hostname === 'nargis-business.pages.dev') {
+      return route.fetch({ url: origin + url.pathname + url.search }).then(response => route.fulfill({ response }));
+    }
     if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
     if (!url.hostname.endsWith('.supabase.co')) return route.continue();
     if (url.hostname !== stagingHost) {
@@ -459,6 +586,7 @@ async function businessStartup(browser) {
     if (request.method() === 'OPTIONS') return reply(route, 204, null);
 
     const path = url.pathname;
+    requestTrace.push(request.method() + ' ' + path + (url.searchParams.has('limit') ? ' limit=' + url.searchParams.get('limit') : ''));
     if (path === '/auth/v1/user') {
       timing.userStartedAt ||= Date.now();
       await sleep(50);
@@ -495,8 +623,56 @@ async function businessStartup(browser) {
   });
 
   try {
-    await page.goto(origin + '/business.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.owned-business', { timeout: 15000 });
+    // Seed the session only after the browser has a real canonical origin.
+    // Context init scripts can run against the initial opaque about:blank document,
+    // which makes localStorage setup nondeterministic across browser versions.
+    await page.goto('https://nargis-business.pages.dev/business.html', { waitUntil: 'domcontentloaded' });
+    const businessToken = testAccessToken('business-test-user');
+    // Install the fixture before the next document's scripts execute. This keeps
+    // auth initialization deterministic even when the shell boots immediately.
+    await page.addInitScript(token => {
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+        access_token: token,
+        refresh_token: 'valid-test-refresh-token',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: 'business-test-user' }
+      }));
+    }, businessToken);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    // The merchant app's canonical home route is #mine (not the resident #home alias).
+    // Set the real route before the shell's first React render to avoid a stale route snapshot.
+    await page.evaluate(() => { if (location.hash !== '#mine') location.hash = '#mine'; });
+    try {
+      await page.waitForSelector('.owned-business', { timeout: 15000 });
+    } catch (error) {
+      const browserState = await page.evaluate(async () => ({
+        hash: location.hash,
+        runtimeReady: typeof window.nargisIdentityKey === 'function',
+        merchantCheckReady: typeof window.nargisMerchantSessionCheck === 'function',
+        reactShell: window.nargisReactShell === true,
+        reactRouteOwns: (() => { try { return window.nargisReactOwnsRoute?.() ?? null; } catch (error) { return 'error:' + error.message; } })(),
+        roleHomeFeedReady: typeof window.nargisRoleHomeFeed === 'function',
+        merchantAuthState: document.body.dataset.merchantAuth || null,
+        merchantAuthView: document.body.dataset.merchantAuthView || null,
+        rootText: document.querySelector('#root')?.innerText?.slice(0, 1200) || '',
+        rootHtml: document.querySelector('#root')?.innerHTML?.slice(0, 1800) || '',
+        mainVisibility: getComputedStyle(document.querySelector('#main')).visibility,
+        identity: window.nargisIdentityKey?.() || 'unavailable',
+        merchantSession: await window.nargisMerchantSessionCheck?.().catch(error => 'error:' + error.message),
+        loadedScripts: [...document.scripts].map(script => script.src).filter(Boolean),
+        resourceEntries: performance.getEntriesByType('resource').filter(entry => /legacy-runtime|legacy-business/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), size: entry.transferSize || 0 })),
+        storedSession: (() => { try { const value = JSON.parse(localStorage.getItem('nargis-session-v2:tvjghotcgsdzafnkeudn') || 'null'); return value && { hasAccessToken: !!value.access_token, expiresAt: value.expires_at, userId: value.user?.id || null }; } catch { return 'invalid'; } })(),
+        mainText: document.querySelector('#main')?.innerText?.slice(0, 1200) || '',
+        homeText: document.querySelector('.business-home')?.innerText?.slice(0, 1200) || '',
+        startup: window.nargisGetStartupDiagnostics?.() || [],
+        sessionKeys: Object.keys(localStorage).filter(key => key.startsWith('nargis-session-v2')),
+        runtimeSessionKey: await fetch([...document.scripts].map(script => script.src).find(src => src.includes('legacy-runtime.js'))).then(response => response.text()).then(source => {
+          const match = source.match(/const url=['"][^'"]+['"],key=['"][^'"]+['"],sessionKey=['"]([^'"]+)['"]/);
+          return { value: match?.[1] || null, hasScopedKey: source.includes('nargis-session-v2:tvjghotcgsdzafnkeudn'), hasLegacyKey: source.includes("sessionKey='nargis-session-v2'") };
+        }).catch(error => ({ error: error.message }))
+      })).catch(() => ({}));
+      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
+    }
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
@@ -523,14 +699,14 @@ async function businessStartup(browser) {
 
 async function cacheInvalidationImpact(browser) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
-  await context.addInitScript(() => {
-    localStorage.setItem('nargis-session-v2', JSON.stringify({
-      access_token: 'cache-test-access-token',
+  await context.addInitScript(token => {
+    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+      access_token: token,
       refresh_token: 'cache-test-refresh-token',
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       user: { id: 'resident-cache-test-user' }
     }));
-  });
+  }, testAccessToken('resident-cache-test-user'));
   const page = await context.newPage();
   const observed = { homeReads: [], adPlacements: [], noticeWrites: 0, impressions: 0, forbiddenHosts: [] };
   await page.route('**/*', async route => {
@@ -682,6 +858,7 @@ async function browserHttpCacheProbe(browser) {
 (async () => {
   let browser;
   try {
+    await startStaticServer();
     await waitForServer();
     browser = await makeBrowser();
     await residentRecovery(browser);
@@ -692,7 +869,7 @@ async function browserHttpCacheProbe(browser) {
     await browserHttpCacheProbe(browser);
   } finally {
     if (browser) await browser.close();
-    server.kill('SIGTERM');
+    if (staticServer.listening) await new Promise(resolve => staticServer.close(resolve));
   }
 })().catch(error => {
   process.stderr.write((error && error.stack) || String(error));

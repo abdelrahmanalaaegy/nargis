@@ -44,6 +44,6 @@ test('every NARGIS app shows the full splash once per tab session, then uses com
 
 test('the splash keeps its animation window while app data loads behind it', () => {
   const startup = read('startup.js');
-  assert.ok(startup.includes('1300-(performance.now()-started)'), 'the intro animation has a minimum display duration');
+  assert.ok(startup.includes('450-(performance.now()-started)'), 'the intro animation keeps a short minimum hold without blocking ready content');
   assert.ok(startup.includes("window.addEventListener('nargis-boot-ready'"), 'the overlay still waits for the app readiness signal');
 });

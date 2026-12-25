@@ -163,7 +163,12 @@ function AppShell({entryRole}={}) {
   const [pullMessage,setPullMessage]=useState('');
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
-  useEffect(()=>{if(role!=='resident')return;let cancelled=false;Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
+  useEffect(()=>{if(role!=='resident')return;let cancelled=false;
+    // Warm the resident route and home-feed chunks while the legacy runtime boots.
+    // They are needed for the first home render, so fetching them only after legacyReady
+    // serializes avoidable network work on slower devices. Importing early does not start data reads.
+    void Promise.all([import('./resident-routes.jsx'),import('./resident-home-workspace.jsx')]).catch(()=>{});
+    Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
@@ -245,6 +250,14 @@ function AppShell({entryRole}={}) {
       if(root)root.setAttribute('aria-busy','false');
       // Auth callbacks and the legacy role router may replace the hash during boot.
       setRouteHash(location.hash||'#'+app.start);
+      // Start the resident public home reads before the lazy route and style gates open.
+      // The backend's short-lived public GET cache lets the mounted route reuse these results.
+      if(role==='resident'&&(!location.hash||location.hash==='#home')){
+        // Prefetch is an optimization; a synchronous failure must never fail app boot.
+        const prefetchHomeRead=name=>{try{Promise.resolve(window[name]?.(false)).catch(()=>{});}catch{}};
+        prefetchHomeRead('nargisHomeFeed');
+        prefetchHomeRead('nargisVisibleSectionIds');
+      }
       setLegacyReady(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
@@ -271,7 +284,7 @@ function AppShell({entryRole}={}) {
       {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon} nativePromptRef={deferredInstallPrompt}/></React.Suspense>}
       {(!merchantGuest||role!=='business')&&role!=='control'&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
       {role==='resident'&&!residentStylesReady&&<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}
-      {role==='resident'&&residentStylesReady&&<LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute>}
+      {role==='resident'&&legacyReady&&<div className="resident-route-stage" style={{display:residentStylesReady?'contents':'none'}}><LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute></div>}
       {role==='business'&&!merchantGuest&&businessReactRoute&&<main className={`merchant-main ${(['#mine','#growth','#business/new'].includes(routeHash)||routeHash.startsWith('#rating-feedback/')||routeHash.startsWith('#edit/')||routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))?'merchant-main-react':''}`}><LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute></main>}
       {role==='control'&&<LazyRoute key="control-routes"><ControlRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute>}
       {!merchantGuest&&<nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span></a>)}</nav>}

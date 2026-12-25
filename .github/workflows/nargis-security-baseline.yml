@@ -49,3 +49,4 @@ jobs:
           test -f dist/_headers
           grep -q 'Strict-Transport-Security: max-age=31536000' dist/_headers
           grep -q 'Content-Security-Policy:' dist/_headers
+          grep -Fq 'nargis-session-v2:tvjghotcgsdzafnkeudn' dist/legacy-runtime.js
