@@ -66,10 +66,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     return()=>{cancelled=true;clearTimeout(timer);};
   },[form.name,editId,originalName,nameIssue]);
   const specialties=useMemo(()=>config.specialties.filter(x=>x.category_id===form.category_id),[config.specialties,form.category_id]);
-  const assignedDirectorySections=useMemo(()=>{
-    const allowedDirectoryIds=new Set([form.category_id,...config.directoryMap.filter(x=>x.subcategory_id===form.subcategory_id).map(x=>x.section_id)]);
-    return config.directorySections.filter(section=>allowedDirectoryIds.has(section.id));
-  },[config.directoryMap,config.directorySections,form.category_id,form.subcategory_id]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const chooseCategory=id=>{setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));setErrors(current=>({...current,subcategory_id:''}));};
@@ -162,7 +158,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       <div className="business-form-step" data-step="3" hidden={step!==3}>
         <div className="lock-form-section"><Icon name="image" size={20}/><h2>صور النشاط والعنوان</h2></div>
               <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أضف الصور مع بيانات النشاط؛ تظهر الصور مباشرة بعد الحفظ دون مراجعة منفصلة.</p>{[["cover","صورة الكوفر","4:3"],["card","صورة النشاط في البحث","1:1"]].map(([kind,label,ratio])=><label className="business-activity-photo-field" key={kind}><span><b>{label}</b><small>المقاس {ratio} · WebP تلقائيًا</small></span><input type="file" accept="image/*" onChange={e=>setPhotoFiles(current=>({...current,[kind]:e.target.files?.[0]||null}))}/><small>{photoFiles[kind]?.name||(form.activity_photos?.[kind]?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>{form.activity_photos?.[kind]?.src&&!photoFiles[kind]?<img src={form.activity_photos[kind].src} alt={label}/>:null}</label>)}</section>
-              <details className="ux-fold business-form-accordion"><summary><span className="lock-form-section"><Icon name="home" size={20}/><span>العنوان ومواعيد العمل</span></span><small>اختياري</small></summary><div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div></details>
+              <section className="business-form-address"><div className="lock-form-section"><Icon name="home" size={20}/><h3>العنوان ومواعيد العمل</h3></div><div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div></section>
         <div className="business-form-step-actions"><button type="button" className="btn secondary business-prev" onClick={()=>moveStep(2)}>السابق</button><button type="button" className="btn business-next" onClick={()=>moveStep(4)}>التالي: بيانات التواصل</button></div>
       </div>
       <div className="business-form-step" data-step="4" hidden={step!==4}>
