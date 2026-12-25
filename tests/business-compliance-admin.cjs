@@ -60,7 +60,7 @@ test('admin app exposes a dedicated compliance monitor route and shortcut',()=>{
  assert.match(home,/#business-quality/);
  assert.match(shell,/hash==='#business-quality'/);
  assert.match(component,/فحص سلامة بيانات الأنشطة/);
- assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);
+ assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);\n assert.match(component,/يُحدّث كل 15 دقيقة/);
  assert.match(component,/nargisAdminBusinessComplianceFeed/);
  assert.match(component,/تحديث النتائج/);
  assert.ok(component.includes('feed.checked_activities'));
