@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
 test('admin compliance feed is an allowlisted read-only RPC',()=>{
@@ -10,7 +11,12 @@ test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const start=backend.indexOf('function nargisIsReadOnlyRpc');
  const end=backend.indexOf('function nargisRpcMemoTtl',start);
  assert.ok(start>=0&&end>start);
- const allowlist=backend.slice(start,end);\n assert.ok(allowlist.includes("'get_my_business_compliance_v1'"),'merchant compliance RPC must be read-only and cancellable');\n assert.ok(allowlist.includes("'admin_business_compliance_feed_v1'"),'admin compliance feed must be read-only and cancellable');
+ const allowlist=backend.slice(start,end);
+ const isReadOnly=vm.runInNewContext(allowlist+'; nargisIsReadOnlyRpc');
+ assert.equal(isReadOnly('get_my_business_compliance_v1'),true,'merchant compliance RPC must accept cancellable read requests');
+ assert.equal(isReadOnly('admin_business_compliance_feed_v1'),true,'admin compliance feed must accept cancellable read requests');
+ assert.equal(isReadOnly('delete_business_permanently_v1'),false,'write RPCs must never be marked read-only');
+ assert.match(backend,/if\(options\.signal&&!nargisIsReadOnlyRpc\(name\)\)throw Error\('Cancellation is supported only for read-only RPC requests\.'\)/);
 });
 
 test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
