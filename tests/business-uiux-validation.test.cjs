@@ -68,6 +68,14 @@ test('activity tabs and controls retain spacing on narrow screens', () => {
 });
 
 
+test('activity primary actions stay equal-width and aligned across mobile breakpoints', () => {
+  const css = read('src/merchant-redesign.css');
+  const layout = css.slice(css.lastIndexOf('/* Activity CTA alignment:'));
+  assert.match(layout, /\.business-manage-actions\s*\{[\s\S]*?display:grid;[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(layout, /\.business-manage-actions\s*>\s*\.btn\s*\{[\s\S]*?width:100%;[\s\S]*?min-height:48px;[\s\S]*?text-align:center;/);
+  assert.match(layout, /@media\(max-width:420px\)\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\);[\s\S]*?\.business-manage-actions\s*>\s*\.btn\s*\{[\s\S]*?width:100%;[\s\S]*?max-width:none;/);
+});
+
 test('mobile visual test scopes Supabase traffic tracking across business management assertions', () => {
   const source = read('tests/browser/human-readable-ui.mobile.cjs');
   const declaration = source.indexOf("const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };");
