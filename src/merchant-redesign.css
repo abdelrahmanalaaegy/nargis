@@ -1559,8 +1559,8 @@ body[data-app-role="business"] .business-form-address .lock-form-section{margin:
 body[data-app-role="business"] .business-form-address h3{margin:0;font-size:16px}
 
 
-.merchant-home-business-entry{display:grid;gap:6px;min-width:0}
-.merchant-duplicate-primary-link{justify-self:start;max-width:100%;padding:5px 10px;border-radius:9px;color:#9A3E00;background:#FFF1E7;font-size:12px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+body[data-app-role="business"] .merchant-home-business-entry{display:grid;gap:6px;min-width:0}
+body[data-app-role="business"] .merchant-duplicate-primary-link{justify-self:start;max-width:100%;padding:5px 10px;border-radius:9px;color:#9A3E00;background:#FFF1E7;font-size:12px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
 
 /* Merchant account shortcuts and dedicated personal-profile view. */
 body[data-app-role="business"] #main[data-account-view="menu"] [data-admin-member]{display:none!important}
