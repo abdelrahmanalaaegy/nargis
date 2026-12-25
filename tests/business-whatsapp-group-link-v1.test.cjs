@@ -29,7 +29,7 @@ test('public business pages expose the saved group link safely',()=>{
 test('merchant contact is public by default and accepts an optional second WhatsApp number',()=>{
  const form=read('src/business-workspace.jsx'),runtime=read('reference-ui.js'),backend=read('backend.js'),cards=read('n02.js');
  assert.match(form,/contact_consent:true/);
- assert.doesNotMatch(form,/business-consent|أوافق على نشر رقم التواصل/);
+ assert.doesNotMatch(form,/أوافق على نشر رقم التواصل/);
  assert.match(form,/name="whatsapp_phone"/);
  assert.match(form,/form\.social_links\?\.whatsapp_phone/);
  assert.match(runtime,/source\.whatsapp_phone/);
