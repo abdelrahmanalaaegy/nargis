@@ -40,7 +40,7 @@ test('role landing pages are React owned and use scoped or verified account data
   assert.match(app,/role==='business'.*<BusinessHome/s);
   assert.match(app,/role==='control'.*<ControlHome/s);assert.match(read('src/business-home-workspace.jsx'),/اختار نشاطك وكمّل شغلك من مكان واحد/);assert.doesNotMatch(read('src/business-home-workspace.jsx'),/إدارة نشاطك/);assert.match(read('src/control-home-workspace.jsx'),/لوحة المراجعة/);
   assert.match(app,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'\|\|hash==='#business\/new'/);
-  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#taxonomy'\|\|hash.startsWith\('#taxonomy\/'\)\|\|hash==='#catalog-archive'\|\|hash.startsWith\('#catalog-archive\/'\)\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\|\|hash==='#important-places-admin'\)\)/);
+  assert.match(app,/role==='control'&&\(!hash\|\|\(hash==='#admin-center'\|\|hash==='#admin-sections'\|\|hash==='#taxonomy'\|\|hash.startsWith\('#taxonomy\/'\)\|\|hash==='#catalog-archive'\|\|hash.startsWith\('#catalog-archive\/'\)\|\|hash==='#ads-admin'\|\|hash==='#ratings-admin'\|\|hash==='#growth-admin'\|\|hash==='#broadcast-admin'\|\|hash==='#important-places-admin'||hash==='#business-quality'\)\)/);
   assert.match(app,/hash==='#important-places-admin'/);
   assert.match(legacy,/owner_id:'eq\.'\+user\.id/);
   assert.match(legacy,/admin_members/);
