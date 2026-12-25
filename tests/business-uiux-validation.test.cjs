@@ -32,3 +32,74 @@ test('dashboard does not duplicate add-activity actions on the empty state', () 
   const source = read('src/business-home-workspace.jsx');
   assert.match(source, /businesses\.length>0\?<a href="#business\/new">إضافة نشاط<\/a>:null/);
 });
+
+test('activity management is organized into four clear tabs and sensitive actions live in settings', () => {
+  const source = read('src/business-workspace.jsx');
+  assert.match(source, /business-activity-tabs/);
+  for (const key of ['overview','products','offers','settings']) assert.match(source, new RegExp("\\['"+key+"'"));
+  assert.match(source, /activeTab==='settings'&&<section className="business-settings-panel"/);
+  assert.match(source, /حذف النشاط نهائيًا/);
+  assert.match(source, /permanentDeleteName\.trim\(\)!==String\(data\.business\?\.name\|\|''\)/);
+  assert.match(source, /activeTab==='overview'&&!deleted&&data\.business\?\.status==='approved'/);
+  assert.match(source, /لا توجد إحصائيات موثوقة متاحة حاليًا/);
+  assert.doesNotMatch(source, /metricValue\(key\)/);
+});
+test('saving a new product keeps the form ready for the next product and preserves photo editing', () => {
+  const source = read('src/business-workspace.jsx');
+  const formStart = source.indexOf('export function BusinessForm');
+  const managerStart = source.indexOf('export function BusinessManage');
+  const formSource = source.slice(formStart, managerStart);
+  const managerSource = source.slice(managerStart);
+  assert.doesNotMatch(formSource, /const \[savedItemId,setSavedItemId\]/);
+  assert.match(managerSource, /const \[savedItemId,setSavedItemId\]=useState\(''\)/);
+  assert.match(managerSource, /const \[savedItemStatus,setSavedItemStatus\]=useState\(''\)/);
+  assert.match(source, /!itemId&&type==='catalog_items'/);
+  assert.match(source, /setSavedItemId\(saved\?\.id\|\|''\)/);
+  assert.match(source, /setItem\(\{name:'',title:'',kind:'product'/);
+  assert.match(source, /أضف المنتج التالي مباشرة/);
+  assert.match(source, /ListingPhotoEditor key=\{\'saved-\'\+savedItemId\}/);
+});
+test('activity tabs and controls retain spacing on narrow screens', () => {
+  const css = read('src/merchant-redesign.css');
+  assert.match(css, /\.business-activity-tabs/);
+  assert.match(css, /gap:12px/);
+  assert.match(css, /@media\(max-width:420px\)/);
+  assert.match(css, /overflow-wrap:anywhere/);
+});
+
+
+test('activity primary actions stay equal-width and aligned across mobile breakpoints', () => {
+  const css = read('src/merchant-redesign.css');
+  const layout = css.slice(css.lastIndexOf('/* Activity CTA alignment:'));
+  assert.match(layout, /\.business-manage-actions\s*\{[\s\S]*?display:grid;[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(layout, /\.business-manage-actions\s*>\s*a\.btn\s*\{[\s\S]*?width:100% !important;[\s\S]*?min-height:48px;[\s\S]*?text-align:center;/);
+  assert.match(layout, /@media\(max-width:420px\)\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\);[\s\S]*?\.business-manage-actions\s*>\s*a\.btn\s*\{[\s\S]*?width:100% !important;[\s\S]*?max-width:none !important;/);
+});
+
+test('mobile visual test scopes Supabase traffic tracking across business management assertions', () => {
+  const source = read('tests/browser/human-readable-ui.mobile.cjs');
+  const declaration = source.indexOf("const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };");
+  const businessBranch = source.indexOf("if (role === 'business')");
+  assert.ok(declaration >= 0 && declaration < businessBranch, 'traffic tracker must be declared before the business-only branch');
+  assert.match(source, /supabaseTraffic\.requests\.some\(item => item\.method === 'GET' && item\.path === '\/rest\/v1\/offers'\)/);
+});
+
+
+test('product and offer form headers use the approved light surface without decorative gradients', () => {
+  const css = read('src/merchant-redesign.css');
+  const start = css.lastIndexOf('/* Keep product and offer form headers aligned');
+  assert.ok(start >= 0, 'scoped form-header override must exist');
+  const rules = css.slice(start);
+  assert.match(rules, /:is\(\.business-form-page,\.business-manage-page\) \.business-form-heading\s*\{[\s\S]*?background:#fff !important;[\s\S]*?background-image:none !important;/);
+  assert.match(rules, /\.business-form-heading::before,[\s\S]*?\.business-form-heading::after\s*\{[\s\S]*?content:none !important;/);
+  assert.match(rules, /\.business-form-heading h1\s*\{[\s\S]*?color:var\(--merchant-ink\);/);
+});
+
+
+test('activity header exposes one primary action and a visually secondary offer action', () => {
+  const css = read('src/merchant-redesign.css');
+  const start = css.lastIndexOf('/* The activity header has one primary action');
+  assert.ok(start >= 0, 'secondary offer action override must exist');
+  const rules = css.slice(start);
+  assert.match(rules, /a\.business-offer-cta\s*\{[\s\S]*?background:#fff !important;[\s\S]*?border:1px solid var\(--merchant-orange\) !important;[\s\S]*?color:var\(--merchant-orange-deep\) !important;/);
+});

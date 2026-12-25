@@ -16,12 +16,10 @@ test('business manage data no longer waits for merchant metrics RPC',()=>{
  assert.match(backend,/business_rating_quality_metrics','merchant_metrics','admin_queue_counts/);
 });
 
-test('business activity metrics show loading skeleton, zero for empty rows, and retryable errors',()=>{
- assert.match(workspace,/metricsState==='loading'\|\|metricsState==='idle'/);
- assert.match(workspace,/business-metrics-skeleton/);
- assert.match(workspace,/metricsState==='error'\?/);
- assert.match(workspace,/تعذر تحميل الإحصائيات/);
- assert.match(workspace,/setMetricsRetry\(value=>value\+1\)/);
- assert.match(workspace,/Number\(row\?\.total\)\|\|0/);
- assert.match(styles,/business-metrics-skeleton article i/);
+test('business activity page does not display unverified interaction counts',()=>{
+ assert.match(workspace,/حضور نشاطك/);
+ assert.match(workspace,/لا توجد إحصائيات موثوقة متاحة حاليًا/);
+ assert.doesNotMatch(workspace,/metricsState/);
+ assert.doesNotMatch(workspace,/metricValue\(key\)/);
+ assert.doesNotMatch(workspace,/\['view','مشاهدات'\]/);
 });

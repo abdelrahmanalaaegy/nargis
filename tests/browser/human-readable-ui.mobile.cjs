@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -48,13 +48,14 @@ async function waitForServer(origin) {
         await page.route('https://fonts.googleapis.com/**', routeRequest => routeRequest.abort());
         await page.route('https://fonts.gstatic.com/**', routeRequest => routeRequest.abort());
         let businessId;
+        const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
         if (role === 'business') {
           const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
           const userId = '00000000-0000-4000-8000-000000000191';
           businessId = '00000000-0000-4000-8000-000000000192';
           const profile = { display_name: 'حساب اختبار بصري معزول', contact_phone: '01000000000', area_id: 'n1', building_number: '1' };
           const business = { id: businessId, owner_id: userId, name: 'نشاط اختبار بصري معزول', status: 'approved', category_id: 'shops', area_id: 'n1', paused: false };
-          const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
+          
           await context.addInitScript(({ userId }) => {
             localStorage.setItem('nargis-demo', 'false');
             const visualSession = JSON.stringify({
@@ -146,6 +147,11 @@ async function waitForServer(origin) {
           documentWidth: document.documentElement.scrollWidth,
           visibleText: document.body.innerText
         }));
+        if (role === 'business' && version === 'before') {
+          await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-manage-before-390x844.png') });
+        }
         if (version === 'after') {
           assert.ok(metrics.documentWidth <= metrics.viewportWidth + 1, role + ' mobile page must not overflow horizontally');
           assert.doesNotMatch(metrics.visibleText, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, role + ' must not show UUIDs');
@@ -173,7 +179,7 @@ async function waitForServer(origin) {
                 documentWidth: document.documentElement.scrollWidth,
                 navVisible: Boolean(nav && getComputedStyle(nav).display !== 'none'),
                 navRects,
-                statsColumns: getComputedStyle(document.querySelector('.merchant-stats')).gridTemplateColumns
+                statsColumns: (() => { const stats = document.querySelector('.merchant-stats'); return stats ? getComputedStyle(stats).gridTemplateColumns : null; })()
               };
             });
             assert.ok(responsive.documentWidth <= width + 1, 'business layout must not overflow at ' + width + 'px');
@@ -188,6 +194,13 @@ async function waitForServer(origin) {
           // Exercise the real Business management and catalog routes with synthetic rows.
           await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
           await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-manage-overview-after-390x844.png') });
+          await page.getByRole('button', { name: 'الإعدادات' }).click();
+          await page.waitForSelector('.business-settings-panel', { timeout: 10000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-settings-after-390x844.png') });
+          await page.getByRole('button', { name: 'نظرة عامة' }).click();
+          await page.getByRole('button', { name: 'المنتجات' }).click();
+          await page.screenshot({ path: path.join(screenshots, 'business-products-after-390x844.png') });
           await page.waitForSelector('.managed-item', { timeout: 20000 });
           const management = await page.evaluate(() => ({
             heading: document.querySelector('.business-manage-heading h1')?.textContent?.trim(),
@@ -198,8 +211,17 @@ async function waitForServer(origin) {
             })
           }));
           assert.equal(management.heading, 'نشاط اختبار بصري معزول', 'management route must show the isolated business');
-          assert.ok(management.items >= 2, 'management route must render both a product and an offer fixture');
-          assert.ok(management.actions.length >= 3, 'management route must expose edit, catalog and offer actions');
+          assert.ok(management.items >= 1, 'products tab must render the isolated product fixture');
+          assert.ok(management.actions.length >= 2, 'management route must expose add-product and create-offer actions');
+          await page.getByRole('button', { name: 'العروض' }).click();
+          await page.waitForFunction(() => document.body.innerText.includes('عرض اختبار بصري') || document.body.innerText.includes('لا توجد عروض بعد'), null, { timeout: 20000 });
+          const offerCount = await page.locator('.managed-item').count();
+          const offerRead = supabaseTraffic.requests.some(item => item.method === 'GET' && item.path === '/rest/v1/offers');
+          assert.ok(offerRead, 'management feed must request the isolated offers fixture');
+          assert.ok(offerCount >= 1, 'offers tab must render the isolated offer fixture');
+          assert.match(await page.locator('body').innerText(), /عرض اختبار بصري/, 'offers tab must show the mocked offer title');
+          await page.getByRole('button', { name: 'المنتجات' }).click();
+          await page.waitForSelector('.managed-item', { timeout: 20000 });
           for (const width of [320, 360, 430]) {
             await page.setViewportSize({ width, height: 844 });
             const layout = await page.evaluate(() => ({
@@ -207,7 +229,7 @@ async function waitForServer(origin) {
               documentWidth: document.documentElement.scrollWidth,
               actionRects: Array.from(document.querySelectorAll('.business-manage-actions .btn')).map(node => {
                 const rect = node.getBoundingClientRect();
-                return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+                const style = getComputedStyle(node); return { text: node.textContent.trim(), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, display: style.display, cssWidth: style.width, maxWidth: style.maxWidth, flex: style.flex, gridColumn: style.gridColumn, parentDisplay: getComputedStyle(node.parentElement).display, parentColumns: getComputedStyle(node.parentElement).gridTemplateColumns };
               }),
               itemRects: Array.from(document.querySelectorAll('.managed-item')).map(node => {
                 const rect = node.getBoundingClientRect();
@@ -216,6 +238,15 @@ async function waitForServer(origin) {
             }));
             assert.ok(layout.documentWidth <= width + 1, 'business management must not overflow at ' + width + 'px');
             assert.ok(layout.actionRects.every(rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= width + 1), 'management actions must fit at ' + width + 'px');
+            assert.equal(layout.actionRects.length, 2, 'management page must show exactly two primary actions at ' + width + 'px');
+            console.log('BUSINESS CTA GEOMETRY', JSON.stringify({ width, actions: layout.actionRects })); assert.ok(Math.abs(layout.actionRects[0].width - layout.actionRects[1].width) <= 1, 'primary actions must have equal widths at ' + width + 'px: ' + JSON.stringify(layout.actionRects));
+            assert.ok(Math.abs(layout.actionRects[0].height - layout.actionRects[1].height) <= 1, 'primary actions must have equal heights at ' + width + 'px');
+            if (width <= 420) {
+              assert.ok(Math.abs(layout.actionRects[0].left - layout.actionRects[1].left) <= 1, 'stacked actions must share the same horizontal alignment at ' + width + 'px');
+              assert.ok(layout.actionRects[1].top > layout.actionRects[0].bottom, 'stacked actions must have a visible vertical gap at ' + width + 'px');
+            } else {
+              assert.ok(Math.abs(layout.actionRects[0].top - layout.actionRects[1].top) <= 1, 'wide-screen actions must share the same row at ' + width + 'px');
+            }
             assert.ok(layout.itemRects.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), 'catalog cards must fit at ' + width + 'px');
             const file = path.join(screenshots, 'business-manage-after-' + width + 'x844.png');
             await page.screenshot({ path: file });
@@ -235,6 +266,11 @@ async function waitForServer(origin) {
               const layout = await page.evaluate(() => ({
                 viewportWidth: innerWidth,
                 documentWidth: document.documentElement.scrollWidth,
+                heading: (() => {
+                  const node = document.querySelector('.business-form-heading');
+                  const style = getComputedStyle(node);
+                  return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage, beforeContent: getComputedStyle(node, '::before').content, afterContent: getComputedStyle(node, '::after').content };
+                })(),
                 form: (() => {
                   const node = document.querySelector('.business-form-card');
                   const rect = node.getBoundingClientRect();
@@ -245,6 +281,9 @@ async function waitForServer(origin) {
                   return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
                 })
               }));
+              assert.equal(layout.heading.backgroundColor, 'rgb(255, 255, 255)', kind + ' heading must use the approved white background at ' + width + 'px: ' + JSON.stringify(layout.heading));
+              assert.equal(layout.heading.backgroundImage, 'none', kind + ' heading must not use a gradient or image at ' + width + 'px: ' + JSON.stringify(layout.heading));
+              assert.ok(['none', 'normal'].includes(layout.heading.beforeContent) && ['none', 'normal'].includes(layout.heading.afterContent), kind + ' heading must not show decorative pseudo-elements at ' + width + 'px');
               assert.ok(layout.documentWidth <= width + 1, kind + ' form must not overflow at ' + width + 'px');
               assert.ok(layout.form.width > 0 && layout.form.left >= -1 && layout.form.right <= width + 1, kind + ' form card must fit at ' + width + 'px');
               assert.ok(layout.controls.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), kind + ' controls must fit at ' + width + 'px');
@@ -307,6 +346,13 @@ async function waitForServer(origin) {
     baselineServer.kill('SIGTERM');
   }
 })().catch(error => {
-  process.stderr.write((error && error.stack) || String(error));
+  const diagnostic = (error && error.stack) || String(error);
+  try {
+    mkdirSync(screenshots, { recursive: true });
+    writeFileSync(path.join(screenshots, 'mobile-test-failure.txt'), diagnostic + String.fromCharCode(10), 'utf8');
+  } catch (artifactError) {
+    process.stderr.write('Unable to persist mobile failure diagnostics: ' + String(artifactError) + String.fromCharCode(10));
+  }
+  process.stderr.write(diagnostic + String.fromCharCode(10));
   process.exitCode = 1;
 });

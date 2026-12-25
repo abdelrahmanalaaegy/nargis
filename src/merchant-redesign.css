@@ -1293,3 +1293,178 @@ body[data-app-role="business"] .merchant-stat-copy strong{font-size:21px;line-he
 body[data-app-role="business"] .merchant-stat-copy small{font-size:10px;line-height:1.4}
 @media(max-width:760px){body[data-app-role="business"] .merchant-stat{gap:8px;padding:10px}body[data-app-role="business"] .merchant-stat-icon{width:30px;height:30px}body[data-app-role="business"] .merchant-stat-copy strong{font-size:19px}body[data-app-role="business"] .merchant-stat-copy small{font-size:10px}}
 @media(max-width:420px){body[data-app-role="business"] .merchant-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}body[data-app-role="business"] .merchant-stat{display:flex;align-items:center;gap:7px;min-height:66px;padding:8px}body[data-app-role="business"] .merchant-stat-icon{width:28px;height:28px}body[data-app-role="business"] .merchant-stat-copy strong{font-size:18px}body[data-app-role="business"] .merchant-stat-copy small{font-size:9px}body[data-app-role="business"] .business-form-card{padding:12px 10px}body[data-app-role="business"] .business-step-indicator{gap:5px;margin-bottom:12px}body[data-app-role="business"] .business-step-indicator span{padding:8px 6px;font-size:10px}body[data-app-role="business"] .business-form-accordion{padding-inline:10px}body[data-app-role="business"] .business-form-accordion>summary{gap:7px;min-height:48px}}
+
+/* Activity management redesign: spacious hierarchy and clear mobile controls. */
+body[data-app-role="business"] .business-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0 24px;padding:6px;border:1px solid #E9E9EC;border-radius:16px;background:#fff}
+body[data-app-role="business"] .business-activity-tabs button{min-width:0;min-height:48px;padding:9px 8px;border:0;border-radius:12px;background:#F5F6F8;color:#555D69;font:inherit;font-size:14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+body[data-app-role="business"] .business-activity-tabs button.is-active{background:var(--merchant-orange);color:#fff;font-weight:700}
+body[data-app-role="business"] .business-manage-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+body[data-app-role="business"] .business-manage-actions .btn{min-height:48px;padding:11px 18px;border-radius:12px}
+body[data-app-role="business"] .business-settings-panel{display:grid;gap:20px;padding:20px;border:1px solid #E8EAF0;border-radius:18px;background:#fff}
+body[data-app-role="business"] .business-settings-panel>h2{margin:0;font-size:20px}
+body[data-app-role="business"] .business-settings-links{display:grid;gap:12px}
+body[data-app-role="business"] .business-settings-links>a{display:grid;gap:6px;min-width:0;padding:16px;border:1px solid #E8EAF0;border-radius:14px;background:#fff;text-decoration:none}
+body[data-app-role="business"] .business-settings-links>a b{line-height:1.6}
+body[data-app-role="business"] .business-settings-links>a span{color:#737B89;line-height:1.65;overflow-wrap:anywhere}
+body[data-app-role="business"] .business-settings-panel .merchant-danger-zone{display:grid;gap:16px;margin:0;padding:18px;border:1px solid #F0DEDC;border-radius:16px;background:#FFFAF9}
+body[data-app-role="business"] .business-permanent-delete{display:grid;gap:12px;min-width:0;padding:18px;border:1px solid #F0DEDC;border-radius:16px;background:#fff}
+body[data-app-role="business"] .business-permanent-delete h3,body[data-app-role="business"] .business-permanent-delete p{margin:0}
+body[data-app-role="business"] .business-permanent-delete .field{display:grid;gap:8px}
+body[data-app-role="business"] .business-permanent-delete input{min-width:0;min-height:48px;padding:10px 14px;border:1px solid #D9DDE5;border-radius:12px;font:inherit}
+body[data-app-role="business"] .business-permanent-delete .btn{min-height:48px;padding:11px 18px;border-radius:12px}
+body[data-app-role="business"] .business-metrics-empty{margin:0;padding:16px;border-radius:14px;background:#F6F7F9;color:#687180;line-height:1.7}
+body[data-app-role="business"] .business-manage-page :is(.lock-tools-grid,.managed-items){gap:12px}
+body[data-app-role="business"] .business-manage-page .lock-tools-grid>a{display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;padding:14px;line-height:1.55}
+body[data-app-role="business"] .business-manage-page .lock-tools-grid>a svg{flex:0 0 22px;width:22px;height:22px}
+body[data-app-role="business"] .business-manage-page .managed-item{gap:14px;padding:14px}
+body[data-app-role="business"] .business-manage-page .managed-item>div:nth-child(2){gap:7px}
+body[data-app-role="business"] .business-manage-page .managed-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+body[data-app-role="business"] .business-manage-page .managed-item-side{gap:10px}
+@media(max-width:420px){
+body[data-app-role="business"] .business-activity-tabs{gap:6px;margin:16px 0 20px;padding:5px}
+body[data-app-role="business"] .business-activity-tabs button{min-height:46px;padding:8px 4px;font-size:12px}
+body[data-app-role="business"] .business-settings-panel{gap:16px;padding:14px}
+body[data-app-role="business"] .business-manage-actions{display:grid;grid-template-columns:1fr;gap:10px}
+body[data-app-role="business"] .business-manage-actions .btn{width:100%}
+body[data-app-role="business"] .business-manage-page .managed-item{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px}
+body[data-app-role="business"] .business-manage-page .managed-item-icon{width:56px;height:56px}
+body[data-app-role="business"] .business-manage-page .managed-item-side{grid-column:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;min-width:0;width:100%}
+}
+body[data-app-role="business"] .business-saved-product-next{display:grid;gap:14px;margin-top:18px;padding:16px;border:1px solid #E6E9EF;border-radius:16px;background:#fff}
+body[data-app-role="business"] .business-saved-product-next>b{line-height:1.6}
+body[data-app-role="business"] .business-saved-product-next .btn{min-height:46px;padding:10px 16px;border-radius:12px}
+
+
+/* Narrow-phone header: preserve a visible gap between the primary action and brand. */
+@media(max-width:380px) {
+  body[data-app-role="business"] .merchant-shell .ref-header-inner {
+    gap:12px;
+    padding-inline:10px;
+  }
+  body[data-app-role="business"] .merchant-shell .brand {
+    gap:8px;
+  }
+  body[data-app-role="business"] .merchant-shell .brand .lock-role-brand strong {
+    font-size:12px;
+  }
+  body[data-app-role="business"] .merchant-shell .merchant-header-add {
+    gap:6px;
+    padding-inline:10px;
+    font-size:11px;
+    white-space:nowrap;
+  }
+}
+
+/* Activity CTA alignment: equal visual weight and full-width alignment on narrow phones. */
+body[data-app-role="business"] .business-manage-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:12px;
+}
+body[data-app-role="business"] .business-manage-actions > a.btn{
+  grid-column:auto !important;
+  display:flex !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  min-height:48px;
+  box-sizing:border-box;
+  justify-self:stretch;
+  align-self:stretch;
+  flex:none !important;
+  margin:0 !important;
+  border-radius:12px !important;
+  white-space:normal;
+  text-align:center;
+}
+@media(max-width:420px){
+  body[data-app-role="business"] .business-manage-actions{
+    grid-template-columns:minmax(0,1fr);
+    justify-items:stretch;
+    gap:10px;
+  }
+  body[data-app-role="business"] .business-manage-actions > a.btn{
+    width:100% !important;
+    max-width:none !important;
+    grid-column:1 / -1;
+    justify-self:stretch;
+  }
+}
+
+
+/* Explicit row geometry: keep stacked activity actions visibly separated on narrow screens. */
+@media(max-width:420px){
+  body[data-app-role="business"] .business-manage-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-auto-flow:row;
+    grid-auto-rows:minmax(48px,auto);
+    width:100%;
+    min-width:0;
+    row-gap:14px;
+    align-content:start;
+    align-items:stretch;
+  }
+  body[data-app-role="business"] .business-manage-actions > a.btn{
+    display:flex !important;
+    position:relative;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    min-height:48px;
+    grid-column:1 / -1 !important;
+    margin:0 !important;
+    align-self:stretch;
+    justify-self:stretch;
+    box-sizing:border-box;
+  }
+}
+
+
+/* Keep the two activity header actions in their own equal columns on wider phones. */
+@media(min-width:421px){
+  body[data-app-role="business"] .business-manage-page .business-manage-actions > a.btn:nth-child(1){
+    grid-column:1 !important;
+  }
+  body[data-app-role="business"] .business-manage-page .business-manage-actions > a.btn:nth-child(2){
+    grid-column:2 !important;
+  }
+}
+
+
+/* Keep product and offer form headers aligned with the approved light/orange business identity. */
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading{
+  background:#fff !important;
+  background-image:none !important;
+  color:var(--merchant-ink);
+  border:0;
+  border-bottom:1px solid var(--merchant-border);
+  border-radius:0;
+  box-shadow:none;
+  overflow:visible;
+}
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading::before,
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading::after{
+  content:none !important;
+  display:none !important;
+}
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading h1{
+  color:var(--merchant-ink);
+}
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading > small{
+  color:var(--merchant-orange-deep);
+  font-weight:800;
+}
+
+
+/* The activity header has one primary action; offer creation stays visually secondary. */
+body[data-app-role="business"] .business-manage-page .business-manage-actions > a.business-offer-cta{
+  background:#fff !important;
+  border:1px solid var(--merchant-orange) !important;
+  color:var(--merchant-orange-deep) !important;
+  box-shadow:none !important;
+}
+body[data-app-role="business"] .business-manage-page .business-manage-actions > a.business-offer-cta:hover{
+  background:var(--merchant-orange-soft) !important;
+}
