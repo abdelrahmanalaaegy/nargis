@@ -42,7 +42,7 @@ $$;
 create table nargis_private.owner_invitation(claimed_by uuid);
 create table nargis_private.admin_control_audit(
   id bigint generated always as identity primary key,
-  actor_id uuid not null references auth.users(id),
+  actor_id uuid references auth.users(id) on delete set null,
   target_type text not null,
   target_id uuid not null,
   action text not null,
