@@ -43,3 +43,20 @@ body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4
 .merchant-compliance-item>div>small{color:#716b79;font-size:11px;line-height:1.6;}
 .merchant-compliance-item>a{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border-radius:10px;background:#a64a00;color:#fff;font-size:11px;font-weight:900;text-decoration:none;}
 @media(max-width:520px){.merchant-compliance{padding:12px}.merchant-compliance-item{align-items:stretch;flex-direction:column;gap:8px}.merchant-compliance-item>a{width:100%;min-height:40px}}
+
+/* Compact, consistent optional sections in the merchant profile form. */
+body[data-app-role=business] .business-form-accordion{margin:12px 0;padding:0 13px;border:1px solid #eadfd5;border-radius:13px;background:#fff}
+body[data-app-role=business] .business-form-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;cursor:pointer;list-style:none}
+body[data-app-role=business] .business-form-accordion>summary::-webkit-details-marker{display:none}
+body[data-app-role=business] .business-form-accordion>summary:after{content:"＋";display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:#fff2e6;color:#b94c00;font-size:16px;font-weight:900}
+body[data-app-role=business] .business-form-accordion[open]>summary:after{content:"−"}
+body[data-app-role=business] .business-form-accordion>summary .lock-form-section{display:flex;align-items:center;gap:9px;margin:0}
+body[data-app-role=business] .business-form-accordion>summary .lock-form-section h2,body[data-app-role=business] .business-form-accordion>summary .lock-form-section span{margin:0;font-size:14px;font-weight:800}
+body[data-app-role=business] .business-form-accordion>summary>small{margin-inline-start:auto;color:#8a7c70;font-size:11px}
+body[data-app-role=business] .business-form-accordion>.business-form-row{gap:10px;margin:0 0 12px}
+body[data-app-role=business] .business-form-accordion .field{margin:0 0 12px;font-size:12px}
+body[data-app-role=business] .business-form-accordion .field input{min-height:42px;padding:9px 11px;font-size:13px}
+body[data-app-role=business] .business-social-fields{padding:0 13px}
+body[data-app-role=business] .business-social-fields>p{margin:0 0 10px;font-size:11px}
+body[data-app-role=business] .business-social-fields .business-form-row{margin:0 0 10px}
+body[data-app-role=business] .business-social-fields .field{margin:0 0 10px}
