@@ -1,5 +1,4 @@
-const SUPABASE_URL = 'https://bgvexegmjzzwjnovikqx.supabase.co';
-const SUPABASE_PUBLIC_KEY = 'sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh';
+const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const RESIDENT_ORIGIN = 'https://elnargis.pages.dev';
 const FALLBACK_IMAGE = RESIDENT_ORIGIN + '/assets/brand/resident-install-v2-512.png';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,32 +24,37 @@ function decodePhoto(value) {
   } catch { return null; }
 }
 
-async function publicRows(table, params) {
-  const url = new URL('/rest/v1/' + table, SUPABASE_URL);
+async function publicRows(table, params, env) {
+  const supabaseUrl = String(env?.NARGIS_PHONE_STAGING_URL || '');
+  const publicKey = String(env?.NARGIS_PHONE_STAGING_KEY || '');
+  if (env?.NARGIS_PHONE_STAGING !== '1' || supabaseUrl !== REQUIRED_SUPABASE_URL || !/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(publicKey)) {
+    throw new Error('Approved staging bindings are unavailable');
+  }
+  const url = new URL('/rest/v1/' + table, supabaseUrl);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   const response = await fetch(url, {
-    headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLIC_KEY },
+    headers: { apikey: publicKey, Authorization: 'Bearer ' + publicKey },
     cf: { cacheTtl: 60, cacheEverything: true }
   });
   if (!response.ok) throw new Error('Public content lookup failed');
   return response.json();
 }
 
-async function publishedStore(id) {
+async function publishedStore(id, env) {
   const rows = await publicRows('businesses', {
     select: 'id,name,description,category_id,area_id,status,paused,deleted_at',
     id: 'eq.' + id, status: 'eq.approved', paused: 'eq.false',
     deleted_at: 'is.null', limit: '1'
-  });
+  }, env);
   return Array.isArray(rows) ? rows[0] || null : null;
 }
 
-async function approvedStorePhoto(id) {
+async function approvedStorePhoto(id, env) {
   const rows = await publicRows('entity_photos', {
     select: 'image_b64,photo_kind,status',
     business_id: 'eq.' + id, status: 'eq.approved',
     order: 'created_at.desc,id.desc', limit: '12'
-  });
+  }, env);
   if (!Array.isArray(rows)) return null;
   const selected = rows.find(row => row.photo_kind === 'card') ||
     rows.find(row => !row.photo_kind || row.photo_kind === 'legacy') ||
@@ -86,7 +90,7 @@ export function pageHtml(store, url, imageUrl, imageType = 'image/png') {
     '</p><a href="' + escapeHtml(RESIDENT_ORIGIN + '/#store/' + store.id) + '">افتح المتجر في تطبيق النرجس</a></main></body></html>';
 }
 
-export async function onRequest({ request, params }) {
+export async function onRequest({ request, params, env }) {
   const id = String(params.id || '');
   if (!UUID.test(id)) return new Response('Not found', { status: 404 });
 
@@ -95,9 +99,9 @@ export async function onRequest({ request, params }) {
 
   if (url.searchParams.get('image') === '1') {
     try {
-      const store = await publishedStore(id);
+      const store = await publishedStore(id, env);
       if (!store) return new Response('Not found', { status: 404 });
-      const photo = await approvedStorePhoto(id);
+      const photo = await approvedStorePhoto(id, env);
       if (!photo) return Response.redirect(FALLBACK_IMAGE, 302);
       return new Response(photo.bytes, {
         headers: {
