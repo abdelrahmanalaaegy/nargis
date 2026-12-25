@@ -706,6 +706,15 @@ window.nargisBusinessManageFeed=async function(id,{signal}={}){
  ensureActive();
  const value={state:'ready',business:businesses[0],items,offers};businessManageFeedCache.set(cacheKey,{at:Date.now(),value});return value;
 };
+window.nargisBusinessQualityFeed=async function(id,{signal}={}){
+ if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
+ if(!validId(id))throw Error('نشاط غير صالح');
+ const user=await api.user();if(!user)throw Error('سجّل الدخول أولًا.');
+ const rows=await api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'business-activity-quality',signal});
+ if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
+ const row=(Array.isArray(rows)?rows:[]).find(item=>String(item.business_id)===String(id));
+ return {state:'ready',issues:Array.isArray(row?.issue_codes)?row.issue_codes:[]};
+};
 window.nargisBusinessMetrics=async function(id,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
  ensureActive();if(!validId(id))throw Error('نشاط غير صالح');
