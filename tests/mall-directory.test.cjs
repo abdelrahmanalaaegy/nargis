@@ -31,7 +31,7 @@ test('mall suggestions require admin approval before entering the merchant dropd
 
 test('mall operational states are independent and closed/cancelled malls are excluded',()=>{
  for(const value of ['unknown','operating','under_construction','opening_soon','temporarily_closed','closed','cancelled'])assert.ok(migration.includes("'"+value+"'"));
- assert.match(migration,/operational_status not in \('closed','cancelled'\)/);
+ assert.ok(migration.includes("operational_status not in ('temporarily_closed','closed','cancelled')"));
  assert.match(admin,/تحت الإنشاء/);
 });
 
