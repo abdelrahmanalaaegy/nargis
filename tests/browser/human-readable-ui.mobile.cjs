@@ -229,7 +229,7 @@ async function waitForServer(origin) {
               documentWidth: document.documentElement.scrollWidth,
               actionRects: Array.from(document.querySelectorAll('.business-manage-actions .btn')).map(node => {
                 const rect = node.getBoundingClientRect();
-                return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+                const style = getComputedStyle(node); return { text: node.textContent.trim(), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, display: style.display, cssWidth: style.width, maxWidth: style.maxWidth, flex: style.flex, gridColumn: style.gridColumn, parentDisplay: getComputedStyle(node.parentElement).display, parentColumns: getComputedStyle(node.parentElement).gridTemplateColumns };
               }),
               itemRects: Array.from(document.querySelectorAll('.managed-item')).map(node => {
                 const rect = node.getBoundingClientRect();
@@ -239,7 +239,7 @@ async function waitForServer(origin) {
             assert.ok(layout.documentWidth <= width + 1, 'business management must not overflow at ' + width + 'px');
             assert.ok(layout.actionRects.every(rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= width + 1), 'management actions must fit at ' + width + 'px');
             assert.equal(layout.actionRects.length, 2, 'management page must show exactly two primary actions at ' + width + 'px');
-            assert.ok(Math.abs(layout.actionRects[0].width - layout.actionRects[1].width) <= 1, 'primary actions must have equal widths at ' + width + 'px');
+            console.log('BUSINESS CTA GEOMETRY', JSON.stringify({ width, actions: layout.actionRects })); assert.ok(Math.abs(layout.actionRects[0].width - layout.actionRects[1].width) <= 1, 'primary actions must have equal widths at ' + width + 'px: ' + JSON.stringify(layout.actionRects));
             assert.ok(Math.abs(layout.actionRects[0].height - layout.actionRects[1].height) <= 1, 'primary actions must have equal heights at ' + width + 'px');
             if (width <= 420) {
               assert.ok(Math.abs(layout.actionRects[0].left - layout.actionRects[1].left) <= 1, 'stacked actions must share the same horizontal alignment at ' + width + 'px');
