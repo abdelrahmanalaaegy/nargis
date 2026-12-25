@@ -1,13 +1,13 @@
 \set ON_ERROR_STOP on
 begin;
 
-do $ begin
+do $$ begin
  if not has_function_privilege('authenticated','public.delete_business_permanently_v1(uuid,text,text,bigint)','EXECUTE') then raise exception 'authenticated role cannot execute guarded RPC'; end if;
  if has_function_privilege('anon','public.delete_business_permanently_v1(uuid,text,text,bigint)','EXECUTE') then raise exception 'anon role can execute guarded RPC'; end if;
  if has_table_privilege('authenticated','nargis_private.business_deletion_audit','SELECT') then raise exception 'authenticated role can read private deletion audit'; end if;
  if has_table_privilege('authenticated','nargis_private.business_deletion_audit','INSERT') then raise exception 'authenticated role can write private deletion audit'; end if;
  if has_table_privilege('authenticated','public.businesses','DELETE') then raise exception 'authenticated role can bypass the guarded delete RPC'; end if;
-end $;
+end $$;
 
 create or replace function pg_temp.set_actor(p_user uuid,p_admin boolean default false)
 returns void language plpgsql as $$
@@ -15,7 +15,7 @@ begin
   perform set_config('request.jwt.claim.sub',p_user::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('session_id','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')::text,true);
   perform set_config('nargis.test_admin',case when p_admin then 'true' else 'false' end,true);
-end $;
+end $$;
 
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000001',false);
 
@@ -129,7 +129,7 @@ do $$ declare r jsonb; begin
   r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000001','نشاط تجريبي',null,7);
   if r->>'state'<>'deleted' then raise exception 'expected deleted, got %',r; end if;
   if coalesce(current_setting('nargis.ads_lifecycle_action',true),'')<>'' then raise exception 'privileged campaign action leaked beyond deletion'; end if;
-end $;
+end $$;
 
 do $$ begin
   if exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000001') then raise exception 'business row survived'; end if;
@@ -231,11 +231,11 @@ end $$;
 -- A super-admin deleting their own merchant activity through the merchant flow
 -- is still treated as the owner, so the merchant UI does not require an admin reason.
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000002',true);
-do $ declare r jsonb; begin
+do $$ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000012','نشاط مملوك للمشرف',null,1);
  if r->>'state'<>'deleted' or r->>'actor_role'<>'merchant' then raise exception 'super-admin owner should use merchant flow, got %',r; end if;
  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000012' and action='business_hard_delete' and after_state->>'actor_role'='merchant') then raise exception 'super-admin owner deletion missing from admin audit as merchant'; end if;
-end $;
+end $$;
 
 -- Super-admin deletion requires a reason and writes both private and admin audit records.
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000002',true);
