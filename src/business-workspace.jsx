@@ -34,6 +34,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{}});
   const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:true,directory_section_ids:['shops']});
   const [notice,setNotice]=useState('');
+  const [savedItemId,setSavedItemId]=useState('');
+  const [savedItemStatus,setSavedItemStatus]=useState('');
   const [errors,setErrors]=useState({});
   const [photoFiles,setPhotoFiles]=useState({cover:null,card:null});
   const [saving,setSaving]=useState(false);
@@ -188,7 +190,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const itemId=(()=>{try{return mode==='item'?decodeURIComponent(parts[3]||''):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [data,setData]=useState({business:null,items:[],offers:[]});
-  const [metricsState,setMetricsState]=useState('loading'),[metricsRows,setMetricsRows]=useState([]),[metricsRetry,setMetricsRetry]=useState(0);
   const [item,setItem]=useState({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
@@ -233,27 +234,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     Promise.resolve(load).then(result=>{if(cancelled||controller.signal.aborted)return;if(result.state!=='ready'){setState(result.state||'error');return;}if(mode==='manage'){setData(result);setState('ready');}else{setData({business:result.business,items:[],offers:[]});setItem(result.item);setState('ready');}}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,type,businessId,itemId,attempt]);
-  useEffect(()=>{
-    if(!active||!ready||mode!=='manage'||state!=='ready'||data.business?.status!=='approved'||data.business?.deleted_at){
-      setMetricsState('idle');setMetricsRows([]);return;
-    }
-    let cancelled=false;const controller=new AbortController();setMetricsState('loading');setMetricsRows([]);
-    const load=window.nargisBusinessMetrics?.(businessId,{signal:controller.signal});
-    if(!load||typeof load.then!=='function'){setMetricsState('error');return()=>controller.abort();}
-    Promise.resolve(load).then(rows=>{
-      if(cancelled||controller.signal.aborted)return;
-      if(!Array.isArray(rows))throw Error('invalid metrics response');
-      setMetricsRows(rows);setMetricsState('ready');
-    }).catch(error=>{
-      if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setMetricsState('error');
-    });
-    return()=>{cancelled=true;controller.abort();};
-  },[active,ready,mode,state,businessId,data.business?.status,data.business?.deleted_at,metricsRetry]);
-
   if(!active)return null;
   const money=value=>value==null||value===''?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const itemStatusLabel=status=>({pending:'قيد التقييم الآلي',approved:'مقبول ويظهر للسكان',rejected:'مرفوض — يحتاج تعديلًا',suspended:'موقوف'}[status]||status||'بانتظار التقييم');
-  const metricValue=event=>{const row=metricsRows.find(item=>item.event===event);return new Intl.NumberFormat('ar-EG').format(Number(row?.total)||0);};
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
   const deleted=Boolean(data.business?.deleted_at);
@@ -268,7 +251,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     }catch(error){setDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ العملية. حاول مرة أخرى.')||'تعذر تنفيذ العملية. حاول مرة أخرى.');}
     finally{setDeleteBusy(false);}
   };
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash){if(!itemId&&type==='catalog_items'){setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});setNotice(saved?.status==='approved'?'تم حفظ المنتج بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وإرساله للمراجعة. يمكنك إضافة منتج آخر الآن.');setSaving(false);return;}window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ المنتج أو الخدمة. تابع حالته');location.hash='#manage/'+encodeURIComponent(businessId);}}catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(location.hash===routeHash){if(!itemId&&type==='catalog_items'){setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});setNotice(saved?.status==='approved'?'تم حفظ المنتج بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وإرساله للمراجعة. يمكنك إضافة منتج آخر الآن.');setSaving(false);return;}window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ المنتج أو الخدمة. تابع حالته');location.hash='#manage/'+encodeURIComponent(businessId);}}catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
   const permanentlyDeleteBusiness=async()=>{if(permanentDeleteBusy||permanentDeleteName.trim()!==String(data.business?.name||''))return;setPermanentDeleteBusy(true);setPermanentDeleteNotice('');try{const result=await window.nargisDeleteBusinessPermanentlyV1?.({businessId,confirmationName:permanentDeleteName.trim()});if(result?.state==='deleted'){window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');location.hash='#mine';return;}const messages={not_found:'النشاط لم يعد موجودًا.',unauthorized:'لا تملك صلاحية حذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط. حدّث الصفحة وحاول مرة أخرى.',protected_owner:'هذا النشاط تابع لحساب محمي ولا يمكن حذفه.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة؛ راجعها أولًا.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_linked_ad_request:'هناك طلب إعلاني مرتبط بحملة نشطة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.'};setPermanentDeleteNotice(messages[result?.state]||'لم يؤكد النظام حذف النشاط. حدّث الصفحة وحاول مرة أخرى.');}catch(error){setPermanentDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حذف النشاط. تحقق من الاتصال والصلاحية.')||'تعذر حذف النشاط.');}finally{setPermanentDeleteBusy(false);}};
   const deleteCurrentItem=async()=>{
     if(type!=='catalog_items'||!itemId||deletingItem)return;
@@ -312,6 +295,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         {type==='offers'?<><div className="v5-offer-period"><b>مدة العرض</b><div className="actions">{[1,3,7].map(days=><button key={days} type="button" className="btn secondary" onClick={()=>setItem(current=>{const start=new Date(current.starts_at);const valid=Number.isFinite(+start)?start:new Date();return {...current,starts_at:valid.toISOString(),ends_at:new Date(+valid+days*86400000).toISOString()}})}>{days===1?'يوم':days===3?'3 أيام':'أسبوع'}</button>)}</div>{Number(item.old_price)>Number(item.price)&&Number(item.old_price)>0&&item.price!==''?<p role="status">خصم {Math.round((1-Number(item.price)/Number(item.old_price))*100)}٪</p>:null}</div><div className="business-form-row"><label className="field">بداية العرض<input type="datetime-local" required value={dateValue(item.starts_at)} onChange={e=>set('starts_at',e.target.value)}/></label><label className="field">نهاية العرض<input type="datetime-local" required value={dateValue(item.ends_at)} onChange={e=>set('ends_at',e.target.value)}/></label></div></>:<label className="business-consent"><input type="checkbox" checked={item.available!==false} onChange={e=>set('available',e.target.checked)}/><span>المنتج أو الخدمة متاح للجمهور</span></label>}
         <button className="btn business-submit" type="submit" disabled={saving||deletingItem}>{saving?'جارٍ الحفظ…':itemId?'حفظ التعديلات':'حفظ المنتج'}</button>{itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
       </form>
+      {type==='catalog_items'&&!itemId&&savedItemId&&savedItemStatus==='approved'?<section className="business-saved-product-next"><b>المنتج السابق محفوظ</b><ListingPhotoEditor key={'saved-'+savedItemId} kind="product" id={savedItemId}/><a className="btn secondary" href={'#item/catalog_items/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(savedItemId)}>تعديل المنتج السابق</a></section>:null}
       {itemId&&item.status!=='suspended'&&(type==='catalog_items'||item.status==='approved')?<ListingPhotoEditor key={type+itemId} kind={type==='offers'?'offer':'product'} id={itemId}/>:<p className="muted">يمكنك إضافة صورة مستقلة بعد نشر المنتج أو الخدمة.</p>}
     </>:null}
   </div>;
