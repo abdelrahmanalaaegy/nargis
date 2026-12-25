@@ -36,7 +36,7 @@ function personalInterestTopicsV1(query){
 // Arabic-aware search: normalize common letter variants, expand intent synonyms,
 // ignore conversational filler, and tolerate one-character omissions/transpositions.
 function smartSearchV51(q,fields=['name','description']){
- const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة',']);
+ const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
  const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,''))
   .split(' ').filter(w=>w&&!stopWords.has(personalInterestNormalizeV1(w))).slice(0,5);
  if(!words.length)return {or:'('+fields[0]+'.eq.__nargis_no_match__)'};
