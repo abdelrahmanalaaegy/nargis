@@ -151,7 +151,7 @@ window.nargisMallRecommendationsFeed=async function({signal}={}){
  const malls=await api.rpc('mall_directory_options_v1',{}, {signal});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const results=await Promise.all((Array.isArray(malls)?malls:[]).map(async mall=>{
-  const businesses=await api.rest('businesses',{select:'id,name,category_id,description,mall_place_id',mall_place_id:'eq.'+mall.id,status:'eq.approved',order:'name.asc',limit:'12'},{public:true,signal});
+  const businesses=await api.rest('businesses',{select:'id,name,category_id,description,mall_place_id',mall_place_id:'eq.'+mall.id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',order:'name.asc',limit:'12'},{public:true,signal});
   return {...mall,businesses:Array.isArray(businesses)?businesses:[]};
  }));
  return results;
