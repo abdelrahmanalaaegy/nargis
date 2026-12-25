@@ -1362,15 +1362,19 @@ body[data-app-role="business"] .business-manage-actions{
   align-items:stretch;
   gap:12px;
 }
-body[data-app-role="business"] .business-manage-actions > .btn{
-  display:flex;
-  width:100%;
-  min-width:0;
+body[data-app-role="business"] .business-manage-actions > a.btn{
+  display:flex !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
   min-height:48px;
   box-sizing:border-box;
+  grid-column:1 / -1;
   justify-self:stretch;
   align-self:stretch;
-  margin:0;
+  flex:none !important;
+  margin:0 !important;
+  border-radius:12px !important;
   white-space:normal;
   text-align:center;
 }
@@ -1380,9 +1384,10 @@ body[data-app-role="business"] .business-manage-actions > .btn{
     justify-items:stretch;
     gap:10px;
   }
-  body[data-app-role="business"] .business-manage-actions > .btn{
-    width:100%;
-    max-width:none;
+  body[data-app-role="business"] .business-manage-actions > a.btn{
+    width:100% !important;
+    max-width:none !important;
+    grid-column:1 / -1;
     justify-self:stretch;
   }
 }
