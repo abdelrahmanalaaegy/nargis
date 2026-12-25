@@ -60,11 +60,11 @@ export default function BusinessComplianceReview({active,ready,Icon}) {
     <header className="business-compliance-heading">
       <small>متابعة داخلية — لا تغيّر بيانات الأنشطة</small>
       <h1>فحص سلامة بيانات الأنشطة</h1>
-      <p>فحص آلي لقواعد البيانات الأساسية. تظهر المشكلات هنا للإدارة فقط؛ لا يتم تعديل نشاط أو إيقافه تلقائيًا.</p>
+      <p>فحص آلي لقواعد البيانات الأساسية يُحدّث كل 15 دقيقة. تظهر المشكلات هنا للإدارة فقط؛ لا يتم تعديل نشاط أو إيقافه تلقائيًا.</p>
     </header>
-    {state==='loading'?<section className="business-compliance-state" role="status">جارٍ فحص بيانات الأنشطة…</section>:null}
+    {state==='loading'?<section className="business-compliance-state" role="status">جارٍ تحميل نتائج الفحص…</section>:null}
     {state==='unauthorized'?<section className="business-compliance-state" role="alert">هذه القائمة متاحة لأعضاء الإدارة المخوّلين فقط.</section>:null}
-    {state==='error'?<section className="business-compliance-state" role="alert"><b>تعذر إكمال الفحص</b><p>لم يتم اعتماد نتيجة ناقصة. حاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة الفحص</button></section>:null}
+    {state==='error'?<section className="business-compliance-state" role="alert"><b>تعذر تحميل نتائج الفحص</b><p>لم تصل النتائج من الخادم. أعد تحميل النتائج.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة تحميل النتائج</button></section>:null}
     {state==='ready'?<>
       <section className="business-compliance-summary" aria-label="ملخص الفحص">
         <article><b>{total}</b><span>أنشطة تحتاج مراجعة</span></article>
