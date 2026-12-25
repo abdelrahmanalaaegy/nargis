@@ -71,12 +71,13 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
 });
 
 test('merchant and admin UIs require typing the exact activity name before permanent deletion', () => {
-  const merchant = read('src/business-home-workspace.jsx');
+  const merchant = read('src/business-workspace.jsx');
   const admin = read('n18.js');
   const api = read('reference-ui.js');
   const roleSplit = read('scripts/legacy-role-split.mjs');
-  assert.match(merchant, /deleteName\.trim\(\)!==deleteTarget\.name/);
+  assert.match(merchant, /permanentDeleteName\.trim\(\)!==String\(data\.business\?\.name\|\|''\)/);
   assert.match(merchant, /حذف النشاط نهائيًا/);
+  assert.match(merchant, /settingsView==='delete'/);
   assert.match(admin, /data-business-name=/);
   assert.match(admin, /confirmationName!==form\.dataset\.businessName/);
   assert.match(admin, /data-action="delete"/);
