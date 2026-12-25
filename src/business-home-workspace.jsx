@@ -68,11 +68,10 @@ export function createBusinessHome(shared) {
             {filters.filter(filter=>['all','approved','pending','rejected','paused','deleted'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
           </div>
           {filteredBusinesses.length?<div className="owned-businesses merchant-home-businesses">{filteredBusinesses.map((b,i)=>{
-            const target=duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?duplicateRecords.get(b.id).primary.id:b.id;
-            return <a className="owned-business merchant-home-business" key={b.id} href={`#manage/${encodeURIComponent(target)}`} aria-label={`فتح نشاط ${b.name}`}>
+            return <a className="owned-business merchant-home-business" key={b.id} href={`#manage/${encodeURIComponent(b.id)}`} aria-label={`فتح نشاط ${b.name}`}>
               <ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/>
               <div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.deletedAt?'deleted':b.status}`}>{b.deletedAt?'مخفي من الدليل':businessState[b.status]||'الحالة قيد التحقق'}{!b.deletedAt&&b.paused?' · متوقف مؤقتًا':''}</span>
-              {duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?<small className="merchant-duplicate-guidance">نسخة مكررة · فتح النشاط الأساسي</small>:null}</div>
+              {duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?<small className="merchant-duplicate-guidance">اسم مشابه لنشاط آخر · راجع بياناته</small>:null}</div>
               <span className="merchant-home-open" aria-hidden="true"><Icon name="chevron-left" size={21}/></span>
             </a>;
           })}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
