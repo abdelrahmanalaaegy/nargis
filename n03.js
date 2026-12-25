@@ -6,7 +6,7 @@ const cleanSearch=s=>String(s||'').normalize('NFKC').replace(/[\u0640\u064b-\u06
 const personalInterestAliasesV1={
  pizza:['بيتزا','بيتسه','pizza'],restaurant:['مطعم','مطاعم','اكل','وجبات','restaurants','مطاعم وكافيهات','كافيه','كافيهات','dining','cafes'],
  dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market','بقالة','تموين'],
- produce:['خضار','فاكهه','فاكهة','فاكهة وخضار'],mall:['مول','مولات','مراكز تجارية','مركز تجاري','سنتر تجاري','shopping mall','mall'],
+ produce:['خضار','فاكهه','فاكهة','فاكهة وخضار'],hospital:['مستشفى','مستشفيات','مستشفي','عيادة','مركز طبي'],school:['مدرسة','مدارس','مدرسه','مدرسين','تعليم'],police:['قسم شرطة','شرطة','قسم البوليس'],ambulance:['إسعاف','اسعاف','نقطة إسعاف'],bakery:['مخبز','مخابز','عيش','فرن','مخبوزات'],postOffice:['بريد','مكتب بريد','مكاتب البريد'],atm:['صراف','ماكينة صراف','atm'],ration:['تموين','منافذ تموين','بطاقة تموين'],mall:['مول','مولات','مراكز تجارية','مركز تجاري','سنتر تجاري','shopping mall','mall'],
  ac:['تكييف','تكيف','تكييفات','مكيف','مكيفات','صيانة تكييف','تصليح تكييف','اصلاح تكييف','فني تكييف','شحن فريون','تكييف سبليت'],
  appliance:['اجهزه كهربائيه','اجهزه منزليه','ثلاجه','ثلاجات','غساله','غسالات','ديب فريزر','غسالة','ثلاجة'],
  electronics:['موبايل','موبايلات','تليفون','تليفونات','كمبيوتر','لابتوب','لاب توب','شاحن','سماعة','الكترونيات'],
@@ -36,10 +36,10 @@ function personalInterestTopicsV1(query){
 // Arabic-aware search: normalize common letter variants, expand intent synonyms,
 // ignore conversational filler, and tolerate one-character omissions/transpositions.
 function smartSearchV51(q,fields=['name','description']){
- const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
+ const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة',']);
  const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,''))
   .split(' ').filter(w=>w&&!stopWords.has(personalInterestNormalizeV1(w))).slice(0,5);
- if(!words.length)return {};
+ if(!words.length)return {or:'('+fields[0]+'.eq.__nargis_no_match__)'};
  const variants=w=>{
   const base=personalInterestNormalizeV1(w),set=new Set([w,base]);
   for(const v of [w,base]){
