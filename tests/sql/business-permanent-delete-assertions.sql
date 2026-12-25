@@ -15,7 +15,9 @@ begin
   perform set_config('request.jwt.claim.sub',p_user::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('session_id','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')::text,true);
   perform set_config('nargis.test_admin',case when p_admin then 'true' else 'false' end,true);
-end $$;
+end $;
+
+select pg_temp.set_actor('10000000-0000-4000-8000-000000000001',false);
 
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
@@ -135,7 +137,9 @@ do $$ begin
   if exists(select 1 from public.catalog_items where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'catalog item survived'; end if;
   if exists(select 1 from public.offers where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'offer survived'; end if;
   if exists(select 1 from public.entity_photos where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'entity photo survived'; end if;
-  if (select count(*) from public.reports where id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and status='resolved' and business_id is null and offer_id is null and catalog_id is null and post_id is null and review_reason='تم حذف النشاط نهائيًا' and review_revision=2)=3 then null; else raise exception 'moderation reports were not retained and detached'; end if;
+  if (select count(*) from public.reports where id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and status='resolved' and business_id is null and offer_id is null and catalog_id is null and post_id is null and review_reason is null and review_revision=2)=3 then null; else raise exception 'moderation reports were not retained and detached'; end if;
+  if (select count(*) from public.account_notices where entity_type='reports' and entity_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and new_status='resolved')<>3 then raise exception 'reporter notices were not created'; end if;
+  if (select count(*) from public.moderation_audit where entity_type='reports' and entity_id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and previous_status='pending' and new_status='resolved')<>3 then raise exception 'report moderation audit was not recorded'; end if;
   if exists(select 1 from public.listing_photos_v5 where id in ('61000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000002')) then raise exception 'listing photo survived'; end if;
   if not exists(select 1 from public.ad_campaigns_v1 where id='30000000-0000-4000-8000-000000000001' and business_id is null and title='حملة لنشاط محذوف' and target_kind='external' and target_value='https://deleted.invalid/' and not enabled and lifecycle_status='cancelled' and cardinality(placements)=1 and placements[1]='A01' and cardinality(topics)=0 and cardinality(keywords)=0 and cardinality(areas)=1 and areas[1]='all' and paused_at is null and paused_by is null and pause_reason is null) then raise exception 'campaign ledger was not detached and cancelled'; end if;
   if not exists(select 1 from public.ad_merchant_requests_v2 where id='40000000-0000-4000-8000-000000000001' and business_id is null and creative_b64 is null and proof_b64 is null and transfer_number is null and cardinality(placements)=1 and placements[1]='A01' and title='سجل إعلان لنشاط محذوف') then raise exception 'ad request was not redacted'; end if;
