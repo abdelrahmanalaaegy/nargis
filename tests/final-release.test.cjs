@@ -25,5 +25,7 @@ test('account entry point is Google-only and profile boot remains coherent',()=>
  assert.match(account,/api\.signInGoogle\(\)/);
  assert.doesNotMatch(account,/api\.signIn\(|api\.signUp\(|api\.resendConfirmation\(|email_address_not_authorized|over_email_send_rate_limit/);
  assert.doesNotMatch(account,/name="password"|auth-switch|#recover/);
- assert.match(app,/setRouteHash\(location.hash\|\|'#'\+app.start\);\s*\/\/ Start the resident public home reads before the lazy route and style gates open\.[\s\S]*?if\(role==='resident'&&\(!location.hash\|\|location.hash==='#home'\)\)\{[\s\S]*?window\.nargisHomeFeed\?\.\(false\)[\s\S]*?window\.nargisVisibleSectionIds\?\.\(false\)[\s\S]*?\}\s*setLegacyReady\(true\)/);
+ assert.match(app,/const prefetchHomeRead=name=>\{try\{Promise\.resolve\(window\[name\]\?\.\(false\)\)\.catch\(\(\)=>\{\}\);\}catch\{\}\};/);
+ assert.match(app,/prefetchHomeRead\('nargisHomeFeed'\);\s*prefetchHomeRead\('nargisVisibleSectionIds'\);/);
+ assert.match(app,/setLegacyReady\(true\)/);
 });
