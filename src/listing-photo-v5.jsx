@@ -26,7 +26,7 @@ export function ListingPhoto({kind,id,className='',fallback=null,alt=''}) {
  },[kind,id,key]);
  return <span ref={ref} className={className+' listing-photo-v5'}>{photo?.key===key?<img src={photo.src} alt={alt} loading="lazy" decoding="async"/>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
 }
-async function prepareSquareListingPhoto(file){
+export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
  if(!file||(!imageType.startsWith('image/')&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(fileName))||file.size>20*1024*1024)throw Error('اختار صورة JPG أو PNG أو WebP أو HEIC، وحجمها لا يزيد عن 20 ميجابايت.');
  let bitmap=null,url='',source=null,width=0,height=0;
