@@ -88,3 +88,10 @@ test('business account does not repeat the activities shortcut', () => {
   assert.match(account, /<a href="#mine"/);
   assert.match(account, /<a href="#business\/new">إضافة نشاط/);
 });
+
+test('activity quality scan retries automatically when the device reconnects', () => {
+  const workspace = read('src/business-workspace.jsx');
+  assert.match(workspace, /const retryWhenOnline=\(\)=>setQualityAttempt\(value=>value\+1\)/);
+  assert.match(workspace, /addEventListener\('online',retryWhenOnline\)/);
+  assert.match(workspace, /removeEventListener\('online',retryWhenOnline\)/);
+});
