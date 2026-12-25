@@ -1,6 +1,14 @@
 \set ON_ERROR_STOP on
 begin;
 
+do $ begin
+ if not has_function_privilege('authenticated','public.delete_business_permanently_v1(uuid,text,text,bigint)','EXECUTE') then raise exception 'authenticated role cannot execute guarded RPC'; end if;
+ if has_function_privilege('anon','public.delete_business_permanently_v1(uuid,text,text,bigint)','EXECUTE') then raise exception 'anon role can execute guarded RPC'; end if;
+ if has_table_privilege('authenticated','nargis_private.business_deletion_audit','SELECT') then raise exception 'authenticated role can read private deletion audit'; end if;
+ if has_table_privilege('authenticated','nargis_private.business_deletion_audit','INSERT') then raise exception 'authenticated role can write private deletion audit'; end if;
+ if has_table_privilege('authenticated','public.businesses','DELETE') then raise exception 'authenticated role can bypass the guarded delete RPC'; end if;
+end $;
+
 create or replace function pg_temp.set_actor(p_user uuid,p_admin boolean default false)
 returns void language plpgsql as $$
 begin
