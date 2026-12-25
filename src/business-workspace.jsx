@@ -34,8 +34,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{}});
   const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:true,directory_section_ids:['shops']});
   const [notice,setNotice]=useState('');
-  const [savedItemId,setSavedItemId]=useState('');
-  const [savedItemStatus,setSavedItemStatus]=useState('');
   const [errors,setErrors]=useState({});
   const [photoFiles,setPhotoFiles]=useState({cover:null,card:null});
   const [saving,setSaving]=useState(false);
@@ -195,6 +193,8 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [saving,setSaving]=useState(false);
   const [deletingItem,setDeletingItem]=useState(false);
   const [itemDeleteNotice,setItemDeleteNotice]=useState('');
+  const [savedItemId,setSavedItemId]=useState('');
+  const [savedItemStatus,setSavedItemStatus]=useState('');
   const [attempt,setAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteNotice,setDeleteNotice]=useState('');
