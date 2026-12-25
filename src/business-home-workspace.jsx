@@ -100,12 +100,12 @@ export function createBusinessHome(shared) {
         </article>)}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
         </>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
       </>:null}
-      {deleteTarget?<div className="merchant-hard-delete-backdrop">
+      {deleteTarget?<div className="merchant-hard-delete-backdrop" onKeyDown={event=>{if(event.key==='Escape'&&!deleteBusy){setDeleteTarget(null);setDeleteName('');setDeleteNotice('');}}}>
         <section className="merchant-hard-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="merchant-hard-delete-title">
           <h2 id="merchant-hard-delete-title">حذف النشاط نهائيًا</h2>
           <p>الحذف نهائي ولا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ فقط بالسجلات المالية أو التدقيقية التي يجب حفظها بعد إخفاء بيانات النشاط.</p>
           <label>اكتب اسم النشاط للتأكيد: <strong>{deleteTarget.name}</strong>
-            <input value={deleteName} onChange={event=>setDeleteName(event.target.value)} autoComplete="off" disabled={deleteBusy} />
+            <input autoFocus value={deleteName} onChange={event=>setDeleteName(event.target.value)} autoComplete="off" disabled={deleteBusy} />
           </label>
           <p className="merchant-hard-delete-warning" role="status" aria-live="polite">{deleteNotice}</p>
           <div className="merchant-hard-delete-actions">
