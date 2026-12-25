@@ -40,7 +40,7 @@ test('oldest non-deleted activity keeps a duplicate name and only the owner sees
 });
 
 test('merchant compliance checks run in the background and are visible only to admin',()=>{
- const background=read('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql');
+ const background=fs.readFileSync('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql','utf8');
  assert.doesNotMatch(merchantHome,/complianceIssues|compliancePending|complianceError/);
  assert.doesNotMatch(merchantForm,/window\.nargisBusinessQualityFeed|business-quality-summary|جودة بيانات النشاط/);
  assert.match(background,/cron\.schedule\(/);
