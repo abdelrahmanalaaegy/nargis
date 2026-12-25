@@ -26,7 +26,7 @@ test('Rawnaq owner duplicate points to approved non-deleted primary without merg
   assert.match(ownerHome,/duplicate\.primary\.id/);
   assert.match(ownerHome,/فتح النشاط الأساسي/);
   assert.match(ownerHome,/merchant-home-business-entry/);
-  assert.match(ownerHome,/نسخة أخرى محفوظة من الاسم نفسه/);
+  assert.match(ownerHome,/اسم مشابه لنشاط آخر/);
   assert.match(ownerHome,/normalize\('NFKC'\)/);
   assert.match(ownerHome,/u064B/);
   assert.doesNotMatch(ownerHome,/690b7849-de04-476a-b608-a85b610df24e/);
