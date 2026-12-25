@@ -51,6 +51,7 @@ test('merchant and admin UIs require typing the exact activity name before perma
   const merchant = read('src/business-home-workspace.jsx');
   const admin = read('n18.js');
   const api = read('reference-ui.js');
+  const roleSplit = read('scripts/legacy-role-split.mjs');
   assert.match(merchant, /deleteName\.trim\(\)!==deleteTarget\.name/);
   assert.match(merchant, /حذف النشاط نهائيًا/);
   assert.match(admin, /data-business-name=/);
@@ -58,6 +59,7 @@ test('merchant and admin UIs require typing the exact activity name before perma
   assert.match(admin, /data-action="delete"/);
   assert.match(api, /nargisDeleteBusinessPermanentlyV1/);
   assert.match(api, /delete_business_permanently_v1/);
+  assert.match(roleSplit, /nargisDeleteBusinessPermanentlyV1/);
   assert.match(admin, /business_soft_delete:'أرشف نشاطًا'/);
   assert.match(admin, /business_hard_delete:'حذف نشاطًا نهائيًا'/);
 });
