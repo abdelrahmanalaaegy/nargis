@@ -26,7 +26,7 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
     assert.ok(html.includes(image), file + ' must use its own app artwork');
-    assert.match(html, /property="og:image:type" content="image\\/webp"/, file);
+    assert.match(html, /property="og:image:type" content="image\/webp"/, file);
     assert.match(html, /property="og:image:width" content="1200"/, file);
     assert.match(html, /property="og:image:height" content="1200"/, file);
   }
@@ -116,7 +116,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   assert.match(html, /زور متجر تجريبي \| النرجس/);
   assert.match(html, /زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\./);
   assert.match(html, /assets\/og\/activity-fallback\.webp/);
-  assert.match(html, /property="og:image:type" content="image\\/webp"/);
+  assert.match(html, /property="og:image:type" content="image\/webp"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="1200"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
