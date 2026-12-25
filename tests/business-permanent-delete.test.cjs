@@ -53,7 +53,7 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
   assert.match(queueClose, /rejection_reason = case when status = 'rejected' then 'تم حذف النشاط نهائيًا' else null end/i);
   assert.match(queueClose, /alter table public\.reports[\s\S]*num_nonnulls\(business_id,post_id,offer_id,catalog_id\)=0 and status in \('resolved','dismissed'\)/i);
   assert.match(queueClose, /update public\.reports r[\s\S]*status = 'resolved'[\s\S]*review_revision = r\.review_revision \+ 1/i);
-  assert.match(queueClose, /review_reason = null/i);
+  assert.match(queueClose, /review_reason = case when r\.status = 'resolved' then r\.review_reason else null end/i);
   assert.match(queueClose, /set_config\('nargis\.ads_lifecycle_action',coalesce\(v_previous_ads_action,''\),true\)/i);
   assert.match(auditRetention, /alter column actor_id drop not null[\s\S]*on delete set null/i);
   assert.match(sql, /update nargis_private\.business_taxonomy_review_queue[\s\S]*set business_id = null/i);
