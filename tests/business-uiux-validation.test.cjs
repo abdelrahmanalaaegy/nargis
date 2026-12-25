@@ -49,7 +49,7 @@ test('saving a new product keeps the form ready for the next product and preserv
   assert.match(source, /!itemId&&type==='catalog_items'/);
   assert.match(source, /setSavedItemId\(saved\?\.id\|\|''\)/);
   assert.match(source, /setItem\(\{name:'',title:'',kind:'product'/);
-  assert.match(source, /إضافة المنتج التالي مباشرة/);
+  assert.match(source, /أضف المنتج التالي مباشرة/);
   assert.match(source, /ListingPhotoEditor key=\{\'saved-\'\+savedItemId\}/);
 });
 test('activity tabs and controls retain spacing on narrow screens', () => {
