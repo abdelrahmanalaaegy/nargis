@@ -19,6 +19,8 @@
 .important-place-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
 .important-place-category-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:128px;padding:14px 8px;border:1px solid #eee8f2;border-radius:19px;background:linear-gradient(160deg,#fff 35%,#faf7ff);color:#21152b;box-shadow:0 5px 18px #27133308;text-align:center;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
 .important-place-category-card:active{transform:scale(.97)}
+.important-place-category-card.active,.important-place-category-card[aria-pressed="true"]{border-color:#805ff6;background:linear-gradient(160deg,#fff 25%,#f2edff);box-shadow:0 0 0 2px #805ff622,0 7px 20px #27133310}.important-place-category-card.active .important-place-category-icon,.important-place-category-card[aria-pressed="true"] .important-place-category-icon{background:#e6dcff;color:#43218f}
+
 .important-place-category-card:focus-visible{outline:3px solid #805ff6;outline-offset:3px}
 .important-place-category-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:#f0eaff;color:#5731a3}
 .important-place-category-card b{font-size:13px;line-height:1.4;font-weight:900}
