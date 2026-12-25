@@ -833,3 +833,19 @@ body[data-app-role="control"] #main .account-email18 {
     width: 100%;
   }
 }
+
+/* Permanent activity deletion is intentionally distinct from reversible archive. */
+body[data-app-role=control] .account-card18 .btn.danger,
+body[data-app-role=control] .business-hard-delete-sheet18 .btn.danger{
+  border:1px solid #a52222;background:#a52222;color:#fff;
+}
+body[data-app-role=control] .business-hard-delete-sheet18 .notice{
+  border-inline-start:3px solid #b45309;padding:10px 12px;background:#fff8ed;
+}
+body[data-app-role=control] .business-hard-delete-sheet18 .field input,
+body[data-app-role=control] .business-hard-delete-sheet18 .field textarea{
+  width:100%;box-sizing:border-box;
+}
+body[data-app-role=control] .business-hard-delete-sheet18 [role=status]{
+  min-height:20px;color:#a52222;font-weight:700;
+}

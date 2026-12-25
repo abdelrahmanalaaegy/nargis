@@ -60,3 +60,32 @@ body[data-app-role=business] .business-social-fields{padding:0 13px}
 body[data-app-role=business] .business-social-fields>p{margin:0 0 10px;font-size:11px}
 body[data-app-role=business] .business-social-fields .business-form-row{margin:0 0 10px}
 body[data-app-role=business] .business-social-fields .field{margin:0 0 10px}
+
+/* Explicit irreversible business deletion is visually distinct from reversible hiding. */
+body[data-app-role=business] .owned-business-delete{
+  grid-column:2/-1;justify-self:start;margin-top:2px;
+  min-height:38px;padding:8px 12px;border:1px solid #f2c5c5;border-radius:10px;
+  background:#fff7f7;color:#a52222;font:inherit;font-size:12px;font-weight:800;cursor:pointer;
+}
+body[data-app-role=business] .owned-business-delete:focus-visible,
+body[data-app-role=business] .merchant-hard-delete-dialog button:focus-visible,
+body[data-app-role=business] .merchant-hard-delete-dialog input:focus-visible{
+  outline:3px solid #b45309;outline-offset:2px;
+}
+body[data-app-role=business] .merchant-hard-delete-backdrop{
+  position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;
+  background:rgba(18,24,38,.62);
+}
+body[data-app-role=business] .merchant-hard-delete-dialog{
+  width:min(100%,480px);max-height:min(90vh,680px);overflow:auto;padding:22px;
+  border:1px solid #f1caca;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.24);
+}
+body[data-app-role=business] .merchant-hard-delete-dialog h2{margin:0 0 10px;color:#a52222;font-size:20px}
+body[data-app-role=business] .merchant-hard-delete-dialog>p{line-height:1.8;color:#4b5563;font-size:13px}
+body[data-app-role=business] .merchant-hard-delete-dialog label{display:grid;gap:8px;margin-top:16px;font-size:13px;font-weight:700}
+body[data-app-role=business] .merchant-hard-delete-dialog label strong{color:#1f2937}
+body[data-app-role=business] .merchant-hard-delete-dialog input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+body[data-app-role=business] .merchant-hard-delete-warning{min-height:22px;color:#a52222;font-weight:700}
+body[data-app-role=business] .merchant-hard-delete-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
+body[data-app-role=business] .merchant-hard-delete-actions .danger{border:1px solid #a52222;background:#a52222;color:#fff}
+body[data-app-role=business] .merchant-hard-delete-actions button:disabled{opacity:.5;cursor:not-allowed}
