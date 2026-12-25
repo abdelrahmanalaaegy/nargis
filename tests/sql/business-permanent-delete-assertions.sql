@@ -41,6 +41,12 @@ insert into public.catalog_items(id,business_id,name) values
  ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','منتج مؤقت');
 insert into public.offers(id,business_id,title) values
  ('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','عرض مؤقت');
+insert into public.reports(id,reporter_id,business_id,reason,status)
+values ('71000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','بلاغ عن النشاط يحتاج مراجعة','pending');
+insert into public.reports(id,reporter_id,offer_id,reason,status)
+values ('71000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','بلاغ عن العرض يحتاج مراجعة','pending');
+insert into public.reports(id,reporter_id,catalog_id,reason,status)
+values ('71000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','بلاغ عن المنتج يحتاج مراجعة','pending');
 insert into public.listing_photos_v5(id,catalog_id,offer_id) values
  ('61000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001',null),
  ('61000000-0000-4000-8000-000000000002',null,'60000000-0000-4000-8000-000000000001');
@@ -129,6 +135,7 @@ do $$ begin
   if exists(select 1 from public.catalog_items where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'catalog item survived'; end if;
   if exists(select 1 from public.offers where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'offer survived'; end if;
   if exists(select 1 from public.entity_photos where business_id='20000000-0000-4000-8000-000000000001') then raise exception 'entity photo survived'; end if;
+  if (select count(*) from public.reports where id in ('71000000-0000-4000-8000-000000000001','71000000-0000-4000-8000-000000000002','71000000-0000-4000-8000-000000000003') and status='resolved' and business_id is null and offer_id is null and catalog_id is null and post_id is null and review_reason='تم حذف النشاط نهائيًا' and review_revision=2)=3 then null; else raise exception 'moderation reports were not retained and detached'; end if;
   if exists(select 1 from public.listing_photos_v5 where id in ('61000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000002')) then raise exception 'listing photo survived'; end if;
   if not exists(select 1 from public.ad_campaigns_v1 where id='30000000-0000-4000-8000-000000000001' and business_id is null and title='حملة لنشاط محذوف' and target_kind='external' and target_value='https://deleted.invalid/' and not enabled and lifecycle_status='cancelled' and cardinality(placements)=1 and placements[1]='A01' and cardinality(topics)=0 and cardinality(keywords)=0 and cardinality(areas)=1 and areas[1]='all' and paused_at is null and paused_by is null and pause_reason is null) then raise exception 'campaign ledger was not detached and cancelled'; end if;
   if not exists(select 1 from public.ad_merchant_requests_v2 where id='40000000-0000-4000-8000-000000000001' and business_id is null and creative_b64 is null and proof_b64 is null and transfer_number is null and cardinality(placements)=1 and placements[1]='A01' and title='سجل إعلان لنشاط محذوف') then raise exception 'ad request was not redacted'; end if;
