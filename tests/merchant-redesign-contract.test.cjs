@@ -94,8 +94,9 @@ test('merchant navigation keeps dashboard, promotion, notices and account in the
 });
 
 test('primary add-business shortcut preserves the original route and receives the new visual treatment',()=>{
-  assert.match(home,/<a href="#business\/new">إضافة نشاط<\/a>/);
-  assert.match(styles,/merchant-page-heading>a\[href="#business\/new"\]/);
+  assert.match(home,/<a className="btn" href="#business\/new">إضافة أول نشاط<\/a>/);
+  assert.match(styles,/\.merchant-home-empty \.btn/);
+  assert.doesNotMatch(home,/إضافة نشاط<\/a>/,'existing-activity home must not show a second add action');
 });
 
 test('merchant-only stylesheet is not added to resident or admin startup CSS',()=>{
@@ -195,7 +196,8 @@ test('merchant activity category and directory placement are guided by specialty
   assert.match(merchantListings,/const businessCategories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(reference,/const allowed=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
   assert.match(reference,/const categories=new Set\(\['shops','grocery','food','beauty','services','home_services'/);
-  assert.match(business,/assignedDirectorySections/);
+  assert.match(business,/directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
+  assert.doesNotMatch(business,/الأدلة التي يظهر فيها نشاطك/);
   assert.match(business,/التخصص مطلوب/);
   assert.match(business,/\['duplicate','checking','unknown'\]\.includes\(nameCheck\.status\)/);
   assert.doesNotMatch(business,/directorySearch|visibleDirectorySections/);
@@ -303,8 +305,10 @@ test('merchant can save validated social links and residents see only safe HTTPS
 test('business soft deletion is owner-only, reversible, and hidden from public listings',()=>{
   assert.match(business,/window\.nargisSoftDeleteBusiness\(businessId\)/);
   assert.match(business,/window\.nargisRestoreBusiness\(businessId\)/);
-  assert.match(business,/إخفاء النشاط من دليل السكان/);
-  assert.match(business,/merchant-danger-zone/);
+  assert.match(business,/التحكم في ظهور نشاطك داخل دليل السكان/);
+  assert.match(business,/settingsView==='visibility'/);
+  assert.match(business,/settingsView==='delete'/);
+  assert.doesNotMatch(business,/merchant-danger-zone/);
   assert.match(business,/merchant-confirm-sheet/);
   assert.match(business,/aria-describedby="merchant-confirm-description"/);
   assert.match(business,/event\.key!=='Tab'/);
@@ -370,7 +374,8 @@ test('business-only RTL design tokens and typography are consistent',()=>{
 
 test('business form memoizes specialty and directory lookup lists across field edits',()=>{
   assert.match(business,/specialties=useMemo\(/);
-  assert.match(business,/assignedDirectorySections=useMemo\(/);
+  assert.match(business,/directoryMap\.filter\(x=>x\.subcategory_id===id\)/);
+  assert.match(business,/directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
 });
 
 test('business typography uses an installed system-first Arabic font stack without external font requests',()=>{
