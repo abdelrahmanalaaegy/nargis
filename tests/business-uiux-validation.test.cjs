@@ -8,7 +8,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('business form validates both steps and blocks silent submission', () => {
   const source = read('src/business-workspace.jsx');
   assert.match(source, /noValidate/);
-  for (const step of [1,2,3,4]) assert.ok(source.includes(`collectStepErrors(${step})`));
+  assert.match(source,/\[1,2,3,4\]\.reduce\(/);
+  assert.match(source,/for\(let stepNumber=1;stepNumber<=4;stepNumber\+\+\)/);
+  assert.match(source,/collectStepErrors\(stepNumber\)/);
   assert.match(source, /focusValidationError/);
   assert.match(source, /scrollIntoView\?\.\(\{behavior:'smooth',block:'center'\}\)/);
   assert.match(source, /business-validation-summary/);
