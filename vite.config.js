@@ -108,7 +108,18 @@ function legacyShell() {
       const roleParts=splitLegacy(originalRuntime);
       const runtime=roleParts.common;
       // Preserve the classic script's top-level names and execution order.
-      const compact = (await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:true,legalComments:'inline',sourcemap:false})).code;
+      let compact;
+      try {
+        compact=(await transformWithEsbuild(runtime,'legacy-runtime.js',{target:'esnext',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:true,legalComments:'inline',sourcemap:false})).code;
+      } catch(error) {
+        const match=String(error?.message||error).match(/legacy-runtime\\.js:(\\d+):(\\d+)/);
+        if(match){
+          const line=runtime.split('\\n')[Number(match[1])-1]||'';
+          const column=Number(match[2]);
+          console.error('LEGACY_RUNTIME_PARSE_CONTEXT '+line.slice(Math.max(0,column-350),Math.min(line.length,column+350)));
+        }
+        throw error;
+      }
       if(!compact || Buffer.byteLength(compact)>=Buffer.byteLength(runtime))throw Error('Runtime compression did not reduce size');
       const runtimeVersion=createHash('sha256').update(compact).digest('hex').slice(0,16);
       const runtimeURL='./legacy-runtime.js?v='+runtimeVersion;
