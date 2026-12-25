@@ -33,6 +33,7 @@ test('resident store share action uses the crawler-readable route and sends usef
   const source = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
   assert.ok(source.includes("new URL('/share/store/'+encodeURIComponent(id),location.origin)"));
   assert.ok(source.includes("navigator.share({title:result.business.name,text:result.business.description||'شاهد تفاصيل النشاط على النرجس',url})"));
+  assert.ok(source.includes('aria-label="مشاركة النشاط" onClick={share}'));
 });
 
 test('store share HTML escapes merchant content and emits crawler metadata', async () => {
