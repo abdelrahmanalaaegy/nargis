@@ -45,7 +45,11 @@ create table nargis_private.admin_control_audit(
   actor_id uuid references auth.users(id) on delete set null,
   target_type text not null,
   target_id uuid not null,
-  action text not null,
+  action text not null check (action in (
+    'account_suspend','account_unsuspend','account_soft_delete','account_restore',
+    'admin_grant','admin_revoke','business_pause','business_resume',
+    'business_soft_delete','business_restore','business_hard_delete'
+  )),
   reason text not null,
   before_state jsonb not null,
   after_state jsonb not null,

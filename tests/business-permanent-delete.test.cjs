@@ -6,6 +6,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
+test('hard-delete audit action is allowed by the production audit constraint', () => {
+  const migration = read('supabase/migrations/20261225110000_nargis_business_hard_delete_audit_action_v1.sql');
+  const fixture = read('tests/sql/business-permanent-delete-fixture.sql');
+  assert.match(migration, /admin_control_audit_action_check/i);
+  assert.match(migration, /business_hard_delete/);
+  assert.match(fixture, /action text not null check \(action in \([\s\S]*business_hard_delete[\s\S]*\)\)/i);
+});
+
 test('permanent business deletion is a guarded database RPC, not a client-side delete', () => {
   const sql = read('supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql');
   assert.match(sql, /create or replace function nargis_private\.delete_business_permanently_v1/i);
