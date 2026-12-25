@@ -8,12 +8,11 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('business form validates both steps and blocks silent submission', () => {
   const source = read('src/business-workspace.jsx');
   assert.match(source, /noValidate/);
-  assert.match(source, /collectStepErrors\(1\)/);
-  assert.match(source, /collectStepErrors\(2\)/);
+  for (const step of [1,2,3,4]) assert.ok(source.includes(`collectStepErrors(${step})`));
   assert.match(source, /focusValidationError/);
   assert.match(source, /scrollIntoView\?\.\(\{behavior:'smooth',block:'center'\}\)/);
   assert.match(source, /business-validation-summary/);
-  assert.match(source, /data-invalid=/);
+  assert.match(source, /aria-invalid=/);
   assert.match(source, /business-field-error/);
 });
 test('business social links are named and forced to LTR', () => {
@@ -37,7 +36,7 @@ test('business home is a concise activity launcher with direct activity entry', 
   assert.match(source, /اسم مشابه لنشاط آخر/);
   assert.match(source, /merchant-home-business/);
   assert.match(source, /'paused','deleted'/);
-  assert.match(source, /إضافة نشاط/);
+  assert.match(source, /إضافة أول نشاط/);
   assert.doesNotMatch(source, /التقييمات والجودة|حذف النشاط نهائيًا|إدارة النسخة الأساسية|تحتاج متابعة/);
   assert.doesNotMatch(source, /merchant-stats|merchant-compliance/);
 });
@@ -50,7 +49,7 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.match(source, /حذف النشاط نهائيًا/);
   assert.match(source, /permanentDeleteName\.trim\(\)!==String\(data\.business\?\.name\|\|''\)/);
   assert.match(source, /activeTab==='overview'&&!deleted&&data\.business\?\.status==='approved'/);
-  assert.match(source, /تقييمات نشاطك/);
+  assert.match(source, /التقييمات والجودة/);
   assert.match(source, /settingsView==='main'/);
   assert.match(source, /settingsView==='visibility'/);
   assert.match(source, /settingsView==='delete'/);
