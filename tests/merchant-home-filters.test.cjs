@@ -6,12 +6,11 @@ const resident=fs.readFileSync('src/resident-home-workspace.jsx','utf8');
 const residentCss=fs.readFileSync('src/resident-home.css','utf8');
 const icons=fs.readFileSync('src/main.jsx','utf8');
 
-test('merchant activity filters cover live status buckets and handle empty selections',()=>{
- for(const id of ['all','approved','pending','rejected','paused','deleted','other'])assert.ok(business.includes("id:'"+id+"'"),id);
+test('merchant activity filters cover supported status buckets and handle empty selections',()=>{
+ for(const id of ['all','approved','pending','rejected','paused','deleted'])assert.ok(business.includes("id:'"+id+"'"),id);
  assert.match(business,/businessFilter==='deleted'/);
  assert.match(business,/businessFilter==='paused'/);
- assert.match(business,/businessFilter==='other'/);
- assert.match(business,/needsAttention/);
+ assert.doesNotMatch(business,/businessFilter==='other'|needsAttention/);
  assert.match(business,/مفيش أنشطة بالحالة دي/);
  assert.match(business,/aria-pressed=\{businessFilter===filter\.id\}/);
 });
