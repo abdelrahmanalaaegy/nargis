@@ -38,8 +38,7 @@ export function ResidentImportantPlaces({ready,Icon}){
  const openSmartSearch=term=>{
   const q=String(term||'').trim();
   if(!q)return;
-  window.nargisDirectoryUpdate?.({q,cat:'',sort:'auto',page:0});
-  location.hash='#directory-ui';
+  window.nargisOpenDirectory?.(q);
  };
  useEffect(()=>{if(!ready)return;const controller=new AbortController();setState('loading');window.nargisImportantPlacesFeed({signal:controller.signal}).then(data=>{if(!controller.signal.aborted){setRows(data);setState('ready')}}).catch(()=>{if(!controller.signal.aborted)setState('error')});return()=>controller.abort()},[ready,attempt]);
  const filtered=useMemo(()=>rows.filter(r=>(category==='all'||r.category===category)&&(!query||[r.name,r.address,r.description].join(' ').toLowerCase().includes(query.toLowerCase()))),[rows,category,query]);
