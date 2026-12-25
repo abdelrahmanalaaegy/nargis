@@ -8,7 +8,6 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('permanent business deletion is a guarded database RPC, not a client-side delete', () => {
   const sql = read('supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql');
-  const queueClose = read('supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql');
   assert.match(sql, /create or replace function nargis_private\.delete_business_permanently_v1/i);
   assert.match(sql, /security definer\s+set search_path = ''/i);
   assert.match(sql, /require_active_session\(\)/i);
@@ -38,6 +37,7 @@ test('hard deletion preserves required ad ledgers while redacting activity-ident
 
 test('taxonomy history and a minimal deletion audit survive without retaining the business row', () => {
   const sql = read('supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql');
+  const queueClose = read('supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql');
   assert.match(sql, /create table if not exists nargis_private\.business_deletion_audit/i);
   assert.match(sql, /business_taxonomy_admin_change_audit[\s\S]*on delete set null/i);
   assert.match(sql, /business_taxonomy_review_audit[\s\S]*on delete set null/i);
