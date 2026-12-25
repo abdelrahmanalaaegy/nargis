@@ -290,6 +290,9 @@ async function adminBusinessesControl18(v,raw='0',query=''){
      const messages={not_found:'النشاط غير موجود.',unauthorized:'الحساب غير مخوّل لحذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط؛ حدّث القائمة وحاول مجددًا.',protected_owner:'هذا النشاط تابع لحساب محمي.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_linked_ad_request:'هناك طلب إعلاني مرتبط بحملة نشطة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.',reason_required:'سبب الحذف مطلوب.'};
      status.textContent=messages[data?.state]||'تعذر تأكيد الحذف النهائي.';button.disabled=false;button.removeAttribute('aria-busy');return;
     }
+    if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function'){
+     for(const endpoint of ['/rest/v1/businesses','/rest/v1/business_directory_sections','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/entity_photos','/rest/v1/listing_photos_v5'])window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint}}));
+    }
     window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');
     if(current(v))route();
    }catch(error){status.textContent=String(error?.message||'تعذر حذف النشاط. حدّث القائمة وحاول مجددًا.');button.disabled=false;button.removeAttribute('aria-busy');}
