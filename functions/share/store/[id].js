@@ -103,7 +103,7 @@ export async function onRequest({ request, params, env }) {
   const siteOrigin = url.origin;
   const hostname = url.hostname.toLowerCase();
   if (hostname !== 'elnargis.pages.dev' && !hostname.endsWith('.elnargis.pages.dev')) return new Response('Not found', { status: 404 });
-  const fallbackImage = siteOrigin + '/assets/hd/store.webp';
+  const fallbackImage = siteOrigin + '/assets/og/store-discovery.svg';
   const appUrl = siteOrigin + '/#store/' + id;
 
   if (url.searchParams.get('image') === '1') {
@@ -140,7 +140,7 @@ export async function onRequest({ request, params, env }) {
     try { photo = await approvedStorePhoto(id, env); } catch {}
     const canonical = siteOrigin + '/share/store/' + id;
     const image = photo ? canonical + '?image=1' : fallbackImage;
-    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/webp', photo ? 1200 : 508, photo ? 900 : 340, siteOrigin), {
+    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/svg+xml', photo ? 1200 : 1200, photo ? 900 : 630, siteOrigin), {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=900',
