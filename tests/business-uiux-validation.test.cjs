@@ -46,6 +46,13 @@ test('activity management is organized into four clear tabs and sensitive action
 });
 test('saving a new product keeps the form ready for the next product and preserves photo editing', () => {
   const source = read('src/business-workspace.jsx');
+  const formStart = source.indexOf('export function BusinessForm');
+  const managerStart = source.indexOf('export function BusinessManage');
+  const formSource = source.slice(formStart, managerStart);
+  const managerSource = source.slice(managerStart);
+  assert.doesNotMatch(formSource, /const \[savedItemId,setSavedItemId\]/);
+  assert.match(managerSource, /const \[savedItemId,setSavedItemId\]=useState\(''\)/);
+  assert.match(managerSource, /const \[savedItemStatus,setSavedItemStatus\]=useState\(''\)/);
   assert.match(source, /!itemId&&type==='catalog_items'/);
   assert.match(source, /setSavedItemId\(saved\?\.id\|\|''\)/);
   assert.match(source, /setItem\(\{name:'',title:'',kind:'product'/);
@@ -58,4 +65,13 @@ test('activity tabs and controls retain spacing on narrow screens', () => {
   assert.match(css, /gap:12px/);
   assert.match(css, /@media\(max-width:420px\)/);
   assert.match(css, /overflow-wrap:anywhere/);
+});
+
+
+test('mobile visual test scopes Supabase traffic tracking across business management assertions', () => {
+  const source = read('tests/browser/human-readable-ui.mobile.cjs');
+  const declaration = source.indexOf("const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };");
+  const businessBranch = source.indexOf("if (role === 'business')");
+  assert.ok(declaration >= 0 && declaration < businessBranch, 'traffic tracker must be declared before the business-only branch');
+  assert.match(source, /supabaseTraffic\.requests\.some\(item => item\.method === 'GET' && item\.path === '\/rest\/v1\/offers'\)/);
 });
