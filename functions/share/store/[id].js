@@ -58,7 +58,7 @@ async function approvedStorePhoto(id) {
   return selected ? decodePhoto(selected.image_b64) : null;
 }
 
-function pageHtml(store, url, imageUrl) {
+export function pageHtml(store, url, imageUrl, imageType = 'image/png') {
   const name = String(store.name || 'متجر في النرجس').slice(0, 100);
   const description = String(store.description || 'اكتشف تفاصيل النشاط وطرق التواصل من دليل النرجس.').slice(0, 220);
   const title = name + ' | النرجس';
@@ -77,7 +77,7 @@ function pageHtml(store, url, imageUrl) {
     '<meta property="og:image" content="' + safeImage + '">' +
     '<meta property="og:image:secure_url" content="' + safeImage + '">' +
     '<meta property="og:image:alt" content="' + safeTitle + '">' +
-    '<meta property="og:image:type" content="image/jpeg">' +
+    '<meta property="og:image:type" content="' + escapeHtml(imageType) + '">' +
     '<meta name="twitter:card" content="summary_large_image">' +
     '<meta name="twitter:title" content="' + safeTitle + '">' +
     '<meta name="twitter:description" content="' + safeDescription + '">' +
@@ -121,11 +121,11 @@ export async function onRequest({ request, params }) {
     if (!store) return new Response('المتجر غير متاح حاليًا.', {
       status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
     });
-    let hasPhoto = false;
-    try { hasPhoto = !!(await approvedStorePhoto(id)); } catch {}
+    let photo = null;
+    try { photo = await approvedStorePhoto(id); } catch {}
     const canonical = RESIDENT_ORIGIN + '/share/store/' + id;
-    const image = hasPhoto ? canonical + '?image=1' : FALLBACK_IMAGE;
-    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image), {
+    const image = photo ? canonical + '?image=1' : FALLBACK_IMAGE;
+    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/png'), {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=900',
