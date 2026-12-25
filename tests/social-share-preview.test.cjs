@@ -138,6 +138,20 @@ test('share preview endpoint rejects non-read methods', async () => {
   assert.equal(response.headers.get('allow'), 'GET, HEAD');
 });
 
+
+test('business and admin Pages hosts cannot serve or redirect resident store previews', async () => {
+  const { onRequest } = await loadHandler();
+  for (const host of ['nargis-business.pages.dev', 'nargis-admin.pages.dev']) {
+    const response = await onRequest({
+      request: new Request('https://' + host + '/share/store/' + id, {
+        headers: { 'user-agent': 'WhatsApp/2.24.1' }
+      }),
+      params: { id }
+    });
+    assert.equal(response.status, 404, host);
+  }
+});
+
 test('invalid IDs are rejected before any public database request', async () => {
   const { onRequest } = await loadHandler();
   const response = await onRequest({
