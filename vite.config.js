@@ -174,7 +174,7 @@ function legacyShell() {
       }
       if(!lazyFiles.length)throw Error('No lazy route chunks produced');
       // Only dynamic store-share URLs need a Pages Function; keep all static app assets on the static path.
-      writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['/share/store/*'], exclude: [] }));
+      writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['/share/store/*','/share/product/*'], exclude: [] }));
       console.log('PERF V6 initial_js_bytes='+initialFiles.filter(x=>x.endsWith('.js')).reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' deferred_js_bytes='+lazyFiles.reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' chunks='+lazyFiles.join(','));
       const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();
       const digest = createHash('sha256');
