@@ -264,9 +264,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     finally{setDeletingItem(false);}
   };
   return <div className="business-manage-page">
-    <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
+    <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
-    {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول للمتابعة</b><p>إدارة المنتجات والعروض مرتبطة بحساب صاحب النشاط.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
+    {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول للمتابعة</b><p>المنتجات والعروض متاحة من حساب صاحب النشاط.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='unavailable'?<section className="role-home-message"><b>النشاط غير متاح لهذه العملية</b><p>تأكد من ملكية النشاط أو حالة اعتماده.</p><a className="btn secondary" href="#mine">العودة لأنشطتي</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل بيانات النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(x=>x+1)}>حاول مرة تانية</button></section>:null}
     {state==='ready'&&mode==='manage'?<>
@@ -274,7 +274,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
       <nav className="business-activity-tabs" aria-label="أقسام النشاط">{[['overview','نظرة عامة'],['products','المنتجات'],['offers','العروض'],['settings','الإعدادات']].map(([key,label])=><button type="button" key={key} className={activeTab===key?'is-active':''} aria-pressed={activeTab===key} onClick={()=>{setActiveTab(key);if(key==='settings')setSettingsView('main');}}>{label}</button>)}</nav>
       {activeTab==='overview'&&!deleted&&<section className="lock-tools" aria-label="أدوات النشاط"><h2>أدوات النشاط</h2><div className="lock-tools-grid">
         <a href={`#business-life/${encodeURIComponent(businessId)}`}><Icon name="home" size={21}/><span>الحالة والمواعيد</span></a>
-        {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>إدارة المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
+        {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
         </div></section>}
       {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ تقييمات نشاطك</span><small>آراء العملاء الخاصة ‹</small></a>}
       {activeTab==='overview'&&!deleted&&data.business?.status==='approved'?<section className="business-metrics" aria-label="حضور النشاط"><div><small>الإحصائيات</small><b>حضور نشاطك</b></div><p className="business-metrics-empty">لا توجد إحصائيات موثوقة متاحة حاليًا. ستظهر الأرقام هنا بعد تفعيل قياس التفاعلات الفعلية.</p></section>:null}
