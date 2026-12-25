@@ -81,7 +81,7 @@ function directorySpecialtyId(value){const v=String(value||'');return v.startsWi
 const directoryCursorPages=new Map();
 function directoryCursorState(key){
  let value=directoryCursorPages.get(key);
- if(!value){value={businesses:[null],products:[null],offers:[null],posts:[null]};directoryCursorPages.set(key,value);}
+ if(!value){value={businesses:[null],products:[null],offers:[null],posts:[null],places:[null]};directoryCursorPages.set(key,value);}
  while(directoryCursorPages.size>20)directoryCursorPages.delete(directoryCursorPages.keys().next().value);
  return value;
 }
@@ -501,8 +501,21 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  };
  const placesQuery=async()=>{
   if(safeCat)return [];
-  const p={select:'id,category,name,description,address,phone,latitude,longitude,hours_text,updated_at,sort_order',is_active:'eq.true',order:'updated_at.desc,id.asc',limit:'25',offset:String(safePage*24),...smartSearchV51(term,['name','description','address','category'])};
-  return api.rest('important_places',p,{public:true,signal});
+  const cursor=directoryCursorFor(cursors,'places',safePage);
+  if(cursor===false)return [];
+  const p={select:'id,category,name,description,address,phone,latitude,longitude,hours_text,updated_at,sort_order',is_active:'eq.true',order:'updated_at.desc,id.asc',limit:'25',...smartSearchV51(term,['name','description','address','category'])};
+  if(cursor){
+   const clauses=[];
+   if(p.and){const value=String(p.and);clauses.push(value.startsWith('(')&&value.endsWith(')')?value.slice(1,-1):value);}
+   if(p.or)clauses.push('or'+String(p.or));
+   if(clauses.length)p.and='('+clauses.join(',')+')';
+   p.or='(updated_at.lt.'+cursor.updated_at+',and(updated_at.eq.'+cursor.updated_at+',id.gt.'+cursor.id+'))';
+  }
+  const rows=await api.rest('important_places',p,{public:true,signal});
+  const visible=rows.slice(0,24),last=visible[visible.length-1];
+  if(rows.length>24&&last)cursors.places[safePage+1]={updated_at:last.updated_at,id:last.id};
+  else cursors.places[safePage+1]=false;
+  return rows;
  };
  const postQuery=async()=>{
   if(safeCat){rememberDirectoryCursor(cursors,'posts',safePage,[]);return [];}
