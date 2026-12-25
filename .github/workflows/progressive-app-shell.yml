@@ -112,6 +112,7 @@ jobs:
       - name: Verify resident/business data loading, guest smart ads, and browser cache isolation
         run: node tests/browser/data-loading.browser.cjs
       - name: Restore Playwright after browser fixtures
+        if: always() && !cancelled()
         run: npm install --no-save --package-lock=false playwright
       - name: Profile role CSS usage and admin data startup in Chromium
         if: always() && !cancelled()
