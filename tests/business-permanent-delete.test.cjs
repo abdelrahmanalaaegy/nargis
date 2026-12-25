@@ -31,6 +31,8 @@ test('hard deletion preserves required ad ledgers while redacting activity-ident
   assert.match(sql, /blocked_pending_booking/);
   assert.match(sql, /blocked_linked_ad_request/);
   assert.match(sql, /blocked_trial_award/);
+  assert.match(sql, /protected_business_control_allowlist/);
+  assert.match(sql, /update nargis_private\.admin_control_audit[\s\S]*reason = 'تم حذف النشاط نهائيًا'/i);
 });
 
 test('taxonomy history and a minimal deletion audit survive without retaining the business row', () => {
