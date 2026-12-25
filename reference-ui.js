@@ -412,11 +412,6 @@ window.nargisImportantPlaceSave=async function(place){
  return row;
 };
 
-window.nargisMallSuggestionSubmit=async function(name,address='',details=''){
- const value=String(name||'').trim();if(value.length<2||value.length>120)throw Error('اكتب اسم المول بشكل صحيح.');
- const result=await api.rpc('mall_suggestion_submit_v1',{p_name:value,p_address:String(address||'').trim()||null,p_details:String(details||'').slice(0,600)},{timeoutMs:12000,diagnosticScope:'mall-suggestion'});
- const data=Array.isArray(result)?result[0]:result;if(!data||!['submitted','already_exists'].includes(data.state))throw Error('لم يؤكد الخادم استلام اقتراح المول.');return data;
-};
 window.nargisMallAdminFeed=async function({signal}={}){
  if(!api.hasSession())return {state:'signed-out'};
  try{const result=await api.rpc('mall_admin_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'mall-admin'});const data=Array.isArray(result)?result[0]:result;if(!data||!Array.isArray(data.venues)||!Array.isArray(data.suggestions))throw Error('تعذر قراءة دليل المولات.');return {state:'ready',...data};}
@@ -705,6 +700,11 @@ window.nargisSaveBusiness=async function(id,form){
  }
  if(selected.length){try{await api.rpc('save_business_directory_sections',{p_business_id:savedBusiness.id,p_section_ids:selected});}catch(cause){const error=new Error('تم حفظ بيانات النشاط بالفعل، لكن تعذر تحديث الأدلة التي يظهر فيها. لا تعِد إرسال النشاط؛ راجع أنشطتي وتواصل مع الدعم لتصحيح الأدلة.');error.code='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED';error.businessId=savedBusiness.id;error.savedBusiness=savedBusiness;error.cause=cause;throw error;}}
  return savedBusiness;
+};
+window.nargisMallSuggestionSubmit=async function(name,address='',details=''){
+ const value=String(name||'').trim();if(value.length<2||value.length>120)throw Error('اكتب اسم المول بشكل صحيح.');
+ const result=await api.rpc('mall_suggestion_submit_v1',{p_name:value,p_address:String(address||'').trim()||null,p_details:String(details||'').slice(0,600)},{timeoutMs:12000,diagnosticScope:'mall-suggestion'});
+ const data=Array.isArray(result)?result[0]:result;if(!data||!['submitted','already_exists'].includes(data.state))throw Error('لم يؤكد الخادم استلام اقتراح المول.');return data;
 };
 window.nargisSoftDeleteBusiness=async function(id){
  if(!validId(id))throw Error('بيانات النشاط غير مكتملة. أعد فتح النشاط وحاول مرة أخرى.');
