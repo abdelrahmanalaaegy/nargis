@@ -1431,3 +1431,28 @@ body[data-app-role="business"] .business-manage-actions > a.btn{
     grid-column:2 !important;
   }
 }
+
+
+/* Keep product and offer form headers aligned with the approved light/orange business identity. */
+body[data-app-role="business"] .business-form-page .business-form-heading{
+  background:#fff !important;
+  background-image:none !important;
+  color:var(--merchant-ink);
+  border:0;
+  border-bottom:1px solid var(--merchant-border);
+  border-radius:0;
+  box-shadow:none;
+  overflow:visible;
+}
+body[data-app-role="business"] .business-form-page .business-form-heading::before,
+body[data-app-role="business"] .business-form-page .business-form-heading::after{
+  content:none !important;
+  display:none !important;
+}
+body[data-app-role="business"] .business-form-page .business-form-heading h1{
+  color:var(--merchant-ink);
+}
+body[data-app-role="business"] .business-form-page .business-form-heading > small{
+  color:var(--merchant-orange-deep);
+  font-weight:800;
+}
