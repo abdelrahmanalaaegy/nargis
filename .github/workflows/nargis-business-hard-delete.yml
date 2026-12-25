@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql'
+      - 'supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql'
       - 'tests/sql/business-permanent-delete-fixture.sql'
       - 'tests/sql/business-permanent-delete-assertions.sql'
       - 'tests/business-permanent-delete.test.cjs'
@@ -59,5 +60,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-permanent-delete-fixture.sql
       - name: Apply permanent deletion migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql
+      - name: Close taxonomy review work for deleted activities
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql
       - name: Verify ownership, typed confirmation, financial retention, cascade cleanup, and rollback guards
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-permanent-delete-assertions.sql
