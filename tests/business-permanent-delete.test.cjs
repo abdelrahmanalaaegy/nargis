@@ -46,6 +46,8 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
   assert.match(sql, /catalog_item_auto_review_audit[\s\S]*set catalog_item_id = null,[\s\S]*reason = null/i);
   assert.match(sql, /rationale = 'تم حذف النشاط نهائيًا'/i);
   assert.match(queueClose, /state = 'deferred'[\s\S]*reviewed_at = now\(\)[\s\S]*reviewed_by = null/i);
+  assert.match(queueClose, /v_previous_ads_action text := current_setting\('nargis\.ads_lifecycle_action',true\)/i);
+  assert.match(queueClose, /set_config\('nargis\.ads_lifecycle_action',coalesce\(v_previous_ads_action,''\),true\)/i);
   assert.match(auditRetention, /alter column actor_id drop not null[\s\S]*on delete set null/i);
   assert.match(sql, /update nargis_private\.business_taxonomy_review_queue[\s\S]*set business_id = null/i);
   assert.match(sql, /insert into nargis_private\.business_deletion_audit/i);
