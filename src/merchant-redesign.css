@@ -1553,3 +1553,7 @@ body[data-app-role="business"] .business-form-step[hidden]{display:none!importan
 body[data-app-role="business"] .business-form-step-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
 body[data-app-role="business"] .business-form-step-actions>.btn{width:100%;min-width:0;min-height:48px;margin:0;border-radius:12px}
 @media(max-width:520px){body[data-app-role="business"] .business-step-indicator{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}body[data-app-role="business"] .business-step-indicator button{min-height:44px;font-size:11px}body[data-app-role="business"] .business-form-step-actions{grid-template-columns:minmax(0,1fr);gap:10px}}
+
+body[data-app-role="business"] .business-form-address{display:grid;gap:14px;padding:16px;border:1px solid #E8EAF0;border-radius:16px;background:#fff}
+body[data-app-role="business"] .business-form-address .lock-form-section{margin:0}
+body[data-app-role="business"] .business-form-address h3{margin:0;font-size:16px}
