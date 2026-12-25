@@ -639,9 +639,9 @@ async function businessStartup(browser) {
       }));
     }, businessToken);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    // The business shell's default account route is not the authenticated home.
-    // Explicitly open the home route so this fixture verifies owned-activity startup.
-    await page.evaluate(() => { if (location.hash !== '#home') location.hash = '#home'; });
+    // The merchant app's canonical home route is #mine (not the resident #home alias).
+    // Set the real route before the shell's first React render to avoid a stale route snapshot.
+    await page.evaluate(() => { if (location.hash !== '#mine') location.hash = '#mine'; });
     try {
       await page.waitForSelector('.owned-business', { timeout: 15000 });
     } catch (error) {
