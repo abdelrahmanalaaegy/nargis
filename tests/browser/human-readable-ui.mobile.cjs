@@ -229,7 +229,7 @@ async function waitForServer(origin) {
               documentWidth: document.documentElement.scrollWidth,
               actionRects: Array.from(document.querySelectorAll('.business-manage-actions .btn')).map(node => {
                 const rect = node.getBoundingClientRect();
-                return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+                return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
               }),
               itemRects: Array.from(document.querySelectorAll('.managed-item')).map(node => {
                 const rect = node.getBoundingClientRect();
