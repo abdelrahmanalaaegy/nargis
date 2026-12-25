@@ -75,9 +75,16 @@ async function waitForServer() {
       { href: '#profile', heading: 'حسابي', clickProfile: true },
       { href: '#notices', heading: 'الإشعارات' }
     ]) {
-      if (target.clickProfile) await page.locator('#main a[href="#profile"]').click();
-      else await page.evaluate(hash => { location.hash = hash; }, target.href);
-      await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
+      if (target.clickProfile) {
+        await page.locator('#main a[href="#profile"]').evaluate(link => link.click());
+        await page.waitForFunction(() => location.hash === '#profile' && document.querySelector('#main')?.dataset.accountView === 'profile', null, { timeout: 15000 }).catch(async () => {
+          const diagnostic = await page.evaluate(() => ({ hash: location.hash, accountView: document.querySelector('#main')?.dataset.accountView, text: document.querySelector('#main')?.innerText.slice(0, 180) }));
+          throw new Error('business profile link did not open the profile view: ' + JSON.stringify(diagnostic));
+        });
+      } else {
+        await page.evaluate(hash => { location.hash = hash; }, target.href);
+        await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
+      }
       await page.waitForFunction(expected => {
         const main = document.querySelector('#main');
         return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.includes(expected);
