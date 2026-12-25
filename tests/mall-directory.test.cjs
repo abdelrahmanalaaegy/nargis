@@ -15,13 +15,13 @@ test('merchant mall selection is a dynamic optional dropdown, not a hard-coded l
  assert.match(runtime,/api\.rpc\('mall_directory_options_v1'/);
  assert.match(runtime,/mall_place_id:form\.mall_place_id\|\|null/);
  assert.match(runtime,/nargisMallSuggestionSubmit/);
- assert.doesNotMatch(form,/الحياة|اللؤلؤة|جولدن بلازا/);
+ assert.doesNotMatch(form,/الحياة|اللؤلؤة|جولدن بلازا/);\n assert.doesNotMatch(form,/mallSuggestion\.trim\(\),form\.public_location/,'merchant street address must never be assumed to be the mall address');
 });
 
 test('mall suggestions require admin approval before entering the merchant dropdown',()=>{
  assert.match(migration,/commercial_venue_suggestions/);
  assert.match(migration,/status text not null default 'pending'/);
- assert.match(migration,/mall_suggestion_decide_v1/);
+ assert.match(migration,/mall_suggestion_decide_v1/);\n for(const mall of ['الحياة','اللؤلؤة','طيبة','جولدن بلازا','المعز'])assert.ok(migration.includes(mall), 'seed the five malls provided by the user');
  assert.match(migration,/admin membership required/);
  assert.match(migration,/mall_directory_options_v1/);
  assert.match(migration,/is_approved=true and v\.is_active=true/);
