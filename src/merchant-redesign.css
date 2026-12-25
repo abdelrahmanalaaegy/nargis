@@ -1420,3 +1420,14 @@ body[data-app-role="business"] .business-manage-actions > a.btn{
     box-sizing:border-box;
   }
 }
+
+
+/* Keep the two activity header actions in their own equal columns on wider phones. */
+@media(min-width:421px){
+  body[data-app-role="business"] .business-manage-page .business-manage-actions > a.btn:nth-child(1){
+    grid-column:1 !important;
+  }
+  body[data-app-role="business"] .business-manage-page .business-manage-actions > a.btn:nth-child(2){
+    grid-column:2 !important;
+  }
+}
