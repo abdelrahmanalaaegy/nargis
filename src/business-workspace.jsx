@@ -188,6 +188,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const itemId=(()=>{try{return mode==='item'?decodeURIComponent(parts[3]||''):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [data,setData]=useState({business:null,items:[],offers:[]});
+  const deleted=Boolean(data.business?.deleted_at);
   const [quality,setQuality]=useState({state:'idle',issues:[]});
   const [metrics,setMetrics]=useState({state:'idle',items:[]});
   const [item,setItem]=useState({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
@@ -265,7 +266,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const itemStatusLabel=status=>({pending:'قيد التقييم الآلي',approved:'مقبول ويظهر للسكان',rejected:'مرفوض — يحتاج تعديلًا',suspended:'موقوف'}[status]||status||'بانتظار التقييم');
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
-  const deleted=Boolean(data.business?.deleted_at);
   const toggleBusinessVisibility=async()=>{
     if(deleteBusy)return;
     const restore=deleted;
