@@ -15,9 +15,9 @@ test('Pages Functions are invoked only for dynamic store share paths', () => {
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'resident.svg'],
-    ['business.html', 'business.svg'],
-    ['control.html', 'admin.svg']
+    ['index.html', 'resident-share.webp'],
+    ['business.html', 'business-share.webp'],
+    ['control.html', 'admin-share.webp']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -26,9 +26,9 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
     assert.ok(html.includes(image), file + ' must use its own app artwork');
-    assert.match(html, /property="og:image:type" content="image\/svg\+xml"/, file);
+    assert.match(html, /property="og:image:type" content="image\\/webp"/, file);
     assert.match(html, /property="og:image:width" content="1200"/, file);
-    assert.match(html, /property="og:image:height" content="630"/, file);
+    assert.match(html, /property="og:image:height" content="1200"/, file);
   }
 });
 
@@ -94,7 +94,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
     seen.push(url);
     if (url.pathname.endsWith('/businesses')) {
       return Response.json([{
-        id, name: 'متجر تجريبي', description: 'وصف المتجر', status: 'approved',
+        id, name: 'متجر تجريبي', description: 'زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس.', status: 'approved',
         paused: false, deleted_at: null
       }]);
     }
@@ -113,10 +113,10 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
-  assert.match(html, /متجر تجريبي \| النرجس/);
+  assert.match(html, /زور متجر تجريبي \| النرجس/);
   assert.match(html, /وصف المتجر/);
-  assert.match(html, /assets\/og\/store-discovery\.svg/);
-  assert.match(html, /property="og:image:type" content="image\/svg\+xml"/);
+  assert.match(html, /assets\/og\/activity-fallback\.webp/);
+  assert.match(html, /property="og:image:type" content="image\\/webp"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="630"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
@@ -146,7 +146,7 @@ test('store without an approved photo redirects preview image requests to the br
     env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
   });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/store-discovery.svg');
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/activity-fallback.webp');
 });
 
 test('approved store image endpoint serves the actual public image bytes', async t => {
