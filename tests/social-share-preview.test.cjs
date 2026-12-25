@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { onRequest, pageHtml } = await import('../functions/share/store/[id].js');
+const loadHandler = () => import('../functions/share/store/[id].js');
 
 const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 
@@ -22,7 +22,8 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
   }
 });
 
-test('store share HTML escapes merchant content and emits crawler metadata', () => {
+test('store share HTML escapes merchant content and emits crawler metadata', async () => {
+  const { pageHtml } = await loadHandler();
   const html = pageHtml(
     { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
     'https://elnargis.pages.dev/share/store/' + id,
@@ -38,6 +39,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', () 
 });
 
 test('normal browser opens the original in-app store route, not the metadata document', async () => {
+  const { onRequest } = await loadHandler();
   const response = await onRequest({
     request: new Request('https://elnargis.pages.dev/share/store/' + id, {
       headers: { 'user-agent': 'Mozilla/5.0 Chrome/130 Safari/537.36' }
@@ -49,6 +51,7 @@ test('normal browser opens the original in-app store route, not the metadata doc
 });
 
 test('WhatsApp crawler receives server-rendered metadata for a published store only', async t => {
+  const { onRequest } = await loadHandler();
   const originalFetch = globalThis.fetch;
   const seen = [];
   globalThis.fetch = async input => {
@@ -84,6 +87,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
 });
 
 test('invalid IDs are rejected before any public database request', async () => {
+  const { onRequest } = await loadHandler();
   const response = await onRequest({
     request: new Request('https://elnargis.pages.dev/share/store/not-a-uuid', {
       headers: { 'user-agent': 'WhatsApp' }
