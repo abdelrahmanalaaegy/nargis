@@ -108,7 +108,8 @@ end $$;
 do $$ declare r jsonb; begin
   r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000001','نشاط تجريبي',null,7);
   if r->>'state'<>'deleted' then raise exception 'expected deleted, got %',r; end if;
-end $$;
+  if coalesce(current_setting('nargis.ads_lifecycle_action',true),'')<>'' then raise exception 'privileged campaign action leaked beyond deletion'; end if;
+end $;
 
 do $$ begin
   if exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000001') then raise exception 'business row survived'; end if;
