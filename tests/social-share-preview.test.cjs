@@ -10,13 +10,14 @@ const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 test('Pages Functions are invoked only for dynamic store share paths', () => {
   const source = fs.readFileSync('vite.config.js', 'utf8');
   assert.ok(source.includes("include: ['/share/store/*'], exclude: []"));
+  assert.ok(source.includes("['assets/brand','assets/visual-lock','assets/hd']"), 'app artwork must be copied into Pages output');
 });
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'resident-install-v2-512.png'],
-    ['business.html', 'business-install-v2-512.png'],
-    ['control.html', 'control-install-v2-512.png']
+    ['index.html', 'basket.webp'],
+    ['business.html', 'store.webp'],
+    ['control.html', 'news.webp']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -24,15 +25,19 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:description"/, file);
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
-    assert.ok(html.includes(image), file + ' must use its own role artwork');
+    assert.ok(html.includes(image), file + ' must use its own app artwork');
+    assert.match(html, /property="og:image:type" content="image\/webp"/, file);
+    assert.match(html, /property="og:image:width" content="508"/, file);
+    assert.match(html, /property="og:image:height" content="340"/, file);
   }
 });
 
 
-test('resident store share action uses the crawler-readable route and sends useful text', () => {
+test('resident store share action uses the crawler-readable route and sends only the URL', () => {
   const source = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
   assert.ok(source.includes("new URL('/share/store/'+encodeURIComponent(id),location.origin)"));
-  assert.ok(source.includes("navigator.share({title:result.business.name,text:result.business.description||'شاهد تفاصيل النشاط على النرجس',url})"));
+  assert.ok(source.includes('navigator.share({url})'));
+  assert.doesNotMatch(source, /navigator\.share\(\{[^}]*description/);
   assert.ok(source.includes('aria-label="مشاركة النشاط" onClick={share}'));
 });
 
@@ -110,13 +115,39 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   const html = await response.text();
   assert.match(html, /متجر تجريبي \| النرجس/);
   assert.match(html, /وصف المتجر/);
-  assert.match(html, /resident-install-v2-512\.png/);
+  assert.match(html, /assets\/hd\/store\.webp/);
+  assert.match(html, /property="og:image:type" content="image\/webp"/);
+  assert.match(html, /property="og:image:width" content="508"/);
+  assert.match(html, /property="og:image:height" content="340"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
     url.searchParams.get('deleted_at') === 'is.null'));
 });
 
+
+
+
+test('store without an approved photo redirects preview image requests to the app-native store artwork', async t => {
+  const { onRequest } = await loadHandler();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.pathname.endsWith('/businesses')) return Response.json([{
+      id, name: 'متجر بلا صورة', status: 'approved', paused: false, deleted_at: null
+    }]);
+    if (url.pathname.endsWith('/entity_photos')) return Response.json([]);
+    throw new Error('Unexpected public query: ' + url.pathname);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id + '?image=1'),
+    params: { id },
+    env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/hd/store.webp');
+});
 
 test('approved store image endpoint serves the actual public image bytes', async t => {
   const { onRequest } = await loadHandler();
