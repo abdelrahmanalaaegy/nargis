@@ -214,6 +214,9 @@ end $$;
 do $$ begin
  if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000009' and actor_role='admin' and reason='قرار إداري موثق') then raise exception 'admin deletion audit missing'; end if;
  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000009' and action='business_hard_delete') then raise exception 'admin control audit missing'; end if;
+ delete from auth.users where id='10000000-0000-4000-8000-000000000002';
+ if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000009' and actor_role='admin' and actor_id is null) then raise exception 'account deletion was blocked or actor was not anonymized'; end if;
+ if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000009' and action='business_hard_delete' and actor_id is null) then raise exception 'admin audit actor was not anonymized'; end if;
 end $$;
 
 rollback;
