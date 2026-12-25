@@ -36,6 +36,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', asy
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.doesNotMatch(html, /<img src=x onerror/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.ok(html.includes('href="https://preview.elnargis.pages.dev/#store/' + id + '"'));
 });
 
 test('normal browser opens the original in-app store route, not the metadata document', async () => {
