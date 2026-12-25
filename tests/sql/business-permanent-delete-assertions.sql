@@ -80,6 +80,9 @@ values ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-00000000
 insert into public.ad_merchant_requests_v2
 (id,business_id,campaign_id,status,title,placements,creative_b64,creative_type,transfer_number,proof_type,proof_b64,total_amount,decided_at)
 values ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','approved','اسم الإعلان',array['A02'],'Y3JlYXRpdmU=','image/png','01012345678','image/png','cHJvb2Y=',500,now());
+insert into public.ad_merchant_requests_v2
+(id,business_id,status,title,placements,creative_b64,creative_type,transfer_number,proof_type,proof_b64,total_amount,rejection_reason)
+values ('40000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000001','rejected','إعلان مرفوض',array['A02'],'Y3JlYXRpdmU=','image/png','01012345678','image/png','cHJvb2Y=',250,'سبب رفض يتضمن تفاصيل النشاط');
 insert into public.ad_requests_v1(id,business_id,campaign_id,status)
 values ('41000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',null,'rejected');
 insert into public.ad_bookings_v1(campaign_id,agreed_amount,received_amount,currency,status,confirmed_at)
@@ -129,6 +132,7 @@ do $$ begin
   if exists(select 1 from public.listing_photos_v5 where id in ('61000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000002')) then raise exception 'listing photo survived'; end if;
   if not exists(select 1 from public.ad_campaigns_v1 where id='30000000-0000-4000-8000-000000000001' and business_id is null and title='حملة لنشاط محذوف' and target_kind='external' and target_value='https://deleted.invalid/' and not enabled and lifecycle_status='cancelled' and cardinality(placements)=1 and placements[1]='A01' and cardinality(topics)=0 and cardinality(keywords)=0 and cardinality(areas)=1 and areas[1]='all' and paused_at is null and paused_by is null and pause_reason is null) then raise exception 'campaign ledger was not detached and cancelled'; end if;
   if not exists(select 1 from public.ad_merchant_requests_v2 where id='40000000-0000-4000-8000-000000000001' and business_id is null and creative_b64 is null and proof_b64 is null and transfer_number is null and cardinality(placements)=1 and placements[1]='A01' and title='سجل إعلان لنشاط محذوف') then raise exception 'ad request was not redacted'; end if;
+  if not exists(select 1 from public.ad_merchant_requests_v2 where id='40000000-0000-4000-8000-000000000010' and business_id is null and rejection_reason='تم حذف النشاط نهائيًا' and creative_b64 is null) then raise exception 'rejected ad request was not safely redacted'; end if;
   if not exists(select 1 from public.ad_bookings_v1 where campaign_id='30000000-0000-4000-8000-000000000001' and status='confirmed' and received_amount=500) then raise exception 'paid booking ledger was lost'; end if;
   if not exists(select 1 from public.ad_daily_stats_v1 where campaign_id='30000000-0000-4000-8000-000000000001' and impressions=12) then raise exception 'aggregate ad stats were lost'; end if;
   if exists(select 1 from public.ad_creatives_v1 where campaign_id='30000000-0000-4000-8000-000000000001') then raise exception 'ad creative survived'; end if;
