@@ -62,7 +62,7 @@ async function approvedStorePhoto(id, env) {
   return selected ? decodePhoto(selected.image_b64) : null;
 }
 
-export function pageHtml(store, url, imageUrl, imageType = 'image/png') {
+export function pageHtml(store, url, imageUrl, imageType = 'image/png', imageWidth = 512, imageHeight = 512) {
   const name = String(store.name || 'متجر في النرجس').slice(0, 100);
   const description = String(store.description || 'اكتشف تفاصيل النشاط وطرق التواصل من دليل النرجس.').slice(0, 220);
   const title = name + ' | النرجس';
@@ -82,6 +82,8 @@ export function pageHtml(store, url, imageUrl, imageType = 'image/png') {
     '<meta property="og:image:secure_url" content="' + safeImage + '">' +
     '<meta property="og:image:alt" content="' + safeTitle + '">' +
     '<meta property="og:image:type" content="' + escapeHtml(imageType) + '">' +
+    '<meta property="og:image:width" content="' + Number(imageWidth) + '">' +
+    '<meta property="og:image:height" content="' + Number(imageHeight) + '">' +
     '<meta name="twitter:card" content="summary_large_image">' +
     '<meta name="twitter:title" content="' + safeTitle + '">' +
     '<meta name="twitter:description" content="' + safeDescription + '">' +
@@ -129,7 +131,7 @@ export async function onRequest({ request, params, env }) {
     try { photo = await approvedStorePhoto(id, env); } catch {}
     const canonical = RESIDENT_ORIGIN + '/share/store/' + id;
     const image = photo ? canonical + '?image=1' : FALLBACK_IMAGE;
-    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/png'), {
+    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/png', photo ? 1200 : 512, photo ? 900 : 512), {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=900',
