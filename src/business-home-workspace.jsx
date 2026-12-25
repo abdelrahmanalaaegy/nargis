@@ -55,7 +55,6 @@ export function createBusinessHome(shared) {
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
         <div><small className="merchant-eyebrow">النرجس بيزنس</small><h1>أهلاً بيك 👋</h1><p>اختار نشاطك وكمّل شغلك من مكان واحد.</p></div>
-        <a href="#business/new" className="merchant-home-add"><Icon name="plus" size={18}/> إضافة نشاط</a>
       </header>
       {feed.state==='loading'?<div className="ux-owned-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="owned"/>)}</div>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل أنشطتك</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
