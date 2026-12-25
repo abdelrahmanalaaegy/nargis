@@ -95,9 +95,9 @@ async function waitForServer() {
     assert.match(await page.locator('.business-compliance-meta').innerText(), /٩٦|96/, 'admin screen must show the background scan scope');
     const activityLink = page.locator('.business-compliance-row a');
     assert.equal(await activityLink.count(), 1);
-    assert.ok((await activityLink.getAttribute('href')).startsWith('#admin-businesses-control/0/'));
+    assert.ok((await activityLink.getAttribute('href')).startsWith('#moderate/businesses/all/0/'));
     const refreshed = page.waitForResponse(response => response.url().includes('/rest/v1/rpc/admin_business_compliance_feed_v1') && response.request().method() === 'POST');
-    await page.getByRole('button', { name: 'تحديث الفحص' }).click();
+    await page.getByRole('button', { name: 'تحديث النتائج' }).click();
     await refreshed;
     await page.waitForFunction(() => document.querySelector('.business-compliance-row')?.innerText.includes('مخبز تجريبي'), null, { timeout: 10000 });
     assert.equal(feedCalls, 2, 'refresh must request a new background scan result');
