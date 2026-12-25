@@ -36,3 +36,26 @@ test('quality check retries a transient client-side network failure once', () =>
   assert.match(referenceUi, /const transient=error\?\.status===0/);
   assert.match(referenceUi, /rows=await runCheck\(\)/);
 });
+
+
+test('add activity remains in the account menu while the home CTA is first-activity only', () => {
+  const home = read('src/business-home-workspace.jsx');
+  const account = read('n02.js');
+  assert.match(home, /businesses\.length\?<>/);
+  assert.match(home, /merchant-home-empty[\\s\\S]*?href="#business\/new"/);
+  assert.match(account, /<a href="#business\/new">إضافة نشاط/);
+  assert.match(account, /role==='business'&&!businessProfileOnly/);
+});
+
+test('merchant personal details have a dedicated account shortcut and page', () => {
+  const account = read('n02.js');
+  const shell = read('src/main.jsx');
+  const styles = read('src/merchant-redesign.css');
+  assert.match(account, /href="#profile"/);
+  assert.match(account, /href="#mine"/);
+  assert.match(account, /businessProfileOnly=role==='business'&&location\.hash==='#profile'/);
+  assert.match(account, /page==='profile'\)job=account\(v\)/);
+  assert.match(shell, /\['account','profile','recover'/);
+  assert.match(styles, /#main\[data-account-view="menu"\] \[data-admin-member\]\{display:none!important\}/);
+  assert.match(styles, /#main\[data-account-view="profile"\] \.account-menu16\{display:none!important\}/);
+});
