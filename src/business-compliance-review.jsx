@@ -84,7 +84,7 @@ export default function BusinessComplianceReview({active,ready,Icon}) {
             <span className={'business-compliance-status status-'+(item.status||'unknown')}>{statusLabels[item.status]||item.status||'غير محدد'}</span>
           </div>
           <ul>{(item.issue_codes||[]).map(code=><li key={code}>{issueLabels[code]||'ملاحظة بيانات غير مصنفة'}</li>)}</ul>
-          <a href="#admin-businesses-control/0">فتح قائمة التحكم في الأنشطة <span aria-hidden="true">‹</span></a>
+          <a href={`#admin-businesses-control/0/${encodeURIComponent(item.business_name||"")}`}>فتح ملف النشاط في الإدارة <span aria-hidden="true">‹</span></a>
         </article>)}
       </div>:<section className="business-compliance-state"><b>{feed.items.length?'لا توجد نتائج مطابقة للبحث':'لا توجد مشكلات في بيانات الأنشطة حاليًا'}</b><p>{feed.items.length?'جرّب اسمًا أو سببًا مختلفًا.':'الفحص اكتمل دون العثور على مخالفات لقواعد البيانات الحالية.'}</p></section>}
     </>:null}
