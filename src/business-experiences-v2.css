@@ -63,6 +63,7 @@ body[data-app-role=business] .business-social-fields .field{margin:0 0 10px}
 
 /* Explicit irreversible business deletion is visually distinct from reversible hiding. */
 body[data-app-role=business] .owned-business-delete{
+  grid-column:2/-1;justify-self:start;margin-top:2px;
   min-height:38px;padding:8px 12px;border:1px solid #f2c5c5;border-radius:10px;
   background:#fff7f7;color:#a52222;font:inherit;font-size:12px;font-weight:800;cursor:pointer;
 }
