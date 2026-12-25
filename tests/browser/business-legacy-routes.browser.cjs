@@ -71,7 +71,8 @@ async function waitForServer() {
     await page.locator('#boot-splash').waitFor({ state: 'hidden', timeout: 15000 });
 
     for (const target of [
-      { href: '#account', heading: 'حسابي' },
+      { href: '#account', heading: 'متابعة النشاط' },
+      { href: '#profile', heading: 'حسابي' },
       { href: '#notices', heading: 'الإشعارات' }
     ]) {
       await page.evaluate(hash => { location.hash = hash; }, target.href);
@@ -98,6 +99,14 @@ async function waitForServer() {
       assert.ok(state.top < 800, target.href + ' content must begin within the mobile viewport');
       assert.equal(state.reactMainCount, 0, target.href + ' must not mount an empty React merchant main');
       assert.ok(state.text.includes(target.heading), target.href + ' must render its expected heading: ' + state.text.slice(0, 240));
+      if (target.href === '#profile') {
+        for (const field of ['display_name', 'contact_phone', 'area_id', 'building_number']) {
+          assert.ok(await page.locator('#profile-form [name="' + field + '"]').count(), 'profile route must expose ' + field);
+        }
+      }
+      if (target.href === '#account') {
+        assert.ok(await page.locator('#main a[href="#profile"]').count(), 'account menu must contain the rectangular حسابي row');
+      }
       process.stdout.write('BUSINESS LEGACY ROUTE ' + JSON.stringify({ route: target.href, height: state.height, top: state.top, heading: target.heading }) + '\n');
     }
     assert.deepEqual(errors, [], 'business legacy routes must not produce browser runtime errors: ' + errors.join('; '));
