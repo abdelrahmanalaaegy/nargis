@@ -19,13 +19,13 @@ test('mall is a first-class important-place category in the admin editor and res
 test('Arabic search normalizes common forms, ignores filler, expands intent aliases and tolerates typos',()=>{
  assert.match(searchCore,/mall:\['مول','مولات','مراكز تجارية'/);
  assert.match(searchCore,/const stopWords=new Set/);
- assert.match(searchCore,/personalInterestTopicsV1\(q\)/);
+ assert.match(searchCore,/personalInterestSearchTopicsV1\(q\)/);
  assert.match(searchCore,/function personalInterestWithinOneEditV1/);
  assert.match(searchCore,/v\.length>=5/);
  assert.match(searchCore,/v\.slice\(i\+1\)/);
  assert.match(searchCore,/function smartSearchRankV51/);
- assert.match(searchRuntime,/smartSearchRankV51\(rankedPlaces,term/);
- assert.match(searchRuntime,/smartSearchRankV51\(rankedProducts,term/);
+ assert.match(searchRuntime,/smartSearchRankV51\(places,term/);
+ assert.match(searchRuntime,/smartSearchRankV51\(products,term/);
 });
 
 test('fuzzy Arabic mall query resolves the mall category and ranks it above unrelated places',()=>{
