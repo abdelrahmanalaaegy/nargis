@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql'
       - 'supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql'
       - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
       - 'tests/sql/taxonomy-review-fixture.sql'
       - 'tests/sql/taxonomy-review-assertions.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
@@ -20,6 +21,7 @@ on:
     branches: [work/nargis-resident-directory-ux-v1]
     paths:
       - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
       - 'tests/sql/business-compliance-taxonomy-assertions.sql'
       - '.github/workflows/nargis-taxonomy-compliance.yml'
@@ -69,6 +71,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql
       - name: Verify labels, add-only assignments, oldest duplicate, and owner-only issues
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-assertions.sql
+      - name: Verify scheduled admin-only business compliance scan in isolated PostgreSQL
+        run: |
+          createdb nargis_business_compliance_admin
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-admin-fixture.sql
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-admin-assertions.sql
       - name: Create isolated taxonomy review database
         run: createdb nargis_taxonomy_review
       - name: Build disposable taxonomy review fixture

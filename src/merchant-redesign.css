@@ -1529,13 +1529,6 @@ body[data-app-role="business"] .business-settings-detail>.btn{min-height:48px;pa
  body[data-app-role="business"] .merchant-home-open{width:24px;height:24px}
 }
 
-body[data-app-role="business"] .business-quality-summary{display:grid;gap:10px;margin:14px 0;padding:15px;border:1px solid #E7E9EE;border-radius:15px;background:#fff}
-body[data-app-role="business"] .business-quality-summary>div{display:grid;gap:4px}
-body[data-app-role="business"] .business-quality-summary>div>b{font-size:14px}
-body[data-app-role="business"] .business-quality-summary>div>small{color:#737B89;font-size:12px;line-height:1.6}
-body[data-app-role="business"] .business-quality-summary ul{display:grid;gap:7px;margin:0;padding-inline-start:20px;color:#8A4B16;font-size:12px;line-height:1.65}
-body[data-app-role="business"] .business-quality-summary>a{justify-self:start;color:var(--merchant-orange-deep);font-size:12px;font-weight:750;text-decoration:none}
-body[data-app-role="business"] .business-quality-retry{justify-self:start;min-height:40px;padding:8px 13px;border:1px solid #D8DDE5;border-radius:10px;background:#fff;color:var(--merchant-ink);font:inherit;font-size:12px}
 
 
 /* Remove the persistent add-activity action from the merchant top bar. */

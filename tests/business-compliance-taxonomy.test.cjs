@@ -39,16 +39,18 @@ test('oldest non-deleted activity keeps a duplicate name and only the owner sees
  assert.match(migration,/REVOKE ALL ON FUNCTION public\.get_my_business_compliance_v1\(\) FROM PUBLIC,anon/);
 });
 
-test('merchant activity quality checks stay inside the selected activity workspace',()=>{
- assert.match(reference,/window\.nargisBusinessQualityFeed=async function/);
- assert.doesNotMatch(merchantHome,/complianceIssues|compliancePending|complianceError/,'the activity launcher must not run a second quality feed');
- assert.match(merchantForm,/window\.nargisBusinessQualityFeed\(businessId/);
- assert.ok(merchantForm.includes('href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات'));
+test('merchant compliance checks run in the background and are visible only to admin',()=>{
+ const background=fs.readFileSync('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql','utf8');
+ assert.doesNotMatch(merchantHome,/complianceIssues|compliancePending|complianceError/);
+ assert.doesNotMatch(merchantForm,/window\.nargisBusinessQualityFeed|business-quality-summary|جودة بيانات النشاط/);
+ assert.match(background,/cron\.schedule\(/);
+ assert.match(background,/nargis_private\.refresh_business_compliance_findings_v1/);
+ assert.match(background,/public\.admin_business_compliance_feed_v1/);
+ assert.match(background,/public\.admin_members/);
  assert.match(merchantForm,/compliance_issues:nameIssue/);
  assert.match(merchantForm,/nameIssue\.includes\('duplicate_name'\)/);
  assert.match(reference,/form\.compliance_issues\.includes\('duplicate_name'\)/);
 });
-
 test('resident home and directory use the same canonical categories and consistent artwork boxes',()=>{
  assert.match(home,/Object\.fromEntries\(homeCategories\.map/);
  assert.match(legacyCategories,/\['grocery','بقالة وأكل'/);

@@ -3,6 +3,18 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('reference-ui.js','utf8');
+const backendSource=fs.readFileSync('backend.js','utf8');
+test('business compliance RPC is registered as a cancellable read-only RPC',()=>{
+ const start=backendSource.indexOf('function nargisIsReadOnlyRpc');
+ const end=backendSource.indexOf('\nfunction nargisRpcMemoTtl',start);
+ assert.ok(start>=0&&end>start,'read-only RPC allowlist must remain discoverable');
+ const allowlist=backendSource.slice(start,end);
+ assert.match(allowlist,/'get_my_business_compliance_v1'/);
+ const isReadOnly=vm.runInNewContext(allowlist+'; nargisIsReadOnlyRpc');
+ assert.equal(isReadOnly('get_my_business_compliance_v1'),true);
+ assert.equal(isReadOnly('delete_business_permanently_v1'),false);
+});
+
 function get(name,api){
  const start=source.indexOf('window.'+name+'=async function');
  const end=source.indexOf('\nwindow.',start+1);

@@ -37,6 +37,8 @@ async function waitForServer() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
+      window.__nargisHashTrail = [];
+      window.addEventListener('hashchange', () => window.__nargisHashTrail.push(location.hash));
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-legacy-route-access',
         refresh_token: 'synthetic-legacy-route-refresh',
@@ -71,11 +73,32 @@ async function waitForServer() {
     await page.locator('#boot-splash').waitFor({ state: 'hidden', timeout: 15000 });
 
     for (const target of [
-      { href: '#account', heading: 'حسابي' },
+      { href: '#account', heading: 'متابعة النشاط' },
+      { href: '#profile', heading: 'حسابي', clickProfile: true },
       { href: '#notices', heading: 'الإشعارات' }
     ]) {
-      await page.evaluate(hash => { location.hash = hash; }, target.href);
-      await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
+      if (target.clickProfile) {
+        const profileLink = page.locator('#main .account-menu16 a[href="#profile"]');
+        assert.equal(await profileLink.count(), 1, 'حسابي must be a single row inside the account and help menu');
+        const accountHelpRow = page.locator('#main .account-menu16:has(h2:text("الحساب والمساعدة")) a[href="#profile"]');
+        assert.equal(await accountHelpRow.count(), 1, 'حسابي must be a single row inside الحساب والمساعدة');
+        assert.equal(await accountHelpRow.isVisible(), true, 'حسابي must be visible as a rectangular account menu row');
+        await accountHelpRow.click();
+        await page.waitForFunction(() => location.hash === '#profile' && document.querySelector('#main')?.dataset.accountView === 'profile', null, { timeout: 15000 }).catch(async () => {
+          const diagnostic = await page.evaluate(() => ({
+            hash: location.hash,
+            accountView: document.querySelector('#main')?.dataset.accountView,
+            hashTrail: window.__nargisHashTrail,
+            profileLinks: [...document.querySelectorAll('#main a[href="#profile"]')].map(a => ({ text: a.innerText, parent: a.parentElement?.parentElement?.innerText })),
+            auth: document.body.dataset.merchantAuth,
+            text: document.querySelector('#main')?.innerText.slice(0, 180)
+          }));
+          throw new Error('business profile link did not open the profile view: ' + JSON.stringify(diagnostic));
+        });
+      } else {
+        await page.evaluate(hash => { location.hash = hash; }, target.href);
+        await page.waitForFunction(expected => location.hash === expected && (expected !== '#account' || document.querySelector('#main')?.dataset.accountView === 'menu'), target.href, { timeout: 10000 });
+      }
       await page.waitForFunction(expected => {
         const main = document.querySelector('#main');
         return main && !main.hidden && getComputedStyle(main).visibility !== 'hidden' && main.innerText.includes(expected);
@@ -98,6 +121,15 @@ async function waitForServer() {
       assert.ok(state.top < 800, target.href + ' content must begin within the mobile viewport');
       assert.equal(state.reactMainCount, 0, target.href + ' must not mount an empty React merchant main');
       assert.ok(state.text.includes(target.heading), target.href + ' must render its expected heading: ' + state.text.slice(0, 240));
+      if (target.href === '#profile') {
+        for (const field of ['display_name', 'contact_phone', 'area_id', 'building_number']) {
+          assert.ok(await page.locator('#profile-form [name="' + field + '"]').count(), 'profile route must expose ' + field);
+        }
+      }
+      if (target.href === '#account') {
+        assert.equal(await page.locator('#main .account-menu16 a[href="#profile"]').count(), 1, 'the account and help menu must contain the rectangular حسابي row');
+        assert.equal(await page.locator('#main .account-menu16:has(h2:text("متابعة النشاط")) a[href="#profile"]').count(), 0, 'حسابي must not be placed in the activity-follow-up section');
+      }
       process.stdout.write('BUSINESS LEGACY ROUTE ' + JSON.stringify({ route: target.href, height: state.height, top: state.top, heading: target.heading }) + '\n');
     }
     assert.deepEqual(errors, [], 'business legacy routes must not produce browser runtime errors: ' + errors.join('; '));

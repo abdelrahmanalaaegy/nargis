@@ -56,8 +56,7 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.match(source, /settingsView==='main'/);
   assert.match(source, /settingsView==='visibility'/);
   assert.match(source, /settingsView==='delete'/);
-  assert.match(source, /nargisBusinessQualityFeed/);
-  assert.match(source, /business-quality-summary/);
+  assert.doesNotMatch(source, /nargisBusinessQualityFeed|business-quality-summary|جودة بيانات النشاط/);
   assert.match(source, /nargisBusinessMetrics/);
   assert.match(source, /مشاهدات النشاط/);
   assert.match(source, /فتح المنتجات/);
@@ -97,7 +96,7 @@ test('activity tabs and controls retain spacing on narrow screens', () => {
   assert.match(css, /overflow-wrap:anywhere/);
   assert.match(css, /merchant-home-business/);
   assert.match(css, /business-settings-detail/);
-  assert.match(css, /business-quality-summary/);
+  assert.doesNotMatch(css, /business-quality-summary|business-quality-retry/);
 });
 
 

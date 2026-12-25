@@ -9,6 +9,7 @@ export function createControlHome(shared) {
         ['#admin-accounts/0','إدارة الحسابات','user'],
         ['#admin-businesses-control/0','التحكم في الأنشطة','briefcase'],
         ['#taxonomy','التصنيفات والتخصصات','list'],
+        ['#business-quality','فحص سلامة بيانات الأنشطة','shield-check'],
         ['#admin-sections','إدارة أقسام التطبيق','settings'],
         ['#important-places-admin','إدارة أماكن تهمك','map-pin']
       ]},
