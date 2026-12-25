@@ -1,0 +1,63 @@
+name: NARGIS permanent business deletion — isolated PostgreSQL 17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql'
+      - 'tests/sql/business-permanent-delete-fixture.sql'
+      - 'tests/sql/business-permanent-delete-assertions.sql'
+      - 'tests/business-permanent-delete.test.cjs'
+      - '.github/workflows/nargis-business-hard-delete.yml'
+      - 'src/business-home-workspace.jsx'
+      - 'src/business-experiences-v2.css'
+      - 'src/control-experiences-v2.css'
+      - 'n18.js'
+      - 'reference-ui.js'
+      - 'scripts/legacy-role-split.mjs'
+  push:
+    branches: [feat/business-permanent-delete-v1]
+    paths:
+      - 'supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql'
+      - 'tests/sql/business-permanent-delete-fixture.sql'
+      - 'tests/sql/business-permanent-delete-assertions.sql'
+      - '.github/workflows/nargis-business-hard-delete.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres-17:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_business_delete
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_business_delete"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_business_delete
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated business and ad dependency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-permanent-delete-fixture.sql
+      - name: Apply permanent deletion migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql
+      - name: Verify ownership, typed confirmation, financial retention, cascade cleanup, and rollback guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-permanent-delete-assertions.sql
