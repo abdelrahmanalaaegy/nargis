@@ -26,7 +26,8 @@ insert into public.businesses(id,owner_id,name,status,paused,review_revision) va
  ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000004','نشاط محمي','approved',false,1),
  ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000001','نشاط ارتباط إضافي','approved',false,1),
  ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000001','نشاط إداري','approved',false,3),
- ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','نشاط مسموح للمشرف','approved',false,1);
+ ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000004','نشاط مسموح للمشرف','approved',false,1),
+ ('20000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000002','نشاط مملوك للمشرف','approved',false,1);
 
 insert into public.catalog_items(id,business_id,name) values
  ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','منتج مؤقت');
@@ -203,6 +204,15 @@ do $$ declare r jsonb; begin
  if exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000008') then raise exception 'failed delete wrote audit row'; end if;
 end $$;
 
+-- A super-admin deleting their own merchant activity through the merchant flow
+-- is still treated as the owner, so the merchant UI does not require an admin reason.
+select pg_temp.set_actor('10000000-0000-4000-8000-000000000002',true);
+do $ declare r jsonb; begin
+ r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000012','نشاط مملوك للمشرف',null,1);
+ if r->>'state'<>'deleted' or r->>'actor_role'<>'merchant' then raise exception 'super-admin owner should use merchant flow, got %',r; end if;
+ if exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000012' and action='business_hard_delete') then raise exception 'owner deletion was incorrectly logged as admin action'; end if;
+end $;
+
 -- Super-admin deletion requires a reason and writes both private and admin audit records.
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000002',true);
 do $$ declare r jsonb; begin
@@ -217,6 +227,7 @@ do $$ begin
  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000009' and action='business_hard_delete') then raise exception 'admin control audit missing'; end if;
  delete from auth.users where id='10000000-0000-4000-8000-000000000002';
  if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000009' and actor_role='admin' and actor_id is null) then raise exception 'account deletion was blocked or actor was not anonymized'; end if;
+ if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000012' and actor_role='merchant' and actor_id is null) then raise exception 'super-admin owner audit was not anonymized'; end if;
  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000009' and action='business_hard_delete' and actor_id is null) then raise exception 'admin audit actor was not anonymized'; end if;
 end $$;
 
