@@ -100,7 +100,7 @@ begin
     return jsonb_build_object('state','unauthorized');
   end if;
 
-  v_actor_role := case when v_is_admin and v_business.owner_id <> v_actor then 'admin' else 'merchant' end;
+  v_actor_role := case when v_is_admin then 'admin' else 'merchant' end;
 
   if p_confirmation_name is null or btrim(p_confirmation_name) is distinct from v_business.name then
     return jsonb_build_object('state','name_mismatch');
@@ -145,6 +145,18 @@ begin
     return jsonb_build_object('state','reason_required');
   end if;
 
+  -- Remove only the creatives and event-level session receipts belonging to
+  -- this business's campaigns. Keep financial bookings and aggregate statistics.
+  delete from public.ad_creatives_v1
+   where campaign_id in (
+     select id from public.ad_campaigns_v1 where business_id = p_business_id
+   );
+
+  delete from nargis_ads_private.event_receipts_v1
+   where campaign_id in (
+     select id from public.ad_campaigns_v1 where business_id = p_business_id
+   );
+
   -- Keep only the approved advertising payment ledger. Remove its creative and
   -- payment-identifying payload, then sever its business relationship.
   update public.ad_merchant_requests_v2
@@ -172,22 +184,6 @@ begin
          cancelled_by = coalesce(cancelled_by, v_actor),
          cancellation_reason = 'تم حذف النشاط نهائيًا'
    where business_id = p_business_id;
-
-  delete from public.ad_creatives_v1
-   where campaign_id in (
-     select id from public.ad_campaigns_v1
-      where target_kind = 'external'
-        and target_value = 'https://deleted.invalid/'
-        and lifecycle_status = 'cancelled'
-   );
-
-  delete from nargis_ads_private.event_receipts_v1
-   where campaign_id in (
-     select id from public.ad_campaigns_v1
-      where target_kind = 'external'
-        and target_value = 'https://deleted.invalid/'
-        and lifecycle_status = 'cancelled'
-   );
 
   -- Preserve taxonomy audit history, but remove the business link.
   update nargis_private.business_taxonomy_review_queue
