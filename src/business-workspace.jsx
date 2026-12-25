@@ -253,7 +253,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     if(!active||!ready||mode!=='manage')return;
     let cancelled=false;const controller=new AbortController();setQuality({state:'loading',issues:[]});
     if(typeof window.nargisBusinessQualityFeed!=='function'){setQuality({state:'error',issues:[]});return()=>controller.abort();}
-    window.nargisBusinessQualityFeed(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setQuality({state:'ready',issues:Array.isArray(result?.issues)?result.issues:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError')setQuality({state:'error',issues:[]});});
+    window.nargisBusinessQualityFeed(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setQuality({state:'ready',issues:Array.isArray(result?.issues)?result.issues:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setQuality({state:'error',issues:[]});});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,businessId,attempt]);
   useEffect(()=>{
