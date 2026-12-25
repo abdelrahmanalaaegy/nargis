@@ -15,7 +15,7 @@ const statusLabels={pending:'قيد المراجعة',approved:'منشور',reje
 
 export default function BusinessComplianceReview({active,ready,Icon}) {
   const [state,setState]=useState('loading');
-  const [feed,setFeed]=useState({items:[],counts:{},total:0,checked_at:null});
+  const [feed,setFeed]=useState({items:[],counts:{},total:0,checked_at:null,checked_activities:0});
   const [query,setQuery]=useState('');
   const [attempt,setAttempt]=useState(0);
 
@@ -32,7 +32,7 @@ export default function BusinessComplianceReview({active,ready,Icon}) {
       if(cancelled||controller.signal.aborted)return;
       if(result?.state==='unauthorized'){setState('unauthorized');return;}
       if(result?.state!=='ready'||!Array.isArray(result.items)){setState('error');return;}
-      setFeed({items:result.items,counts:result.counts||{},total:Number(result.total)||0,checked_at:result.checked_at||null});
+      setFeed({items:result.items,counts:result.counts||{},total:Number(result.total)||0,checked_at:result.checked_at||null,checked_activities:Number(result.checked_activities)||0});
       setState('ready');
     }).catch(error=>{
       if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){
@@ -76,7 +76,7 @@ export default function BusinessComplianceReview({active,ready,Icon}) {
         <label><span>بحث في الأنشطة والمشكلات</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="اسم النشاط أو المنطقة أو سبب المشكلة"/></label>
         <button type="button" className="btn secondary" onClick={()=>setAttempt(value=>value+1)}><Icon name="refresh-cw" size={17}/> تحديث الفحص</button>
       </div>
-      <p className="business-compliance-meta">آخر فحص: {checkedAt} · النتائج: {new Intl.NumberFormat('ar-EG').format(rows.length)}</p>
+      <p className="business-compliance-meta">آخر فحص: {checkedAt} · تم فحص {new Intl.NumberFormat('ar-EG').format(feed.checked_activities)} نشاط · النتائج: {new Intl.NumberFormat('ar-EG').format(rows.length)}</p>
       {rows.length?<div className="business-compliance-list">
         {rows.map(item=><article className="business-compliance-row" key={item.business_id}>
           <div className="business-compliance-row-head">
