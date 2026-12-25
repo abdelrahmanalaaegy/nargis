@@ -21,6 +21,9 @@ test('Arabic search normalizes common forms, ignores filler, expands intent alia
  assert.match(searchCore,/personalInterestTopicsV1\(q\)/);
  assert.match(searchCore,/v\.length>=5/);
  assert.match(searchCore,/v\.slice\(i\+1\)/);
+ assert.match(searchCore,/function smartSearchRankV51/);
+ assert.match(searchRuntime,/smartSearchRankV51\(rankedPlaces,term/);
+ assert.match(searchRuntime,/smartSearchRankV51\(rankedProducts,term/);
 });
 
 test('universal resident search queries products independently and includes important places',()=>{
