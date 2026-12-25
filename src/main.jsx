@@ -93,7 +93,7 @@ function selectedNav(role,hash) {
     if(page==='notices')return '#notices';
     if(page==='growth')return '#growth';
     if(page==='business'&&String(hash).startsWith('#business/new'))return '#mine';
-    if(['account','recover','reset-password','auth-return'].includes(page))return '#account';
+    if(['account','profile','recover','reset-password','auth-return'].includes(page))return '#account';
     return '#mine';
   }
   if(page==='admin-accounts')return '#admin-accounts/0';
@@ -202,7 +202,7 @@ function AppShell({entryRole}={}) {
     window.addEventListener('nargis-auth-changed',changed);
     return()=>{alive=false;revision++;window.removeEventListener('nargis-auth-changed',changed);};
   },[role,legacyReady]);
-  const merchantAuthRoute=new RegExp('^#(?:account|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
+  const merchantAuthRoute=new RegExp('^#(?:account|profile|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
   const merchantGuest=role==='business'&&merchantAuth!=='authenticated';
   useEffect(()=>{
     if(role!=='business')return;
