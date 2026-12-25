@@ -9,15 +9,15 @@ const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 
 test('Pages Functions are invoked only for dynamic store share paths', () => {
   const source = fs.readFileSync('vite.config.js', 'utf8');
-  assert.ok(source.includes("include: ['/share/store/*'], exclude: []"));
+  assert.ok(source.includes("include: ['/share/store/*','/share/product/*'], exclude: []"));
   assert.ok(source.includes("['assets/brand','assets/visual-lock','assets/hd','assets/og']"), 'app artwork and Open Graph banners must be copied into Pages output');
 });
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'resident.svg'],
-    ['business.html', 'business.svg'],
-    ['control.html', 'admin.svg']
+    ['index.html', 'resident-share.webp'],
+    ['business.html', 'business-share.webp'],
+    ['control.html', 'admin-share.webp']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -26,9 +26,9 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
     assert.ok(html.includes(image), file + ' must use its own app artwork');
-    assert.match(html, /property="og:image:type" content="image\/svg\+xml"/, file);
+    assert.match(html, /property="og:image:type" content="image\/webp"/, file);
     assert.match(html, /property="og:image:width" content="1200"/, file);
-    assert.match(html, /property="og:image:height" content="630"/, file);
+    assert.match(html, /property="og:image:height" content="1200"/, file);
   }
 });
 
@@ -50,7 +50,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', asy
     'image/webp', 1200, 900, 'https://preview.elnargis.pages.dev'
   );
   assert.match(html, /property="og:title"/);
-  assert.match(html, /property="og:description" content="وصف &amp; تفاصيل"/);
+  assert.match(html, /property="og:description" content="زور &lt;img src=x onerror=alert\(1\)&gt; واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\."/);
   assert.match(html, /property="og:image:type" content="image\/webp"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.doesNotMatch(html, /<img src=x onerror/);
@@ -94,7 +94,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
     seen.push(url);
     if (url.pathname.endsWith('/businesses')) {
       return Response.json([{
-        id, name: 'متجر تجريبي', description: 'وصف المتجر', status: 'approved',
+        id, name: 'متجر تجريبي', description: 'زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس.', status: 'approved',
         paused: false, deleted_at: null
       }]);
     }
@@ -113,12 +113,12 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
-  assert.match(html, /متجر تجريبي \| النرجس/);
-  assert.match(html, /وصف المتجر/);
-  assert.match(html, /assets\/og\/store-discovery\.svg/);
-  assert.match(html, /property="og:image:type" content="image\/svg\+xml"/);
+  assert.match(html, /زور متجر تجريبي \| النرجس/);
+  assert.match(html, /زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\./);
+  assert.match(html, /assets\/og\/activity-fallback\.webp/);
+  assert.match(html, /property="og:image:type" content="image\/webp"/);
   assert.match(html, /property="og:image:width" content="1200"/);
-  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /property="og:image:height" content="1200"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
@@ -146,7 +146,7 @@ test('store without an approved photo redirects preview image requests to the br
     env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
   });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/store-discovery.svg');
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/activity-fallback.webp');
 });
 
 test('approved store image endpoint serves the actual public image bytes', async t => {
@@ -208,4 +208,11 @@ test('invalid IDs are rejected before any public database request', async () => 
     params: { id: 'not-a-uuid' }
   });
   assert.equal(response.status, 404);
+});
+
+test('product detail exposes a URL-only share action',()=>{
+  const source=fs.readFileSync('src/smart-navigation.jsx','utf8');
+  assert.ok(source.includes("new URL('/share/product/'+encodeURIComponent(id),location.origin)"));
+  assert.ok(source.includes('navigator.share({url})'));
+  assert.ok(source.includes('مشاركة المنتج'));
 });

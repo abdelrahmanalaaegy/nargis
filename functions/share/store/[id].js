@@ -66,8 +66,8 @@ async function approvedStorePhoto(id, env) {
 
 export function pageHtml(store, url, imageUrl, imageType = 'image/webp', imageWidth = 508, imageHeight = 340, siteOrigin = 'https://elnargis.pages.dev') {
   const name = String(store.name || 'متجر في النرجس').slice(0, 100);
-  const description = String(store.description || 'اكتشف تفاصيل النشاط وطرق التواصل من دليل النرجس.').slice(0, 220);
-  const title = name + ' | النرجس';
+  const description = ('زور ' + name + ' واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس.').slice(0, 220);
+  const title = 'زور ' + name + ' | النرجس';
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
   const safeUrl = escapeHtml(url);
@@ -103,7 +103,7 @@ export async function onRequest({ request, params, env }) {
   const siteOrigin = url.origin;
   const hostname = url.hostname.toLowerCase();
   if (hostname !== 'elnargis.pages.dev' && !hostname.endsWith('.elnargis.pages.dev')) return new Response('Not found', { status: 404 });
-  const fallbackImage = siteOrigin + '/assets/og/store-discovery.svg';
+  const fallbackImage = siteOrigin + '/assets/og/activity-fallback.webp';
   const appUrl = siteOrigin + '/#store/' + id;
 
   if (url.searchParams.get('image') === '1') {
@@ -140,7 +140,7 @@ export async function onRequest({ request, params, env }) {
     try { photo = await approvedStorePhoto(id, env); } catch {}
     const canonical = siteOrigin + '/share/store/' + id;
     const image = photo ? canonical + '?image=1' : fallbackImage;
-    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/svg+xml', photo ? 1200 : 1200, photo ? 900 : 630, siteOrigin), {
+    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/webp', 1200, 1200, siteOrigin), {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=900',

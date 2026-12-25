@@ -1,0 +1,46 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const load=()=>import('../functions/share/product/[id].js');
+const id='45cf69f6-218e-4c98-8fa6-d7e7c9cce9a3';
+const env={NARGIS_PHONE_STAGING:'1',NARGIS_PHONE_STAGING_URL:'https://tvjghotcgsdzafnkeudn.supabase.co',NARGIS_PHONE_STAGING_KEY:'sb_publishable_test_key_1234567890'};
+test('product preview metadata is escaped and includes crawler image metadata',async()=>{
+ const {pageHtml}=await load(); const html=pageHtml({id,name:'<منتج & مميز>',business:{name:'متجر تجريبي'}},'https://elnargis.pages.dev/share/product/'+id,'https://elnargis.pages.dev/assets/og/product-fallback.webp');
+ assert.match(html,/property="og:type" content="product"/); assert.match(html,/شوف &lt;منتج &amp; مميز&gt; \| النرجس/);
+ assert.match(html,/property="og:image:width" content="1200"/); assert.match(html,/name="twitter:card" content="summary_large_image"/);
+ assert.doesNotMatch(html,/<منتج/);
+});
+test('product share redirects browser users to the real in-app detail route',async()=>{
+ const {onRequest}=await load(); const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'Mozilla/5.0 Chrome/130 Safari/537.36'}}),params:{id}});
+ assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id);
+});
+test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch,seen=[];
+ globalThis.fetch=async input=>{const u=new URL(input);seen.push(u);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج تجريبي',description:'وصف',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f',merchant_deleted_at:null,admin_deleted_at:null}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
+ assert.match(html,/share\/product\/.+\?image=1/); assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
+});
+test('product without approved photo uses the dedicated product fallback image',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch;
+ globalThis.fetch=async input=>{const u=new URL(input);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج بلا صورة',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(response.status,200); assert.match(await response.text(),/assets\/og\/product-fallback\.webp/);
+});
+test('product share rejects invalid ids, unsafe hosts and non-read methods',async()=>{
+ const {onRequest}=await load();
+ assert.equal((await onRequest({request:new Request('https://elnargis.pages.dev/share/product/nope'),params:{id:'nope'}})).status,404);
+ assert.equal((await onRequest({request:new Request('https://nargis-business.pages.dev/share/product/'+id),params:{id}})).status,404);
+ assert.equal((await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{method:'POST'}),params:{id}})).status,405);
+});
