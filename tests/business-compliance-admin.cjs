@@ -61,7 +61,8 @@ test('admin app exposes a dedicated compliance monitor route and shortcut',()=>{
  assert.match(shell,/hash==='#business-quality'/);
  assert.match(component,/فحص سلامة بيانات الأنشطة/);
  assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);
- assert.match(component,/nargisAdminBusinessComplianceFeed/);\n assert.match(component,/تحديث النتائج/);
+ assert.match(component,/nargisAdminBusinessComplianceFeed/);
+ assert.match(component,/تحديث النتائج/);
  assert.ok(component.includes('feed.checked_activities'));
  assert.ok(component.includes('#moderate/businesses/all/0/'),'compliance findings must open the existing admin moderation route');
 });
