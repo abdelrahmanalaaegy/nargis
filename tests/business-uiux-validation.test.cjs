@@ -32,7 +32,9 @@ test('business home is a concise activity launcher with direct activity entry', 
   const source = read('src/business-home-workspace.jsx');
   assert.match(source, /أهلاً بيك/);
   assert.match(source, /اختار نشاطك وكمّل شغلك من مكان واحد/);
-  assert.match(source, /href=\{`#manage\/\$\{encodeURIComponent\(target\)\}`\}/);
+  assert.match(source, /href=\{`#manage\/\$\{encodeURIComponent\(b\.id\)\}`\}/);
+  assert.doesNotMatch(source, /encodeURIComponent\(target\)/);
+  assert.match(source, /اسم مشابه لنشاط آخر/);
   assert.match(source, /merchant-home-business/);
   assert.match(source, /'paused','deleted'/);
   assert.match(source, /إضافة نشاط/);
