@@ -83,3 +83,14 @@ test('mobile visual test scopes Supabase traffic tracking across business manage
   assert.ok(declaration >= 0 && declaration < businessBranch, 'traffic tracker must be declared before the business-only branch');
   assert.match(source, /supabaseTraffic\.requests\.some\(item => item\.method === 'GET' && item\.path === '\/rest\/v1\/offers'\)/);
 });
+
+
+test('product and offer form headers use the approved light surface without decorative gradients', () => {
+  const css = read('src/merchant-redesign.css');
+  const start = css.lastIndexOf('/* Keep product and offer form headers aligned');
+  assert.ok(start >= 0, 'scoped form-header override must exist');
+  const rules = css.slice(start);
+  assert.match(rules, /\.business-form-page \.business-form-heading\s*\{[\s\S]*?background:#fff !important;[\s\S]*?background-image:none !important;/);
+  assert.match(rules, /\.business-form-heading::before,[\s\S]*?\.business-form-heading::after\s*\{[\s\S]*?content:none !important;/);
+  assert.match(rules, /\.business-form-heading h1\s*\{[\s\S]*?color:var\(--merchant-ink\);/);
+});
