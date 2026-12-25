@@ -31,7 +31,7 @@ test('Arabic search normalizes common forms, ignores filler, expands intent alia
 test('fuzzy Arabic mall query resolves the mall category and ranks it above unrelated places',()=>{
  const context=vm.createContext({businessFields:'id,name,description'});
  vm.runInContext(searchCore.split('function itemCards(')[0],context);
- const topics=Array.from(vm.runInContext("personalInterestTopicsV1('عايز مولاتت في النرجس')",context));
+ const topics=Array.from(vm.runInContext("personalInterestSearchTopicsV1('عايز مولاتت في النرجس')",context));
  assert.deepEqual(topics,['mall']);
  const predicate=vm.runInContext("smartSearchV51('مولاتت',['name','description','address','category'])",context);
  assert.match(predicate.or,/category\.ilike\.\*mall\*/);
