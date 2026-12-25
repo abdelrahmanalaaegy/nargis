@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql'
       - 'supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql'
       - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
       - 'tests/sql/taxonomy-review-fixture.sql'
       - 'tests/sql/taxonomy-review-assertions.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
@@ -20,6 +21,7 @@ on:
     branches: [work/nargis-resident-directory-ux-v1]
     paths:
       - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
       - 'tests/sql/business-compliance-taxonomy-assertions.sql'
       - '.github/workflows/nargis-taxonomy-compliance.yml'
