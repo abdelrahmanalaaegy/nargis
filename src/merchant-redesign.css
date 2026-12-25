@@ -1434,7 +1434,7 @@ body[data-app-role="business"] .business-manage-actions > a.btn{
 
 
 /* Keep product and offer form headers aligned with the approved light/orange business identity. */
-body[data-app-role="business"] .business-form-page .business-form-heading{
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading{
   background:#fff !important;
   background-image:none !important;
   color:var(--merchant-ink);
@@ -1444,15 +1444,15 @@ body[data-app-role="business"] .business-form-page .business-form-heading{
   box-shadow:none;
   overflow:visible;
 }
-body[data-app-role="business"] .business-form-page .business-form-heading::before,
-body[data-app-role="business"] .business-form-page .business-form-heading::after{
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading::before,
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading::after{
   content:none !important;
   display:none !important;
 }
-body[data-app-role="business"] .business-form-page .business-form-heading h1{
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading h1{
   color:var(--merchant-ink);
 }
-body[data-app-role="business"] .business-form-page .business-form-heading > small{
+body[data-app-role="business"] :is(.business-form-page,.business-manage-page) .business-form-heading > small{
   color:var(--merchant-orange-deep);
   font-weight:800;
 }
