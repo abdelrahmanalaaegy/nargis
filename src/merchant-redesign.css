@@ -1330,3 +1330,6 @@ body[data-app-role="business"] .business-manage-page .managed-item{grid-template
 body[data-app-role="business"] .business-manage-page .managed-item-icon{width:56px;height:56px}
 body[data-app-role="business"] .business-manage-page .managed-item-side{grid-column:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;min-width:0;width:100%}
 }
+body[data-app-role="business"] .business-saved-product-next{display:grid;gap:14px;margin-top:18px;padding:16px;border:1px solid #E6E9EF;border-radius:16px;background:#fff}
+body[data-app-role="business"] .business-saved-product-next>b{line-height:1.6}
+body[data-app-role="business"] .business-saved-product-next .btn{min-height:46px;padding:10px 16px;border-radius:12px}
