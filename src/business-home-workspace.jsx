@@ -20,7 +20,7 @@ export function createBusinessHome(shared) {
       for(const group of groups.values()){
         if(group.length<2)continue;
         const primary=group.find(item=>!item.deletedAt&&item.status==='approved')||group.find(item=>!item.deletedAt)||group[0];
-        for(const item of group)records.set(item.id,{primary,isPrimary:item.id===primary.id,count:group.length});
+        for(const item of group)records.set(item.id,{primary,isPrimary:item.id===primary.id});
       }
       return records;
     },[businesses]);
@@ -30,25 +30,21 @@ export function createBusinessHome(shared) {
       if(b.status==='pending')total.pending++;
       if(b.status==='rejected')total.rejected++;
       if(b.paused)total.paused++;
-      if(b.status==='rejected'||b.paused)total.needsAttention++;
-      if(!b.paused&&!['approved','pending','rejected'].includes(b.status))total.other++;
       return total;
-    },{approved:0,pending:0,rejected:0,paused:0,deleted:0,other:0,needsAttention:0}),[businesses]);
-    const {approved,pending,needsAttention}=counts;
+    },{approved:0,pending:0,rejected:0,paused:0,deleted:0}),[businesses]);
+    const {approved,pending}=counts;
     const filters=useMemo(()=>[
       {id:'all',label:'الكل',count:businesses.length},
       {id:'approved',label:'منشورة',count:approved},
       {id:'pending',label:'قيد المراجعة',count:pending},
       {id:'rejected',label:'تحتاج تعديل',count:counts.rejected},
       {id:'paused',label:'متوقفة مؤقتًا',count:counts.paused},
-      {id:'deleted',label:'محذوفة',count:counts.deleted},
-      {id:'other',label:'حالات أخرى',count:counts.other}
+      {id:'deleted',label:'محذوفة',count:counts.deleted}
     ],[businesses.length,approved,pending,counts]);
     const filteredBusinesses=useMemo(()=>businessFilter==='all'?businesses:businesses.filter(b=>{
       if(businessFilter==='deleted')return Boolean(b.deletedAt);
       if(b.deletedAt)return false;
       if(businessFilter==='paused')return Boolean(b.paused);
-      if(businessFilter==='other')return !b.paused&&!['approved','pending','rejected'].includes(b.status);
       return businessFilter==='approved'?b.status==='approved'&&!b.paused:b.status===businessFilter;
     }),[businesses,businessFilter]);
     if(!active)return null;
@@ -64,7 +60,7 @@ export function createBusinessHome(shared) {
         <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>
           <div className="merchant-business-filters merchant-home-filters" role="group" aria-label="تصفية الأنشطة">
-            {filters.filter(filter=>['all','approved','pending','rejected','paused','deleted'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
+            {filters.map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
           </div>
           {filteredBusinesses.length?<div className="owned-businesses merchant-home-businesses">{filteredBusinesses.map((b,i)=>{
             const duplicate=duplicateRecords.get(b.id);
