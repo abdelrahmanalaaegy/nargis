@@ -72,10 +72,11 @@ async function waitForServer() {
 
     for (const target of [
       { href: '#account', heading: 'متابعة النشاط' },
-      { href: '#profile', heading: 'حسابي' },
+      { href: '#profile', heading: 'حسابي', clickProfile: true },
       { href: '#notices', heading: 'الإشعارات' }
     ]) {
-      await page.evaluate(hash => { location.hash = hash; }, target.href);
+      if (target.clickProfile) await page.locator('#main a[href="#profile"]').click();
+      else await page.evaluate(hash => { location.hash = hash; }, target.href);
       await page.waitForFunction(expected => location.hash === expected, target.href, { timeout: 5000 });
       await page.waitForFunction(expected => {
         const main = document.querySelector('#main');
