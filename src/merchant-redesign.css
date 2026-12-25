@@ -1333,3 +1333,24 @@ body[data-app-role="business"] .business-manage-page .managed-item-side{grid-col
 body[data-app-role="business"] .business-saved-product-next{display:grid;gap:14px;margin-top:18px;padding:16px;border:1px solid #E6E9EF;border-radius:16px;background:#fff}
 body[data-app-role="business"] .business-saved-product-next>b{line-height:1.6}
 body[data-app-role="business"] .business-saved-product-next .btn{min-height:46px;padding:10px 16px;border-radius:12px}
+
+
+/* Narrow-phone header: preserve a visible gap between the primary action and brand. */
+@media(max-width:380px) {
+  body[data-app-role="business"] .merchant-shell .ref-header-inner {
+    gap:12px;
+    padding-inline:10px;
+  }
+  body[data-app-role="business"] .merchant-shell .brand {
+    gap:8px;
+  }
+  body[data-app-role="business"] .merchant-shell .brand .lock-role-brand strong {
+    font-size:12px;
+  }
+  body[data-app-role="business"] .merchant-shell .merchant-header-add {
+    gap:6px;
+    padding-inline:10px;
+    font-size:11px;
+    white-space:nowrap;
+  }
+}
