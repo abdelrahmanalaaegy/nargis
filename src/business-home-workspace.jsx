@@ -75,7 +75,7 @@ export function createBusinessHome(shared) {
                 {duplicate&&!duplicate.isPrimary?<small className="merchant-duplicate-guidance">اسم مشابه لنشاط آخر</small>:null}</div>
                 <span className="merchant-home-open" aria-hidden="true"><Icon name="chevron-left" size={21}/></span>
               </a>
-              {duplicate&&!duplicate.isPrimary&&<a className="merchant-duplicate-primary-link" href={`#manage/${encodeURIComponent(duplicate.primary.id)}`}>فتح النشاط الأساسي</a>}
+              {duplicate&&!duplicate.isPrimary&&!duplicate.primary.deletedAt&&<a className="merchant-duplicate-primary-link" href={`#manage/${encodeURIComponent(duplicate.primary.id)}`}>فتح النشاط الأساسي</a>}
             </div>;
           })}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
         </>:<section className="merchant-home-empty"><span><Icon name="shop" size={26}/></span><b>لسه ما أضفتش نشاطك الأول</b><p>ضيف نشاطك وخليه أقرب لجيرانك.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
