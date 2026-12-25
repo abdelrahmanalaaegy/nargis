@@ -245,10 +245,19 @@ async function residentRecovery(browser) {
     // refreshing the expired session while public catalog reads continue independently.
     const refreshAttempt = page.evaluate(() => window.nargisUnreadV51().catch(() => false)).catch(() => false);
     try {
-      await page.waitForSelector('.resident-business-card', { timeout: 15000 });
+      await page.waitForFunction(() => {
+        const card = document.querySelector('.resident-business-card');
+        return card && !document.body.hasAttribute('data-booting') &&
+          card.getBoundingClientRect().width > 0 && getComputedStyle(card).visibility !== 'hidden';
+      }, null, { timeout: 15000 });
     } catch (error) {
       const bodyText = await page.locator('body').innerText().catch(() => '');
-      process.stderr.write('GUEST RESIDENT CARD DEBUG ' + JSON.stringify({ ...observed, bodyText: bodyText.slice(0, 1200) }) + '\\n');
+      const bootState = await page.evaluate(() => ({
+        booting: document.body.hasAttribute('data-booting'),
+        cardCount: document.querySelectorAll('.resident-business-card').length,
+        timeline: window.__NARGIS_BOOT_TIMELINE || {}
+      })).catch(() => ({}));
+      process.stderr.write('GUEST RESIDENT CARD DEBUG ' + JSON.stringify({ ...observed, bootState, bodyText: bodyText.slice(0, 1200) }) + '\\n');
       throw error;
     }
     const residentContentMs = await page.evaluate(() => Number(performance.now().toFixed(1)));
