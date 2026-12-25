@@ -297,7 +297,7 @@ window.nargisDeleteBusinessPermanentlyV1=async function({businessId,confirmation
   p_expected_revision:Number.isSafeInteger(Number(expectedRevision))&&expectedRevision!==null?Number(expectedRevision):null
  },{timeoutMs:20000,diagnosticScope:'business-permanent-delete'});
  const data=Array.isArray(raw)?raw[0]:raw;
- if(!data||!['deleted','not_found','unauthorized','name_mismatch','stale','protected_owner','blocked_trial_award','blocked_pending_ads','blocked_pending_payment','blocked_pending_booking','blocked_dependency','reason_required'].includes(data.state))throw Error('لم يؤكد الخادم نتيجة الحذف النهائي.');
+ if(!data||!['deleted','not_found','unauthorized','name_mismatch','stale','protected_owner','blocked_trial_award','blocked_pending_ads','blocked_pending_payment','blocked_linked_ad_request','blocked_pending_booking','blocked_dependency','reason_required'].includes(data.state))throw Error('لم يؤكد الخادم نتيجة الحذف النهائي.');
  if(data.state==='deleted'&&typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function'){
   for(const endpoint of ['/rest/v1/businesses','/rest/v1/business_directory_sections','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/entity_photos','/rest/v1/listing_photos_v5'])window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint}}));
  }
