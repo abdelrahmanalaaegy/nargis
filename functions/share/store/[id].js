@@ -1,0 +1,141 @@
+const SUPABASE_URL = 'https://bgvexegmjzzwjnovikqx.supabase.co';
+const SUPABASE_PUBLIC_KEY = 'sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh';
+const RESIDENT_ORIGIN = 'https://elnargis.pages.dev';
+const FALLBACK_IMAGE = RESIDENT_ORIGIN + '/assets/brand/resident-install-v2-512.png';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview|bot\b/i;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function decodePhoto(value) {
+  if (typeof value !== 'string' || value.length < 16 || value.length > 180000 ||
+      value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  const type = value.startsWith('UklGR') ? 'image/webp' :
+    value.startsWith('/9j/') ? 'image/jpeg' : null;
+  if (!type) return null;
+  try {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return { bytes, type };
+  } catch { return null; }
+}
+
+async function publicRows(table, params) {
+  const url = new URL('/rest/v1/' + table, SUPABASE_URL);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url, {
+    headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLIC_KEY },
+    cf: { cacheTtl: 60, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error('Public content lookup failed');
+  return response.json();
+}
+
+async function publishedStore(id) {
+  const rows = await publicRows('businesses', {
+    select: 'id,name,description,category_id,area_id,status,paused,deleted_at',
+    id: 'eq.' + id, status: 'eq.approved', paused: 'eq.false',
+    deleted_at: 'is.null', limit: '1'
+  });
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+async function approvedStorePhoto(id) {
+  const rows = await publicRows('entity_photos', {
+    select: 'image_b64,photo_kind,status',
+    business_id: 'eq.' + id, status: 'eq.approved',
+    order: 'created_at.desc,id.desc', limit: '12'
+  });
+  if (!Array.isArray(rows)) return null;
+  const selected = rows.find(row => row.photo_kind === 'card') ||
+    rows.find(row => !row.photo_kind || row.photo_kind === 'legacy') ||
+    rows.find(row => row.photo_kind === 'cover');
+  return selected ? decodePhoto(selected.image_b64) : null;
+}
+
+function pageHtml(store, url, imageUrl) {
+  const name = String(store.name || 'متجر في النرجس').slice(0, 100);
+  const description = String(store.description || 'اكتشف تفاصيل النشاط وطرق التواصل من دليل النرجس.').slice(0, 220);
+  const title = name + ' | النرجس';
+  const safeTitle = escapeHtml(title);
+  const safeDescription = escapeHtml(description);
+  const safeUrl = escapeHtml(url);
+  const safeImage = escapeHtml(imageUrl);
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + safeTitle + '</title><meta name="description" content="' + safeDescription + '">' +
+    '<link rel="canonical" href="' + safeUrl + '">' +
+    '<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG">' +
+    '<meta property="og:site_name" content="النرجس"><meta property="og:title" content="' + safeTitle + '">' +
+    '<meta property="og:description" content="' + safeDescription + '">' +
+    '<meta property="og:url" content="' + safeUrl + '">' +
+    '<meta property="og:image" content="' + safeImage + '">' +
+    '<meta property="og:image:secure_url" content="' + safeImage + '">' +
+    '<meta property="og:image:alt" content="' + safeTitle + '">' +
+    '<meta property="og:image:type" content="image/jpeg">' +
+    '<meta name="twitter:card" content="summary_large_image">' +
+    '<meta name="twitter:title" content="' + safeTitle + '">' +
+    '<meta name="twitter:description" content="' + safeDescription + '">' +
+    '<meta name="twitter:image" content="' + safeImage + '">' +
+    '</head><body><main><h1>' + safeTitle + '</h1><p>' + safeDescription +
+    '</p><a href="' + escapeHtml(RESIDENT_ORIGIN + '/#store/' + store.id) + '">افتح المتجر في تطبيق النرجس</a></main></body></html>';
+}
+
+export async function onRequest({ request, params }) {
+  const id = String(params.id || '');
+  if (!UUID.test(id)) return new Response('Not found', { status: 404 });
+
+  const url = new URL(request.url);
+  const appUrl = RESIDENT_ORIGIN + '/#store/' + id;
+
+  if (url.searchParams.get('image') === '1') {
+    try {
+      const store = await publishedStore(id);
+      if (!store) return new Response('Not found', { status: 404 });
+      const photo = await approvedStorePhoto(id);
+      if (!photo) return Response.redirect(FALLBACK_IMAGE, 302);
+      return new Response(photo.bytes, {
+        headers: {
+          'Content-Type': photo.type,
+          'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    } catch {
+      return Response.redirect(FALLBACK_IMAGE, 302);
+    }
+  }
+
+  const userAgent = request.headers.get('user-agent') || '';
+  if (request.method !== 'HEAD' && !BOT_UA.test(userAgent)) {
+    return Response.redirect(appUrl, 302);
+  }
+
+  try {
+    const store = await publishedStore(id);
+    if (!store) return new Response('المتجر غير متاح حاليًا.', {
+      status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
+    let hasPhoto = false;
+    try { hasPhoto = !!(await approvedStorePhoto(id)); } catch {}
+    const canonical = RESIDENT_ORIGIN + '/share/store/' + id;
+    const image = hasPhoto ? canonical + '?image=1' : FALLBACK_IMAGE;
+    return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image), {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=900',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer'
+      }
+    });
+  } catch {
+    return new Response('تعذر تحميل معاينة المتجر.', {
+      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
+  }
+}
