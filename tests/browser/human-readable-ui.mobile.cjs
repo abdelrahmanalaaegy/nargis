@@ -147,6 +147,11 @@ async function waitForServer(origin) {
           documentWidth: document.documentElement.scrollWidth,
           visibleText: document.body.innerText
         }));
+        if (role === 'business' && version === 'before') {
+          await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-manage-before-390x844.png') });
+        }
         if (version === 'after') {
           assert.ok(metrics.documentWidth <= metrics.viewportWidth + 1, role + ' mobile page must not overflow horizontally');
           assert.doesNotMatch(metrics.visibleText, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, role + ' must not show UUIDs');
@@ -189,7 +194,13 @@ async function waitForServer(origin) {
           // Exercise the real Business management and catalog routes with synthetic rows.
           await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
           await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-manage-overview-after-390x844.png') });
+          await page.getByRole('button', { name: 'الإعدادات' }).click();
+          await page.waitForSelector('.business-settings-panel', { timeout: 10000 });
+          await page.screenshot({ path: path.join(screenshots, 'business-settings-after-390x844.png') });
+          await page.getByRole('button', { name: 'نظرة عامة' }).click();
           await page.getByRole('button', { name: 'المنتجات' }).click();
+          await page.screenshot({ path: path.join(screenshots, 'business-products-after-390x844.png') });
           await page.waitForSelector('.managed-item', { timeout: 20000 });
           const management = await page.evaluate(() => ({
             heading: document.querySelector('.business-manage-heading h1')?.textContent?.trim(),
