@@ -19,6 +19,7 @@ on:
     branches: [feat/business-permanent-delete-v1]
     paths:
       - 'supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql'
+      - 'supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql'
       - 'tests/sql/business-permanent-delete-fixture.sql'
       - 'tests/sql/business-permanent-delete-assertions.sql'
       - '.github/workflows/nargis-business-hard-delete.yml'
