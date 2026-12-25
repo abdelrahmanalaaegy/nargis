@@ -34,6 +34,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{}});
   const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:true,directory_section_ids:['shops']});
   const [notice,setNotice]=useState('');
+  const [errors,setErrors]=useState({});
   const [photoFiles,setPhotoFiles]=useState({cover:null,card:null});
   const [saving,setSaving]=useState(false);
   const [partialSaved,setPartialSaved]=useState(false);
@@ -43,7 +44,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [nameIssue,setNameIssue]=useState([]);
   const [nameCheck,setNameCheck]=useState({status:'idle'});
   const formRef=useRef(null);
-  const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:'start',behavior:'instant'});formRef.current?.querySelector('[data-step="'+n+'"] input')?.focus({preventScroll:true})});};
+  const moveStep=n=>{setStep(n);setNotice('');requestAnimationFrame(()=>formRef.current?.scrollIntoView({block:'start',behavior:'smooth'}));};
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
@@ -71,9 +72,72 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   },[config.directoryMap,config.directorySections,form.category_id,form.subcategory_id]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
-  const chooseCategory=id=>setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));
-  const chooseSpecialty=id=>setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});
-  const submit=async e=>{e.preventDefault();if(step!==2||saving||partialSaved)return;if(['duplicate','checking','unknown'].includes(nameCheck.status)){setNotice(nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا قبل الإرسال.':nameCheck.status==='checking'?'استنى لحظة لحد ما نتحقق من اسم النشاط.':'مش قادرين نأكد إن الاسم غير مكرر دلوقتي. جرّب تاني قبل الإرسال.');setStep(1);return;}setSaving(true);setNotice('');try{const photos={};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');location.hash='#mine';}}catch(error){if(error?.code==='NARGIS_DUPLICATE_BUSINESS_NAME'){setNameCheck({status:'duplicate'});setStep(1);setNotice(window.nargisSafeUiErrorMessage?.(error,'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.')||'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.');}else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){setNameCheck({status:'unknown'});setStep(1);setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.')||'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){setPartialSaved(true);setNotice(window.nargisSafeUiErrorMessage?.(error,'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.')||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');}else if(error?.code==='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED'){setPartialSaved(true);setNotice('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. لا تعِد إرسال النشاط؛ افتح تعديل النشاط وارفع الصور مرة أخرى.');if(error.businessId&&location.hash===routeHash)location.hash='#edit/'+encodeURIComponent(error.businessId);}else setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const chooseCategory=id=>{setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));setErrors(current=>({...current,subcategory_id:''}));};
+  const chooseSpecialty=id=>{setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});setErrors(current=>({...current,subcategory_id:''}));};
+  const fieldError=key=>errors[key]?<small className="business-field-error" id={`business-error-${key}`} role="alert">{errors[key]}</small>:null;
+  const collectStepErrors=stepNumber=>{
+    const next={},node=formRef.current?.querySelector(`[data-step="${stepNumber}"]`);
+    if(!node)return next;
+    for(const field of node.querySelectorAll('input,select,textarea')){
+      if(field.disabled)continue;
+      const shouldValidate=field.required||(field.type==='url'&&String(field.value||'').trim());
+      if(!shouldValidate||field.checkValidity())continue;
+      const key=field.name||field.id||'field';
+      next[key]=field.validity.valueMissing?'الحقل ده مطلوب.':field.validity.typeMismatch?'اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://.':field.validity.patternMismatch?'راجع صيغة البيانات المدخلة.':field.validity.tooShort?'اكتب بيانات أطول شوية.':'راجع القيمة المدخلة.';
+    }
+    if(stepNumber===1){
+      if(!form.subcategory_id)next.subcategory_id='اختار التخصص الدقيق عشان نقدر نحدد دليل نشاطك.';
+      if(['duplicate','checking','unknown'].includes(nameCheck.status))
+        next.name=nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا.':nameCheck.status==='checking'?'استنى لحد ما نخلص التحقق من اسم النشاط.':'تعذر التأكد من عدم تكرار الاسم. حاول مرة أخرى قبل المتابعة.';
+    }
+    return next;
+  };
+  const focusValidationError=(nextErrors,targetStep)=>{
+    const firstKey=Object.keys(nextErrors).find(key=>nextErrors[key]);
+    if(!firstKey)return;
+    setStep(targetStep);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const target=firstKey==='subcategory_id'?formRef.current?.querySelector('.ux-specialty-trigger'):formRef.current?.querySelector(`[name="${firstKey}"]`);
+      target?.scrollIntoView?.({behavior:'smooth',block:'center'});
+      target?.focus?.({preventScroll:true});
+    }));
+  };
+  const errorLabels={name:'اسم النشاط',subcategory_id:'التخصص الدقيق',description:'وصف النشاط',public_phone:'رقم التواصل',facebook:'رابط Facebook',instagram:'رابط Instagram',tiktok:'رابط TikTok',youtube:'رابط YouTube',website:'الموقع الإلكتروني',whatsapp_group:'رابط جروب واتساب'};
+
+  const submit=async e=>{
+    e.preventDefault();
+    if(step!==2||saving||partialSaved)return;
+    const firstErrors=collectStepErrors(1),secondErrors=collectStepErrors(2),allErrors={...firstErrors,...secondErrors};
+    setErrors(allErrors);
+    if(Object.keys(firstErrors).length){focusValidationError(allErrors,1);return;}
+    if(Object.keys(secondErrors).length){focusValidationError(allErrors,2);return;}
+    setSaving(true);setNotice('');
+    try{
+      const photos={};
+      for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);
+      const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});
+      if(location.hash===routeHash){
+        window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');
+        setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');
+        location.hash='#mine';
+      }
+    }catch(error){
+      if(error?.code==='NARGIS_DUPLICATE_BUSINESS_NAME'){
+        setNameCheck({status:'duplicate'});setStep(1);
+        setNotice(window.nargisSafeUiErrorMessage?.(error,'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.')||'اسم النشاط مسجل بالفعل. اختر اسمًا مختلفًا.');
+      }else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){
+        setNameCheck({status:'unknown'});setStep(1);
+        setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.')||'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.');
+      }else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){
+        setPartialSaved(true);
+        setNotice(window.nargisSafeUiErrorMessage?.(error,'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.')||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');
+      }else if(error?.code==='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED'){
+        setPartialSaved(true);setNotice('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. لا تعِد إرسال النشاط؛ افتح تعديل النشاط وارفع الصور مرة أخرى.');
+        if(error.businessId&&location.hash===routeHash)location.hash='#edit/'+encodeURIComponent(error.businessId);
+      }else setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');
+      setSaving(false);
+    }
+  };
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
     <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
@@ -81,32 +145,36 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     {state==='profile-required'?<section className="role-home-message"><b>كمّل بيانات حسابك أولًا</b><p>بعد حفظ الاسم ورقم الموبايل تقدر تضيف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تجهيز النموذج</b><p>قد يكون النشاط غير متاح للتعديل أو تعذر الاتصال.</p><button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>حاول مرة تانية</button></section>:null}
-    {state==='ready'?<form ref={formRef} className="business-form-card" onSubmit={submit}>
-      <div className="business-step-indicator" aria-label={"الخطوة "+step+" من 2"}><span className={step===1?"active":""}>1. بيانات النشاط</span><span className={step===2?"active":""}>2. التواصل والمراجعة</span></div>
+    {state==='ready'?<form ref={formRef} className="business-form-card" onSubmit={submit} noValidate>
+      <div className="business-step-indicator" aria-label={"الخطوة "+step+" من 2"}>
+        <span className={step===1?"active":""} data-invalid={Object.keys(errors).some(key=>['name','subcategory_id','description'].includes(key)&&errors[key])?'true':undefined} aria-current={step===1?'step':undefined}>1. بيانات النشاط</span>
+        <span className={step===2?"active":""} data-invalid={Object.keys(errors).some(key=>['public_phone','facebook','instagram','tiktok','youtube','website','whatsapp_group'].includes(key)&&errors[key])?'true':undefined} aria-current={step===2?'step':undefined}>2. التواصل والمراجعة</span>
+      </div>
+      {Object.keys(errors).some(key=>errors[key])?<section className="business-validation-summary" role="alert" aria-live="assertive"><b>راجع البيانات التالية قبل المتابعة</b><ul>{Object.entries(errors).filter(([,message])=>message).map(([key,message])=><li key={key}><strong>{errorLabels[key]||'حقل مطلوب'}:</strong> {message}</li>)}</ul></section>:null}
       <div className="business-form-step" data-step="1" hidden={step!==1}>
       <div className="lock-form-section"><Icon name="shop" size={20}/><h2>بيانات النشاط</h2></div>
-      <label className="field">اسم النشاط<input name="name" required minLength="2" maxLength="40" value={form.name} onChange={e=>{set('name',e.target.value.slice(0,40));setNotice('');}}/><small className={`business-name-check business-name-${nameCheck.status}`} role="status" aria-live="polite">{nameIssue.includes('name_too_long')&&form.name===originalName?'اسم النشاط الحالي أطول من 40 حرف؛ اختصره قبل الحفظ. ':''}{nameCheck.status==='checking'?'بنتأكد إن الاسم مش مسجل…':nameCheck.status==='duplicate'?'الاسم ده مسجل بالفعل. اختار اسمًا مختلفًا قبل الحفظ.':nameCheck.status==='available'?'الاسم متاح مبدئيًا. هنعمل فحص نهائي وقت الحفظ.':nameCheck.status==='unknown'?'فحص الأسماء غير متاح حاليًا؛ لن نرسل النشاط قبل التأكد من عدم تكراره.':'اكتب الاسم الحقيقي للنشاط كما يعرفه الجيران. الحد الأقصى 40 حرف.'}</small></label>
+      <label className={`field ${errors.name?'has-error':''}`}>اسم النشاط<input name="name" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name?'business-error-name':undefined} required minLength="2" maxLength="40" value={form.name} onChange={e=>{set('name',e.target.value.slice(0,40));setNotice('');setErrors(current=>({...current,name:''}));}}/>{fieldError('name')}<small className={`business-name-check business-name-${nameCheck.status}`} role="status" aria-live="polite">{nameIssue.includes('name_too_long')&&form.name===originalName?'اسم النشاط الحالي أطول من 40 حرف؛ اختصره قبل الحفظ. ':''}{nameCheck.status==='checking'?'بنتأكد إن الاسم مش مسجل…':nameCheck.status==='duplicate'?'الاسم ده مسجل بالفعل. اختار اسمًا مختلفًا قبل الحفظ.':nameCheck.status==='available'?'الاسم متاح مبدئيًا. هنعمل فحص نهائي وقت الحفظ.':nameCheck.status==='unknown'?'فحص الأسماء غير متاح حاليًا؛ لن نرسل النشاط قبل التأكد من عدم تكراره.':'اكتب الاسم الحقيقي للنشاط كما يعرفه الجيران. الحد الأقصى 40 حرف.'}</small></label>
       <BusinessCategoryGuide items={config.categories} value={form.category_id} onChange={chooseCategory}/>
-      <div className="business-specialty-guide"><SpecialtyPicker Icon={Icon} items={specialties} value={form.subcategory_id||''} label="التخصص الدقيق" placeholder="اختار التخصص الأقرب لشغلك" emptyLabel="مسح الاختيار" onChange={chooseSpecialty}/><small>التخصص مطلوب عشان نشاطك يظهر في الدليل الصحيح، مش في أقسام عشوائية.</small></div>
+      <div className={`business-specialty-guide ${errors.subcategory_id?'has-error':''}`}><SpecialtyPicker Icon={Icon} items={specialties} value={form.subcategory_id||''} label="التخصص الدقيق" placeholder="اختار التخصص الأقرب لشغلك" emptyLabel="مسح الاختيار" onChange={chooseSpecialty}/>{fieldError('subcategory_id')}<small>التخصص مطلوب عشان نشاطك يظهر في الدليل الصحيح، مش في أقسام عشوائية.</small></div>
       {config.directorySections.length?<fieldset className="business-directory-sections"><legend>الأدلة التي يظهر فيها نشاطك</legend><p className="muted">هنحدد الأدلة تلقائيًا حسب نوع النشاط وتخصصه. ملف نشاطك واحد ولن يتكرر في قاعدة البيانات.</p><div className="business-directory-options business-directory-auto">{assignedDirectorySections.map(section=><span className="business-directory-chip" key={section.id}>{section.name}</span>)}{!assignedDirectorySections.length?<p className="muted" role="status">اختار نوع النشاط والتخصص عشان نحدد الدليل المناسب.</p>:null}</div></fieldset>:null}
       <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
-      <label className="field">وصف النشاط<textarea name="description" required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/></label>
+      <label className={`field ${errors.description?'has-error':''}`}>وصف النشاط<textarea name="description" aria-invalid={Boolean(errors.description)} aria-describedby={errors.description?'business-error-description':undefined} required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/>{fieldError('description')}</label>
       <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أضف الصور مع بيانات النشاط؛ تظهر الصور مباشرة بعد الحفظ دون مراجعة منفصلة.</p>{[["cover","صورة الكوفر","4:3"],["card","صورة النشاط في البحث","1:1"]].map(([kind,label,ratio])=><label className="business-activity-photo-field" key={kind}><span><b>{label}</b><small>المقاس {ratio} · WebP تلقائيًا</small></span><input type="file" accept="image/*" onChange={e=>setPhotoFiles(current=>({...current,[kind]:e.target.files?.[0]||null}))}/><small>{photoFiles[kind]?.name||(form.activity_photos?.[kind]?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>{form.activity_photos?.[kind]?.src&&!photoFiles[kind]?<img src={form.activity_photos[kind].src} alt={label}/>:null}</label>)}</section>
-      <button className="btn business-next" type="button" onClick={()=>{if(!form.subcategory_id){setNotice(specialties.length?'اختار التخصص الدقيق قبل المتابعة.':'مفيش تخصصات متاحة للقسم ده حاليًا. اختار قسمًا آخر أو تواصل مع الدعم.');return;}if(['duplicate','checking','unknown'].includes(nameCheck.status)){setNotice(nameCheck.status==='duplicate'?'اسم النشاط مسجل بالفعل. اختار اسمًا مختلفًا.':nameCheck.status==='checking'?'استنى لحظة لحد ما نتحقق من الاسم.':'مش قادرين نأكد إن الاسم غير مكرر دلوقتي. جرّب تاني قبل ما تكمل.');return;}const fields=[...formRef.current.querySelectorAll('[data-step="1"] input,[data-step="1"] select,[data-step="1"] textarea')];if(fields.every(field=>field.reportValidity()))moveStep(2)}}>التالي: التواصل</button>
+      <button className="btn business-next" type="button" onClick={()=>{const next=collectStepErrors(1);setErrors(next);if(Object.keys(next).length){focusValidationError(next,1);return;}moveStep(2);}}>التالي: التواصل</button>
       </div>
       <div className="business-form-step" data-step="2" hidden={step!==2}>
       <details className="ux-fold business-form-accordion"><summary><span className="lock-form-section"><Icon name="home" size={20}/><span>المكان والمواعيد</span></span><small>اختياري</small></summary>
       <div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div>
       </details>
       <div className="lock-form-section"><Icon name="phone" size={20}/><h2>التواصل مع الجيران</h2></div>
-      <label className="field">رقم التواصل المعلن<input name="public_phone" type="tel" inputMode="numeric" pattern="01[0125][0-9]{8}" maxLength="11" required value={form.public_phone||''} onChange={e=>set('public_phone',e.target.value.replace(/[^0-9]/g,'').slice(0,11))} placeholder="01xxxxxxxxx"/><small>رقم النشاط الأساسي هيظهر للجيران بعد اعتماد النشاط.</small></label>
+      <label className={`field ${errors.public_phone?'has-error':''}`}>رقم التواصل المعلن<input name="public_phone" type="tel" inputMode="numeric" pattern="01[0125][0-9]{8}" maxLength="11" required aria-invalid={Boolean(errors.public_phone)} aria-describedby={errors.public_phone?'business-error-public_phone':undefined} value={form.public_phone||''} onChange={e=>set('public_phone',e.target.value.replace(/[^0-9]/g,'').slice(0,11))} placeholder="01xxxxxxxxx"/>{fieldError('public_phone')}<small>رقم النشاط الأساسي هيظهر للجيران بعد اعتماد النشاط.</small></label>
       <label className="field">رقم واتساب إضافي <small>اختياري — لو مختلف عن الرقم الأساسي</small><input name="whatsapp_phone" type="tel" inputMode="numeric" pattern="01[0125][0-9]{8}" maxLength="11" value={form.social_links?.whatsapp_phone||''} onChange={e=>set('social_links',{...form.social_links,whatsapp_phone:e.target.value.replace(/[^0-9]/g,'').slice(0,11)})} placeholder="01xxxxxxxxx"/><small>سيظهر كوسيلة تواصل إضافية بجانب رقم النشاط.</small></label>
       <details className="ux-fold business-social-fields business-form-accordion"><summary><span className="lock-form-section"><Icon name="user" size={20}/><span>حسابات التواصل الاجتماعي</span></span><small>اختياري</small></summary>
         <p className="muted">أضف روابط صفحات نشاطك الرسمية. لن تظهر أي خانة تتركها فارغة.</p>
-        <div className="business-form-row"><label className="field">Facebook<input type="url" inputMode="url" maxLength="300" placeholder="https://facebook.com/..." value={form.social_links?.facebook||''} onChange={e=>set('social_links',{...form.social_links,facebook:e.target.value})}/></label><label className="field">Instagram<input type="url" inputMode="url" maxLength="300" placeholder="https://instagram.com/..." value={form.social_links?.instagram||''} onChange={e=>set('social_links',{...form.social_links,instagram:e.target.value})}/></label></div>
-        <div className="business-form-row"><label className="field">TikTok<input type="url" inputMode="url" maxLength="300" placeholder="https://tiktok.com/@..." value={form.social_links?.tiktok||''} onChange={e=>set('social_links',{...form.social_links,tiktok:e.target.value})}/></label><label className="field">YouTube<input type="url" inputMode="url" maxLength="300" placeholder="https://youtube.com/..." value={form.social_links?.youtube||''} onChange={e=>set('social_links',{...form.social_links,youtube:e.target.value})}/></label></div>
-        <label className="field">الموقع الإلكتروني<input type="url" inputMode="url" maxLength="300" placeholder="https://example.com" value={form.social_links?.website||''} onChange={e=>set('social_links',{...form.social_links,website:e.target.value})}/></label>
-        <label className="field">رابط جروب واتساب <small>اختياري</small><input type="url" inputMode="url" maxLength="300" placeholder="https://chat.whatsapp.com/..." value={form.social_links?.whatsapp_group||''} onChange={e=>set('social_links',{...form.social_links,whatsapp_group:e.target.value})}/><small>ضع رابط دعوة الجروب من واتساب؛ سيظهر للزوار كرابط انضمام مستقل.</small></label>
+        <div className="business-form-row"><label className="field">Facebook<input name="facebook" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.facebook)} aria-describedby={errors.facebook?'business-error-facebook':undefined} maxLength="300" placeholder="https://facebook.com/..." value={form.social_links?.facebook||''} onChange={e=>{set('social_links',{...form.social_links,facebook:e.target.value});setErrors(current=>({...current,facebook:''}));}}/>{fieldError('facebook')}</label><label className="field">Instagram<input name="instagram" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.instagram)} aria-describedby={errors.instagram?'business-error-instagram':undefined} maxLength="300" placeholder="https://instagram.com/..." value={form.social_links?.instagram||''} onChange={e=>{set('social_links',{...form.social_links,instagram:e.target.value});setErrors(current=>({...current,instagram:''}));}}/>{fieldError('instagram')}</label></div>
+        <div className="business-form-row"><label className="field">TikTok<input name="tiktok" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.tiktok)} aria-describedby={errors.tiktok?'business-error-tiktok':undefined} maxLength="300" placeholder="https://tiktok.com/@..." value={form.social_links?.tiktok||''} onChange={e=>{set('social_links',{...form.social_links,tiktok:e.target.value});setErrors(current=>({...current,tiktok:''}));}}/>{fieldError('tiktok')}</label><label className="field">YouTube<input name="youtube" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.youtube)} aria-describedby={errors.youtube?'business-error-youtube':undefined} maxLength="300" placeholder="https://youtube.com/..." value={form.social_links?.youtube||''} onChange={e=>{set('social_links',{...form.social_links,youtube:e.target.value});setErrors(current=>({...current,youtube:''}));}}/>{fieldError('youtube')}</label></div>
+        <label className="field">الموقع الإلكتروني<input name="website" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.website)} aria-describedby={errors.website?'business-error-website':undefined} maxLength="300" placeholder="https://example.com" value={form.social_links?.website||''} onChange={e=>{set('social_links',{...form.social_links,website:e.target.value});setErrors(current=>({...current,website:''}));}}/>{fieldError('website')}</label>
+        <label className="field">رابط جروب واتساب <small>اختياري</small><input name="whatsapp_group" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.whatsapp_group)} aria-describedby={errors.whatsapp_group?'business-error-whatsapp_group':undefined} maxLength="300" placeholder="https://chat.whatsapp.com/..." value={form.social_links?.whatsapp_group||''} onChange={e=>{set('social_links',{...form.social_links,whatsapp_group:e.target.value});setErrors(current=>({...current,whatsapp_group:''}));}}/>{fieldError('whatsapp_group')}<small>ضع رابط دعوة الجروب من واتساب؛ سيظهر للزوار كرابط انضمام مستقل.</small></label>
       </details>
       <button type="button" className="btn secondary business-prev" onClick={()=>moveStep(1)} disabled={saving}>رجوع للبيانات</button>
       <button className="btn business-submit" type="submit" disabled={saving||partialSaved||['duplicate','checking','unknown'].includes(nameCheck.status)}>{saving?(editId?'جارٍ حفظ التعديلات…':'جارٍ إرسال النشاط…'):partialSaved?'تم حفظ بيانات النشاط':editId?'حفظ التعديلات':'إرسال النشاط للمراجعة'}</button><p className="business-form-status" role="status" aria-live="polite">{notice}</p>{partialSaved?<a className="form-back" href="#mine">العودة لأنشطتي دون إعادة الإرسال</a>:null}

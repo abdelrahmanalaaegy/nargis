@@ -37,24 +37,46 @@ const businessCategoryGuidance={
 };
 const businessCategoryOrder=['shops','grocery','food','beauty','services','home_services','homebiz','delivery','car_services','health','education','games'];
 
-export function BusinessCategoryGuide({items=[],value,onChange}) {
+export function BusinessCategoryGuide({items=[],value,onChange,error=''}) {
+  const dialog=useRef(null),trigger=useRef(null);
+  const [open,setOpen]=useState(false),[query,setQuery]=useState('');
   const ordered=[...items].sort((a,b)=>{
     const ai=businessCategoryOrder.indexOf(a[0]),bi=businessCategoryOrder.indexOf(b[0]);
     return (ai<0?99:ai)-(bi<0?99:bi);
   });
+  const selected=ordered.find(([id])=>id===value);
+  const normalized=x=>String(x||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').toLowerCase().trim();
+  const matches=ordered.filter(([id,label])=>{
+    const guide=businessCategoryGuidance[id]||{};
+    return !query||normalized([label,guide.description,guide.examples].join(' ')).includes(normalized(query));
+  });
+  const close=()=>{setOpen(false);trigger.current?.focus();};
+  useEffect(()=>{
+    const node=dialog.current;
+    if(!node)return;
+    if(open&&!node.open)node.showModal();
+    else if(!open&&node.open)node.close();
+  },[open]);
   return <section className="business-category-guide" aria-labelledby="business-category-title">
-    <div className="business-category-guide-heading">
-      <h2 id="business-category-title">طبيعة نشاطك إيه؟</h2>
-      <p>اختار الوصف الأقرب لشغلك، مش مجرد اسم القسم.</p>
-    </div>
-    <div className="business-category-guide-grid" role="group" aria-label="اختيار نوع النشاط">
-      {ordered.map(([id,label])=>{
-        const guidance=businessCategoryGuidance[id]||{description:'اختار هذا القسم لوصف نشاطك الأقرب.',examples:'اختار التخصص الدقيق بعد ذلك'};
-        return <button type="button" key={id} className="business-category-choice" aria-pressed={value===id} onClick={()=>onChange(id)}>
-          <span className="business-category-choice-copy"><b>{label}</b><small>{guidance.description}</small><em>{guidance.examples}</em></span>
-          <span className="business-category-choice-check" aria-hidden="true">{value===id?'✓':'+'}</span>
-        </button>;
-      })}
-    </div>
+    <div className="business-category-guide-heading"><h2 id="business-category-title">طبيعة نشاطك إيه؟</h2><p>اختار الوصف الأقرب لشغلك، مش مجرد اسم القسم.</p></div>
+    <button ref={trigger} type="button" className="business-category-trigger" aria-haspopup="dialog" aria-expanded={open} aria-invalid={Boolean(error)} aria-describedby={error?'business-error-category':undefined} onClick={()=>{setQuery('');setOpen(true);}}>
+      <span><b>{selected?.[1]||'اختار طبيعة النشاط'}</b><small>{selected?businessCategoryGuidance[selected[0]]?.description:'اضغط لاختيار القسم المناسب لنشاطك'}</small></span><span className="business-category-trigger-icon" aria-hidden="true">⌄</span>
+    </button>
+    {error?<small className="business-field-error" id="business-error-category" role="alert">{error}</small>:null}
+    <dialog ref={dialog} className="business-category-sheet" aria-label="اختيار طبيعة النشاط" onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+      <div className="business-category-sheet-body">
+        <div className="business-category-sheet-head"><div><h2>اختار طبيعة نشاطك</h2><p>ابحث أو اختار الوصف الأقرب لشغلك</p></div><button type="button" aria-label="إغلاق" onClick={close}>×</button></div>
+        <label className="business-category-search"><span aria-hidden="true">⌕</span><input type="search" autoFocus placeholder="ابحث: مطعم، صيدلية، صيانة…" value={query} onChange={event=>setQuery(event.target.value)} /></label>
+        <div className="business-category-sheet-list">
+          {matches.map(([id,label])=>{
+            const guide=businessCategoryGuidance[id]||{description:'اختار هذا القسم لوصف نشاطك الأقرب.',examples:'اختار التخصص الدقيق بعد ذلك'};
+            return <button type="button" key={id} className="business-category-sheet-option" aria-pressed={value===id} onClick={()=>{onChange(id);close();}}>
+              <span><b>{label}</b><small>{guide.description}</small><em>{guide.examples}</em></span><i aria-hidden="true">{value===id?'✓':'‹'}</i>
+            </button>;
+          })}
+          {!matches.length?<p className="business-category-no-results" role="status">مفيش نوع مطابق. جرّب كلمة أبسط.</p>:null}
+        </div>
+      </div>
+    </dialog>
   </section>;
 }
