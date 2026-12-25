@@ -3,7 +3,7 @@
 (()=>{
  const role=document.body.dataset.appRole||'resident', entry={resident:'home',business:'mine',control:'admin-center'}, label={resident:'النرجس',business:'النرجس بيزنس',control:'إدارة النرجس'};
  const merchant=new Set(['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','program','photo','preview-business','rating-feedback','growth']);
- const admin=new Set(['ads-admin','growth-admin','broadcast-admin','admin-center','moderate','admin-news-create','photo-review','listing-photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','catalog-archive','exact-review','admin','review-items','review-community','review05','ratings-admin','admin-businesses-control','admin-control-audit','admin-sections','important-places-admin']);
+ const admin=new Set(['ads-admin','growth-admin','broadcast-admin','admin-center','moderate','admin-news-create','photo-review','listing-photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','catalog-archive','exact-review','admin','review-items','review-community','review05','ratings-admin','admin-businesses-control','business-quality','admin-control-audit','admin-sections','important-places-admin']);
  const shared=new Set(['account','profile','notices','account-requests','account-export']);
  const obsoleteAuth=new Set(['recover','reset-password','auth-return']);
  const merchantShared=new Set(['decisions','my-appeals','post']);
