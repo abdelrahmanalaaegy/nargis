@@ -5,15 +5,20 @@ const validId=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 const cleanSearch=s=>String(s||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ').slice(0,80);
 const personalInterestAliasesV1={
  pizza:['بيتزا','بيتسه','pizza'],restaurant:['مطعم','مطاعم','اكل','وجبات','restaurants','مطاعم وكافيهات','كافيه','كافيهات','dining','cafes'],
- dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market'],produce:['خضار','فاكهه'],
+ dessert:['حلويات','تورت','عصير','عصائر'],market:['سوبر ماركت','ماركت','بقاله','market','بقالة','تموين'],
+ produce:['خضار','فاكهه','فاكهة','فاكهة وخضار'],mall:['مول','مولات','مراكز تجارية','مركز تجاري','سنتر تجاري','shopping mall','mall'],
  ac:['تكييف','تكيف','تكييفات','مكيف','مكيفات','صيانة تكييف','تصليح تكييف','اصلاح تكييف','فني تكييف','شحن فريون','تكييف سبليت'],
- appliance:['اجهزه كهربائيه','اجهزه منزليه','ثلاجه','ثلاجات','غساله','غسالات','ديب فريزر'],electrician:['كهربائي','كهرباء'],
- plumbing:['سباك','سباكه','تصليح سباكه','تسريب مياه'],sanitary:['ادوات صحيه','مواسير'],
+ appliance:['اجهزه كهربائيه','اجهزه منزليه','ثلاجه','ثلاجات','غساله','غسالات','ديب فريزر','غسالة','ثلاجة'],
+ electronics:['موبايل','موبايلات','تليفون','تليفونات','كمبيوتر','لابتوب','لاب توب','شاحن','سماعة','الكترونيات'],
+ clothing:['ملابس','هدوم','ملابس حريمي','ملابس رجالي','ملابس اطفال','لبس','جزمة','احذية'],
+ electrician:['كهربائي','كهرباء'],plumbing:['سباك','سباكه','تصليح سباكه','تسريب مياه'],sanitary:['ادوات صحيه','مواسير'],
  fitness:['جيم','رياضه','gym','fitness','جيم ورياضه','جيم ولياقه بدنيه'],sportswear:['ملابس رياضيه','لبس رياضي'],
  nursery:['حضانه','حضانات','حضانات اطفال','nursery'],kidswear:['ملابس اطفال','لبس اطفال'],stationery:['مكتبه','ادوات مدرسيه'],
  furniture:['اثاث','عفش','موبيليا'],moving:['نقل عفش','نقل اثاث','شركه نقل عفش'],curtain:['ستاير','ستائر','تفصيل ستائر'],
  salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],
- cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy'],services:['خدمات منزليه','صنايعيه','services','خدمات ومهن']
+ cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy','دواء','ادوية'],
+ services:['خدمات منزليه','صنايعيه','services','خدمات ومهن','فني','صيانة','تصليح'],
+ delivery:['دليفري','توصيل','مندوب','طلبات'],transport:['مواصلات','موقف','ميكروباص','تاكسي']
 };
 function personalInterestNormalizeV1(value){
  return String(value||'').normalize('NFKC').toLowerCase().replace(/[ـًٌٍَُِّْ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ');
@@ -28,24 +33,35 @@ function personalInterestTopicsV1(query){
 }
 
 // Bounded Arabic spelling alternatives; only letters/numbers enter PostgREST predicates.
+// Arabic-aware search: normalize common letter variants, expand intent synonyms,
+// ignore conversational filler, and tolerate one-character omissions/transpositions.
 function smartSearchV51(q,fields=['name','description']){
- const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'')).split(' ').filter(Boolean).slice(0,5);
+ const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
+ const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,''))
+  .split(' ').filter(w=>w&&!stopWords.has(personalInterestNormalizeV1(w))).slice(0,5);
  if(!words.length)return {};
  const variants=w=>{
-  const base=w.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي');
-  const set=new Set([w,base]);
+  const base=personalInterestNormalizeV1(w),set=new Set([w,base]);
   for(const v of [w,base]){
-   if(v.startsWith('ا'))for(const c of ['أ','إ','آ'])set.add(c+v.slice(1));
+   if(v.startsWith('ا')&&v.length>3)for(const c of ['أ','إ','آ'])set.add(c+v.slice(1));
    if(v.endsWith('ه'))set.add(v.slice(0,-1)+'ة');
    if(v.endsWith('ة'))set.add(v.slice(0,-1)+'ه');
    if(v.endsWith('ي'))set.add(v.slice(0,-1)+'ى');
    if(v.endsWith('ى'))set.add(v.slice(0,-1)+'ي');
    if(v.startsWith('ال')&&v.length>3)set.add(v.slice(2));
+   if(v.length>=5){
+    for(let i=1;i<v.length-1&&set.size<9;i++)set.add(v.slice(0,i)+v.slice(i+1));
+    for(let i=0;i<v.length-1&&set.size<11;i++)set.add(v.slice(0,i)+v[i+1]+v[i]+v.slice(i+2));
+   }
   }
-  return [...set].slice(0,8);
+  return [...set].filter(x=>x.length>=3).slice(0,12);
  };
- const groups=words.map(w=>variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*')).join(','));
- return groups.length===1?{or:'('+groups[0]+')'}:{and:'('+groups.map(g=>'or('+g+')').join(',')+')'};
+ const groups=words.map(w=>new Set(variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*'))));
+ const topics=personalInterestTopicsV1(q);
+ const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,18);
+ if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
+ const clauses=groups.map(group=>'or('+[...group].slice(0,48).join(',')+')');
+ return clauses.length===1?{or:clauses[0].slice(3)}:{and:'('+clauses.join(',')+')'};
 }
 const catalogFields='id,business_id,kind,name,description,price,available,status,created_at';
 const offerFields='id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at';
