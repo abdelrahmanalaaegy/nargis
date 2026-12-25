@@ -173,7 +173,7 @@ async function waitForServer(origin) {
                 documentWidth: document.documentElement.scrollWidth,
                 navVisible: Boolean(nav && getComputedStyle(nav).display !== 'none'),
                 navRects,
-                statsColumns: getComputedStyle(document.querySelector('.merchant-stats')).gridTemplateColumns
+                statsColumns: (() => { const stats = document.querySelector('.merchant-stats'); return stats ? getComputedStyle(stats).gridTemplateColumns : null; })()
               };
             });
             assert.ok(responsive.documentWidth <= width + 1, 'business layout must not overflow at ' + width + 'px');
