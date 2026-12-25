@@ -188,6 +188,7 @@ async function waitForServer(origin) {
           // Exercise the real Business management and catalog routes with synthetic rows.
           await page.goto(origin + route + '#manage/' + businessId, { waitUntil: 'domcontentloaded' });
           await page.waitForSelector('.business-manage-heading h1', { timeout: 20000 });
+          await page.getByRole('button', { name: 'المنتجات' }).click();
           await page.waitForSelector('.managed-item', { timeout: 20000 });
           const management = await page.evaluate(() => ({
             heading: document.querySelector('.business-manage-heading h1')?.textContent?.trim(),
@@ -199,7 +200,7 @@ async function waitForServer(origin) {
           }));
           assert.equal(management.heading, 'نشاط اختبار بصري معزول', 'management route must show the isolated business');
           assert.ok(management.items >= 2, 'management route must render both a product and an offer fixture');
-          assert.ok(management.actions.length >= 3, 'management route must expose edit, catalog and offer actions');
+          assert.ok(management.actions.length >= 2, 'management route must expose add-product and create-offer actions');
           for (const width of [320, 360, 430]) {
             await page.setViewportSize({ width, height: 844 });
             const layout = await page.evaluate(() => ({
