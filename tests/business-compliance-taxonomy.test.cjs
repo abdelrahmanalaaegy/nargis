@@ -39,11 +39,11 @@ test('oldest non-deleted activity keeps a duplicate name and only the owner sees
  assert.match(migration,/REVOKE ALL ON FUNCTION public\.get_my_business_compliance_v1\(\) FROM PUBLIC,anon/);
 });
 
-test('merchant dashboard gives owners a direct edit route for every flagged activity',()=>{
- assert.match(reference,/get_my_business_compliance_v1/);
- assert.match(merchantHome,/feed\.complianceIssues\?\.length/);
- assert.doesNotMatch(merchantHome,/جاري فحص جودة بيانات الأنشطة/,'background quality checks must not insert a transient dashboard banner');
- assert.ok(merchantHome.includes('href={`#edit/${encodeURIComponent(item.businessId)}`}'));
+test('merchant activity quality checks stay inside the selected activity workspace',()=>{
+ assert.match(reference,/window\.nargisBusinessQualityFeed=async function/);
+ assert.doesNotMatch(merchantHome,/complianceIssues|compliancePending|complianceError/,'the activity launcher must not run a second quality feed');
+ assert.match(merchantForm,/window\.nargisBusinessQualityFeed\(businessId/);
+ assert.ok(merchantForm.includes('href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات'));
  assert.match(merchantForm,/compliance_issues:nameIssue/);
  assert.match(merchantForm,/nameIssue\.includes\('duplicate_name'\)/);
  assert.match(reference,/form\.compliance_issues\.includes\('duplicate_name'\)/);

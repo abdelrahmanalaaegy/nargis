@@ -345,17 +345,8 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
    api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
   ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
-  let identityValue='anon';try{identityValue=window.nargisIdentityKey?.()||identityValue;}catch{}const identity='business|'+identityValue;
-  const loadCompliance=()=>{
-   api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'role-home-compliance'}).then(complianceRows=>{
-    const complianceById=new Map((Array.isArray(complianceRows)?complianceRows:[]).map(row=>[String(row.business_id),Array.isArray(row.issue_codes)?row.issue_codes:[]]));
-    const complianceIssues=rows.filter(row=>complianceById.has(String(row.id))).map(row=>({businessId:String(row.id),name:String(row.name||''),issues:complianceById.get(String(row.id))}));
-    if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues,complianceError:false}}));
-   }).catch(()=>{if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-business-compliance-ready',{detail:{identity,complianceIssues:[],complianceError:true}}));});
-  };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadCompliance,{timeout:1200});else setTimeout(loadCompliance,180);
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
-  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null})),complianceIssues:[],compliancePending:true};
+  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null}))};
  }
  const rows=await api.rpc('admin_queue_counts',{}, {timeoutMs:5000,diagnosticScope:'admin-review',signal});if(!Array.isArray(rows)||!rows.length)return {state:'unauthorized'};const queue=Object.fromEntries((rows||[]).map(row=>[String(row.entity_type),Math.max(0,Number(row.total)||0)]));const total=Object.values(queue).reduce((sum,count)=>sum+count,0);
  return {state:'ready',queue,total};
@@ -710,7 +701,19 @@ window.nargisBusinessQualityFeed=async function(id,{signal}={}){
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  if(!validId(id))throw Error('نشاط غير صالح');
  const user=await api.user();if(!user)throw Error('سجّل الدخول أولًا.');
- const rows=await api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'business-activity-quality',signal});
+ const runCheck=()=>api.rpc('get_my_business_compliance_v1',{}, {timeoutMs:10000,diagnosticScope:'business-activity-quality',signal});
+ let rows;
+ try{rows=await runCheck();}
+ catch(error){
+  const transient=error?.status===0||error?.code==='FETCH_ERROR'||error instanceof TypeError||/network|fetch|timeout|load failed/i.test(String(error?.message||''));
+  if(!transient||signal?.aborted)throw error;
+  await new Promise((resolve,reject)=>{
+   const onAbort=()=>{clearTimeout(timer);reject(Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'}));};
+   const timer=setTimeout(()=>{signal?.removeEventListener('abort',onAbort);resolve();},650);
+   if(signal?.aborted)onAbort();else signal?.addEventListener('abort',onAbort,{once:true});
+  });
+  rows=await runCheck();
+ }
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  const row=(Array.isArray(rows)?rows:[]).find(item=>String(item.business_id)===String(id));
  return {state:'ready',issues:Array.isArray(row?.issue_codes)?row.issue_codes:[]};

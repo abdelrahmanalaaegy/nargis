@@ -41,9 +41,10 @@ test('merchant contact is public by default and accepts an optional second Whats
 });
 test('merchant optional place, hours and social groups use matching collapsed accordions',()=>{
  const form=read('src/business-workspace.jsx'),styles=read('src/business-experiences-v2.css');
- assert.equal((form.match(/business-form-accordion/g)||[]).length,2);
- assert.match(form,/<details className="ux-fold business-form-accordion">/);
+ assert.equal((form.match(/business-form-accordion/g)||[]).length,1);
  assert.match(form,/<details className="ux-fold business-social-fields business-form-accordion">/);
+ assert.match(form,/<section className="business-form-address">/);
+ assert.match(form,/data-step="3"/);
  assert.match(form,/إرسال النشاط للمراجعة/);
  assert.match(styles,/\.business-form-accordion>summary:after/);
 });

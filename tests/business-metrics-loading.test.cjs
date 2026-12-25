@@ -17,9 +17,11 @@ test('business manage data no longer waits for merchant metrics RPC',()=>{
 });
 
 test('business activity page does not display unverified interaction counts',()=>{
- assert.match(workspace,/حضور نشاطك/);
- assert.match(workspace,/لا توجد إحصائيات موثوقة متاحة حاليًا/);
- assert.doesNotMatch(workspace,/metricsState/);
- assert.doesNotMatch(workspace,/metricValue\(key\)/);
+ assert.match(workspace,/إحصائيات نشاطك/);
+ assert.match(workspace,/مشاهدات النشاط/);
+ assert.match(workspace,/فتح المنتجات/);
+ assert.match(workspace,/ضغطات التواصل/);
+ assert.match(workspace,/metrics\.items\.find/);
+ assert.doesNotMatch(workspace,/metricsState|metricValue\(key\)/);
  assert.doesNotMatch(workspace,/\['view','مشاهدات'\]/);
 });

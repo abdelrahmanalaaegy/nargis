@@ -39,8 +39,9 @@ test('business profiles can belong to multiple directories without duplication',
   assert.match(migration,/save_business_directory_sections/);
   assert.match(bridge,/save_business_directory_sections/);
   assert.match(bridge,/business_directory_sections/);
-  assert.match(app,/الأدلة التي يظهر فيها نشاطك/);
-  assert.match(app,/ملف نشاطك واحد ولن يتكرر/);
+  assert.doesNotMatch(app,/الأدلة التي يظهر فيها نشاطك/,'directory evidence is assigned automatically and stays hidden from the merchant form');
+  assert.match(app,/directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
+  assert.match(bridge,/save_business_directory_sections/);
 });
 
 test('games and car services are real business categories with specializations',()=>{

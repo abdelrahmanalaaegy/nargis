@@ -157,7 +157,7 @@ async function waitForServer(origin) {
           assert.doesNotMatch(metrics.visibleText, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, role + ' must not show UUIDs');
           assert.doesNotMatch(metrics.visibleText, /معرّف العنصر|معرف العنصر|معرّف الحساب|المنفذ:|Web Push|PGRST\d+|HTTP\s+\d{3}/i, role + ' must not show internal terminology');
           if (role === 'business') {
-            assert.match(metrics.visibleText, /لوحة نشاطك/, 'business screenshot must show the authenticated dashboard, not the sign-in screen');
+            assert.match(metrics.visibleText, /لوحة النشاط/, 'business screenshot must show the authenticated dashboard, not the sign-in screen');
             assert.match(metrics.visibleText, /نشاط اختبار بصري معزول/, 'business screenshot must show the isolated activity fixture');
           }
         }

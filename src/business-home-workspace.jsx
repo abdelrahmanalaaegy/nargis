@@ -20,7 +20,7 @@ export function createBusinessHome(shared) {
       for(const group of groups.values()){
         if(group.length<2)continue;
         const primary=group.find(item=>!item.deletedAt&&item.status==='approved')||group.find(item=>!item.deletedAt)||group[0];
-        for(const item of group)records.set(item.id,{primary,isPrimary:item.id===primary.id,count:group.length});
+        for(const item of group)records.set(item.id,{primary,isPrimary:item.id===primary.id});
       }
       return records;
     },[businesses]);
@@ -30,32 +30,27 @@ export function createBusinessHome(shared) {
       if(b.status==='pending')total.pending++;
       if(b.status==='rejected')total.rejected++;
       if(b.paused)total.paused++;
-      if(b.status==='rejected'||b.paused)total.needsAttention++;
-      if(!b.paused&&!['approved','pending','rejected'].includes(b.status))total.other++;
       return total;
-    },{approved:0,pending:0,rejected:0,paused:0,deleted:0,other:0,needsAttention:0}),[businesses]);
-    const {approved,pending,needsAttention}=counts;
+    },{approved:0,pending:0,rejected:0,paused:0,deleted:0}),[businesses]);
+    const {approved,pending}=counts;
     const filters=useMemo(()=>[
       {id:'all',label:'الكل',count:businesses.length},
       {id:'approved',label:'منشورة',count:approved},
       {id:'pending',label:'قيد المراجعة',count:pending},
       {id:'rejected',label:'تحتاج تعديل',count:counts.rejected},
       {id:'paused',label:'متوقفة مؤقتًا',count:counts.paused},
-      {id:'deleted',label:'محذوفة',count:counts.deleted},
-      {id:'other',label:'حالات أخرى',count:counts.other}
+      {id:'deleted',label:'محذوفة',count:counts.deleted}
     ],[businesses.length,approved,pending,counts]);
     const filteredBusinesses=useMemo(()=>businessFilter==='all'?businesses:businesses.filter(b=>{
       if(businessFilter==='deleted')return Boolean(b.deletedAt);
       if(b.deletedAt)return false;
       if(businessFilter==='paused')return Boolean(b.paused);
-      if(businessFilter==='other')return !b.paused&&!['approved','pending','rejected'].includes(b.status);
       return businessFilter==='approved'?b.status==='approved'&&!b.paused:b.status===businessFilter;
     }),[businesses,businessFilter]);
     if(!active)return null;
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
         <div><small className="merchant-eyebrow">النرجس بيزنس</small><h1>أهلاً بيك 👋</h1><p>اختار نشاطك وكمّل شغلك من مكان واحد.</p></div>
-        <a href="#business/new" className="merchant-home-add"><Icon name="plus" size={18}/> إضافة نشاط</a>
       </header>
       {feed.state==='loading'?<div className="ux-owned-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="owned"/>)}</div>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل أنشطتك</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
@@ -65,15 +60,19 @@ export function createBusinessHome(shared) {
         <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>
           <div className="merchant-business-filters merchant-home-filters" role="group" aria-label="تصفية الأنشطة">
-            {filters.filter(filter=>['all','approved','pending','rejected','paused','deleted'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
+            {filters.map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
           </div>
           {filteredBusinesses.length?<div className="owned-businesses merchant-home-businesses">{filteredBusinesses.map((b,i)=>{
-            return <a className="owned-business merchant-home-business" key={b.id} href={`#manage/${encodeURIComponent(b.id)}`} aria-label={`فتح نشاط ${b.name}`}>
-              <ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/>
-              <div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.deletedAt?'deleted':b.status}`}>{b.deletedAt?'مخفي من الدليل':businessState[b.status]||'الحالة قيد التحقق'}{!b.deletedAt&&b.paused?' · متوقف مؤقتًا':''}</span>
-              {duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?<small className="merchant-duplicate-guidance">اسم مشابه لنشاط آخر · راجع بياناته</small>:null}</div>
-              <span className="merchant-home-open" aria-hidden="true"><Icon name="chevron-left" size={21}/></span>
-            </a>;
+            const duplicate=duplicateRecords.get(b.id);
+            return <div className="merchant-home-business-entry" key={b.id}>
+              <a className="owned-business merchant-home-business" href={`#manage/${encodeURIComponent(b.id)}`} aria-label={`فتح نشاط ${b.name}`}>
+                <ApprovedBusinessPhoto businessId={b.id} index={i} className="owned-business-photo"/>
+                <div className="owned-business-copy"><small>{b.area} · {b.category}</small><b>{b.name}</b><span className={`business-state state-${b.deletedAt?'deleted':b.status}`}>{b.deletedAt?'مخفي من الدليل':businessState[b.status]||'الحالة قيد التحقق'}{!b.deletedAt&&b.paused?' · متوقف مؤقتًا':''}</span>
+                {duplicate&&!duplicate.isPrimary?<small className="merchant-duplicate-guidance">اسم مشابه لنشاط آخر</small>:null}</div>
+                <span className="merchant-home-open" aria-hidden="true"><Icon name="chevron-left" size={21}/></span>
+              </a>
+              {duplicate&&!duplicate.isPrimary&&!duplicate.primary.deletedAt&&<a className="merchant-duplicate-primary-link" href={`#manage/${encodeURIComponent(duplicate.primary.id)}`}>فتح النشاط الأساسي</a>}
+            </div>;
           })}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
         </>:<section className="merchant-home-empty"><span><Icon name="shop" size={26}/></span><b>لسه ما أضفتش نشاطك الأول</b><p>ضيف نشاطك وخليه أقرب لجيرانك.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
       </>:null}
