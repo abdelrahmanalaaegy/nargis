@@ -34,6 +34,7 @@ test('business home is a concise activity launcher with direct activity entry', 
   assert.match(source, /اختار نشاطك وكمّل شغلك من مكان واحد/);
   assert.match(source, /href=\{`#manage\/\$\{encodeURIComponent\(target\)\}`\}/);
   assert.match(source, /merchant-home-business/);
+  assert.match(source, /'paused','deleted'/);
   assert.match(source, /إضافة نشاط/);
   assert.doesNotMatch(source, /التقييمات والجودة|حذف النشاط نهائيًا|إدارة النسخة الأساسية|تحتاج متابعة/);
   assert.doesNotMatch(source, /merchant-stats|merchant-compliance/);
