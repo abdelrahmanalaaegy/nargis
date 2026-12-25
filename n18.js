@@ -295,7 +295,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
     }
     window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');
     if(current(v))route();
-   }catch(error){status.textContent=String(error?.message||'تعذر حذف النشاط. حدّث القائمة وحاول مجددًا.');button.disabled=false;button.removeAttribute('aria-busy');}
+   }catch(error){const message=String(error?.message||'');status.textContent=message.includes('active user session required')?'انتهت جلسة الإدارة. سجّل الدخول مرة أخرى.':message.includes('super admin required')?'الحساب الحالي لا يملك صلاحية السوبر أدمن.':'تعذر حذف النشاط. حدّث القائمة وتحقق من الصلاحية ثم حاول مجددًا.';button.disabled=false;button.removeAttribute('aria-busy');}
   };
  });
  main.querySelectorAll('.business-action18').forEach(form=>form.onsubmit=async e=>{
