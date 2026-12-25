@@ -94,3 +94,12 @@ test('product and offer form headers use the approved light surface without deco
   assert.match(rules, /\.business-form-heading::before,[\s\S]*?\.business-form-heading::after\s*\{[\s\S]*?content:none !important;/);
   assert.match(rules, /\.business-form-heading h1\s*\{[\s\S]*?color:var\(--merchant-ink\);/);
 });
+
+
+test('activity header exposes one primary action and a visually secondary offer action', () => {
+  const css = read('src/merchant-redesign.css');
+  const start = css.lastIndexOf('/* The activity header has one primary action');
+  assert.ok(start >= 0, 'secondary offer action override must exist');
+  const rules = css.slice(start);
+  assert.match(rules, /a\.business-offer-cta\s*\{[\s\S]*?background:#fff !important;[\s\S]*?border:1px solid var\(--merchant-orange\) !important;[\s\S]*?color:var\(--merchant-orange-deep\) !important;/);
+});
