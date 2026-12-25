@@ -140,6 +140,15 @@ begin
     return jsonb_build_object('state','blocked_pending_payment');
   end if;
 
+  if exists (
+    select 1
+      from public.ad_bookings_v1 b
+      join public.ad_campaigns_v1 c on c.id = b.campaign_id
+     where c.business_id = p_business_id and b.status = 'reserved'
+  ) then
+    return jsonb_build_object('state','blocked_pending_booking');
+  end if;
+
   if v_actor_role = 'admin'
      and (p_reason is null or char_length(btrim(p_reason)) not between 5 and 500) then
     return jsonb_build_object('state','reason_required');
