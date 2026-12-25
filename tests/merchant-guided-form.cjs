@@ -75,9 +75,9 @@ test('business account removes the redundant activities icon and keeps profile i
 
 test('merchant metrics retry independently from the activity feed', () => {
   const workspace = read('src/business-workspace.jsx');
-  assert.match(workspace, /const \\[metricsAttempt,setMetricsAttempt\\]=useState\\(0\\)/);
-  assert.match(workspace, /\\[active,ready,mode,businessId,metricsAttempt,deleted\\]/);
-  assert.match(workspace, /setMetricsAttempt\\(value=>value\\+1\\)/);
+  assert.match(workspace, /const \[metricsAttempt,setMetricsAttempt\]=useState\(0\)/);
+  assert.match(workspace, /\[active,ready,mode,businessId,metricsAttempt,deleted\]/);
+  assert.match(workspace, /setMetricsAttempt\(value=>value\+1\)/);
 });
 
 test('automated compliance is not exposed in the merchant activity interface', () => {
