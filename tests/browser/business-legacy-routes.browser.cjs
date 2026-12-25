@@ -45,7 +45,7 @@ async function waitForServer() {
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: '00000000-0000-4000-8000-000000000093', email: 'merchant-test@example.invalid' }
       }));
-    });;
+    });
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.hostname.endsWith('.supabase.co')) {
