@@ -146,6 +146,16 @@ window.nargisHomeFeed=async function(forceRefresh=false,{signal}={}){
  ensureActive();
  return {demo,rows:rows.map(row=>({id:String(row.id),name:String(row.name||''),area:areaName(row.area_id),category:catName(row.category_id),publicPhone:demo?'':String(row.public_phone||''),demo}))};
 };
+window.nargisMallRecommendationsFeed=async function({signal}={}){
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ const malls=await api.rpc('mall_directory_options_v1',{}, {signal});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ const results=await Promise.all((Array.isArray(malls)?malls:[]).map(async mall=>{
+  const businesses=await api.rest('businesses',{select:'id,name,category_id,description,mall_place_id',mall_place_id:'eq.'+mall.id,status:'eq.approved',order:'name.asc',limit:'12'},{public:true,signal});
+  return {...mall,businesses:Array.isArray(businesses)?businesses:[]};
+ }));
+ return results;
+};
 window.nargisImportantPlacesFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const rows=await api.rest('important_places',{select:'id,category,name,description,address,phone,latitude,longitude,has_image,schedule,hours_text,sort_order,updated_at',is_active:'eq.true',order:'sort_order.asc,name.asc',limit:'300'},{public:true,signal});
