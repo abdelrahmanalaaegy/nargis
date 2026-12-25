@@ -45,7 +45,7 @@ test('merchant optional place, hours and social groups use matching collapsed ac
  assert.match(form,/<details className="ux-fold business-social-fields business-form-accordion">/);
  assert.match(form,/<section className="business-form-address">/);
  assert.match(form,/data-step="3"/);
- assert.match(form,/حفظ النشاط/);
+ assert.match(form,/إرسال النشاط للمراجعة/);
  assert.match(styles,/\.business-form-accordion>summary:after/);
 });
 
