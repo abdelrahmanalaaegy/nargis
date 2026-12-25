@@ -6,7 +6,12 @@ const loadHandler = () => import('../functions/share/store/[id].js');
 
 const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 
-test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
+
+test('Pages Functions are invoked only for dynamic store share paths', () => {
+  const source = fs.readFileSync('vite.config.js', 'utf8');
+  assert.ok(source.includes("include: ['/share/store/*'], exclude: []"));
+});
+\ntest('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
     ['index.html', 'resident-install-v2-512.png'],
     ['business.html', 'business-install-v2-512.png'],
