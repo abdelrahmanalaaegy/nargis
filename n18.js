@@ -135,21 +135,46 @@ async function adminAccountsControl18(v,raw='0',query=''){
   }
  });
 }
+function businessHardDeleteControl18(r){
+ const businessId=esc(r.business_id),businessName=esc(r.name),revision=esc(r.review_revision);
+ return '<button type="button" class="btn danger" data-open-business-hard-delete>حذف النشاط نهائيًا</button>'+
+  '<dialog class="account-action-sheet18 business-hard-delete-sheet18" aria-label="حذف النشاط نهائيًا">'+
+   '<div class="account-action-sheet18__head"><h3>حذف النشاط نهائيًا</h3><button type="button" class="btn secondary" data-close-business-hard-delete>إغلاق</button></div>'+
+   '<p class="notice">هذا الإجراء لا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ بالسجلات المالية والتدقيقية الضرورية بعد فصلها عن النشاط.</p>'+
+   '<form class="business-hard-delete18 panel" data-business="'+businessId+'" data-business-name="'+businessName+'" data-revision="'+revision+'">'+
+    '<label class="field">اكتب اسم النشاط للتأكيد<input name="confirmation_name" autocomplete="off" required></label>'+
+    '<label class="field">سبب الحذف الإداري<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
+    '<div class="actions"><button type="submit" class="btn danger">تأكيد الحذف النهائي</button></div>'+
+    '<p role="status" aria-live="polite"></p>'+
+   '</form>'+
+  '</dialog>';
+}
 function businessControlCard18(r,primaryId=''){
  const deleted=!!r.deleted_at,ownerDeleted=!!r.merchant_deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
  const state=deleted?'مؤرشف إداريًا':ownerDeleted?'مخفي بواسطة صاحب النشاط':r.status==='approved'?'معتمد':r.status==='pending'?'قيد المراجعة':r.status==='rejected'?'مرفوض':'موقوف بالمراجعة';
  const publication=deleted||ownerDeleted?'مخفي من الدليل':r.status!=='approved'?'غير منشور':r.paused?'متوقف من صاحب النشاط':adminPaused?'متوقف إداريًا':'متاح للجمهور';
  const badgeClass=deleted||ownerDeleted?'is-archived':r.status==='approved'?(adminPaused||r.paused?'is-paused':'is-active'):r.status==='rejected'?'is-rejected':r.status==='pending'?'is-pending':'is-paused';
- return '<article class="panel account-card18"><div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div><p class="account-state18">حالة النشر: '+publication+'</p>'+(primaryId?(r.business_id===primaryId?'<p class="account-state-detail18">النسخة الأساسية المعتمدة لهذا الاسم</p>':'<p class="account-state-detail18">سجل منفصل مكرر بالاسم نفسه</p>'):'')+
-  (adminPaused?'<p class="account-state-detail18">الإيقاف الإداري: مفعّل</p>':'')+(r.paused?'<p class="account-state-detail18">الإيقاف من صاحب النشاط: مفعّل</p>':'')+
+ const reviewLink=deleted||ownerDeleted?'':'<a class="btn secondary" href="#moderate/businesses/all/0/'+encodeURIComponent(r.name)+'">مراجعة الحالة</a>';
+ const editButton=deleted||ownerDeleted?'':'<button type="button" class="btn secondary" data-admin-edit-business="'+r.business_id+'">تعديل البيانات</button>';
+ const actions=ownerDeleted?'':'<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button>'+
+  '<dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط">'+
+   '<div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div>'+
+   '<form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':adminPaused?'resume':'pause')+'" data-paused="'+adminPaused+'" data-revision="'+r.review_revision+'">'+
+    (!deleted&&!adminPaused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
+    '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
+    '<div class="actions"><button class="btn '+(deleted||adminPaused?'secondary':'')+'">'+(deleted?'استعادة النشاط':adminPaused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
+    (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
+    '</div><p role="status"></p></form></dialog>';
+ return '<article class="panel account-card18">'+
+  '<div class="account-card18__identity"><div><h2>'+esc(r.name)+'</h2><p class="account-email18">'+esc(r.owner_email||'')+'</p></div><span class="account-role-badge18 '+badgeClass+'">'+state+'</span></div>'+
+  '<p class="account-state18">حالة النشر: '+publication+'</p>'+
+  (primaryId?(r.business_id===primaryId?'<p class="account-state-detail18">النسخة الأساسية المعتمدة لهذا الاسم</p>':'<p class="account-state-detail18">سجل منفصل مكرر بالاسم نفسه</p>'):'')+
+  (adminPaused?'<p class="account-state-detail18">الإيقاف الإداري: مفعّل</p>':'')+
+  (r.paused?'<p class="account-state-detail18">الإيقاف من صاحب النشاط: مفعّل</p>':'')+
   (r.admin_paused_until?'<p>انتهاء الإيقاف الإداري: <bdi dir="ltr">'+esc(new Date(r.admin_paused_until).toLocaleString('ar-EG'))+'</bdi></p>':'')+
-  (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+(r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
-  (deleted||ownerDeleted?'':'<a class="btn secondary" href="#moderate/businesses/all/0/'+encodeURIComponent(r.name)+'">مراجعة الحالة</a>')+(deleted||ownerDeleted?'':'<button type="button" class="btn secondary" data-admin-edit-business="'+r.business_id+'">تعديل البيانات</button>')+(ownerDeleted?'':'<button type="button" class="btn secondary" data-open-account-actions>إجراءات النشاط</button><dialog class="account-action-sheet18 business-action-sheet18" aria-label="إجراءات النشاط"><div class="account-action-sheet18__head"><h3>إجراءات النشاط</h3><button type="button" class="btn secondary" data-close-account-actions>إغلاق</button></div><form class="business-action18 panel" data-business="'+r.business_id+'" data-action="'+(deleted?'restore':adminPaused?'resume':'pause')+'" data-paused="'+adminPaused+'" data-revision="'+r.review_revision+'">'+
-  (!deleted&&!adminPaused?'<label class="field">مدة الإيقاف<select name="duration">'+controlDuration18()+'</select></label>':'')+
-  '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
-  '<div class="actions"><button class="btn '+(deleted||adminPaused?'secondary':'')+'">'+(deleted?'استعادة النشاط':adminPaused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
-  (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
-  '</div><p role="status"></p></form></dialog>')+'<button type="button" class="btn danger" data-open-business-hard-delete>حذف النشاط نهائيًا</button><dialog class="account-action-sheet18 business-hard-delete-sheet18" aria-label="حذف النشاط نهائيًا"><div class="account-action-sheet18__head"><h3>حذف النشاط نهائيًا</h3><button type="button" class="btn secondary" data-close-business-hard-delete>إغلاق</button></div><p class="notice">هذا الإجراء لا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ بالسجلات المالية والتدقيقية الضرورية بعد فصلها عن النشاط.</p><form class="business-hard-delete18 panel" data-business="'+r.business_id+'" data-business-name="'+esc(r.name)+'" data-revision="'+r.review_revision+'"><label class="field">اكتب اسم النشاط للتأكيد<input name="confirmation_name" autocomplete="off" required></label><label class="field">سبب الحذف الإداري<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><div class="actions"><button type="submit" class="btn danger">تأكيد الحذف النهائي</button></div><p role="status" aria-live="polite"></p></form></dialog>+'</article>';
+  (r.admin_pause_reason?'<p>'+esc(r.admin_pause_reason)+'</p>':'')+
+  (r.deleted_reason?'<p>'+esc(r.deleted_reason)+'</p>':'')+
+  reviewLink+editButton+actions+businessHardDeleteControl18(r)+'</article>';
 }
 function businessControlRows18(rows){
  const groups=new Map();
