@@ -1541,3 +1541,15 @@ body[data-app-role="business"] .business-quality-retry{justify-self:start;min-he
 /* Remove the persistent add-activity action from the merchant top bar. */
 body[data-app-role="business"] .merchant-shell .merchant-header-add{display:none!important}
 body[data-app-role="business"] .business-home .merchant-page-heading{justify-content:flex-start}
+
+
+/* Guided merchant form: four clear steps, equal-width navigation and consistent actions. */
+body[data-app-role="business"] .business-step-indicator{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 20px}
+body[data-app-role="business"] .business-step-indicator button{min-width:0;min-height:46px;padding:8px 7px;border:1px solid #E5E7EB;border-radius:12px;background:#fff;color:#687180;font-size:12px;font-weight:700;line-height:1.45;white-space:normal}
+body[data-app-role="business"] .business-step-indicator button.active{border-color:var(--merchant-orange);background:var(--merchant-orange-soft);color:var(--merchant-orange-deep)}
+body[data-app-role="business"] .business-step-indicator button:disabled{opacity:.48;cursor:not-allowed}
+body[data-app-role="business"] .business-form-step{display:grid;gap:18px;min-width:0}
+body[data-app-role="business"] .business-form-step[hidden]{display:none!important}
+body[data-app-role="business"] .business-form-step-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+body[data-app-role="business"] .business-form-step-actions>.btn{width:100%;min-width:0;min-height:48px;margin:0;border-radius:12px}
+@media(max-width:520px){body[data-app-role="business"] .business-step-indicator{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}body[data-app-role="business"] .business-step-indicator button{min-height:44px;font-size:11px}body[data-app-role="business"] .business-form-step-actions{grid-template-columns:minmax(0,1fr);gap:10px}}
