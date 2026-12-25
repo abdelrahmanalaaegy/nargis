@@ -121,7 +121,7 @@ export async function onRequest({ request, params, env }) {
   }
 
   try {
-    const store = await publishedStore(id);
+    const store = await publishedStore(id, env);
     if (!store) return new Response('المتجر غير متاح حاليًا.', {
       status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
     });
