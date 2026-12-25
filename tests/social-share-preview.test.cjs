@@ -10,14 +10,14 @@ const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 test('Pages Functions are invoked only for dynamic store share paths', () => {
   const source = fs.readFileSync('vite.config.js', 'utf8');
   assert.ok(source.includes("include: ['/share/store/*'], exclude: []"));
-  assert.ok(source.includes("['assets/brand','assets/visual-lock','assets/hd']"), 'app artwork must be copied into Pages output');
+  assert.ok(source.includes("['assets/brand','assets/visual-lock','assets/hd','assets/og']"), 'app artwork and Open Graph banners must be copied into Pages output');
 });
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'basket.webp'],
-    ['business.html', 'store.webp'],
-    ['control.html', 'news.webp']
+    ['index.html', 'resident.svg'],
+    ['business.html', 'business.svg'],
+    ['control.html', 'admin.svg']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -26,9 +26,9 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
     assert.ok(html.includes(image), file + ' must use its own app artwork');
-    assert.match(html, /property="og:image:type" content="image\/webp"/, file);
-    assert.match(html, /property="og:image:width" content="508"/, file);
-    assert.match(html, /property="og:image:height" content="340"/, file);
+    assert.match(html, /property="og:image:type" content="image\/svg\+xml"/, file);
+    assert.match(html, /property="og:image:width" content="1200"/, file);
+    assert.match(html, /property="og:image:height" content="630"/, file);
   }
 });
 
@@ -115,10 +115,10 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   const html = await response.text();
   assert.match(html, /متجر تجريبي \| النرجس/);
   assert.match(html, /وصف المتجر/);
-  assert.match(html, /assets\/hd\/store\.webp/);
-  assert.match(html, /property="og:image:type" content="image\/webp"/);
-  assert.match(html, /property="og:image:width" content="508"/);
-  assert.match(html, /property="og:image:height" content="340"/);
+  assert.match(html, /assets\/og\/store-discovery\.svg/);
+  assert.match(html, /property="og:image:type" content="image\/svg\+xml"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+  assert.match(html, /property="og:image:height" content="630"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
@@ -128,7 +128,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
 
 
 
-test('store without an approved photo redirects preview image requests to the app-native store artwork', async t => {
+test('store without an approved photo redirects preview image requests to the branded discovery banner', async t => {
   const { onRequest } = await loadHandler();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async input => {
@@ -146,7 +146,7 @@ test('store without an approved photo redirects preview image requests to the ap
     env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
   });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/hd/store.webp');
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/store-discovery.svg');
 });
 
 test('approved store image endpoint serves the actual public image bytes', async t => {

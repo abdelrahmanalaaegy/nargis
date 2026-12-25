@@ -135,7 +135,7 @@ function legacyShell() {
         console.log('PERF V7 '+role+' role_js_bytes='+Buffer.byteLength(code)+' gzip='+gzipSync(code).length);
       }
       console.log('PERF V7 common_js_bytes='+Buffer.byteLength(compact)+' gzip='+gzipSync(compact).length+' retired_raw_bytes='+roleParts.retiredBytes+' original_raw_bytes='+Buffer.byteLength(originalRuntime));
-      for (const dir of ['assets/brand','assets/visual-lock','assets/hd']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
+      for (const dir of ['assets/brand','assets/visual-lock','assets/hd','assets/og']) cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
       for (const file of readdirSync(path.join(root, 'assets')).filter(x => /^editorial-(hero|merchant)-(640|960)\.webp$/.test(x)))
         copyFileSync(path.join(root, 'assets', file), path.join(out, 'assets', file));
       // Vite rewrites manifest links into build/; their relative start_url, id and icons
