@@ -50,7 +50,7 @@ function smartSearchV51(q,fields=['name','description']){
    if(v.endsWith('ى'))set.add(v.slice(0,-1)+'ي');
    if(v.startsWith('ال')&&v.length>3)set.add(v.slice(2));
    if(v.length>=5){
-    for(let i=1;i<v.length-1&&set.size<9;i++)set.add(v.slice(0,i)+v.slice(i+1));
+    for(let i=1;i<v.length&&set.size<9;i++)set.add(v.slice(0,i)+v.slice(i+1));
     for(let i=0;i<v.length-1&&set.size<11;i++)set.add(v.slice(0,i)+v[i+1]+v[i]+v.slice(i+2));
    }
   }
