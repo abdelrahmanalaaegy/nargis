@@ -16,6 +16,7 @@ declare
   v_business public.businesses%rowtype;
   v_is_admin boolean := false;
   v_actor_role text;
+  v_previous_ads_action text := current_setting('nargis.ads_lifecycle_action',true);
 begin
   if v_actor is null then
     raise exception 'active user session required' using errcode = '42501';
@@ -147,6 +148,8 @@ begin
          cancelled_by = coalesce(cancelled_by, v_actor),
          cancellation_reason = 'تم حذف النشاط نهائيًا'
    where business_id = p_business_id;
+
+  perform set_config('nargis.ads_lifecycle_action',coalesce(v_previous_ads_action,''),true);
 
   -- Preserve taxonomy audit history, but remove the business link.
   update nargis_private.business_taxonomy_review_queue
