@@ -97,6 +97,8 @@ export async function onRequest({ request, params, env }) {
 
   const url = new URL(request.url);
   const siteOrigin = url.origin;
+  const hostname = url.hostname.toLowerCase();
+  if (hostname !== 'elnargis.pages.dev' && !hostname.endsWith('.elnargis.pages.dev')) return new Response('Not found', { status: 404 });
   const fallbackImage = siteOrigin + '/assets/brand/resident-install-v2-512.png';
   const appUrl = siteOrigin + '/#store/' + id;
 
