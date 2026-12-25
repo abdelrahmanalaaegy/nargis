@@ -266,6 +266,11 @@ async function waitForServer(origin) {
               const layout = await page.evaluate(() => ({
                 viewportWidth: innerWidth,
                 documentWidth: document.documentElement.scrollWidth,
+                heading: (() => {
+                  const node = document.querySelector('.business-form-heading');
+                  const style = getComputedStyle(node);
+                  return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage, beforeContent: getComputedStyle(node, '::before').content, afterContent: getComputedStyle(node, '::after').content };
+                })(),
                 form: (() => {
                   const node = document.querySelector('.business-form-card');
                   const rect = node.getBoundingClientRect();
@@ -276,6 +281,9 @@ async function waitForServer(origin) {
                   return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
                 })
               }));
+              assert.equal(layout.heading.backgroundColor, 'rgb(255, 255, 255)', kind + ' heading must use the approved white background at ' + width + 'px: ' + JSON.stringify(layout.heading));
+              assert.equal(layout.heading.backgroundImage, 'none', kind + ' heading must not use a gradient or image at ' + width + 'px: ' + JSON.stringify(layout.heading));
+              assert.ok(['none', 'normal'].includes(layout.heading.beforeContent) && ['none', 'normal'].includes(layout.heading.afterContent), kind + ' heading must not show decorative pseudo-elements at ' + width + 'px');
               assert.ok(layout.documentWidth <= width + 1, kind + ' form must not overflow at ' + width + 'px');
               assert.ok(layout.form.width > 0 && layout.form.left >= -1 && layout.form.right <= width + 1, kind + ' form card must fit at ' + width + 'px');
               assert.ok(layout.controls.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), kind + ' controls must fit at ' + width + 'px');
