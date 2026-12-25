@@ -124,7 +124,8 @@ test('share preview endpoint rejects non-read methods', async () => {
   assert.equal(response.status, 405);
   assert.equal(response.headers.get('allow'), 'GET, HEAD');
 });
-\ntest('invalid IDs are rejected before any public database request', async () => {
+
+test('invalid IDs are rejected before any public database request', async () => {
   const { onRequest } = await loadHandler();
   const response = await onRequest({
     request: new Request('https://elnargis.pages.dev/share/store/not-a-uuid', {
