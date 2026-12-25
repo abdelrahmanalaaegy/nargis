@@ -41,7 +41,7 @@ alter table public.commercial_venue_suggestions enable row level security;
 revoke all on public.commercial_venues,public.commercial_venue_suggestions from public,anon,authenticated;
 grant select(id,name,venue_type,address,area_id,operational_status,is_approved,is_active,sort_order) on public.commercial_venues to anon,authenticated;
 grant insert(name,address,details,venue_type) on public.commercial_venue_suggestions to authenticated;
-create policy commercial_venues_public_read_v1 on public.commercial_venues for select to anon,authenticated using(is_approved=true and is_active=true);
+create policy commercial_venues_public_read_v1 on public.commercial_venues for select to anon,authenticated using(is_approved=true and is_active=true and operational_status not in ('temporarily_closed','closed','cancelled'));
 create policy commercial_venue_suggestions_owner_insert_v1 on public.commercial_venue_suggestions for insert to authenticated with check(suggested_by=(select auth.uid()) and status='pending' and reviewed_by is null and reviewed_at is null and approved_venue_id is null);
 grant select(mall_place_id) on public.businesses to anon,authenticated;
 grant insert(mall_place_id),update(mall_place_id) on public.businesses to authenticated;
