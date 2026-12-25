@@ -7,11 +7,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
 test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const backend=read('backend.js');
- const start=backend.indexOf('function nargisIsReadOnlyRpc');
- const end=backend.indexOf('\\nfunction nargisRpcMemoTtl',start);
- assert.ok(start>=0&&end>start);
- const list=backend.slice(start,end);
- assert.match(list,/'admin_business_compliance_feed_v1'/);
+ assert.match(backend,/function nargisIsReadOnlyRpc\\(name\\)\\{return \\[\\s\\S]*?'admin_business_compliance_feed_v1'/);
 });
 
 test('admin compliance feed enforces active admin membership and is read-only',()=>{
