@@ -54,6 +54,8 @@ test('admin app exposes a dedicated compliance monitor route and shortcut',()=>{
  assert.match(component,/فحص سلامة بيانات الأنشطة/);
  assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);
  assert.match(component,/nargisAdminBusinessComplianceFeed/);
+ assert.match(component,/feed.checked_activities/);
+ assert.match(component,/admin-businesses-control\\/0/);
 });
 
 test('shared legacy runtime exposes only the admin feed helper; merchant screen does not call compliance',()=>{
