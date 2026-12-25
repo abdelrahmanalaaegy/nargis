@@ -57,7 +57,7 @@ test('product without approved photo exposes a same-origin image endpoint and se
  };
  t.after(()=>globalThis.fetch=original);
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0/);
+ assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0-[0-9]+/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.match(image.headers.get('cache-control'),/no-store/);
