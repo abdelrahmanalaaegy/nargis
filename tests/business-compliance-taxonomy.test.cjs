@@ -43,7 +43,7 @@ test('merchant activity quality checks stay inside the selected activity workspa
  assert.match(reference,/window\.nargisBusinessQualityFeed=async function/);
  assert.doesNotMatch(merchantHome,/complianceIssues|compliancePending|complianceError/,'the activity launcher must not run a second quality feed');
  assert.match(merchantForm,/window\.nargisBusinessQualityFeed\(businessId/);
- assert.match(merchantForm,/href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات/);
+ assert.ok(merchantForm.includes('href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات'));
  assert.match(merchantForm,/compliance_issues:nameIssue/);
  assert.match(merchantForm,/nameIssue\.includes\('duplicate_name'\)/);
  assert.match(reference,/form\.compliance_issues\.includes\('duplicate_name'\)/);
