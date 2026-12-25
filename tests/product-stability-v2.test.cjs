@@ -23,7 +23,9 @@ test('role-aware return routes',()=>{
 test('merchant input and asynchronous saves use the correct route',()=>{
  assert.match(business,/value=\{\(type==='offers'\?item.title:item.name\)\?\?''\}/);
  assert.match(business,/const photos=\{\};[\s\S]*?await window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue,photos\}\);if\(location\.hash===routeHash\)/);
- assert.match(business,/await window.nargisSaveBusinessItem\(type,businessId,itemId,item\);if\(location.hash===routeHash\)/);
+ assert.match(business,/await window.nargisSaveBusinessItem\(type,businessId,itemId,item\)/);
+ assert.match(business,/prepareSquareListingPhoto\(productPhotoFile\)/);
+ assert.match(business,/await window.nargisSaveListingPhotoV5\('product',saved\.id,preparedPhoto\)/);
 });
 test('admin ad refresh keeps unrelated editor keys stable',()=>{
  const admin=fs.readFileSync('src/ads-admin.jsx','utf8');
