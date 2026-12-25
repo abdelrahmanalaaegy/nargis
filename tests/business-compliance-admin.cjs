@@ -11,15 +11,23 @@ test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const end=backend.indexOf('function nargisRpcMemoTtl',start);
  assert.ok(start>=0&&end>start);
  assert.ok(backend.slice(start,end).includes("'admin_business_compliance_feed_v1'"));
-});test('admin compliance feed enforces active admin membership and is read-only',()=>{
+});test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
  const sql=read('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql');
- assert.match(sql,/SECURITY DEFINER/);
- assert.match(sql,/nargis_private\.require_active_session\(\)/);
- assert.match(sql,/nargis_private\.is_account_access_allowed/);
- assert.match(sql,/FROM public\.admin_members/);
- assert.match(sql,/RAISE EXCEPTION 'admin access required'/);
- assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.admin_business_compliance_feed_v1\(\) TO authenticated/);
- assert.doesNotMatch(sql,/\\b(?:INSERT INTO|UPDATE public\\.|DELETE FROM)\\b/i);
+ assert.match(sql,/CREATE TABLE IF NOT EXISTS nargis_private\.business_compliance_findings/);
+ assert.match(sql,/CREATE OR REPLACE FUNCTION nargis_private\.refresh_business_compliance_findings_v1/);
+ assert.match(sql,/cron\.schedule\(/);
+ assert.match(sql,/'\\*\\/15 \\* \\* \\* \*'/);
+ const start=sql.indexOf('CREATE OR REPLACE FUNCTION public.admin_business_compliance_feed_v1');
+ const end=sql.indexOf('$function$;',start);
+ assert.ok(start>=0&&end>start,'admin feed function must be present');
+ const feed=sql.slice(start,end);
+ assert.match(feed,/SECURITY DEFINER/);
+ assert.match(feed,/nargis_private\.require_active_session\(\)/);
+ assert.match(feed,/nargis_private\.is_account_access_allowed/);
+ assert.match(feed,/FROM public\.admin_members/);
+ assert.match(feed,/RAISE EXCEPTION 'admin access required'/);
+ assert.match(feed,/GRANT EXECUTE ON FUNCTION public\.admin_business_compliance_feed_v1\(\) TO authenticated/);
+ assert.doesNotMatch(feed,/\\b(?:INSERT INTO|UPDATE |DELETE FROM)\\b/i);
 });
 
 test('admin compliance feed reports all expected integrity rules without exposing owner details',()=>{
