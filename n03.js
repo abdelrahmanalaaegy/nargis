@@ -23,12 +23,26 @@ const personalInterestAliasesV1={
 function personalInterestNormalizeV1(value){
  return String(value||'').normalize('NFKC').toLowerCase().replace(/[ـًٌٍَُِّْ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ');
 }
+function personalInterestWithinOneEditV1(a,b){
+ if(!a||!b||Math.abs(a.length-b.length)>1)return false;
+ let i=0,j=0,edits=0;
+ while(i<a.length&&j<b.length){
+  if(a[i]===b[j]){i++;j++;continue;}
+  if(++edits>1)return false;
+  if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}
+ }
+ if(i<a.length||j<b.length)edits++;
+ return edits<=1;
+}
 function personalInterestTopicsV1(query){
- const q=' '+personalInterestNormalizeV1(query)+' ';
+ const normalizedQuery=personalInterestNormalizeV1(query),q=' '+normalizedQuery+' ';
  if(q.trim().length<2)return [];
+ const words=normalizedQuery.split(' ').filter(Boolean);
  return Object.entries(personalInterestAliasesV1).filter(([,terms])=>terms.some(term=>{
   const normalized=personalInterestNormalizeV1(term);
-  return normalized&&q.includes(' '+normalized+' ');
+  if(!normalized)return false;
+  if(q.includes(' '+normalized+' '))return true;
+  return normalized.split(' ').some(aliasWord=>aliasWord.length>=4&&words.some(word=>word.length>=4&&personalInterestWithinOneEditV1(word,aliasWord)));
  })).map(([topic])=>topic).slice(0,3);
 }
 
