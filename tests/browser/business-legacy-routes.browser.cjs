@@ -38,6 +38,39 @@ async function waitForServer() {
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.__nargisHashTrail = [];
+      window.__hiddenTrace = [];
+      const profileAnchor = element => element instanceof Element && element.matches('a[href="#profile"]');
+      const originalSetAttribute = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function(name, value) {
+        if (String(name).toLowerCase() === 'hidden' && profileAnchor(this)) window.__hiddenTrace.push({ method: 'setAttribute', stack: new Error().stack });
+        return originalSetAttribute.call(this, name, value);
+      };
+      const originalToggleAttribute = Element.prototype.toggleAttribute;
+      Element.prototype.toggleAttribute = function(name, force) {
+        const result = originalToggleAttribute.call(this, name, force);
+        if (String(name).toLowerCase() === 'hidden' && profileAnchor(this) && this.hasAttribute('hidden')) window.__hiddenTrace.push({ method: 'toggleAttribute', stack: new Error().stack });
+        return result;
+      };
+      const hiddenDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+      if (hiddenDescriptor?.set && hiddenDescriptor?.get) Object.defineProperty(HTMLElement.prototype, 'hidden', {
+        configurable: hiddenDescriptor.configurable,
+        enumerable: hiddenDescriptor.enumerable,
+        get: hiddenDescriptor.get,
+        set(value) {
+          if (value && profileAnchor(this)) window.__hiddenTrace.push({ method: 'hidden-property', stack: new Error().stack });
+          return hiddenDescriptor.set.call(this, value);
+        }
+      });
+      const innerDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+      if (innerDescriptor?.set && innerDescriptor?.get) Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: innerDescriptor.configurable,
+        enumerable: innerDescriptor.enumerable,
+        get: innerDescriptor.get,
+        set(value) {
+          if (typeof value === 'string' && value.includes('href="#profile"')) window.__hiddenTrace.push({ method: 'innerHTML', includesHidden: /<a[^>]*href="#profile"[^>]*hidden/i.test(value), stack: new Error().stack });
+          return innerDescriptor.set.call(this, value);
+        }
+      });
       window.addEventListener('hashchange', () => window.__nargisHashTrail.push(location.hash));
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-legacy-route-access',
@@ -85,7 +118,8 @@ async function waitForServer() {
           outerHTML: link.outerHTML,
           sectionHeading: link.closest('section')?.querySelector('h2')?.innerText || null,
           sectionText: link.closest('section')?.innerText.slice(0, 220) || null,
-          accountView: document.querySelector('#main')?.dataset.accountView
+          accountView: document.querySelector('#main')?.dataset.accountView,
+          hiddenTrace: window.__hiddenTrace
         }));
         process.stdout.write('BUSINESS PROFILE MENU ' + JSON.stringify(profileInfo) + '\\n');
         assert.equal(profileInfo.hidden, false, 'حسابي must not carry the hidden attribute: ' + JSON.stringify(profileInfo));
