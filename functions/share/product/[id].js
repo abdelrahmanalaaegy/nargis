@@ -51,7 +51,8 @@ async function fallbackImageResponse(request, fallbackImage) {
     return new Response(request.method === 'HEAD' ? null : await fallback.arrayBuffer(), {
       headers: {
         'Content-Type': fallback.headers.get('content-type') || 'image/webp',
-        'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'no-store, no-cache, max-age=0, must-revalidate',
+        'CDN-Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff'
       }
     });
@@ -65,7 +66,8 @@ export async function onRequest({request,params,env}) {
   const id=String(params.id||''); if(!UUID.test(id))return new Response('Not found',{status:404});
   const url=new URL(request.url),siteOrigin=url.origin,hostname=url.hostname.toLowerCase();
   if(hostname!=='elnargis.pages.dev'&&!hostname.endsWith('.elnargis.pages.dev'))return new Response('Not found',{status:404});
-  const fallbackImage=siteOrigin+'/assets/og/product-fallback.webp',appUrl=siteOrigin+'/#listing/product/'+id;
+  const cacheBust=String(url.searchParams.get('v')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)||String(Date.now());
+  const fallbackImage=siteOrigin+'/assets/og/product-fallback.webp?v='+encodeURIComponent(cacheBust),appUrl=siteOrigin+'/#listing/product/'+id;
   if(url.searchParams.get('version')==='1') {
     try {
       const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404});
@@ -76,7 +78,7 @@ export async function onRequest({request,params,env}) {
   if(url.searchParams.get('image')==='1') {
     try { const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404}); const photo=await approvedProductPhoto(id,env);
       if(!photo)return fallbackImageResponse(request,fallbackImage);
-      return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{'Content-Type':photo.type,'Cache-Control':'public, max-age=300, s-maxage=600, stale-while-revalidate=3600','X-Content-Type-Options':'nosniff'}});
+      return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{'Content-Type':photo.type,'Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     } catch { return fallbackImageResponse(request,fallbackImage); }
   }
   const userAgent=request.headers.get('user-agent')||'',browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
@@ -84,7 +86,8 @@ export async function onRequest({request,params,env}) {
   try {
     const product=await publishedProduct(id,env); if(!product)return new Response('المنتج غير متاح حاليًا.',{status:404,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
     const photo=await approvedProductPhoto(id,env),revision=photo?.revision||0;
-    const canonical=siteOrigin+'/share/product/'+id+'?v='+revision,image=siteOrigin+'/share/product/'+id+'?image=1&v='+revision;
+    const shareVersion=String(url.searchParams.get('v')||revision+'-'+Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)||String(Date.now());
+    const canonical=siteOrigin+'/share/product/'+id+'?v='+shareVersion,image=siteOrigin+'/share/product/'+id+'?image=1&v='+shareVersion;
     return new Response(request.method==='HEAD'?null:pageHtml(product,canonical,image,photo?.type||'image/webp',siteOrigin),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
   } catch { return new Response('تعذر تحميل معاينة المنتج.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}}); }
 }

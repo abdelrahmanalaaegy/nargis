@@ -39,9 +39,10 @@ test('WhatsApp receives approved product metadata and the approved product photo
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1&amp;v=2/);
+ assert.match(html,/share\/product\/.+\?image=1&amp;v=2-[0-9]+/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.match(image.headers.get('cache-control'),/no-store/);
  assert.ok((await image.arrayBuffer()).byteLength>0);
  assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id&&u.searchParams.get('order')==='review_revision.desc,id.desc'));
 });
@@ -56,9 +57,10 @@ test('product without approved photo exposes a same-origin image endpoint and se
  };
  t.after(()=>globalThis.fetch=original);
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0/);
+ assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0-[0-9]+/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.match(image.headers.get('cache-control'),/no-store/);
  assert.equal((await image.arrayBuffer()).byteLength,8);
 });
 
