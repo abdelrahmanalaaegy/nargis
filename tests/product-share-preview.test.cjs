@@ -24,20 +24,44 @@ test('WhatsApp receives approved product metadata and the approved product photo
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1/); assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
+ assert.match(html,/share\/product\/.+\?image=1/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1'),params:{id},env});
+ assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.ok((await image.arrayBuffer()).byteLength>0);
+ assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id));
 });
-test('product without approved photo uses the dedicated product fallback image',async t=>{
+test('product without approved photo exposes a same-origin image endpoint and serves fallback bytes',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch;
  globalThis.fetch=async input=>{const u=new URL(input);
   if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج بلا صورة',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
   if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
   if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([]);
+  if(u.pathname.endsWith('/assets/og/product-fallback.webp'))return new Response(new Uint8Array([82,73,70,70,1,2,3,4]),{headers:{'content-type':'image/webp'}});
   throw Error('Unexpected query '+u.pathname);
  };
  t.after(()=>globalThis.fetch=original);
- const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(response.status,200); assert.match(await response.text(),/assets\/og\/product-fallback\.webp/);
+ const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.equal((await image.arrayBuffer()).byteLength,8);
 });
+
+test('approved product photos larger than 128 KB are not silently discarded',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch;
+ const largePhoto='UklGR'+'A'.repeat(130003);
+ globalThis.fetch=async input=>{const u=new URL(input);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج بصور كبيرة',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',image_b64:largePhoto}]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1'),params:{id},env});
+ assert.equal(response.status,200); assert.equal(response.headers.get('content-type'),'image/webp');
+ assert.ok((await response.arrayBuffer()).byteLength>96000);
+});
+
 test('product share rejects invalid ids, unsafe hosts and non-read methods',async()=>{
  const {onRequest}=await load();
  assert.equal((await onRequest({request:new Request('https://elnargis.pages.dev/share/product/nope'),params:{id:'nope'}})).status,404);

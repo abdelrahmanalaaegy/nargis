@@ -210,9 +210,11 @@ test('invalid IDs are rejected before any public database request', async () => 
   assert.equal(response.status, 404);
 });
 
-test('product detail exposes a URL-only share action',()=>{
+test('product detail uses the same top-cover share icon pattern as activity details',()=>{
   const source=fs.readFileSync('src/smart-navigation.jsx','utf8');
   assert.ok(source.includes("new URL('/share/product/'+encodeURIComponent(id),location.origin)"));
   assert.ok(source.includes('navigator.share({url})'));
-  assert.ok(source.includes('مشاركة المنتج'));
+  assert.ok(source.includes('<div className="commerce-store-cover-actions"><button type="button" aria-label="مشاركة المنتج" onClick={share}>'));
+  assert.ok(source.includes('kind===\'product\'&&<div className="commerce-store-cover-actions">'));
+  assert.doesNotMatch(source, /<button[^>]*>مشاركة المنتج<\/button>/);
 });
