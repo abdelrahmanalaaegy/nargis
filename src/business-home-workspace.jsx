@@ -5,7 +5,7 @@ export function createBusinessHome(shared) {
   return function BusinessHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('business',active,ready);
     const [businessFilter,setBusinessFilter]=useState('all');
-    const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
+    const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'اطلب صلاحية الوصول من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الوصول':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
     const duplicateRecords=useMemo(()=>{
       const normalize=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\s\-_.،,]+/g,'').toLowerCase();
@@ -62,10 +62,10 @@ export function createBusinessHome(shared) {
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
       {feed.state==='profile-required'?<section className="role-home-message"><b>خطوة واحدة وتبدأ</b><p>كمّل بيانات حسابك الأول، وبعدها أضف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
       {feed.state==='ready'?<>
-        <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?businesses.length.toLocaleString('ar-EG')+' نشاط مسجل':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
+        <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>
           <div className="merchant-business-filters merchant-home-filters" role="group" aria-label="تصفية الأنشطة">
-            {filters.filter(filter=>['all','approved','pending','rejected','paused'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}<span>{filter.count.toLocaleString('ar-EG')}</span></button>)}
+            {filters.filter(filter=>['all','approved','pending','rejected','paused'].includes(filter.id)).map(filter=><button type="button" key={filter.id} className="merchant-filter-chip" aria-pressed={businessFilter===filter.id} onClick={()=>setBusinessFilter(filter.id)}>{filter.label}</button>)}
           </div>
           {filteredBusinesses.length?<div className="owned-businesses merchant-home-businesses">{filteredBusinesses.map((b,i)=>{
             const target=duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?duplicateRecords.get(b.id).primary.id:b.id;
