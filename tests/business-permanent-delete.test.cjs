@@ -38,6 +38,7 @@ test('hard deletion preserves required ad ledgers while redacting activity-ident
 test('taxonomy history and a minimal deletion audit survive without retaining the business row', () => {
   const sql = read('supabase/migrations/20261225090000_nargis_business_permanent_delete_v1.sql');
   const queueClose = read('supabase/migrations/20261225093000_nargis_business_permanent_delete_queue_close_v1.sql');
+  const auditRetention = read('supabase/migrations/20261225094500_nargis_business_delete_audit_actor_retention_v1.sql');
   assert.match(sql, /create table if not exists nargis_private\.business_deletion_audit/i);
   assert.match(sql, /business_taxonomy_admin_change_audit[\s\S]*on delete set null/i);
   assert.match(sql, /business_taxonomy_review_audit[\s\S]*on delete set null/i);
@@ -45,6 +46,7 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
   assert.match(sql, /catalog_item_auto_review_audit[\s\S]*set catalog_item_id = null,[\s\S]*reason = null/i);
   assert.match(sql, /rationale = 'تم حذف النشاط نهائيًا'/i);
   assert.match(queueClose, /state = 'deferred'[\s\S]*reviewed_at = now\(\)[\s\S]*reviewed_by = null/i);
+  assert.match(auditRetention, /alter column actor_id drop not null[\s\S]*on delete set null/i);
   assert.match(sql, /update nargis_private\.business_taxonomy_review_queue[\s\S]*set business_id = null/i);
   assert.match(sql, /insert into nargis_private\.business_deletion_audit/i);
   assert.match(sql, /business_hard_delete/);
