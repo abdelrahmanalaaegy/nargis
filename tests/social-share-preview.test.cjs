@@ -11,7 +11,8 @@ test('Pages Functions are invoked only for dynamic store share paths', () => {
   const source = fs.readFileSync('vite.config.js', 'utf8');
   assert.ok(source.includes("include: ['/share/store/*'], exclude: []"));
 });
-\ntest('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
+
+test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
     ['index.html', 'resident-install-v2-512.png'],
     ['business.html', 'business-install-v2-512.png'],
@@ -33,7 +34,8 @@ test('resident store share action uses the crawler-readable route and sends usef
   assert.ok(source.includes("new URL('/share/store/'+encodeURIComponent(id),location.origin)"));
   assert.ok(source.includes("navigator.share({title:result.business.name,text:result.business.description||'شاهد تفاصيل النشاط على النرجس',url})"));
 });
-\ntest('store share HTML escapes merchant content and emits crawler metadata', async () => {
+
+test('store share HTML escapes merchant content and emits crawler metadata', async () => {
   const { pageHtml } = await loadHandler();
   const html = pageHtml(
     { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
