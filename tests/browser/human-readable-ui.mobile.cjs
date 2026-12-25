@@ -199,8 +199,14 @@ async function waitForServer(origin) {
             })
           }));
           assert.equal(management.heading, 'نشاط اختبار بصري معزول', 'management route must show the isolated business');
-          assert.ok(management.items >= 2, 'management route must render both a product and an offer fixture');
+          assert.ok(management.items >= 1, 'products tab must render the isolated product fixture');
           assert.ok(management.actions.length >= 2, 'management route must expose add-product and create-offer actions');
+          await page.getByRole('button', { name: 'العروض' }).click();
+          await page.waitForSelector('.managed-item', { timeout: 20000 });
+          const offerCount = await page.locator('.managed-item').count();
+          assert.ok(offerCount >= 1, 'offers tab must render the isolated offer fixture');
+          await page.getByRole('button', { name: 'المنتجات' }).click();
+          await page.waitForSelector('.managed-item', { timeout: 20000 });
           for (const width of [320, 360, 430]) {
             await page.setViewportSize({ width, height: 844 });
             const layout = await page.evaluate(() => ({
