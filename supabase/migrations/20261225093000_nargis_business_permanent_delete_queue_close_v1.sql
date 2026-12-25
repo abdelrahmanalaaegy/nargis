@@ -1,4 +1,12 @@
 -- Retire pending taxonomy review work when its business is permanently deleted.
+-- Keep moderation reports as audit evidence while detaching every business-owned target.
+alter table public.reports drop constraint if exists reports_check;
+alter table public.reports
+  add constraint reports_check check (
+    num_nonnulls(business_id,post_id,offer_id,catalog_id)=1
+    or (num_nonnulls(business_id,post_id,offer_id,catalog_id)=0 and status in ('resolved','dismissed'))
+  );
+
 create or replace function nargis_private.delete_business_permanently_v1(
   p_business_id uuid,
   p_confirmation_name text,
@@ -158,6 +166,18 @@ begin
    where business_id = p_business_id;
 
   perform set_config('nargis.ads_lifecycle_action',coalesce(v_previous_ads_action,''),true);
+
+  -- Preserve moderation evidence, but detach deleted business/product/offer targets.
+  update public.reports r
+     set business_id = null,
+         offer_id = null,
+         catalog_id = null,
+         status = 'resolved',
+         review_reason = 'تم حذف النشاط نهائيًا',
+         review_revision = r.review_revision + 1
+   where r.business_id = p_business_id
+      or r.offer_id in (select o.id from public.offers o where o.business_id = p_business_id)
+      or r.catalog_id in (select c.id from public.catalog_items c where c.business_id = p_business_id);
 
   -- Preserve taxonomy audit history, but remove the business link.
   update nargis_private.business_taxonomy_review_queue
