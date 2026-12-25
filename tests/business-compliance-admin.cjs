@@ -10,7 +10,7 @@ test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const start=backend.indexOf('function nargisIsReadOnlyRpc');
  const end=backend.indexOf('function nargisRpcMemoTtl',start);
  assert.ok(start>=0&&end>start);
- assert.ok(backend.slice(start,end).includes("'admin_business_compliance_feed_v1'"));
+ const allowlist=backend.slice(start,end);\n assert.ok(allowlist.includes("'get_my_business_compliance_v1'"),'merchant compliance RPC must be read-only and cancellable');\n assert.ok(allowlist.includes("'admin_business_compliance_feed_v1'"),'admin compliance feed must be read-only and cancellable');
 });
 
 test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
@@ -55,9 +55,9 @@ test('admin app exposes a dedicated compliance monitor route and shortcut',()=>{
  assert.match(shell,/hash==='#business-quality'/);
  assert.match(component,/فحص سلامة بيانات الأنشطة/);
  assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);
- assert.match(component,/nargisAdminBusinessComplianceFeed/);
+ assert.match(component,/nargisAdminBusinessComplianceFeed/);\n assert.match(component,/تحديث النتائج/);
  assert.ok(component.includes('feed.checked_activities'));
- assert.ok(component.includes('admin-businesses-control/0'));
+ assert.ok(component.includes('#moderate/businesses/all/0/'),'compliance findings must open the existing admin moderation route');
 });
 
 test('shared legacy runtime exposes only the admin feed helper; merchant screen does not call compliance',()=>{
