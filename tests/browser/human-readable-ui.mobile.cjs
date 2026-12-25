@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -317,6 +317,13 @@ async function waitForServer(origin) {
     baselineServer.kill('SIGTERM');
   }
 })().catch(error => {
-  process.stderr.write((error && error.stack) || String(error));
+  const diagnostic = (error && error.stack) || String(error);
+  try {
+    mkdirSync(screenshots, { recursive: true });
+    writeFileSync(path.join(screenshots, 'mobile-test-failure.txt'), diagnostic + String.fromCharCode(10), 'utf8');
+  } catch (artifactError) {
+    process.stderr.write('Unable to persist mobile failure diagnostics: ' + String(artifactError) + String.fromCharCode(10));
+  }
+  process.stderr.write(diagnostic + String.fromCharCode(10));
   process.exitCode = 1;
 });
