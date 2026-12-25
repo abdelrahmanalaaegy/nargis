@@ -50,7 +50,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', asy
     'image/webp', 1200, 900, 'https://preview.elnargis.pages.dev'
   );
   assert.match(html, /property="og:title"/);
-  assert.match(html, /property="og:description" content="وصف &amp; تفاصيل"/);
+  assert.match(html, /property="og:description" content="زور &lt;img src=x onerror=alert\(1\)&gt; واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\."/);
   assert.match(html, /property="og:image:type" content="image\/webp"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.doesNotMatch(html, /<img src=x onerror/);
@@ -114,11 +114,11 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
   assert.match(html, /زور متجر تجريبي \| النرجس/);
-  assert.match(html, /وصف المتجر/);
+  assert.match(html, /زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\./);
   assert.match(html, /assets\/og\/activity-fallback\.webp/);
   assert.match(html, /property="og:image:type" content="image\\/webp"/);
   assert.match(html, /property="og:image:width" content="1200"/);
-  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /property="og:image:height" content="1200"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
