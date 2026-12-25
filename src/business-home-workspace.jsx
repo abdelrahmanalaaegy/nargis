@@ -70,7 +70,7 @@ export function createBusinessHome(shared) {
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
         <div><small className="merchant-eyebrow">مساحة صاحب النشاط</small><h1>لوحة نشاطك</h1><p>إدارة نشاطك ومتابعة أنشطتك وحالتها من مكان واحد.</p></div>
-        <a href="#business/new">إضافة نشاط</a>
+        {businesses.length>0?<a href="#business/new">إضافة نشاط</a>:null}
       </header>
       {feed.state==='loading'?<div className="ux-owned-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="owned"/>)}</div>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل البيانات</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
