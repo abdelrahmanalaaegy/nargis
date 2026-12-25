@@ -11,12 +11,14 @@ test('admin compliance feed is an allowlisted read-only RPC',()=>{
  const end=backend.indexOf('function nargisRpcMemoTtl',start);
  assert.ok(start>=0&&end>start);
  assert.ok(backend.slice(start,end).includes("'admin_business_compliance_feed_v1'"));
-});test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
+});
+
+test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
  const sql=read('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql');
  assert.match(sql,/CREATE TABLE IF NOT EXISTS nargis_private\.business_compliance_findings/);
  assert.match(sql,/CREATE OR REPLACE FUNCTION nargis_private\.refresh_business_compliance_findings_v1/);
  assert.match(sql,/cron\.schedule\(/);
- assert.match(sql,/'\\*\\/15 \\* \\* \\* \*'/);
+ assert.ok(sql.includes("'*/15 * * * *'"));
  const start=sql.indexOf('CREATE OR REPLACE FUNCTION public.admin_business_compliance_feed_v1');
  const end=sql.indexOf('$function$;',start);
  assert.ok(start>=0&&end>start,'admin feed function must be present');
