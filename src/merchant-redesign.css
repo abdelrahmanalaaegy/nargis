@@ -1354,3 +1354,35 @@ body[data-app-role="business"] .business-saved-product-next .btn{min-height:46px
     white-space:nowrap;
   }
 }
+
+/* Activity CTA alignment: equal visual weight and full-width alignment on narrow phones. */
+body[data-app-role="business"] .business-manage-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:12px;
+}
+body[data-app-role="business"] .business-manage-actions > .btn{
+  display:flex;
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  box-sizing:border-box;
+  justify-self:stretch;
+  align-self:stretch;
+  margin:0;
+  white-space:normal;
+  text-align:center;
+}
+@media(max-width:420px){
+  body[data-app-role="business"] .business-manage-actions{
+    grid-template-columns:minmax(0,1fr);
+    justify-items:stretch;
+    gap:10px;
+  }
+  body[data-app-role="business"] .business-manage-actions > .btn{
+    width:100%;
+    max-width:none;
+    justify-self:stretch;
+  }
+}
