@@ -123,7 +123,8 @@ test('public contact links reject missing or malformed Egyptian phone numbers',(
   const linksFn=vm.runInNewContext(`${helper};nargisPublicContactLinks`,{});
   const links=(value,alternate='')=>JSON.parse(JSON.stringify(linksFn(value,alternate)));
   assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:''});
-  assert.deepEqual(links('01012345678','01112345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:'201112345678'});\n  assert.equal(links('01012345678','bad').whatsappAlternate,'');
+  assert.deepEqual(links('01012345678','01112345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:'201112345678'});
+  assert.equal(links('01012345678','bad').whatsappAlternate,'');
   assert.equal(links(''),null);
   assert.equal(links('not a phone'),null);
   assert.equal(links('02012345678'),null);
