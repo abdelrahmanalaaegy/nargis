@@ -323,7 +323,7 @@ test('business soft deletion is owner-only, reversible, and hidden from public l
   assert.match(directoryQueries,/p\[prefix\+'deleted_at'\]='is\.null'/);
   assert.match(merchantListings,/deleted_at:'is\.null'/);
   assert.match(reference,/deleted_at:'is\.null'/);
-  assert.match(businessHome,/b\.deletedAt\?'محذوف من دليل السكان'/);
+  assert.match(businessHome,/b\.deletedAt\?'مخفي من الدليل'/);
 });
 
 test('business profile migration is idempotent and secures owner-only soft-delete RPCs',()=>{
