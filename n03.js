@@ -61,7 +61,7 @@ function smartSearchV51(q,fields=['name','description']){
  const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,18);
  if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
  const clauses=groups.map(group=>'or('+[...group].slice(0,48).join(',')+')');
- return clauses.length===1?{or:clauses[0].slice(3)}:{and:'('+clauses.join(',')+')'};
+ return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
 }
 const catalogFields='id,business_id,kind,name,description,price,available,status,created_at';
 const offerFields='id,business_id,title,description,price,old_price,starts_at,ends_at,status,created_at';
