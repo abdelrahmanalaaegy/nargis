@@ -28,9 +28,18 @@ test('business category selection is a compact searchable sheet', () => {
   assert.match(source, /business-category-sheet-option/);
   assert.doesNotMatch(source, /business-category-guide-grid/);
 });
-test('dashboard does not duplicate add-activity actions on the empty state', () => {
+test('business home is a concise activity launcher with direct activity entry', () => {
   const source = read('src/business-home-workspace.jsx');
-  assert.match(source, /businesses\.length>0\?<a href="#business\/new">إضافة نشاط<\/a>:null/);
+  assert.match(source, /أهلاً بيك/);
+  assert.match(source, /اختار نشاطك وكمّل شغلك من مكان واحد/);
+  assert.match(source, /href=\{`#manage\/\$\{encodeURIComponent\(b\.id\)\}`\}/);
+  assert.doesNotMatch(source, /encodeURIComponent\(target\)/);
+  assert.match(source, /اسم مشابه لنشاط آخر/);
+  assert.match(source, /merchant-home-business/);
+  assert.match(source, /'paused','deleted'/);
+  assert.match(source, /إضافة نشاط/);
+  assert.doesNotMatch(source, /التقييمات والجودة|حذف النشاط نهائيًا|إدارة النسخة الأساسية|تحتاج متابعة/);
+  assert.doesNotMatch(source, /merchant-stats|merchant-compliance/);
 });
 
 test('activity management is organized into four clear tabs and sensitive actions live in settings', () => {
@@ -41,8 +50,24 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.match(source, /حذف النشاط نهائيًا/);
   assert.match(source, /permanentDeleteName\.trim\(\)!==String\(data\.business\?\.name\|\|''\)/);
   assert.match(source, /activeTab==='overview'&&!deleted&&data\.business\?\.status==='approved'/);
-  assert.match(source, /لا توجد إحصائيات موثوقة متاحة حاليًا/);
-  assert.doesNotMatch(source, /metricValue\(key\)/);
+  assert.match(source, /تقييمات نشاطك/);
+  assert.match(source, /settingsView==='main'/);
+  assert.match(source, /settingsView==='visibility'/);
+  assert.match(source, /settingsView==='delete'/);
+  assert.match(source, /nargisBusinessQualityFeed/);
+  assert.match(source, /business-quality-summary/);
+  assert.match(source, /nargisBusinessMetrics/);
+  assert.match(source, /مشاهدات النشاط/);
+  assert.match(source, /فتح المنتجات/);
+  assert.match(source, /ضغطات التواصل/);
+  assert.match(source, /آخر 30 يومًا/);
+  assert.match(source, /setActiveTab\('overview'\);[\s\S]*?setSettingsView\('main'\);[\s\S]*?\},\[businessId,mode\]\)/);
+  assert.match(source, /التقييمات والجودة/);
+  assert.match(source, /ظهور النشاط/);
+  assert.match(source, /حذف النشاط نهائيًا/);
+  assert.doesNotMatch(source, /لا توجد إحصائيات موثوقة متاحة حاليًا/);
+  assert.doesNotMatch(source, /إدارة النشاط/);
+  assert.doesNotMatch(source, /merchant-danger-zone/);
 });
 test('saving a new product keeps the form ready for the next product and preserves photo editing', () => {
   const source = read('src/business-workspace.jsx');
@@ -68,6 +93,9 @@ test('activity tabs and controls retain spacing on narrow screens', () => {
   assert.match(css, /gap:12px/);
   assert.match(css, /@media\(max-width:420px\)/);
   assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /merchant-home-business/);
+  assert.match(css, /business-settings-detail/);
+  assert.match(css, /business-quality-summary/);
 });
 
 

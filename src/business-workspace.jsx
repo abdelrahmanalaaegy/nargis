@@ -188,6 +188,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const itemId=(()=>{try{return mode==='item'?decodeURIComponent(parts[3]||''):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [data,setData]=useState({business:null,items:[],offers:[]});
+  const deleted=Boolean(data.business?.deleted_at);
+  const [quality,setQuality]=useState({state:'idle',issues:[]});
+  const [metrics,setMetrics]=useState({state:'idle',items:[]});
   const [item,setItem]=useState({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
   const [notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false);
@@ -201,12 +204,21 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [deleteNotice,setDeleteNotice]=useState('');
   const [deleteConfirmOpen,setDeleteConfirmOpen]=useState(false);
   const [activeTab,setActiveTab]=useState('overview');
+  const [settingsView,setSettingsView]=useState('main');
   const [permanentDeleteName,setPermanentDeleteName]=useState('');
   const [permanentDeleteBusy,setPermanentDeleteBusy]=useState(false);
   const [permanentDeleteNotice,setPermanentDeleteNotice]=useState('');
   const deleteConfirmRef=useRef(null);
   const deleteTriggerRef=useRef(null);
   const deleteWasOpen=useRef(false);
+  useEffect(()=>{
+    setActiveTab('overview');
+    setSettingsView('main');
+    setPermanentDeleteName('');
+    setPermanentDeleteNotice('');
+    setDeleteNotice('');
+    setDeleteConfirmOpen(false);
+  },[businessId,mode]);
   useEffect(()=>{
     if(deleteConfirmOpen)deleteConfirmRef.current?.querySelector('button')?.focus();
     else if(deleteWasOpen.current)deleteTriggerRef.current?.focus();
@@ -235,12 +247,25 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     Promise.resolve(load).then(result=>{if(cancelled||controller.signal.aborted)return;if(result.state!=='ready'){setState(result.state||'error');return;}if(mode==='manage'){setData(result);setState('ready');}else{setData({business:result.business,items:[],offers:[]});setItem(result.item);setState('ready');}}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,type,businessId,itemId,attempt]);
+  useEffect(()=>{
+    if(!active||!ready||mode!=='manage')return;
+    let cancelled=false;const controller=new AbortController();setQuality({state:'loading',issues:[]});
+    if(typeof window.nargisBusinessQualityFeed!=='function'){setQuality({state:'error',issues:[]});return()=>controller.abort();}
+    window.nargisBusinessQualityFeed(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setQuality({state:'ready',issues:Array.isArray(result?.issues)?result.issues:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError')setQuality({state:'error',issues:[]});});
+    return()=>{cancelled=true;controller.abort();};
+  },[active,ready,mode,businessId,attempt]);
+  useEffect(()=>{
+    if(!active||!ready||mode!=='manage'||deleted)return;
+    let cancelled=false;const controller=new AbortController();setMetrics({state:'loading',items:[]});
+    if(typeof window.nargisBusinessMetrics!=='function'){setMetrics({state:'error',items:[]});return()=>controller.abort();}
+    window.nargisBusinessMetrics(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setMetrics({state:'ready',items:Array.isArray(result)?result:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError')setMetrics({state:'error',items:[]});});
+    return()=>{cancelled=true;controller.abort();};
+  },[active,ready,mode,businessId,attempt,deleted]);
   if(!active)return null;
   const money=value=>value==null||value===''?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const itemStatusLabel=status=>({pending:'قيد التقييم الآلي',approved:'مقبول ويظهر للسكان',rejected:'مرفوض — يحتاج تعديلًا',suspended:'موقوف'}[status]||status||'بانتظار التقييم');
   const dateValue=value=>{const date=new Date(value);return Number.isNaN(+date)?'':new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const set=(key,value)=>setItem(current=>({...current,[key]:value}));
-  const deleted=Boolean(data.business?.deleted_at);
   const toggleBusinessVisibility=async()=>{
     if(deleteBusy)return;
     const restore=deleted;
@@ -263,24 +288,48 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     finally{setDeletingItem(false);}
   };
   return <div className="business-manage-page">
-    <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'إدارة النشاط':'أنشطتي'}</a>
+    <a className="form-back" href={mode==='item'?`#manage/${encodeURIComponent(businessId)}`:'#mine'}>‹ {mode==='item'?'النشاط':'أنشطتي'}</a>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
-    {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول للمتابعة</b><p>إدارة المنتجات والعروض مرتبطة بحساب صاحب النشاط.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
+    {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول للمتابعة</b><p>المنتجات والعروض متاحة من حساب صاحب النشاط.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
     {state==='unavailable'?<section className="role-home-message"><b>النشاط غير متاح لهذه العملية</b><p>تأكد من ملكية النشاط أو حالة اعتماده.</p><a className="btn secondary" href="#mine">العودة لأنشطتي</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل بيانات النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(x=>x+1)}>حاول مرة تانية</button></section>:null}
     {state==='ready'&&mode==='manage'?<>
       <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {deleted?'محذوف من دليل السكان':businessState[data.business?.status]||data.business?.status}</small><h1>{window.nargisSafeUiText?.(data.business?.name)||data.business?.name}</h1><p>{window.nargisSafeUiText?.(data.business?.description)||data.business?.description}</p>{deleted?<p className="notice">النشاط مخفي عن السكان. بياناته ومنتجاته محفوظة ويمكنك استعادته.</p>:null}<div className="business-manage-actions">{!deleted&&data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}</div></header>
-      <nav className="business-activity-tabs" aria-label="أقسام النشاط">{[['overview','نظرة عامة'],['products','المنتجات'],['offers','العروض'],['settings','الإعدادات']].map(([key,label])=><button type="button" key={key} className={activeTab===key?'is-active':''} aria-pressed={activeTab===key} onClick={()=>setActiveTab(key)}>{label}</button>)}</nav>
+      <nav className="business-activity-tabs" aria-label="أقسام النشاط">{[['overview','نظرة عامة'],['products','المنتجات'],['offers','العروض'],['settings','الإعدادات']].map(([key,label])=><button type="button" key={key} className={activeTab===key?'is-active':''} aria-pressed={activeTab===key} onClick={()=>{setActiveTab(key);if(key==='settings')setSettingsView('main');}}>{label}</button>)}</nav>
       {activeTab==='overview'&&!deleted&&<section className="lock-tools" aria-label="أدوات النشاط"><h2>أدوات النشاط</h2><div className="lock-tools-grid">
         <a href={`#business-life/${encodeURIComponent(businessId)}`}><Icon name="home" size={21}/><span>الحالة والمواعيد</span></a>
-        {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>إدارة المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
+        {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
         </div></section>}
-      {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ تقييمات نشاطك</span><small>آراء العملاء الخاصة ‹</small></a>}
-      {activeTab==='overview'&&!deleted&&data.business?.status==='approved'?<section className="business-metrics" aria-label="حضور النشاط"><div><small>الإحصائيات</small><b>حضور نشاطك</b></div><p className="business-metrics-empty">لا توجد إحصائيات موثوقة متاحة حاليًا. ستظهر الأرقام هنا بعد تفعيل قياس التفاعلات الفعلية.</p></section>:null}
+      {activeTab==='overview'&&!deleted&&<section className="business-quality-summary" aria-live="polite"><div><b>جودة بيانات النشاط</b><small>{quality.state==='loading'?'جارٍ فحص البيانات…':quality.state==='error'?'تعذر إكمال الفحص حاليًا':quality.issues.length?'فيه بيانات محتاجة مراجعة':'بيانات النشاط مكتملة'}</small></div>{quality.state==='ready'&&quality.issues.length?<><ul>{quality.issues.map(issue=><li key={issue}>{({duplicate_name:'اسم النشاط يحتاج مراجعة',name_too_long:'اسم النشاط أطول من المسموح',specialty_missing_or_inactive:'التخصص يحتاج تحديثًا',category_inactive:'القسم الحالي غير متاح',description_length_invalid:'وصف النشاط يحتاج تعديلًا',phone_invalid:'رقم التواصل يحتاج مراجعة',area_invalid:'المنطقة تحتاج تحديثًا',directory_assignment_missing:'النشاط يحتاج ربطًا بالدليل المناسب'}[issue]||'راجع بيانات النشاط')}</li>)}</ul><a href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات</a></>:null}{quality.state==='error'?<button type="button" className="business-quality-retry" onClick={()=>setAttempt(value=>value+1)}>إعادة الفحص</button>:null}</section>}
+      {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<section className="business-metrics" aria-label="إحصائيات النشاط خلال آخر 30 يومًا"><div className="business-metrics-heading"><div><small>آخر 30 يومًا</small><b>إحصائيات نشاطك</b></div>{metrics.state==='loading'?<span role="status">جارٍ التحميل…</span>:null}</div>{metrics.state==='ready'?<div className="business-metrics-grid">{[{event:'view',label:'مشاهدات النشاط'},{event:'catalog',label:'فتح المنتجات'},{event:'contact',label:'ضغطات التواصل'}].map(metric=><article key={metric.event}><b>{Number(metrics.items.find(item=>item.event===metric.event)?.total||0).toLocaleString('ar-EG')}</b><span>{metric.label}</span></article>)}</div>:null}{metrics.state==='error'?<div className="business-metrics-error" role="status">تعذر تحميل الإحصائيات الآن. <button type="button" onClick={()=>setAttempt(value=>value+1)}>إعادة المحاولة</button></div>:null}</section>}
+      {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ التقييمات والجودة</span><small>آراء العملاء وجودة النشاط ‹</small></a>}
       {activeTab==='overview'&&!deleted&&data.business?.status!=='approved'?<section className="role-home-message"><b>إضافة المنتجات والعروض متاحة بعد اعتماد النشاط</b><p>تقدر تعديل بيانات النشاط وإعادة تقديمه للمراجعة من هنا.</p></section>:null}
-      {activeTab==='settings'&&<section className="business-settings-panel"><h2>إعدادات النشاط</h2><div className="business-settings-links"><a href={`#edit/${encodeURIComponent(businessId)}`}><b>تعديل بيانات النشاط</b><span>الاسم والوصف والموقع ووسائل التواصل</span></a><a href={`#business-life/${encodeURIComponent(businessId)}`}><b>الحالة والمواعيد</b><span>مواعيد العمل وحالة ظهور النشاط</span></a></div><section className="merchant-danger-zone" aria-labelledby="merchant-danger-title"><div><small>إجراءات لا تستخدمها إلا عند الحاجة</small><h2 id="merchant-danger-title">{deleted?'استعادة النشاط':'منطقة الخطر'}</h2><p>{deleted?'النشاط مخفي عن دليل السكان وبياناته محفوظة. يمكنك استعادته.':'إخفاء النشاط يزيله من دليل السكان ويوقف حملاته، مع الاحتفاظ ببياناته ومنتجاته لإمكانية الاستعادة.'}</p></div><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} ref={deleteTriggerRef} disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(true)}>{deleteBusy?'جارٍ التنفيذ…':deleted?'استعادة النشاط':'إخفاء النشاط من دليل السكان'}</button>{deleteNotice&&<p className="merchant-danger-message" role="status">{deleteNotice}</p>}</section>
-      {deleteConfirmOpen?<div className="merchant-confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteConfirmOpen(false)}}><section className="merchant-confirm-sheet" ref={deleteConfirmRef} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="merchant-confirm-title" aria-describedby="merchant-confirm-description"><span className="merchant-confirm-icon">!</span><h2 id="merchant-confirm-title">{deleted?'تأكيد استعادة النشاط':'تأكيد إخفاء النشاط'}</h2><p id="merchant-confirm-description">{deleted?'سيعود النشاط للظهور وفق حالته الحالية وسيظل خاضعًا لقواعد النشر المعتادة.':'سيختفي النشاط من دليل السكان وتتوقف حملاته المرتبطة. لن تُحذف المنتجات أو العروض أو السجلات، ويمكنك استعادته لاحقًا.'}</p><div className="merchant-confirm-actions"><button type="button" className="btn secondary" disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(false)}>إلغاء</button><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} disabled={deleteBusy} onClick={toggleBusinessVisibility}>{deleteBusy?'جارٍ التنفيذ…':deleted?'تأكيد الاستعادة':'تأكيد الإخفاء'}</button></div></section></div>:null}
-      <section className="business-permanent-delete"><h3>حذف النشاط نهائيًا</h3><p>هذا الإجراء لا يمكن التراجع عنه. سيجري النظام فحوص الحماية والارتباطات قبل السماح بالحذف.</p><label className="field">اكتب اسم النشاط للتأكيد<input value={permanentDeleteName} onChange={event=>setPermanentDeleteName(event.target.value)} autoComplete="off"/></label><button type="button" className="btn merchant-danger-button" disabled={permanentDeleteBusy||permanentDeleteName.trim()!==String(data.business?.name||'')} onClick={permanentlyDeleteBusiness}>{permanentDeleteBusy?'جارٍ التحقق والحذف…':'حذف النشاط نهائيًا'}</button>{permanentDeleteNotice&&<p role="status">{permanentDeleteNotice}</p>}</section></section>}
+      {activeTab==='settings'&&<section className="business-settings-panel">
+        {settingsView==='main'?<>
+          <h2>إعدادات النشاط</h2>
+          <div className="business-settings-links">
+            <a href={`#edit/${encodeURIComponent(businessId)}`}><b>بيانات النشاط</b><span>الاسم والوصف والموقع ووسائل التواصل</span><Icon name="chevron-left" size={19}/></a>
+            <button type="button" onClick={()=>setSettingsView('visibility')}><b>ظهور النشاط</b><span>{deleted?'النشاط مخفي حاليًا — خيارات الاستعادة':'التحكم في ظهور نشاطك داخل دليل السكان'}</span><Icon name="chevron-left" size={19}/></button>
+            <button type="button" onClick={()=>setSettingsView('delete')}><b>حذف النشاط</b><span>مراجعة خيارات الحذف وشروطه قبل المتابعة</span><Icon name="chevron-left" size={19}/></button>
+          </div>
+        </>:null}
+        {settingsView==='visibility'?<section className="business-settings-detail">
+          <button type="button" className="business-settings-back" onClick={()=>setSettingsView('main')}><Icon name="chevron-left" size={18}/> الإعدادات</button>
+          <h2>ظهور النشاط</h2>
+          <p>{deleted?'النشاط غير ظاهر حاليًا في دليل السكان. يمكنك استعادته ليظهر وفق حالة النشر الحالية.':'عند إخفاء النشاط، لن يظهر في دليل السكان وستتوقف حملاته المرتبطة. بياناتك ومنتجاتك وعروضك تظل محفوظة ويمكنك استعادته لاحقًا.'}</p>
+          <button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} ref={deleteTriggerRef} disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(true)}>{deleteBusy?'جارٍ التنفيذ…':deleted?'استعادة النشاط':'إخفاء النشاط'}</button>
+          {deleteNotice&&<p className="merchant-danger-message" role="status">{deleteNotice}</p>}
+        </section>:null}
+        {settingsView==='delete'?<section className="business-settings-detail">
+          <button type="button" className="business-settings-back" onClick={()=>setSettingsView('main')}><Icon name="chevron-left" size={18}/> الإعدادات</button>
+          <h2>حذف النشاط نهائيًا</h2>
+          <p>الحذف نهائي ولا يمكن التراجع عنه. قبل السماح به، يفحص النظام الارتباطات والحجوزات والطلبات المالية والسجلات المحمية. قد يمنعك النظام من الحذف إذا كان هناك ارتباط يحتاج إلى تسوية.</p>
+          <label className="field">اكتب اسم النشاط للتأكيد<input value={permanentDeleteName} onChange={event=>setPermanentDeleteName(event.target.value)} autoComplete="off"/></label>
+          <button type="button" className="btn merchant-danger-button" disabled={permanentDeleteBusy||permanentDeleteName.trim()!==String(data.business?.name||'')} onClick={permanentlyDeleteBusiness}>{permanentDeleteBusy?'جارٍ التحقق والحذف…':'تأكيد حذف النشاط نهائيًا'}</button>
+          {permanentDeleteNotice&&<p role="status">{permanentDeleteNotice}</p>}
+        </section>:null}
+        {deleteConfirmOpen?<div className="merchant-confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteConfirmOpen(false)}}><section className="merchant-confirm-sheet" ref={deleteConfirmRef} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="merchant-confirm-title" aria-describedby="merchant-confirm-description"><span className="merchant-confirm-icon">!</span><h2 id="merchant-confirm-title">{deleted?'تأكيد استعادة النشاط':'تأكيد إخفاء النشاط'}</h2><p id="merchant-confirm-description">{deleted?'سيعود النشاط للظهور وفق حالته الحالية وسيظل خاضعًا لقواعد النشر المعتادة.':'سيختفي النشاط من دليل السكان وتتوقف حملاته المرتبطة. لن تُحذف المنتجات أو العروض أو السجلات، ويمكنك استعادته لاحقًا.'}</p><div className="merchant-confirm-actions"><button type="button" className="btn secondary" disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(false)}>إلغاء</button><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} disabled={deleteBusy} onClick={toggleBusinessVisibility}>{deleteBusy?'جارٍ التنفيذ…':deleted?'تأكيد الاستعادة':'تأكيد الإخفاء'}</button></div></section></div>:null}
+      </section>}
       {activeTab==='products'&&!deleted&&<><div className="role-home-section-title"><div><small>محتوى مرتبط بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
       {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{window.nargisSafeUiText?.(row.name)||row.name}</b><div className="managed-item-meta"><span className="managed-item-kind">{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'}</span><span className={`business-state state-${row.status||'unknown'}`}>{itemStatusLabel(row.status)}</span>{row.available===false?<span className="business-state state-unavailable">غير متاح</span>:null}</div><p>{row.description}</p>{row.review_reason?<p className="business-form-status" role="status">سبب القرار: {row.review_reason}</p>:null}</div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف منتجات أو خدمات بعد اعتماد النشاط.</p></section>}
       </>}{activeTab==='offers'&&!deleted&&<><div className="role-home-section-title"><div><small>بيانات العروض الفعلية</small><h2>العروض</h2></div></div>

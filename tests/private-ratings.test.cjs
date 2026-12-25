@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const backend=fs.readFileSync('backend.js','utf8'),businessRoutes=fs.readFileSync('src/business-routes.jsx','utf8'),controlRoutes=fs.readFileSync('src/control-routes.jsx','utf8'),businessHome=fs.readFileSync('src/business-home-workspace.jsx','utf8'),ratings=fs.readFileSync('src/ratings.jsx','utf8'),feedback=fs.readFileSync('src/rating-feedback.jsx','utf8'),sql=fs.readFileSync('supabase/v5/008_quality_feedback.sql','utf8'),migration=fs.readFileSync('supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql','utf8'),baseSql=fs.readFileSync('supabase/migrations/20261209002808_private_store_rating_feedback.sql','utf8');
+const backend=fs.readFileSync('backend.js','utf8'),businessRoutes=fs.readFileSync('src/business-routes.jsx','utf8'),controlRoutes=fs.readFileSync('src/control-routes.jsx','utf8'),businessWorkspace=fs.readFileSync('src/business-workspace.jsx','utf8'),businessHome=fs.readFileSync('src/business-home-workspace.jsx','utf8'),ratings=fs.readFileSync('src/ratings.jsx','utf8'),feedback=fs.readFileSync('src/rating-feedback.jsx','utf8'),sql=fs.readFileSync('supabase/v5/008_quality_feedback.sql','utf8'),migration=fs.readFileSync('supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql','utf8'),baseSql=fs.readFileSync('supabase/migrations/20261209002808_private_store_rating_feedback.sql','utf8');
 test('rating summary exposes only aggregate stars, private feedback never enters public response',()=>{
  assert.equal(migration,sql,'v5 acceptance SQL must mirror the canonical migration');
  const summary=baseSql.slice(baseSql.indexOf('create function public.business_rating_summary'),baseSql.indexOf('create function nargis_private.submit_business_rating'));
@@ -44,5 +44,6 @@ test('rating UI collects reason but displays aggregate only in public cards',()=
  assert.match(backend,/function nargisShouldRetryRequest/);
  assert.match(backend,/function nargisInFlightRequest/);
  assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/اعتماد التعليق للنشر/);
- assert.match(businessHome,/التقييمات والجودة/);
+ assert.match(businessWorkspace,/التقييمات والجودة/);
+ assert.doesNotMatch(businessHome,/التقييمات والجودة/);
 });
