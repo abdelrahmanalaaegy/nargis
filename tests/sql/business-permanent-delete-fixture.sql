@@ -275,6 +275,84 @@ create table public.reports(
   review_reason text check (review_reason is null or char_length(review_reason)<=500),
   check (num_nonnulls(business_id,post_id,offer_id,catalog_id)=1)
 );
+
+create table public.account_notices(
+  id bigint generated always as identity primary key,
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  entity_type text not null check (entity_type in ('businesses','catalog_items','offers','community_posts','request_replies','business_verifications','reports','loyalty_programs','group_campaigns','entity_photos','reply_received')),
+  entity_id uuid not null,
+  new_status text not null check (new_status in ('approved','rejected','suspended','resolved','dismissed')),
+  created_at timestamptz not null default now(),
+  is_read boolean not null default false
+);
+create table public.moderation_audit(
+  id bigint generated always as identity primary key,
+  actor_id uuid references auth.users(id) on delete set null,
+  entity_type text not null,
+  entity_id text not null,
+  previous_status text not null,
+  new_status text not null,
+  created_at timestamptz not null default now()
+);
+
+create or replace function nargis_private.require_active_actor()
+returns trigger language plpgsql as $$
+begin
+ if auth.uid() is null or nullif(auth.jwt()->>'session_id','') is null then
+   raise exception 'active actor session required' using errcode='42501';
+ end if;
+ return coalesce(new,old);
+end $$;
+
+create or replace function nargis_private.guard_review_reason()
+returns trigger language plpgsql as $$
+begin
+ if new.status is distinct from old.status then
+   if new.status in ('rejected','suspended','dismissed') then
+     raise exception 'moderation reason required' using errcode='23514';
+   else
+     new.review_reason:=null;
+   end if;
+ elsif new.review_reason is distinct from old.review_reason then
+   raise exception 'reason requires status transition' using errcode='23514';
+ end if;
+ return new;
+end $$;
+
+create or replace function nargis_private.bump_review_revision()
+returns trigger language plpgsql as $$
+begin new.review_revision:=old.review_revision+1; return new; end $$;
+
+create or replace function nargis_private.record_moderation()
+returns trigger language plpgsql as $$
+begin
+ if old.status is distinct from new.status then
+  insert into public.moderation_audit(actor_id,entity_type,entity_id,previous_status,new_status)
+  values(auth.uid(),tg_table_name,coalesce(to_jsonb(new)->>'id',to_jsonb(new)->>'business_id'),old.status,new.status);
+ end if;
+ return new;
+end $$;
+
+create or replace function nargis_private.notice_on_moderation()
+returns trigger language plpgsql as $$
+begin
+ if old.status is distinct from new.status and new.status in ('approved','rejected','suspended','resolved','dismissed') then
+  insert into public.account_notices(recipient_id,entity_type,entity_id,new_status)
+  values(new.reporter_id,tg_table_name,new.id,new.status);
+ end if;
+ return new;
+end $$;
+
+create trigger nargis_active_actor before insert or update or delete on public.reports
+for each row execute function nargis_private.require_active_actor();
+create trigger nargis_review_reason before update on public.reports
+for each row execute function nargis_private.guard_review_reason();
+create trigger nargis_review_revision before update on public.reports
+for each row execute function nargis_private.bump_review_revision();
+create trigger nargis_audit_status after update on public.reports
+for each row execute function nargis_private.record_moderation();
+create trigger nargis_notice_status after update on public.reports
+for each row execute function nargis_private.notice_on_moderation();
 create table public.request_replies(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table public.verification_details(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
 create table nargis_private.business_ratings(id uuid primary key,business_id uuid not null references public.businesses(id) on delete cascade);
