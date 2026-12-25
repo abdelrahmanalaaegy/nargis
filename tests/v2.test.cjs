@@ -90,14 +90,14 @@ test('business item and offer management is approval gated and owner scoped',()=
 
 test('business dashboard does not present unverified interaction counts while backend metrics remain owner-scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx'),legacy=read('reference-ui.js'),migration=read('supabase/migrations/20261203130153_nargis_n06_audit_privacy_limits.sql');
-  assert.match(legacy,/window\\.nargisBusinessMetrics=async function\\(id,\\{signal\\}=\\{\\}\\)/);
-  assert.match(legacy,/nargisBusinessMetrics[\\s\\S]*?api\\.rpc\\('merchant_metrics',\\{p_business:id\\},\\{[\\s\\S]*?signal/);
-  assert.match(migration,/b\\.id=p_business and b\\.owner_id=auth\\.uid\\(\\)/);
-  assert.match(migration,/e\\.day>=current_date-29/);
+  assert.match(legacy,/window\.nargisBusinessMetrics=async function\(id,\{signal\}=\{\}\)/);
+  assert.match(legacy,/nargisBusinessMetrics[\s\S]*?api\.rpc\('merchant_metrics',\{p_business:id\},\{[\s\S]*?signal/);
+  assert.match(migration,/b\.id=p_business and b\.owner_id=auth\.uid\(\)/);
+  assert.match(migration,/e\.day>=current_date-29/);
   assert.match(app,/حضور نشاطك/);
   assert.match(app,/لا توجد إحصائيات موثوقة متاحة حاليًا/);
   assert.doesNotMatch(app,/metricsState/);
-  assert.doesNotMatch(app,/\\['view','مشاهدات'\\]/);
+  assert.doesNotMatch(app,/\['view','مشاهدات'\]/);
 });
 
 test('resident activity detail uses approved local data and consented contact actions',()=>{
