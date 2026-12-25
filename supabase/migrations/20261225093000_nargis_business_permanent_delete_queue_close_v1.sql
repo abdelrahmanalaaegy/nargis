@@ -124,13 +124,13 @@ begin
   update public.ad_merchant_requests_v2
      set business_id = null,
          title = 'سجل إعلان لنشاط محذوف',
-         placements = '{}',
+         placements = ARRAY['A01']::text[],
          creative_b64 = null,
          creative_type = null,
          transfer_number = null,
          proof_type = null,
          proof_b64 = null,
-         rejection_reason = null,
+         rejection_reason = case when status = 'rejected' then 'تم حذف النشاط نهائيًا' else null end,
          cancellation_reason = null
    where business_id = p_business_id;
 
@@ -143,10 +143,10 @@ begin
          title = 'حملة لنشاط محذوف',
          target_kind = 'external',
          target_value = 'https://deleted.invalid/',
-         placements = '{}',
+         placements = ARRAY['A01']::text[],
          topics = '{}',
          keywords = '{}',
-         areas = '{}',
+         areas = ARRAY['all']::text[],
          enabled = false,
          paused_at = null,
          paused_by = null,
