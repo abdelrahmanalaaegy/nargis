@@ -30,6 +30,16 @@ test('directory evidence stays automatic and is not exposed as a merchant field'
   assert.match(form, /directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
 });
 
+test('quality and metrics retries do not reload the activity feed or each other', () => {
+  const workspace = read('src/business-workspace.jsx');
+  assert.match(workspace, /const \[qualityAttempt,setQualityAttempt\]=useState\(0\)/);
+  assert.match(workspace, /const \[metricsAttempt,setMetricsAttempt\]=useState\(0\)/);
+  assert.match(workspace, /\[active,ready,mode,businessId,qualityAttempt\]/);
+  assert.match(workspace, /\[active,ready,mode,businessId,metricsAttempt,deleted\]/);
+  assert.match(workspace, /onClick=\{\(\)=>setQualityAttempt\(value=>value\+1\)\}/);
+  assert.match(workspace, /onClick=\{\(\)=>setMetricsAttempt\(value=>value\+1\)\}/);
+});
+ 
 test('quality check retries a transient client-side network failure once', () => {
   const referenceUi = read('reference-ui.js');
   assert.match(referenceUi, /const runCheck=\(\)=>api\.rpc\('get_my_business_compliance_v1'/);
