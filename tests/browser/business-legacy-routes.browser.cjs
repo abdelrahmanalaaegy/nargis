@@ -99,8 +99,9 @@ async function waitForServer() {
     });
 
     const runtimeSource = await (await fetch(origin + '/legacy-runtime.js')).text();
-    process.stdout.write('LEGACY HIDDEN SETTER SOURCE ' + runtimeSource.slice(107350, 108050) + '\\n');
-    process.stdout.write('LEGACY HIDDEN CALLER SOURCE ' + runtimeSource.slice(115650, 116250) + '\\n');
+    const runtimeLine2 = runtimeSource.split('\\n')[1] || runtimeSource;
+    process.stdout.write('LEGACY HIDDEN SETTER SOURCE ' + runtimeLine2.slice(107350, 108050) + '\\n');
+    process.stdout.write('LEGACY HIDDEN CALLER SOURCE ' + runtimeLine2.slice(115650, 116250) + '\\n');
     await page.goto(origin + '/business.html#mine', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.body.dataset.merchantAuth === 'authenticated', null, { timeout: 12000 });
     // The compact mobile nav is CSS-switched by role/layout and is not a stable
