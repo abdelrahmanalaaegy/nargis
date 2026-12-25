@@ -113,7 +113,17 @@ test('approved store image endpoint serves the actual public image bytes', async
   assert.ok((await response.arrayBuffer()).byteLength > 0);
 });
 
-test('invalid IDs are rejected before any public database request', async () => {
+
+test('share preview endpoint rejects non-read methods', async () => {
+  const { onRequest } = await loadHandler();
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id, { method: 'POST' }),
+    params: { id }
+  });
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get('allow'), 'GET, HEAD');
+});
+\ntest('invalid IDs are rejected before any public database request', async () => {
   const { onRequest } = await loadHandler();
   const response = await onRequest({
     request: new Request('https://elnargis.pages.dev/share/store/not-a-uuid', {
