@@ -96,8 +96,9 @@ async function waitForServer() {
     const activityLink = page.locator('.business-compliance-row a');
     assert.equal(await activityLink.count(), 1);
     assert.ok((await activityLink.getAttribute('href')).startsWith('#admin-businesses-control/0/'));
+    const refreshed = page.waitForResponse(response => response.url().includes('/rest/v1/rpc/admin_business_compliance_feed_v1') && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'تحديث الفحص' }).click();
-    await page.waitForFunction(() => window.__unused === undefined, null, { timeout: 1000 }).catch(() => {});
+    await refreshed;
     await page.waitForFunction(() => document.querySelector('.business-compliance-row')?.innerText.includes('مخبز تجريبي'), null, { timeout: 10000 });
     assert.equal(feedCalls, 2, 'refresh must request a new background scan result');
     assert.deepEqual(errors, [], 'admin compliance route must not produce browser runtime errors: ' + errors.join('; '));
