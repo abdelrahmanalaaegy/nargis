@@ -54,7 +54,7 @@ test('merchant personal details have a dedicated account shortcut and page', () 
   assert.match(account, /href="#profile"/);
   assert.match(account, /href="#mine"/);
   assert.match(account, /businessProfileOnly=role==='business'&&location\.hash==='#profile'/);
-  assert.match(account, /page==='profile'\)job=account\(v\)/);
+  assert.match(account, /page==='account'\|\|page==='profile'\)job=account\(v\)/);
   assert.match(shell, /\['account','profile','recover'/);
   assert.match(styles, /#main\[data-account-view="menu"\] \[data-admin-member\]\{display:none!important\}/);
   assert.match(styles, /#main\[data-account-view="profile"\] \.account-menu16\{display:none!important\}/);
