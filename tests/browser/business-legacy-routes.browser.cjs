@@ -80,6 +80,7 @@ async function waitForServer() {
       if (target.clickProfile) {
         const profileLink = page.locator('#main .account-menu16 a[href="#profile"]');
         assert.equal(await profileLink.count(), 1, 'حسابي must be a single row inside the account and help menu');
+        assert.equal(await profileLink.isVisible(), true, 'حسابي must be visible as a rectangular account menu row');
         await profileLink.click();
         await page.waitForFunction(() => location.hash === '#profile' && document.querySelector('#main')?.dataset.accountView === 'profile', null, { timeout: 15000 }).catch(async () => {
           const diagnostic = await page.evaluate(() => ({
