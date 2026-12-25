@@ -48,6 +48,7 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
   assert.match(queueClose, /state = 'deferred'[\s\S]*reviewed_at = now\(\)[\s\S]*reviewed_by = null/i);
   assert.match(queueClose, /v_previous_ads_action text := current_setting\('nargis\.ads_lifecycle_action',true\)/i);
   assert.match(queueClose, /v_actor_role := case when v_is_admin and \(v_business\.owner_id <> v_actor or p_reason is not null\) then 'admin' else 'merchant' end/i);
+  assert.match(queueClose, /insert into nargis_private\.admin_control_audit[\s\S]*case when v_actor_role = 'admin' then 'حذف نهائي للنشاط' else 'حذف نهائي بطلب صاحب النشاط' end/i);
   assert.match(queueClose, /placements = '\{\}'[\s\S]*topics = '\{\}'[\s\S]*keywords = '\{\}'[\s\S]*areas = '\{\}'[\s\S]*pause_reason = null/i);
   assert.match(queueClose, /set_config\('nargis\.ads_lifecycle_action',coalesce\(v_previous_ads_action,''\),true\)/i);
   assert.match(auditRetention, /alter column actor_id drop not null[\s\S]*on delete set null/i);
