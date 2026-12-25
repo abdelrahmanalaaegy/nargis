@@ -187,7 +187,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [state,setState]=useState('loading');
   const [data,setData]=useState({business:null,items:[],offers:[]});
   const deleted=Boolean(data.business?.deleted_at);
-  const [quality,setQuality]=useState({state:'idle',issues:[]});
   const [metrics,setMetrics]=useState({state:'idle',items:[]});
   const [item,setItem]=useState({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
   const [notice,setNotice]=useState('');
@@ -199,7 +198,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [productPhotoFile,setProductPhotoFile]=useState(null);
   const productPhotoInputRef=useRef(null);
   const [attempt,setAttempt]=useState(0);
-  const [qualityAttempt,setQualityAttempt]=useState(0);
   const [metricsAttempt,setMetricsAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteNotice,setDeleteNotice]=useState('');
@@ -249,15 +247,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,type,businessId,itemId,attempt]);
   useEffect(()=>{
-    if(!active||!ready||mode!=='manage')return;
-    let cancelled=false;const controller=new AbortController();setQuality({state:'loading',issues:[]});
-    const retryWhenOnline=()=>setQualityAttempt(value=>value+1);
-    window.addEventListener('online',retryWhenOnline);
-    if(typeof window.nargisBusinessQualityFeed!=='function'){setQuality({state:'error',issues:[]});return()=>{controller.abort();window.removeEventListener('online',retryWhenOnline);};}
-    window.nargisBusinessQualityFeed(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setQuality({state:'ready',issues:Array.isArray(result?.issues)?result.issues:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setQuality({state:'error',issues:[]});});
-    return()=>{cancelled=true;controller.abort();window.removeEventListener('online',retryWhenOnline);};
-  },[active,ready,mode,businessId,qualityAttempt]);
-  useEffect(()=>{
     if(!active||!ready||mode!=='manage'||deleted)return;
     let cancelled=false;const controller=new AbortController();setMetrics({state:'loading',items:[]});
     if(typeof window.nargisBusinessMetrics!=='function'){setMetrics({state:'error',items:[]});return()=>controller.abort();}
@@ -303,7 +292,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         <a href={`#business-life/${encodeURIComponent(businessId)}`}><Icon name="home" size={21}/><span>الحالة والمواعيد</span></a>
         {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#catalog-tools/${encodeURIComponent(businessId)}`}><Icon name="tag" size={21}/><span>المنتجات</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
         </div></section>}
-      {activeTab==='overview'&&!deleted&&<section className="business-quality-summary" aria-live="polite"><div><b>جودة بيانات النشاط</b><small>{quality.state==='loading'?'جارٍ فحص البيانات…':quality.state==='error'?'تعذر إكمال الفحص حاليًا':quality.issues.length?'فيه بيانات محتاجة مراجعة':'بيانات النشاط مكتملة'}</small></div>{quality.state==='ready'&&quality.issues.length?<><ul>{quality.issues.map(issue=><li key={issue}>{({duplicate_name:'اسم النشاط يحتاج مراجعة',name_too_long:'اسم النشاط أطول من المسموح',specialty_missing_or_inactive:'التخصص يحتاج تحديثًا',category_inactive:'القسم الحالي غير متاح',description_length_invalid:'وصف النشاط يحتاج تعديلًا',phone_invalid:'رقم التواصل يحتاج مراجعة',area_invalid:'المنطقة تحتاج تحديثًا',directory_assignment_missing:'النشاط يحتاج ربطًا بالدليل المناسب'}[issue]||'راجع بيانات النشاط')}</li>)}</ul><a href={`#edit/${encodeURIComponent(businessId)}`}>مراجعة البيانات</a></>:null}{quality.state==='error'?<button type="button" className="business-quality-retry" onClick={()=>setQualityAttempt(value=>value+1)}>إعادة الفحص</button>:null}</section>}
       {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<section className="business-metrics" aria-label="إحصائيات النشاط خلال آخر 30 يومًا"><div className="business-metrics-heading"><div><small>آخر 30 يومًا</small><b>إحصائيات نشاطك</b></div>{metrics.state==='loading'?<span role="status">جارٍ التحميل…</span>:null}</div>{metrics.state==='ready'?<div className="business-metrics-grid">{[{event:'view',label:'مشاهدات النشاط'},{event:'catalog',label:'فتح المنتجات'},{event:'contact',label:'ضغطات التواصل'}].map(metric=><article key={metric.event}><b>{Number(metrics.items.find(item=>item.event===metric.event)?.total||0).toLocaleString('ar-EG')}</b><span>{metric.label}</span></article>)}</div>:null}{metrics.state==='error'?<div className="business-metrics-error" role="status">تعذر تحميل الإحصائيات الآن. <button type="button" onClick={()=>setMetricsAttempt(value=>value+1)}>إعادة المحاولة</button></div>:null}</section>}
       {activeTab==='overview'&&!deleted&&data.business?.status==='approved'&&<a className="rating-feedback-link" href={`#rating-feedback/${encodeURIComponent(businessId)}`}><span>★ التقييمات والجودة</span><small>آراء العملاء وجودة النشاط ‹</small></a>}
       {activeTab==='overview'&&!deleted&&data.business?.status!=='approved'?<section className="role-home-message"><b>إضافة المنتجات والعروض متاحة بعد اعتماد النشاط</b><p>تقدر تعديل بيانات النشاط وإعادة تقديمه للمراجعة من هنا.</p></section>:null}
