@@ -66,6 +66,13 @@ export async function onRequest({request,params,env}) {
   const url=new URL(request.url),siteOrigin=url.origin,hostname=url.hostname.toLowerCase();
   if(hostname!=='elnargis.pages.dev'&&!hostname.endsWith('.elnargis.pages.dev'))return new Response('Not found',{status:404});
   const fallbackImage=siteOrigin+'/assets/og/product-fallback.webp',appUrl=siteOrigin+'/#listing/product/'+id;
+  if(url.searchParams.get('version')==='1') {
+    try {
+      const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404});
+      const photo=await approvedProductPhoto(id,env),payload=JSON.stringify({revision:photo?.revision||0});
+      return new Response(request.method==='HEAD'?null:payload,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    } catch { return new Response('تعذر تحميل إصدار الصورة.',{status:503,headers:{'Cache-Control':'no-store'}}); }
+  }
   if(url.searchParams.get('image')==='1') {
     try { const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404}); const photo=await approvedProductPhoto(id,env);
       if(!photo)return fallbackImageResponse(request,fallbackImage);
