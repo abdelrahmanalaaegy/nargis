@@ -126,7 +126,7 @@ export async function onRequest({ request, params, env }) {
       status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
     });
     let photo = null;
-    try { photo = await approvedStorePhoto(id); } catch {}
+    try { photo = await approvedStorePhoto(id, env); } catch {}
     const canonical = RESIDENT_ORIGIN + '/share/store/' + id;
     const image = photo ? canonical + '?image=1' : FALLBACK_IMAGE;
     return new Response(request.method === 'HEAD' ? null : pageHtml(store, canonical, image, photo?.type || 'image/png'), {
