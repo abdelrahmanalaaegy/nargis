@@ -238,6 +238,15 @@ async function waitForServer(origin) {
             }));
             assert.ok(layout.documentWidth <= width + 1, 'business management must not overflow at ' + width + 'px');
             assert.ok(layout.actionRects.every(rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= width + 1), 'management actions must fit at ' + width + 'px');
+            assert.equal(layout.actionRects.length, 2, 'management page must show exactly two primary actions at ' + width + 'px');
+            assert.ok(Math.abs(layout.actionRects[0].width - layout.actionRects[1].width) <= 1, 'primary actions must have equal widths at ' + width + 'px');
+            assert.ok(Math.abs(layout.actionRects[0].height - layout.actionRects[1].height) <= 1, 'primary actions must have equal heights at ' + width + 'px');
+            if (width <= 420) {
+              assert.ok(Math.abs(layout.actionRects[0].left - layout.actionRects[1].left) <= 1, 'stacked actions must share the same horizontal alignment at ' + width + 'px');
+              assert.ok(layout.actionRects[1].top > layout.actionRects[0].bottom, 'stacked actions must have a visible vertical gap at ' + width + 'px');
+            } else {
+              assert.ok(Math.abs(layout.actionRects[0].top - layout.actionRects[1].top) <= 1, 'wide-screen actions must share the same row at ' + width + 'px');
+            }
             assert.ok(layout.itemRects.every(rect => rect.width > 0 && rect.left >= -1 && rect.right <= width + 1), 'catalog cards must fit at ' + width + 'px');
             const file = path.join(screenshots, 'business-manage-after-' + width + 'x844.png');
             await page.screenshot({ path: file });
