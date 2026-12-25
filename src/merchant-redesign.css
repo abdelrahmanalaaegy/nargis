@@ -1456,3 +1456,15 @@ body[data-app-role="business"] .business-form-page .business-form-heading > smal
   color:var(--merchant-orange-deep);
   font-weight:800;
 }
+
+
+/* The activity header has one primary action; offer creation stays visually secondary. */
+body[data-app-role="business"] .business-manage-page .business-manage-actions > a.business-offer-cta{
+  background:#fff !important;
+  border:1px solid var(--merchant-orange) !important;
+  color:var(--merchant-orange-deep) !important;
+  box-shadow:none !important;
+}
+body[data-app-role="business"] .business-manage-page .business-manage-actions > a.business-offer-cta:hover{
+  background:var(--merchant-orange-soft) !important;
+}
