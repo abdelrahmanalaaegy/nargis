@@ -28,9 +28,15 @@ test('business category selection is a compact searchable sheet', () => {
   assert.match(source, /business-category-sheet-option/);
   assert.doesNotMatch(source, /business-category-guide-grid/);
 });
-test('dashboard does not duplicate add-activity actions on the empty state', () => {
+test('business home is a concise activity launcher with direct activity entry', () => {
   const source = read('src/business-home-workspace.jsx');
-  assert.match(source, /businesses\.length>0\?<a href="#business\/new">إضافة نشاط<\/a>:null/);
+  assert.match(source, /أهلاً بيك/);
+  assert.match(source, /اختار نشاطك وكمّل شغلك من مكان واحد/);
+  assert.match(source, /href=\{`#manage\/\$\{encodeURIComponent\(target\)\}`\}/);
+  assert.match(source, /merchant-home-business/);
+  assert.match(source, /إضافة نشاط/);
+  assert.doesNotMatch(source, /التقييمات والجودة|حذف النشاط نهائيًا|إدارة النسخة الأساسية|تحتاج متابعة/);
+  assert.doesNotMatch(source, /merchant-stats|merchant-compliance/);
 });
 
 test('activity management is organized into four clear tabs and sensitive actions live in settings', () => {
@@ -41,8 +47,15 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.match(source, /حذف النشاط نهائيًا/);
   assert.match(source, /permanentDeleteName\.trim\(\)!==String\(data\.business\?\.name\|\|''\)/);
   assert.match(source, /activeTab==='overview'&&!deleted&&data\.business\?\.status==='approved'/);
-  assert.match(source, /لا توجد إحصائيات موثوقة متاحة حاليًا/);
-  assert.doesNotMatch(source, /metricValue\(key\)/);
+  assert.match(source, /تقييمات نشاطك/);
+  assert.match(source, /settingsView==='main'/);
+  assert.match(source, /settingsView==='visibility'/);
+  assert.match(source, /settingsView==='delete'/);
+  assert.match(source, /ظهور النشاط/);
+  assert.match(source, /حذف النشاط نهائيًا/);
+  assert.doesNotMatch(source, /لا توجد إحصائيات موثوقة متاحة حاليًا/);
+  assert.doesNotMatch(source, /إدارة النشاط/);
+  assert.doesNotMatch(source, /merchant-danger-zone/);
 });
 test('saving a new product keeps the form ready for the next product and preserves photo editing', () => {
   const source = read('src/business-workspace.jsx');
