@@ -5,6 +5,10 @@ export function createBusinessHome(shared) {
   return function BusinessHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('business',active,ready);
     const [businessFilter,setBusinessFilter]=useState('all');
+    const [deleteTarget,setDeleteTarget]=useState(null);
+    const [deleteName,setDeleteName]=useState('');
+    const [deleteBusy,setDeleteBusy]=useState(false);
+    const [deleteNotice,setDeleteNotice]=useState('');
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل للإدارة':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'قدّم طلب صلاحية الإدارة من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الإدارة':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
     const duplicateRecords=useMemo(()=>{
@@ -51,6 +55,17 @@ export function createBusinessHome(shared) {
       if(businessFilter==='other')return !b.paused&&!['approved','pending','rejected'].includes(b.status);
       return businessFilter==='approved'?b.status==='approved'&&!b.paused:b.status===businessFilter;
     }),[businesses,businessFilter]);
+    const confirmPermanentDelete=async()=>{
+      if(!deleteTarget||deleteName.trim()!==deleteTarget.name||deleteBusy)return;
+      setDeleteBusy(true);setDeleteNotice('');
+      try{
+        const result=await window.nargisDeleteBusinessPermanentlyV1?.({businessId:deleteTarget.id,confirmationName:deleteName.trim()});
+        if(result?.state==='deleted'){setDeleteTarget(null);setDeleteName('');retry();return;}
+        const messages={not_found:'النشاط لم يعد موجودًا. حدّث القائمة.',unauthorized:'لا تملك صلاحية حذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق. راجعه واكتبه كما هو.',stale:'بيانات النشاط تغيرت. حدّث القائمة ثم أعد المحاولة.',protected_owner:'هذا النشاط تابع لحساب محمي ولا يمكن حذفه.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة؛ يلزم مراجعتها قبل الحذف.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة. احسمه أولًا.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة. يلزم تسويتها أولًا.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم بعد. أغلقه أولًا.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن. تواصل مع الإدارة.',reason_required:'يلزم إدخال سبب الحذف.'};
+        setDeleteNotice(messages[result?.state]||'لم يؤكد النظام حذف النشاط. حدّث الصفحة وحاول مرة أخرى.');
+      }catch(error){setDeleteNotice(error?.message||'تعذر حذف النشاط. تحقق من الاتصال وحاول مرة أخرى.');}
+      finally{setDeleteBusy(false);}
+    };
     if(!active)return null;
     return <div className="role-home business-home">
       <header className="merchant-page-heading">
@@ -80,10 +95,25 @@ export function createBusinessHome(shared) {
           {duplicateRecords.has(b.id)?<small className="merchant-duplicate-guidance">{duplicateRecords.get(b.id).isPrimary?'النسخة الأساسية لهذا الاسم':'نسخة أخرى محفوظة من الاسم نفسه'} · {duplicateRecords.get(b.id).count} سجلات منفصلة</small>:null}</div>
           {duplicateRecords.has(b.id)&&!duplicateRecords.get(b.id).isPrimary?<a className="owned-business-action" href={`#manage/${encodeURIComponent(duplicateRecords.get(b.id).primary.id)}`}>إدارة النسخة الأساسية</a>:<a className="owned-business-action" href={`#manage/${encodeURIComponent(b.id)}`}>إدارة</a>}
           {b.status==='approved'&&!b.deletedAt?<a className="owned-business-quality" href={`#rating-feedback/${encodeURIComponent(b.id)}`}>التقييمات والجودة</a>:null}
+          <button type="button" className="owned-business-delete" onClick={()=>{setDeleteTarget(b);setDeleteName('');setDeleteNotice('');}}>حذف النشاط نهائيًا</button>
           {b.status==='rejected'&&!b.deletedAt?<a className="owned-business-edit" href={`#edit/${encodeURIComponent(b.id)}`}>تعديل وإعادة التقديم</a>:null}
         </article>)}</div>:<section className="role-home-message merchant-filter-empty" role="status"><b>مفيش أنشطة بالحالة دي</b><p>جرّب حالة تانية أو اعرض كل أنشطتك.</p><button type="button" className="btn secondary" onClick={()=>setBusinessFilter('all')}>عرض كل الأنشطة</button></section>}
         </>:<section className="role-home-message"><b>لسه ما أضفتش نشاطًا</b><p>أضف محلًا أو خدمة أو مشروعًا منزليًا لبدء المراجعة.</p><a className="btn" href="#business/new">إضافة أول نشاط</a></section>}
       </>:null}
+      {deleteTarget?<div className="merchant-hard-delete-backdrop">
+        <section className="merchant-hard-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="merchant-hard-delete-title">
+          <h2 id="merchant-hard-delete-title">حذف النشاط نهائيًا</h2>
+          <p>الحذف نهائي ولا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ فقط بالسجلات المالية أو التدقيقية التي يجب حفظها بعد إخفاء بيانات النشاط.</p>
+          <label>اكتب اسم النشاط للتأكيد: <strong>{deleteTarget.name}</strong>
+            <input value={deleteName} onChange={event=>setDeleteName(event.target.value)} autoComplete="off" disabled={deleteBusy} />
+          </label>
+          <p className="merchant-hard-delete-warning" role="status" aria-live="polite">{deleteNotice}</p>
+          <div className="merchant-hard-delete-actions">
+            <button type="button" className="btn secondary" disabled={deleteBusy} onClick={()=>{setDeleteTarget(null);setDeleteName('');setDeleteNotice('');}}>إلغاء</button>
+            <button type="button" className="btn danger" disabled={deleteBusy||deleteName.trim()!==deleteTarget.name} onClick={confirmPermanentDelete}>{deleteBusy?'جارٍ الحذف…':'تأكيد الحذف النهائي'}</button>
+          </div>
+        </section>
+      </div>:null}
     </div>;
   };
 }
