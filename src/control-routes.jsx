@@ -23,6 +23,7 @@ const controlLinks=[
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
   const AdminImportantPlaces=React.lazy(()=>import('./important-places.jsx').then(m=>({default:m.AdminImportantPlaces})));
   const TaxonomyReview=React.lazy(()=>import('./taxonomy-review.jsx'));
+  const BusinessComplianceReview=React.lazy(()=>import('./business-compliance-review.jsx'));
   const UnifiedAds=React.lazy(()=>import('./admin-merchant-ads-v2.jsx'));
   const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
   const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
@@ -32,6 +33,7 @@ const controlLinks=[
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {routeHash==='#important-places-admin'&&<LazyRoute key={routeHash}><AdminImportantPlaces ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {(routeHash==='#taxonomy'||routeHash.startsWith('#taxonomy/'))&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
+      {routeHash==='#business-quality'&&<LazyRoute key={routeHash}><BusinessComplianceReview active ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {(routeHash==='#catalog-archive'||routeHash.startsWith('#catalog-archive/'))&&<LazyRoute key={routeHash}><AdminCatalogArchive ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {(routeHash==='#ads-admin'||routeHash==='#growth-admin')&&<LazyRoute key={routeHash}><UnifiedAds ready={legacyReady}/></LazyRoute>}
       {routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
