@@ -32,7 +32,7 @@ export function createResidentHome(shared) {
       const refreshTask=window.nargisRefreshTaskStarted?.();
       setFeed(old=>{const fallbackState=old.rows.length?'ready':'loading';return {...old,state:old.state==='ready'?'ready':fallbackState,error:false};});
       const force=forceRefreshRef.current;
-      window.nargisHomeFeed(force,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});});})
+      window.nargisHomeFeed(force).then(result=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',rows:result.rows,demo:result.demo,error:false});});})
         .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setFeed(old=>{const fallbackState=old.rows.length?'ready':'error';return {...old,state:old.state==='ready'?'ready':fallbackState,error:true};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
       return()=>controller.abort();
     },[active,ready,reload,areaVersion]);
@@ -40,7 +40,7 @@ export function createResidentHome(shared) {
       if(!active||!ready||typeof window.nargisVisibleSectionIds!=='function')return;
       const controller=new AbortController(),force=forceRefreshRef.current;
       const refreshTask=window.nargisRefreshTaskStarted?.();
-      const pending=window.nargisVisibleSectionIds(force,{signal:controller.signal});
+      const pending=window.nargisVisibleSectionIds(force);
       forceRefreshRef.current=false;
       pending.then(ids=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setVisibleSections(new Set(ids));setSectionsError(false);setSectionsSlow(false);});})
        .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){window.nargisStageRefresh?.(()=>setSectionsError(true));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
