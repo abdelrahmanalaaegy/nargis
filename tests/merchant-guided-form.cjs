@@ -54,7 +54,7 @@ test('add activity remains in the account menu while the home CTA is first-activ
   assert.match(home, /businesses\.length\?<>/);
   assert.match(home, /merchant-home-empty[\s\S]*?href="#business\/new"/);
   assert.match(account, /<a href="#business\/new">إضافة نشاط/);
-  assert.match(account, /role==='business'&&!businessProfileOnly/);
+  assert.match(account, /:role==='business'\?`<section class="panel account-menu16">/);
 });
 
 test('merchant personal details have a dedicated account shortcut and page', () => {
