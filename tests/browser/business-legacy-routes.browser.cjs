@@ -37,6 +37,8 @@ async function waitForServer() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
+      window.__nargisHashTrail = [];
+      window.addEventListener('hashchange', () => window.__nargisHashTrail.push(location.hash));
       localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
         access_token: 'synthetic-legacy-route-access',
         refresh_token: 'synthetic-legacy-route-refresh',
@@ -76,9 +78,18 @@ async function waitForServer() {
       { href: '#notices', heading: 'الإشعارات' }
     ]) {
       if (target.clickProfile) {
-        await page.locator('#main a[href="#profile"]').evaluate(link => link.click());
+        const profileLink = page.locator('#main .account-menu16 a[href="#profile"]');
+        assert.equal(await profileLink.count(), 1, 'حسابي must be a single row inside the account and help menu');
+        await profileLink.click();
         await page.waitForFunction(() => location.hash === '#profile' && document.querySelector('#main')?.dataset.accountView === 'profile', null, { timeout: 15000 }).catch(async () => {
-          const diagnostic = await page.evaluate(() => ({ hash: location.hash, accountView: document.querySelector('#main')?.dataset.accountView, text: document.querySelector('#main')?.innerText.slice(0, 180) }));
+          const diagnostic = await page.evaluate(() => ({
+            hash: location.hash,
+            accountView: document.querySelector('#main')?.dataset.accountView,
+            hashTrail: window.__nargisHashTrail,
+            profileLinks: [...document.querySelectorAll('#main a[href="#profile"]')].map(a => ({ text: a.innerText, parent: a.parentElement?.parentElement?.innerText })),
+            auth: document.body.dataset.merchantAuth,
+            text: document.querySelector('#main')?.innerText.slice(0, 180)
+          }));
           throw new Error('business profile link did not open the profile view: ' + JSON.stringify(diagnostic));
         });
       } else {
@@ -113,7 +124,8 @@ async function waitForServer() {
         }
       }
       if (target.href === '#account') {
-        assert.ok(await page.locator('#main a[href="#profile"]').count(), 'account menu must contain the rectangular حسابي row');
+        assert.equal(await page.locator('#main .account-menu16 a[href="#profile"]').count(), 1, 'the account and help menu must contain the rectangular حسابي row');
+        assert.equal(await page.locator('#main .account-menu16:has(h2:text("متابعة النشاط")) a[href="#profile"]').count(), 0, 'حسابي must not be placed in the activity-follow-up section');
       }
       process.stdout.write('BUSINESS LEGACY ROUTE ' + JSON.stringify({ route: target.href, height: state.height, top: state.top, heading: target.heading }) + '\n');
     }
