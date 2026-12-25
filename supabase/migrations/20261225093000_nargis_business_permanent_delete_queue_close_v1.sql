@@ -43,7 +43,7 @@ begin
     return jsonb_build_object('state','unauthorized');
   end if;
 
-  v_actor_role := case when v_is_admin then 'admin' else 'merchant' end;
+  v_actor_role := case when v_is_admin and (v_business.owner_id <> v_actor or p_reason is not null) then 'admin' else 'merchant' end;
 
   if p_confirmation_name is null or btrim(p_confirmation_name) is distinct from v_business.name then
     return jsonb_build_object('state','name_mismatch');
