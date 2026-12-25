@@ -301,8 +301,8 @@ begin
  if auth.uid() is null or nullif(auth.jwt()->>'session_id','') is null then
    raise exception 'active actor session required' using errcode='42501';
  end if;
- return coalesce(new,old);
-end $$;
+ if tg_op='DELETE' then return old; else return new; end if;
+end $;
 
 create or replace function nargis_private.guard_review_reason()
 returns trigger language plpgsql as $$
