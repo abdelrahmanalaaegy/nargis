@@ -173,7 +173,7 @@ begin
          offer_id = null,
          catalog_id = null,
          status = 'resolved',
-         review_reason = 'تم حذف النشاط نهائيًا',
+         review_reason = null,
          review_revision = r.review_revision + 1
    where r.business_id = p_business_id
       or r.offer_id in (select o.id from public.offers o where o.business_id = p_business_id)
