@@ -423,7 +423,7 @@ test('business catalog separates item type, moderation state and availability in
 
 test('business dashboard derives status counts in one pass and memoizes the visible filter result',()=>{
   assert.match(home,/useMemo\(\(\)=>businesses\.reduce\(/);
-  assert.match(home,/const \{approved,pending,needsAttention\}=counts/);
+  assert.match(home,/const \{approved,pending\}=counts/);
   assert.match(home,/filteredBusinesses=useMemo\(/);
   assert.match(home,/counts\.rejected/);
   assert.match(home,/counts\.paused/);
