@@ -29,7 +29,7 @@ test('compliance scan runs on a schedule and admin feed is protected and read-on
  assert.match(feed,/FROM public\.admin_members/);
  assert.match(feed,/RAISE EXCEPTION 'admin access required'/);
  assert.match(feed,/GRANT EXECUTE ON FUNCTION public\.admin_business_compliance_feed_v1\(\) TO authenticated/);
- assert.doesNotMatch(feed,/\\b(?:INSERT INTO|UPDATE |DELETE FROM)\\b/i);
+ assert.ok(!/INSERT INTO|UPDATE |DELETE FROM/i.test(feed),'admin feed must not write to business or findings data');
 });
 
 test('admin compliance feed reports all expected integrity rules without exposing owner details',()=>{
