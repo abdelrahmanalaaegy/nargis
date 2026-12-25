@@ -214,13 +214,16 @@ begin
 
   -- Preserve taxonomy audit history, but remove the business link.
   update nargis_private.business_taxonomy_review_queue
-     set business_id = null
+     set business_id = null,
+         rationale = 'تم حذف النشاط نهائيًا'
    where business_id = p_business_id;
   update nargis_private.business_taxonomy_admin_change_audit
-     set business_id = null
+     set business_id = null,
+         reason = 'تم حذف النشاط نهائيًا'
    where business_id = p_business_id;
   update nargis_private.business_taxonomy_review_audit
-     set business_id = null
+     set business_id = null,
+         reason = 'تم حذف النشاط نهائيًا'
    where business_id = p_business_id;
 
   update nargis_private.catalog_item_admin_archive_audit
