@@ -210,6 +210,14 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const deleteTriggerRef=useRef(null);
   const deleteWasOpen=useRef(false);
   useEffect(()=>{
+    setActiveTab('overview');
+    setSettingsView('main');
+    setPermanentDeleteName('');
+    setPermanentDeleteNotice('');
+    setDeleteNotice('');
+    setDeleteConfirmOpen(false);
+  },[businessId,mode]);
+  useEffect(()=>{
     if(deleteConfirmOpen)deleteConfirmRef.current?.querySelector('button')?.focus();
     else if(deleteWasOpen.current)deleteTriggerRef.current?.focus();
     deleteWasOpen.current=deleteConfirmOpen;
