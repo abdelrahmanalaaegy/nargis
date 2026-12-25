@@ -201,15 +201,14 @@ begin
 
   delete from public.businesses where id = p_business_id;
 
-  if v_actor_role = 'admin' then
-    insert into nargis_private.admin_control_audit
-      (actor_id, target_type, target_id, action, reason, before_state, after_state)
-    values
-      (v_actor, 'business', p_business_id, 'business_hard_delete', 'حذف نهائي للنشاط',
-       jsonb_build_object('status',v_business.status,'paused',v_business.paused,
-                          'admin_deleted_at',v_business.admin_deleted_at),
-       jsonb_build_object('deleted',true));
-  end if;
+  insert into nargis_private.admin_control_audit
+    (actor_id, target_type, target_id, action, reason, before_state, after_state)
+  values
+    (v_actor, 'business', p_business_id, 'business_hard_delete',
+     case when v_actor_role = 'admin' then 'حذف نهائي للنشاط' else 'حذف نهائي بطلب صاحب النشاط' end,
+     jsonb_build_object('status',v_business.status,'paused',v_business.paused,
+                        'admin_deleted_at',v_business.admin_deleted_at),
+     jsonb_build_object('deleted',true,'actor_role',v_actor_role));
 
   return jsonb_build_object('state','deleted','actor_role',v_actor_role);
 exception
