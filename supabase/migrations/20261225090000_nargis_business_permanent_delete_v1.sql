@@ -122,6 +122,9 @@ begin
   if exists (
     select 1 from nargis_private.owner_invitation i
      where i.claimed_by = v_business.owner_id
+  ) and not exists (
+    select 1 from nargis_private.protected_business_control_allowlist a
+     where a.business_id = p_business_id
   ) then
     return jsonb_build_object('state','protected_owner');
   end if;
@@ -236,6 +239,12 @@ begin
          business_id = null,
          reason = null
    where business_id = p_business_id;
+
+  -- Existing admin decisions remain auditable, but free-text reasons can
+  -- contain business-specific details and are replaced with a neutral marker.
+  update nargis_private.admin_control_audit
+     set reason = 'تم حذف النشاط نهائيًا'
+   where target_type = 'business' and target_id = p_business_id;
 
   insert into nargis_private.business_deletion_audit
     (business_id, actor_id, actor_role, reason)
