@@ -261,6 +261,9 @@ async function inspectRole(browser, role, path) {
        await page.waitForSelector('.control-live-total',{timeout:5000});
        await page.evaluate(()=>{window.__smartAdsRouteStartedAt=performance.now();location.hash='#ads-admin'});
        await page.waitForSelector('.admin-merchant-ads-v2 .admin-merchant-ads-tabs',{timeout:10000});
+       // The install prompt is a real modal and correctly blocks background clicks.
+       // Dismiss it in this isolated route-profiling fixture before testing the ads tabs.
+       await page.locator('dialog.install-offer[open]').evaluateAll(dialogs=>dialogs.forEach(dialog=>dialog.close()));
        await page.locator('.admin-merchant-ads-tabs button').nth(2).click();
        await page.waitForSelector('.studio-summary',{timeout:10000});
        const smartAdsTiming=await page.evaluate(()=>({routeStarted:window.__smartAdsRouteStartedAt,started:window.__smartAdsFeedStartedAt,resolved:window.__smartAdsFeedResolvedAt,visible:performance.now(),calls:window.__smartAdsFeedCalls||0}));
