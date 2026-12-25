@@ -9,7 +9,7 @@ function escapeHtml(value) {
 }
 
 function decodePhoto(value) {
-  if (typeof value !== 'string' || value.length < 16 || value.length > 180000 ||
+  if (typeof value !== 'string' || value.length < 16 || value.length > 128000 ||
       value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
   const type = value.startsWith('UklGR') ? 'image/webp' :
     value.startsWith('/9j/') ? 'image/jpeg' : null;
