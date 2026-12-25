@@ -64,13 +64,14 @@ test('taxonomy review uses admin-only revision-safe RPCs and never approves stal
   assert.match(ui,/selected\.is_stale/);
   assert.match(ui,/decision==='approve'&&!selected\.suggested_category_id&&!selected\.suggested_specialty_id/);
 });
-test('business submission is React owned, consent gated and owner scoped',()=>{
+test('business submission is React owned, public-contact enabled by default and owner scoped',()=>{
   const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/business-routes.jsx'),legacy=read('reference-ui.js');
   assert.match(app,/function BusinessForm/);
   assert.match(app,/const BusinessForm=React\.lazy/);
   assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue,photos\}\)/);
   assert.match(legacy,/window\.nargisBusinessFormData=async function/);
-  assert.match(legacy,/if\(!form\.contact_consent\)/);
+  assert.match(legacy,/contact_consent:true/);
+  assert.doesNotMatch(legacy,/if\(!form\.contact_consent\)/);
   assert.match(legacy,/owner_id:'eq.'\+user\.id/);
   assert.match(legacy,/status:'pending'/);
 });
@@ -105,10 +106,10 @@ test('resident activity detail uses approved local data and consented contact ac
   assert.match(app,/function ResidentStore/);
   assert.match(app,/routeHash\.startsWith\('#store\/'\)/);
   assert.match(app,/routeHash\.startsWith\('#store\/'\)&&<LazyRoute/);
-  assert.match(app,/window\.nargisPublicContactLinks\?\.\(result\.business\?\.public_phone\)/);
+  assert.match(app,/window\.nargisPublicContactLinks\?\.\(result\.business\?\.public_phone,result\.business\?\.social_links\?\.whatsapp_phone\)/);
   assert.match(app,/publicContact\?<><a className="btn" href=\{`tel:\$\{publicContact\.tel\}`} /);
   assert.match(app,/https:\/\/wa\.me\/\$\{publicContact\.whatsapp\}/);
-  assert.match(read('n02.js'),/const contact=window\.nargisPublicContactLinks\?\.\(b\.public_phone\)/);
+  assert.match(read('n02.js'),/const contact=window\.nargisPublicContactLinks\?\.\(b\.public_phone,b\.social_links\?\.whatsapp_phone\)/);
   assert.match(legacy,/window\.nargisResidentStoreData=async function/);
   assert.match(legacy,/status:'eq\.approved',paused:'eq\.false'/);
   assert.match(legacy,/status:'eq\.approved',limit:'1'/);
@@ -117,11 +118,13 @@ test('resident activity detail uses approved local data and consented contact ac
 
 test('public contact links reject missing or malformed Egyptian phone numbers',()=>{
   const backend=read('backend.js');
-  const helper=backend.match(/function nargisPublicContactLinks\(value\)\{[\s\S]*?\n\}/)?.[0];
+  const helper=backend.match(/function nargisPublicContactLinks\(value,whatsappValue=''\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(helper,'shared contact link helper exists');
   const linksFn=vm.runInNewContext(`${helper};nargisPublicContactLinks`,{});
-  const links=value=>JSON.parse(JSON.stringify(linksFn(value)));
-  assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678'});
+  const links=(value,alternate='')=>JSON.parse(JSON.stringify(linksFn(value,alternate)));
+  assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:''});
+  assert.deepEqual(links('01012345678','01112345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:'201112345678'});
+  assert.equal(links('01012345678','bad').whatsappAlternate,'');
   assert.equal(links(''),null);
   assert.equal(links('not a phone'),null);
   assert.equal(links('02012345678'),null);

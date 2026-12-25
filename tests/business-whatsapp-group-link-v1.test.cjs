@@ -25,3 +25,31 @@ test('public business pages expose the saved group link safely',()=>{
  assert.match(resident,/whatsapp_group:'جروب واتساب'/);
  assert.match(resident,/url\.hostname!=='chat\.whatsapp\.com'/);
 });
+
+test('merchant contact is public by default and accepts an optional second WhatsApp number',()=>{
+ const form=read('src/business-workspace.jsx'),runtime=read('reference-ui.js'),backend=read('backend.js'),cards=read('n02.js');
+ assert.match(form,/contact_consent:true/);
+ assert.doesNotMatch(form,/أوافق على نشر رقم التواصل/);
+ assert.match(form,/name="whatsapp_phone"/);
+ assert.match(form,/form\.social_links\?\.whatsapp_phone/);
+ assert.match(runtime,/source\.whatsapp_phone/);
+ assert.match(runtime,/result\.whatsapp_phone=whatsappPhone/);
+ assert.doesNotMatch(runtime,/if\(!form\.contact_consent\)/);
+ assert.match(backend,/function nargisPublicContactLinks\(value,whatsappValue=''/);
+ assert.match(cards,/contact\.whatsappAlternate/);
+ assert.match(cards,/واتساب إضافي/);
+});
+test('merchant optional place, hours and social groups use matching collapsed accordions',()=>{
+ const form=read('src/business-workspace.jsx'),styles=read('src/business-experiences-v2.css');
+ assert.equal((form.match(/business-form-accordion/g)||[]).length,2);
+ assert.match(form,/<details className="ux-fold business-form-accordion">/);
+ assert.match(form,/<details className="ux-fold business-social-fields business-form-accordion">/);
+ assert.match(form,/إرسال النشاط للمراجعة/);
+ assert.match(styles,/\.business-form-accordion>summary:after/);
+});
+
+test('resident store details expose the optional alternate WhatsApp action',()=>{
+ const store=read('src/resident-store-workspace.jsx');
+ assert.match(store,/result\.business\?\.social_links\?\.whatsapp_phone/);
+ assert.match(store,/publicContact\.whatsappAlternate/);
+});
