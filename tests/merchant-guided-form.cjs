@@ -70,3 +70,21 @@ test('merchant personal details have a dedicated account shortcut and page', () 
   assert.match(styles, /#main\[data-account-view="menu"\] \[data-admin-member\]\{display:none!important\}/);
   assert.match(styles, /#main\[data-account-view="profile"\] \.account-menu16\{display:none!important\}/);
 });
+
+
+test('successful product save clears the native image picker and confirms the saved photo clearly', () => {
+  const workspace = read('src/business-workspace.jsx');
+  assert.match(workspace, /const productPhotoInputRef=useRef\(null\)/);
+  assert.match(workspace, /ref=\{productPhotoInputRef\} type="file"/);
+  assert.match(workspace, /setProductPhotoFile\(null\);if\(productPhotoInputRef\.current\)productPhotoInputRef\.current\.value=''/);
+  assert.match(workspace, /وصورته محفوظة/);
+  assert.doesNotMatch(workspace, /ومضافت صورته/);
+});
+
+test('business account does not repeat the activities shortcut', () => {
+  const account = read('n02.js');
+  assert.match(account, /<h2>متابعة النشاط<\/h2>/);
+  assert.doesNotMatch(account, /<h2>متابعة النشاط<\/h2><div class="account-links16"><a href="#mine">أنشطتي/);
+  assert.match(account, /<a href="#mine"/);
+  assert.match(account, /<a href="#business\/new">إضافة نشاط/);
+});
