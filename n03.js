@@ -50,7 +50,7 @@ function personalInterestTopicsV1(query){
 // Arabic-aware search: normalize common letter variants, expand intent synonyms,
 // ignore conversational filler, and tolerate one-character omissions/transpositions.
 function smartSearchV51(q,fields=['name','description']){
- const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
+ const stopWords=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','اشتري','شراء','اجيب','الاقي','اشوف','بيبيع','يبيع','بيع','ممكن','عندكم','موجود','متاح','اقرب','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
  const words=cleanSearch(String(q||'').normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,''))
   .split(' ').filter(w=>w&&!stopWords.has(personalInterestNormalizeV1(w))).slice(0,5);
  if(!words.length)return {or:'('+fields[0]+'.eq.__nargis_no_match__)'};
@@ -78,7 +78,7 @@ function smartSearchV51(q,fields=['name','description']){
  return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
 }
 function smartSearchRankV51(rows,q,fields=['name','description']){
- const stop=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
+ const stop=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','اشتري','شراء','اجيب','الاقي','اشوف','بيبيع','يبيع','بيع','ممكن','عندكم','موجود','متاح','اقرب','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
  const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
  const aliases=personalInterestTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
  return (rows||[]).map((row,index)=>{
