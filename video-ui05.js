@@ -2,7 +2,7 @@
 // UI05: presentation layer only. Original renderers, forms and access checks stay authoritative.
 const ui05Public=new Set(['home','directory-ui','offers-ui','maintenance-ui','store','demo-store','more']);
 const ui05Groups={
- account:['account','favorites','notices','activity','my-posts','my-reports','my-groups','loyalty','decisions','my-appeals','account-requests','account-export','recover','reset-password','auth-return'],
+ account:['account','profile','favorites','notices','activity','my-posts','my-reports','my-groups','loyalty','decisions','my-appeals','account-requests','account-export','recover','reset-password','auth-return'],
  merchant:['mine','business','edit','manage','item','business-life','merchant05','merchant-inbox','catalog-tools','verification-details','loyalty-member-search','loyalty-history','program','photo','preview-business'],
  admin:['admin-center','moderate','photo-review','request-admin','admin-accounts','account-history','audit-log','taxonomy','exact-review','admin','review-items','review-community','review05'],
  community:['community','post','new-post','edit-post','publish','report','groups','compare','urgent-now','discover','search','explore','directory','specialty','category']
