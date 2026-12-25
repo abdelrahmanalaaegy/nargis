@@ -55,42 +55,66 @@ create table nargis_private.admin_control_audit(
 create table public.ad_campaigns_v1(
   id uuid primary key,
   business_id uuid references public.businesses(id) on delete restrict,
-  title text not null,
-  target_kind text not null,
-  target_value text not null,
-  placements text[] not null default '{}',
-  topics text[] not null default '{}',
-  keywords text[] not null default '{}',
-  areas text[] not null default '{}',
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  target_kind text not null check (target_kind in ('business','product','offer','post','external')),
+  target_value text not null check (
+    char_length(target_value) between 1 and 1000 and
+    ((target_kind='external' and target_value ~ '^https://[^[:space:]/@]+(/[^[:space:]]*)?$' and target_value !~ '@')
+     or (target_kind<>'external' and target_value ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+  ),
+  placements text[] not null default ARRAY['A01']::text[] check (
+    cardinality(placements) between 1 and 10 and array_position(placements,null) is null
+    and placements <@ ARRAY['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10']::text[]
+  ),
+  topics text[] not null default '{}' check (cardinality(topics)<=30 and array_position(topics,null) is null),
+  keywords text[] not null default '{}' check (
+    cardinality(keywords)<=30 and array_position(keywords,null) is null
+    and char_length(array_to_string(keywords,' '))<=2000
+  ),
+  areas text[] not null default ARRAY['all']::text[] check (
+    cardinality(areas) between 1 and 3 and array_position(areas,null) is null
+    and areas <@ ARRAY['all','n1','n2']::text[]
+  ),
   paused_at timestamptz,
   paused_by uuid references auth.users(id),
   pause_reason text,
   starts_at timestamptz not null default now(),
   ends_at timestamptz not null default (now()+interval '1 day'),
   enabled boolean not null default true,
-  approval_status text not null default 'approved',
-  payment_status text not null default 'confirmed',
-  lifecycle_status text not null default 'active',
+  approval_status text not null default 'approved' check (approval_status in ('draft','approved','rejected')),
+  payment_status text not null default 'confirmed' check (payment_status in ('pending','confirmed')),
+  lifecycle_status text not null default 'active' check (lifecycle_status in ('active','paused','cancelled')),
+  priority smallint not null default 0 check (priority between 0 and 100),
+  quality smallint not null default 0 check (quality between 0 and 100),
   cancelled_at timestamptz,
   cancelled_by uuid references auth.users(id),
-  cancellation_reason text
+  cancellation_reason text,
+  check (ends_at>starts_at)
 );
 
 create table public.ad_merchant_requests_v2(
   id uuid primary key,
   business_id uuid not null references public.businesses(id) on delete restrict,
   campaign_id uuid references public.ad_campaigns_v1(id) on delete restrict,
-  status text not null,
-  title text not null,
-  placements text[] not null default '{}',
-  creative_b64 text not null,
-  creative_type text not null,
-  transfer_number text not null,
-  proof_type text not null,
-  proof_b64 text not null,
-  total_amount numeric(12,2) not null default 0,
-  rejection_reason text,
-  cancellation_reason text
+  status text not null check (status in ('pending','approved','rejected','expired','cancelled')),
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  placements text[] not null default ARRAY['A01']::text[] check (
+    cardinality(placements) between 1 and 10 and array_position(placements,null) is null
+    and placements <@ ARRAY['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10']::text[]
+  ),
+  creative_b64 text not null check (char_length(creative_b64) between 4 and 2000000 and creative_b64 ~ '^[A-Za-z0-9+/]+={0,2}$'),
+  creative_type text not null check (creative_type in ('image/jpeg','image/png','image/webp')),
+  transfer_number text not null check (char_length(btrim(transfer_number)) between 6 and 30),
+  proof_type text not null check (proof_type in ('image/jpeg','image/png','image/webp')),
+  proof_b64 text not null check (char_length(proof_b64) between 4 and 2000000 and proof_b64 ~ '^[A-Za-z0-9+/]+={0,2}$'),
+  total_amount numeric(12,2) not null default 1 check (total_amount>0),
+  ad_kind text not null default 'brand' check (ad_kind in ('brand','product','offer','service')),
+  duration_days integer not null default 7 check (duration_days between 1 and 90),
+  decided_at timestamptz,
+  rejection_reason text check (rejection_reason is null or char_length(rejection_reason)<=500),
+  cancellation_reason text check (cancellation_reason is null or char_length(cancellation_reason)<=500),
+  check ((status='rejected' and length(btrim(coalesce(rejection_reason,'')))>0) or status<>'rejected'),
+  check ((status='approved' and campaign_id is not null and decided_at is not null) or status<>'approved')
 );
 
 create table public.ad_requests_v1(
