@@ -48,13 +48,14 @@ async function waitForServer(origin) {
         await page.route('https://fonts.googleapis.com/**', routeRequest => routeRequest.abort());
         await page.route('https://fonts.gstatic.com/**', routeRequest => routeRequest.abort());
         let businessId;
+        const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
         if (role === 'business') {
           const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
           const userId = '00000000-0000-4000-8000-000000000191';
           businessId = '00000000-0000-4000-8000-000000000192';
           const profile = { display_name: 'حساب اختبار بصري معزول', contact_phone: '01000000000', area_id: 'n1', building_number: '1' };
           const business = { id: businessId, owner_id: userId, name: 'نشاط اختبار بصري معزول', status: 'approved', category_id: 'shops', area_id: 'n1', paused: false };
-          const supabaseTraffic = { requests: [], blockedWrites: [], forbiddenHosts: [] };
+          
           await context.addInitScript(({ userId }) => {
             localStorage.setItem('nargis-demo', 'false');
             const visualSession = JSON.stringify({
