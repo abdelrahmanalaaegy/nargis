@@ -28,7 +28,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', asy
     { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
     'https://elnargis.pages.dev/share/store/' + id,
     'https://elnargis.pages.dev/share/store/' + id + '?image=1',
-    'image/webp', 1200, 900
+    'image/webp', 1200, 900, 'https://preview.elnargis.pages.dev'
   );
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description" content="وصف &amp; تفاصيل"/);
