@@ -58,3 +58,11 @@ test('admin UI supports image compression and recurring visit schedule',()=>{
  assert.match(ui,/إضافة موعد/);
  assert.match(ui,/image_data_url:row\.has_image&&image_data_url===null\?null/,'failed image preview must preserve the existing image');
 });
+
+test('resident important-place search and category filters stay inside the admin-published places feed',()=>{
+ assert.doesNotMatch(ui,/nargisOpenDirectory|openSmartSearch/,'important places must never navigate into the merchant directory');
+ assert.match(ui,/setCategory\(id\)/,'category cards must filter the important_places feed');
+ assert.match(ui,/setSubmittedQuery\(query\.trim\(\)\)/,'search must apply against the local approved places feed');
+ assert.match(ui,/rows\.filter\(r=>\(category==='all'\|\|r\.category===category\)/,'results must be filtered from important-place rows only');
+ assert.match(ui,/إدارة النرجس فقط/,'resident copy must clarify the admin-published source');
+});
