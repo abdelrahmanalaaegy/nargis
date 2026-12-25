@@ -87,8 +87,10 @@ async function interceptSupabase(page){
   await inputs.nth(1).setInputFiles({name:'card.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>[...document.querySelectorAll('.business-activity-photo-field input[type=file]')].every(input=>input.files?.length===1),null,{timeout:10000});
   await page.screenshot({path:path.join(output,'activity-photo-direct-publish-390x844.png'),fullPage:true});
-  await page.getByRole('button',{name:'التالي: التواصل'}).click();
-  await page.locator('.business-form-step[data-step="2"]:not([hidden])').waitFor({timeout:10000});
+  await page.getByRole('button',{name:'3. الصور والعنوان'}).click();
+  await page.locator('.business-form-step[data-step="3"]:not([hidden])').waitFor({timeout:10000});
+  await page.getByRole('button',{name:'التالي: بيانات التواصل'}).click();
+  await page.locator('.business-form-step[data-step="4"]:not([hidden])').waitFor({timeout:10000});
   await page.getByRole('button',{name:'حفظ التعديلات'}).click();
   await page.waitForFunction(()=>window.__savedActivityPhotos.length===2,null,{timeout:10000});
   const saved=await page.evaluate(()=>window.__savedActivityPhotos);
