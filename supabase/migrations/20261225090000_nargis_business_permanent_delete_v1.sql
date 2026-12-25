@@ -45,6 +45,15 @@ alter table nargis_private.business_taxonomy_admin_change_audit
 alter table nargis_private.business_taxonomy_review_audit
   alter column business_id drop not null;
 
+-- Catalog audit rows are intentionally retained, but their deleted item/business
+-- identifiers and free-text content are removed.
+alter table nargis_private.catalog_item_admin_archive_audit
+  alter column catalog_item_id drop not null,
+  alter column business_id drop not null;
+alter table nargis_private.catalog_item_auto_review_audit
+  alter column catalog_item_id drop not null,
+  alter column business_id drop not null;
+
 alter table nargis_private.business_taxonomy_admin_change_audit
   drop constraint if exists business_taxonomy_admin_change_audit_business_id_fkey;
 alter table nargis_private.business_taxonomy_admin_change_audit
@@ -214,6 +223,17 @@ begin
      set business_id = null
    where business_id = p_business_id;
 
+  update nargis_private.catalog_item_admin_archive_audit
+     set catalog_item_id = null,
+         business_id = null,
+         reason = 'تم حذف النشاط نهائيًا'
+   where business_id = p_business_id;
+  update nargis_private.catalog_item_auto_review_audit
+     set catalog_item_id = null,
+         business_id = null,
+         reason = null
+   where business_id = p_business_id;
+
   insert into nargis_private.business_deletion_audit
     (business_id, actor_id, actor_role, reason)
   values
@@ -225,7 +245,7 @@ begin
     insert into nargis_private.admin_control_audit
       (actor_id, target_type, target_id, action, reason, before_state, after_state)
     values
-      (v_actor, 'business', p_business_id, 'business_hard_delete', btrim(p_reason),
+      (v_actor, 'business', p_business_id, 'business_hard_delete', 'حذف نهائي للنشاط',
        jsonb_build_object('status',v_business.status,'paused',v_business.paused,
                           'admin_deleted_at',v_business.admin_deleted_at),
        jsonb_build_object('deleted',true));
