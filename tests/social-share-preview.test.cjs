@@ -22,7 +22,13 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
   }
 });
 
-test('store share HTML escapes merchant content and emits crawler metadata', async () => {
+
+test('resident store share action uses the crawler-readable route and sends useful text', () => {
+  const source = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
+  assert.ok(source.includes("new URL('/share/store/'+encodeURIComponent(id),location.origin)"));
+  assert.ok(source.includes("navigator.share({title:result.business.name,text:result.business.description||'شاهد تفاصيل النشاط على النرجس',url})"));
+});
+\ntest('store share HTML escapes merchant content and emits crawler metadata', async () => {
   const { pageHtml } = await loadHandler();
   const html = pageHtml(
     { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
