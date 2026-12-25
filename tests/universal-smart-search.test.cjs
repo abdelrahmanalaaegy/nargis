@@ -26,6 +26,9 @@ test('Arabic search normalizes common forms, ignores filler, expands intent alia
 test('universal resident search queries products independently and includes important places',()=>{
  assert.match(searchRuntime,/const placesQuery=async\(\)=>/);
  assert.match(searchRuntime,/api\.rest\('important_places',p,\{public:true,signal\}\)/);
+ assert.match(searchRuntime,/directoryCursorFor\(cursors,'places',safePage\)/);
+ assert.match(searchRuntime,/updated_at\.lt\./);
+ assert.doesNotMatch(searchRuntime.slice(searchRuntime.indexOf('window.nargisDirectoryPage=async function'),searchRuntime.indexOf('window.nargisOffersFeed=')),/offset:String\(safePage\*24\)/);
  assert.match(searchRuntime,/listingQuery\('catalog_items','products'\)/);
  assert.match(searchRuntime,/queryParams\(table,\{q:term,area:scope,cat:safeCat,cursor\}\)/);
  assert.doesNotMatch(searchRuntime,/p\.business_id='in\.\('\+businessIds\.join/);
