@@ -490,13 +490,19 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  const shops=businessCursor===false?[]:await videoDirectoryRows({...state,cursor:businessCursor},stillCurrent,signal);
  if(!stillCurrent())return null;
  rememberDirectoryCursor(cursors,'businesses',safePage,shops);
- if(!term)return {demo:false,hasMore:shops.length>24,items:shops.slice(0,24).map(shopResult),listings:[],posts:[]};
- const businessIds=shops.slice(0,24).map(x=>x.id).filter(validId);
+ if(!term)return {demo:false,hasMore:shops.length>24,items:shops.slice(0,24).map(shopResult),listings:[],posts:[],places:[]};
+ // Search products and offers independently of matching business names. Category filtering
+ // is already applied through the embedded business category in queryParams().
  const listingQuery=async(table,source)=>{
   const cursor=directoryCursorFor(cursors,source,safePage);
-  if(cursor===false|| (safeCat&&!businessIds.length)){rememberDirectoryCursor(cursors,source,safePage,[]);return [];}
-  const p=queryParams(table,{q:term,area:scope,cursor});p.limit='25';if(safeCat)p.business_id='in.('+businessIds.join(',')+')';
+  if(cursor===false){rememberDirectoryCursor(cursors,source,safePage,[]);return [];}
+  const p=queryParams(table,{q:term,area:scope,cat:safeCat,cursor});p.limit='25';
   const rows=await api.rest(table,p,{signal});rememberDirectoryCursor(cursors,source,safePage,rows);return rows;
+ };
+ const placesQuery=async()=>{
+  if(safeCat)return [];
+  const p={select:'id,category,name,description,address,phone,latitude,longitude,hours_text,updated_at,sort_order',is_active:'eq.true',order:'updated_at.desc,id.asc',limit:'25',offset:String(safePage*24),...smartSearchV51(term,['name','description','address'])};
+  return api.rest('important_places',p,{public:true,signal});
  };
  const postQuery=async()=>{
   if(safeCat){rememberDirectoryCursor(cursors,'posts',safePage,[]);return [];}
@@ -506,12 +512,12 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
   if(scope!=='all')p.area_id='eq.'+scope;if(cursor)nargisApplyCursorParams(p,cursor,'id');
   const rows=await api.rest('community_posts',p,{signal});rememberDirectoryCursor(cursors,'posts',safePage,rows);return rows;
  };
- const [products,offers,posts]=await Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery()]);
+ const [products,offers,posts,places]=await Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]);
  if(!stillCurrent())return null;
  const found=new Map(shops.slice(0,24).map(x=>[x.id,shopResult(x)]));
  const listings=[...products.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...offers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
  for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
- return {demo:false,hasMore:[shops,products,offers,posts].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:posts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)}))};
+ return {demo:false,hasMore:[shops,products,offers,posts,places].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:posts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)})),places:places.slice(0,24).map(x=>({id:x.id,category:x.category,name:x.name,description:x.description,address:x.address,phone:x.phone,hoursText:x.hours_text}))};
 };
 window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){
  const [offerSection]=await api.rest('app_sections',{select:'id,is_enabled',id:'eq.offers',limit:'1'},{signal});if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}if(!offerSection?.is_enabled)return {disabled:true,demo:false,hasMore:false,offers:[]};
