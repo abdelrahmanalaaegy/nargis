@@ -76,10 +76,10 @@ values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-00000000
 
 insert into public.ad_campaigns_v1
 (id,business_id,title,target_kind,target_value,enabled,approval_status,payment_status,lifecycle_status,placements,topics,keywords,areas,paused_at,paused_by,pause_reason)
-values ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','اسم حملة النشاط','business','20000000-0000-4000-8000-000000000001',true,'approved','confirmed','active',array['home'],array['food'],array['business-keyword'],array['n1'],now(),'10000000-0000-4000-8000-000000000002','سبب إيقاف خاص بالنشاط');
+values ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','اسم حملة النشاط','business','20000000-0000-4000-8000-000000000001',true,'approved','confirmed','active',array['A02'],array['food'],array['business-keyword'],array['n1'],now(),'10000000-0000-4000-8000-000000000002','سبب إيقاف خاص بالنشاط');
 insert into public.ad_merchant_requests_v2
-(id,business_id,campaign_id,status,title,placements,creative_b64,creative_type,transfer_number,proof_type,proof_b64,total_amount)
-values ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','approved','اسم الإعلان',array['home'],'Y3JlYXRpdmU=','image/png','01012345678','image/png','cHJvb2Y=',500);
+(id,business_id,campaign_id,status,title,placements,creative_b64,creative_type,transfer_number,proof_type,proof_b64,total_amount,decided_at)
+values ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','approved','اسم الإعلان',array['A02'],'Y3JlYXRpdmU=','image/png','01012345678','image/png','cHJvb2Y=',500,now());
 insert into public.ad_requests_v1(id,business_id,campaign_id,status)
 values ('41000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',null,'rejected');
 insert into public.ad_bookings_v1(campaign_id,agreed_amount,received_amount,currency,status,confirmed_at)
