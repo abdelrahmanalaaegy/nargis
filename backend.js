@@ -1,9 +1,10 @@
 // Browser runtime contract: expose Google OAuth only; no email/password auth methods are exported when a DOM exists.
 'use strict';
-function nargisPublicContactLinks(value){
+function nargisPublicContactLinks(value,whatsappValue=''){
  const local=String(value||'').replace(/\D/g,'');
  if(!/^01[0125]\d{8}$/.test(local))return null;
- return {tel:local,whatsapp:'20'+local.slice(1)};
+ const alternate=String(whatsappValue||'').replace(/\D/g,'');
+ return {tel:local,whatsapp:'20'+local.slice(1),whatsappAlternate:/^01[0125]\d{8}$/.test(alternate)&&alternate!==local?'20'+alternate.slice(1):''};
 }
 if(typeof window!=='undefined')window.nargisPublicContactLinks=nargisPublicContactLinks;
 // Separate public app origins; never transfer session tokens between origins.
