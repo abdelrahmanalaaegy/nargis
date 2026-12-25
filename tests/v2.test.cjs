@@ -70,7 +70,8 @@ test('business submission is React owned, public-contact enabled by default and 
   assert.match(app,/const BusinessForm=React\.lazy/);
   assert.match(app,/window\.nargisSaveBusiness\(editId,\{\.\.\.form,original_name:originalName,compliance_issues:nameIssue,photos\}\)/);
   assert.match(legacy,/window\.nargisBusinessFormData=async function/);
-  assert.match(legacy,/contact_consent:true/);\n  assert.doesNotMatch(legacy,/if\(!form\.contact_consent\)/);
+  assert.match(legacy,/contact_consent:true/);
+  assert.doesNotMatch(legacy,/if\(!form\.contact_consent\)/);
   assert.match(legacy,/owner_id:'eq.'\+user\.id/);
   assert.match(legacy,/status:'pending'/);
 });
@@ -121,7 +122,8 @@ test('public contact links reject missing or malformed Egyptian phone numbers',(
   assert.ok(helper,'shared contact link helper exists');
   const linksFn=vm.runInNewContext(`${helper};nargisPublicContactLinks`,{});
   const links=(value,alternate='')=>JSON.parse(JSON.stringify(linksFn(value,alternate)));
-  assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:''});\n  assert.deepEqual(links('01012345678','01112345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:'201112345678'});\n  assert.equal(links('01012345678','bad').whatsappAlternate,'');
+  assert.deepEqual(links('01012345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:''});
+  assert.deepEqual(links('01012345678','01112345678'),{tel:'01012345678',whatsapp:'201012345678',whatsappAlternate:'201112345678'});\n  assert.equal(links('01012345678','bad').whatsappAlternate,'');
   assert.equal(links(''),null);
   assert.equal(links('not a phone'),null);
   assert.equal(links('02012345678'),null);
