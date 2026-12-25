@@ -149,7 +149,7 @@ function businessControlCard18(r,primaryId=''){
   '<label class="field">سبب القرار<textarea name="reason" minlength="5" maxlength="500" required></textarea></label>'+
   '<div class="actions"><button class="btn '+(deleted||adminPaused?'secondary':'')+'">'+(deleted?'استعادة النشاط':adminPaused?'إعادة تشغيل النشاط':'إيقاف النشاط')+'</button>'+
   (!deleted?'<button type="submit" data-action="delete" class="btn secondary">أرشفة النشاط</button>':'')+
-  '</div><p role="status"></p></form></dialog>')+'</article>';
+  '</div><p role="status"></p></form></dialog>')+'<button type="button" class="btn danger" data-open-business-hard-delete>حذف النشاط نهائيًا</button><dialog class="account-action-sheet18 business-hard-delete-sheet18" aria-label="حذف النشاط نهائيًا"><div class="account-action-sheet18__head"><h3>حذف النشاط نهائيًا</h3><button type="button" class="btn secondary" data-close-business-hard-delete>إغلاق</button></div><p class="notice">هذا الإجراء لا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ بالسجلات المالية والتدقيقية الضرورية بعد فصلها عن النشاط.</p><form class="business-hard-delete18 panel" data-business="'+r.business_id+'" data-business-name="'+esc(r.name)+'" data-revision="'+r.review_revision+'"><label class="field">اكتب اسم النشاط للتأكيد<input name="confirmation_name" autocomplete="off" required></label><label class="field">سبب الحذف الإداري<textarea name="reason" minlength="5" maxlength="500" required></textarea></label><div class="actions"><button type="submit" class="btn danger">تأكيد الحذف النهائي</button></div><p role="status" aria-live="polite"></p></form></dialog>+'</article>';
 }
 function businessControlRows18(rows){
  const groups=new Map();
@@ -244,6 +244,32 @@ async function adminBusinessesControl18(v,raw='0',query=''){
   dialog.addEventListener('click',event=>{if(event.target===dialog){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
  });
  main.querySelector('#business-search18').onsubmit=e=>{e.preventDefault();location.hash='admin-businesses-control/0/'+encodeURIComponent(e.target.elements.q.value.trim());};
+ main.querySelectorAll('.business-hard-delete-sheet18').forEach(dialog=>{
+  const opener=dialog.parentElement.querySelector('[data-open-business-hard-delete]');
+  const closer=dialog.querySelector('[data-close-business-hard-delete]');
+  if(opener)opener.onclick=()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');};
+  if(closer)closer.onclick=()=>{if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');};
+  dialog.addEventListener('click',event=>{if(event.target===dialog){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
+  const form=dialog.querySelector('.business-hard-delete18');
+  if(form)form.onsubmit=async event=>{
+   event.preventDefault();
+   const button=event.submitter||form.querySelector('button[type=submit]'),status=form.querySelector('[role=status]');
+   const confirmationName=form.elements.confirmation_name.value.trim(),reason=form.elements.reason.value.trim();
+   if(confirmationName!==form.dataset.businessName){status.textContent='اسم النشاط غير مطابق. اكتبه كما يظهر أعلى البطاقة.';return;}
+   if(reason.length<5){status.textContent='اكتب سببًا لا يقل عن 5 أحرف.';return;}
+   button.disabled=true;button.setAttribute('aria-busy','true');
+   try{
+    const raw=await api.rpc('delete_business_permanently_v1',{p_business_id:form.dataset.business,p_confirmation_name:confirmationName,p_reason:reason,p_expected_revision:Number(form.dataset.revision)});
+    const data=Array.isArray(raw)?raw[0]:raw;
+    if(data?.state!=='deleted'){
+     const messages={not_found:'النشاط غير موجود.',unauthorized:'الحساب غير مخوّل لحذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط؛ حدّث القائمة وحاول مجددًا.',protected_owner:'هذا النشاط تابع لحساب محمي.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.',reason_required:'سبب الحذف مطلوب.'};
+     status.textContent=messages[data?.state]||'تعذر تأكيد الحذف النهائي.';button.disabled=false;button.removeAttribute('aria-busy');return;
+    }
+    window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');
+    if(current(v))route();
+   }catch(error){status.textContent=String(error?.message||'تعذر حذف النشاط. حدّث القائمة وحاول مجددًا.');button.disabled=false;button.removeAttribute('aria-busy');}
+  };
+ });
  main.querySelectorAll('.business-action18').forEach(form=>form.onsubmit=async e=>{
   e.preventDefault();
   const btn=e.submitter||form.querySelector('button'),status=form.querySelector('[role=status]'),reason=form.elements.reason.value.trim();
