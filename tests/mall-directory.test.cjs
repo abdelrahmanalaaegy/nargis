@@ -41,7 +41,8 @@ test('merchant-to-mall association is persisted with a foreign key and exposed t
  assert.match(migration,/mall_place_id uuid null references public\.commercial_venues/);
  assert.match(migration,/grant insert\(mall_place_id\),update\(mall_place_id\) on public\.businesses/);
  assert.match(migration,/grant select\(mall_place_id\) on public\.businesses/);
- assert.match(runtime,/mall_place_id:'eq.'\+mall\.id/);\n assert.match(runtime,/paused:'eq\\.false',deleted_at:'is\\.null'/);
+ assert.match(runtime,/mall_place_id:'eq.'\+mall\.id/);
+ assert.match(runtime,/paused:'eq\\.false',deleted_at:'is\\.null'/);
  assert.match(places,/قد تهمك/);
  assert.match(places,/MallRecommendations/);
 });
