@@ -72,7 +72,8 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
     request: new Request('https://elnargis.pages.dev/share/store/' + id, {
       headers: { 'user-agent': 'WhatsApp/2.24.1' }
     }),
-    params: { id }
+    params: { id },
+    env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
   });
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
