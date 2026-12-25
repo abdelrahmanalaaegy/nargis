@@ -183,19 +183,19 @@ select pg_temp.set_actor('10000000-0000-4000-8000-000000000004',false);
 do $$ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000007','نشاط محمي',null,1);
  if r->>'state'<>'protected_owner' then raise exception 'expected protected_owner, got %',r; end if;
-end $;
+end $$;
 
 -- A protected owner can only remove an activity explicitly allowlisted by control.
 insert into nargis_private.protected_business_control_allowlist(id,business_id)
 values ('6f000000-0000-4000-8000-000000000011','20000000-0000-4000-8000-000000000011');
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000004',false);
-do $ declare r jsonb; begin
+do $$ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000011','نشاط مسموح للمشرف',null,1);
  if r->>'state'<>'deleted' then raise exception 'allowlisted protected activity should be deletable, got %',r; end if;
-end $;
+end $$;
 
 select pg_temp.set_actor('10000000-0000-4000-8000-000000000001',false);
-do $ declare r jsonb; begin
+do $$ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000008','نشاط ارتباط إضافي',null,1);
  if r->>'state'<>'blocked_dependency' then raise exception 'expected blocked_dependency, got %',r; end if;
  if not exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000008') then raise exception 'blocked dependency business was deleted'; end if;
