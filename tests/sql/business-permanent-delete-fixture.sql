@@ -302,7 +302,7 @@ begin
    raise exception 'active actor session required' using errcode='42501';
  end if;
  if tg_op='DELETE' then return old; else return new; end if;
-end $;
+end $$;
 
 create or replace function nargis_private.guard_review_reason()
 returns trigger language plpgsql as $$
