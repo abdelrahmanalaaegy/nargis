@@ -1,6 +1,10 @@
 const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview|bot\b/i;
+const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
+const BROWSER_UA = /mozilla[/]|applewebkit|chrome[/]|safari[/]|edg[/]/i;
+function isSocialCrawler(userAgent) {
+  return BOT_UA.test(userAgent) && (!BROWSER_UA.test(userAgent) || /googlebot|bingbot/i.test(userAgent));
+}
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -121,7 +125,7 @@ export async function onRequest({ request, params, env }) {
   }
 
   const userAgent = request.headers.get('user-agent') || '';
-  if (request.method !== 'HEAD' && !BOT_UA.test(userAgent)) {
+  if (request.method !== 'HEAD' && !isSocialCrawler(userAgent)) {
     return Response.redirect(appUrl, 302);
   }
 
