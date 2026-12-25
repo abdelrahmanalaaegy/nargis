@@ -38,6 +38,9 @@ test('taxonomy history and a minimal deletion audit survive without retaining th
   assert.match(sql, /create table if not exists nargis_private\.business_deletion_audit/i);
   assert.match(sql, /business_taxonomy_admin_change_audit[\s\S]*on delete set null/i);
   assert.match(sql, /business_taxonomy_review_audit[\s\S]*on delete set null/i);
+  assert.match(sql, /catalog_item_admin_archive_audit[\s\S]*alter column catalog_item_id drop not null/i);
+  assert.match(sql, /catalog_item_auto_review_audit[\s\S]*set catalog_item_id = null,[\s\S]*reason = null/i);
+  assert.match(sql, /rationale = 'تم حذف النشاط نهائيًا'/i);
   assert.match(sql, /update nargis_private\.business_taxonomy_review_queue[\s\S]*set business_id = null/i);
   assert.match(sql, /insert into nargis_private\.business_deletion_audit/i);
   assert.match(sql, /business_hard_delete/);
