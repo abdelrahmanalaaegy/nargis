@@ -141,6 +141,7 @@ do $$ begin
   if not exists(select 1 from nargis_private.catalog_item_auto_review_audit where business_id is null and catalog_item_id is null and reason is null) then raise exception 'catalog auto-review audit was not scrubbed'; end if;
   if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000001' and actor_role='merchant' and reason is null) then raise exception 'merchant deletion audit missing'; end if;
   if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000001' and action='business_soft_delete' and reason='تم حذف النشاط نهائيًا') then raise exception 'old admin reason was not scrubbed'; end if;
+  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000001' and action='business_hard_delete' and reason='حذف نهائي بطلب صاحب النشاط') then raise exception 'merchant hard deletion is missing from admin audit'; end if;
 end $$;
 
 -- Every unresolved ad or award obligation fails closed without deleting the business.
@@ -218,7 +219,7 @@ select pg_temp.set_actor('10000000-0000-4000-8000-000000000002',true);
 do $ declare r jsonb; begin
  r:=public.delete_business_permanently_v1('20000000-0000-4000-8000-000000000012','نشاط مملوك للمشرف',null,1);
  if r->>'state'<>'deleted' or r->>'actor_role'<>'merchant' then raise exception 'super-admin owner should use merchant flow, got %',r; end if;
- if exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000012' and action='business_hard_delete') then raise exception 'owner deletion was incorrectly logged as admin action'; end if;
+ if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000012' and action='business_hard_delete' and after_state->>'actor_role'='merchant') then raise exception 'super-admin owner deletion missing from admin audit as merchant'; end if;
 end $;
 
 -- Super-admin deletion requires a reason and writes both private and admin audit records.
@@ -237,6 +238,7 @@ do $$ begin
  if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000009' and actor_role='admin' and actor_id is null) then raise exception 'account deletion was blocked or actor was not anonymized'; end if;
  if not exists(select 1 from nargis_private.business_deletion_audit where business_id='20000000-0000-4000-8000-000000000012' and actor_role='merchant' and actor_id is null) then raise exception 'super-admin owner audit was not anonymized'; end if;
  if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000009' and action='business_hard_delete' and actor_id is null) then raise exception 'admin audit actor was not anonymized'; end if;
+ if not exists(select 1 from nargis_private.admin_control_audit where target_id='20000000-0000-4000-8000-000000000012' and action='business_hard_delete' and actor_id is null) then raise exception 'merchant audit actor was not anonymized'; end if;
 end $$;
 
 rollback;
