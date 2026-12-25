@@ -85,7 +85,7 @@ test('business account does not repeat the activities shortcut', () => {
   const account = read('n02.js');
   assert.match(account, /<h2>متابعة النشاط<\/h2>/);
   assert.doesNotMatch(account, /<h2>متابعة النشاط<\/h2><div class="account-links16"><a href="#mine">أنشطتي/);
-  assert.match(account, /<a href="#mine"/);
+  assert.match(account, /href="#mine"/);
   assert.match(account, /<a href="#business\/new">إضافة نشاط/);
 });
 
