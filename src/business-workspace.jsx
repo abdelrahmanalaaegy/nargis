@@ -84,6 +84,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       const key=field.name||field.id||'field';
       next[key]=field.validity.valueMissing?'الحقل ده مطلوب.':field.validity.typeMismatch?'اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://.':field.validity.patternMismatch?'راجع صيغة البيانات المدخلة.':field.validity.tooShort?'اكتب بيانات أطول شوية.':'راجع القيمة المدخلة.';
     }
+    if(stepNumber===2&&form.mall_place_id==='__suggest__')next.mall_place_id='أرسل اقتراح المول أو اختر مولًا معتمدًا من القائمة.';
     if(stepNumber===1){
       if(!form.subcategory_id)next.subcategory_id='اختار التخصص الدقيق عشان نقدر نحدد دليل نشاطك.';
       if(['duplicate','checking','unknown'].includes(nameCheck.status))
@@ -101,7 +102,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       target?.focus?.({preventScroll:true});
     }));
   };
-  const errorLabels={name:'اسم النشاط',subcategory_id:'التخصص الدقيق',description:'وصف النشاط',public_phone:'رقم التواصل',facebook:'رابط Facebook',instagram:'رابط Instagram',tiktok:'رابط TikTok',youtube:'رابط YouTube',website:'الموقع الإلكتروني',whatsapp_group:'رابط جروب واتساب'};
+  const errorLabels={name:'اسم النشاط',subcategory_id:'التخصص الدقيق',mall_place_id:'موقع النشاط داخل مول',description:'وصف النشاط',public_phone:'رقم التواصل',facebook:'رابط Facebook',instagram:'رابط Instagram',tiktok:'رابط TikTok',youtube:'رابط YouTube',website:'الموقع الإلكتروني',whatsapp_group:'رابط جروب واتساب'};
 
   const submit=async e=>{
     e.preventDefault();
