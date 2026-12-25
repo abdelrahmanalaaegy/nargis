@@ -16,7 +16,7 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     const html = fs.readFileSync(file, 'utf8');
     assert.match(html, /property="og:title"/, file);
     assert.match(html, /property="og:description"/, file);
-    assert.match(html, /property="og:image"/, file);
+    assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
     assert.ok(html.includes(image), file + ' must use its own role artwork');
   }
@@ -28,7 +28,7 @@ test('store share HTML escapes merchant content and emits crawler metadata', asy
     { id, name: '<img src=x onerror=alert(1)>', description: 'وصف & تفاصيل' },
     'https://elnargis.pages.dev/share/store/' + id,
     'https://elnargis.pages.dev/share/store/' + id + '?image=1',
-    'image/webp'
+    'image/webp', 1200, 900
   );
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description" content="وصف &amp; تفاصيل"/);
@@ -85,6 +85,32 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
     url.searchParams.get('deleted_at') === 'is.null'));
+});
+
+
+test('approved store image endpoint serves the actual public image bytes', async t => {
+  const { onRequest } = await loadHandler();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.pathname.endsWith('/businesses')) return Response.json([{
+      id, name: 'متجر تجريبي', status: 'approved', paused: false, deleted_at: null
+    }]);
+    if (url.pathname.endsWith('/entity_photos')) return Response.json([{
+      image_b64: 'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==',
+      photo_kind: 'card', status: 'approved'
+    }]);
+    throw new Error('Unexpected public query: ' + url.pathname);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const response = await onRequest({
+    request: new Request('https://elnargis.pages.dev/share/store/' + id + '?image=1'),
+    params: { id },
+    env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/webp');
+  assert.ok((await response.arrayBuffer()).byteLength > 0);
 });
 
 test('invalid IDs are rejected before any public database request', async () => {
