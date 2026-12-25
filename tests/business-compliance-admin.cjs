@@ -16,6 +16,8 @@ test('admin compliance feed is an allowlisted read-only RPC',()=>{
 test('compliance scan runs on a schedule and admin feed is protected and read-only',()=>{
  const sql=read('supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql');
  assert.match(sql,/CREATE TABLE IF NOT EXISTS nargis_private\.business_compliance_findings/);
+ assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS nargis_private.business_compliance_scan_state'));
+ assert.ok(sql.includes('checked_activities'));
  assert.match(sql,/CREATE OR REPLACE FUNCTION nargis_private\.refresh_business_compliance_findings_v1/);
  assert.match(sql,/cron\.schedule\(/);
  assert.ok(sql.includes("'*/15 * * * *'"));
@@ -54,6 +56,8 @@ test('admin app exposes a dedicated compliance monitor route and shortcut',()=>{
  assert.match(component,/فحص سلامة بيانات الأنشطة/);
  assert.match(component,/لا يتم تعديل نشاط أو إيقافه تلقائيًا/);
  assert.match(component,/nargisAdminBusinessComplianceFeed/);
+ assert.ok(component.includes('feed.checked_activities'));
+ assert.ok(component.includes('admin-businesses-control/0'));
  assert.match(component,/feed.checked_activities/);
  assert.match(component,/admin-businesses-control\\/0/);
 });
