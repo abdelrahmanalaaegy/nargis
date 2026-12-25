@@ -14,9 +14,9 @@ test('Pages Functions are invoked only for dynamic store share paths', () => {
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'resident-install-v2-512.png'],
-    ['business.html', 'business-install-v2-512.png'],
-    ['control.html', 'control-install-v2-512.png']
+    ['index.html', 'basket.webp'],
+    ['business.html', 'store.webp'],
+    ['control.html', 'news.webp']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -24,7 +24,10 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:description"/, file);
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
-    assert.ok(html.includes(image), file + ' must use its own role artwork');
+    assert.ok(html.includes(image), file + ' must use its own app artwork');
+    assert.match(html, /property="og:image:type" content="image\/webp"/, file);
+    assert.match(html, /property="og:image:width" content="508"/, file);
+    assert.match(html, /property="og:image:height" content="340"/, file);
   }
 });
 
@@ -32,7 +35,8 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
 test('resident store share action uses the crawler-readable route and sends useful text', () => {
   const source = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
   assert.ok(source.includes("new URL('/share/store/'+encodeURIComponent(id),location.origin)"));
-  assert.ok(source.includes("navigator.share({title:result.business.name,text:result.business.description||'شاهد تفاصيل النشاط على النرجس',url})"));
+  assert.ok(source.includes('navigator.share({url})'));
+  assert.doesNotMatch(source, /navigator\.share\(\{[^}]*description/);
   assert.ok(source.includes('aria-label="مشاركة النشاط" onClick={share}'));
 });
 
@@ -110,7 +114,10 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   const html = await response.text();
   assert.match(html, /متجر تجريبي \| النرجس/);
   assert.match(html, /وصف المتجر/);
-  assert.match(html, /resident-install-v2-512\.png/);
+  assert.match(html, /assets\/hd\/store\.webp/);
+  assert.match(html, /property="og:image:type" content="image\/webp"/);
+  assert.match(html, /property="og:image:width" content="508"/);
+  assert.match(html, /property="og:image:height" content="340"/);
   assert.ok(seen.some(url => url.pathname.endsWith('/businesses') &&
     url.searchParams.get('status') === 'eq.approved' &&
     url.searchParams.get('paused') === 'eq.false' &&
