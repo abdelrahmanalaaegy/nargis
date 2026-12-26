@@ -9,7 +9,7 @@ const bell = source.slice(source.indexOf('function NotificationBell'), source.in
 test('unread polling is paused while the notification center is open', () => {
   assert.match(bell, /const open=isNotice\(routeHash\)/);
   assert.match(bell, /if\(!live\|\|open\|\|document\.visibilityState==='hidden'\)return/);
-  assert.match(bell, /if\(!open\)\{refresh\(\);timer=setInterval\(refresh,60000\)/);
+  assert.match(bell, /if\(!open\)\{refresh\(\);timer=setInterval\(refresh,20000\)/);
   assert.match(bell, /\},\[ready,open\]\)/);
 });
 
