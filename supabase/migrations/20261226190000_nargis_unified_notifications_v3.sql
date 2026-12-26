@@ -72,7 +72,16 @@ begin
   v_headers:=coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb;
   v_origin:=lower(coalesce(v_headers->>'origin',v_headers->>'Origin',''));
   return case
-    when p_role='resident' then v_origin ~ '^https://([a-z0-9-]+[.])?elnargis[.]pages[.]dev
+    when p_role='resident' then v_origin='https://elnargis.pages.dev' or v_origin like 'https://%.elnargis.pages.dev'
+    when p_role='business' then v_origin='https://nargis-business.pages.dev' or v_origin like 'https://%.nargis-business.pages.dev'
+    when p_role='control' then v_origin='https://nargis-admin.pages.dev' or v_origin like 'https://%.nargis-admin.pages.dev'
+    else false
+  end;
+exception when others then return false;
+end $origin$;
+revoke all on function nargis_private.push_role_origin_allowed_v1(text) from public,anon,authenticated;
+grant execute on function nargis_private.push_role_origin_allowed_v1(text) to authenticated;
+
 -- are never muted; inbox persistence is independent from push opt-in.
 create table public.notification_delivery_preferences_v3 (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -113,9 +122,10 @@ create policy notification_delivery_preferences_v3_insert
   );
 create policy notification_delivery_preferences_v3_update
   on public.notification_delivery_preferences_v3 for update to authenticated
-  using (user_id = (select auth.uid()))
+  using (user_id = (select auth.uid()) and nargis_private.push_role_origin_allowed_v1(app_role))
   with check (
     user_id = (select auth.uid())
+    and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
       (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
       or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
@@ -183,7 +193,7 @@ begin
       )
     );
   return true;
-end $;
+end $$;
 revoke all on function public.save_notification_delivery_preferences_v3(text,text[],boolean)
   from public,anon,authenticated;
 grant execute on function public.save_notification_delivery_preferences_v3(text,text[],boolean)
@@ -211,6 +221,7 @@ alter policy smart_notice_read_v1 on public.smart_notice_inbox_v1
 alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   using (
     recipient_id=(select auth.uid()) and available_at<=now()
+    and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
@@ -226,6 +237,7 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   )
   with check (
     recipient_id=(select auth.uid()) and available_at<=now()
+    and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
