@@ -44,7 +44,7 @@ Deno.serve(async req=>{
    const keys=webpush.generateVAPIDKeys();
    config=await rpc("push_worker_config_v1",{p_token:token,p_public:keys.publicKey,p_private:keys.privateKey});
   }
-  if(!config?.publicKey||!config?.privateKey)return response({error:"configuration unavailable"},503);
+  if(!config||!config.publicKey||!config.privateKey)return response({error:"configuration unavailable"},503);
   const jobs=await rpc("push_worker_claim_v1",{p_limit:30});
   if(!Array.isArray(jobs))throw Error("invalid jobs");
   let accepted=0,retryOrFailed=0;
