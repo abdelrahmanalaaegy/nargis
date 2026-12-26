@@ -62,6 +62,16 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
 });
 
+test('app origins cannot cross-register or read another app role',()=>{
+ assert.match(migration,/push_role_origin_allowed_v1/);
+ assert.match(migration,/elnargis\.pages\.dev/);
+ assert.match(migration,/nargis-business\.pages\.dev/);
+ assert.match(migration,/nargis-admin\.pages\.dev/);
+ assert.match(migration,/notification_delivery_preferences_v3_update[\s\S]*push_role_origin_allowed_v1/);
+ assert.match(migration,/alter policy smart_notice_mark_v1[\s\S]*push_role_origin_allowed_v1/);
+ assert.match(migration,/notification_unread_count_v3[\s\S]*security definer[\s\S]*n\.target_area_id/);
+});
+
 test('device registration is verified and stale account endpoints can be revoked',()=>{
  assert.match(migration,/push_registration_status_v1/);
  assert.match(migration,/delete from nargis_growth_private\.push_subscriptions_v1 where endpoint=p_endpoint/);
