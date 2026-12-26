@@ -59,10 +59,13 @@ test('admin UI supports image compression and recurring visit schedule',()=>{
  assert.match(ui,/image_data_url:row\.has_image&&image_data_url===null\?null/,'failed image preview must preserve the existing image');
 });
 
-test('resident important-place search and category filters stay inside the admin-published places feed',()=>{
+test('resident important places opens a dedicated screen per category and keeps results off the category landing screen',()=>{
  assert.doesNotMatch(ui,/nargisOpenDirectory|openSmartSearch/,'important places must never navigate into the merchant directory');
- assert.match(ui,/setCategory\(id\)/,'category cards must filter the important_places feed');
- assert.match(ui,/setSubmittedQuery\(query\.trim\(\)\)/,'search must apply against the local approved places feed');
- assert.match(ui,/rows\.filter\(r=>r\.category!=='mall'&&\(category==='all'\|\|r\.category===category\)/,'results must be filtered from ordinary important-place rows only; malls use their dedicated directory');
- assert.match(ui,/إدارة النرجس فقط/,'resident copy must clarify the admin-published source');
+ assert.match(ui,/selectedCategory===null\?/,'the landing screen must be distinct from a selected category screen');
+ assert.match(ui,/onClick=\{\(\)=>openCategory\(id\)\}/,'each category card must open its own screen');
+ assert.match(ui,/const backToCategories=\(\)=>\{setSelectedCategory\(null\)/,'category screen must provide working back navigation');
+ assert.match(ui,/selectedCategory==='mall'\?\<MallRecommendations/,'malls must retain their dedicated recommendations feed');
+ assert.match(ui,/rows\.filter\(r=>r\.category!=='mall'&&\(selectedCategory==='all'\|\|r\.category===selectedCategory\)/,'ordinary category screens must show only matching approved places; malls remain separate');
+ assert.match(ui,/setSubmittedQuery\(query\.trim\(\)\)/,'search must apply inside the selected category');
+ assert.match(ui,/إدارة النرجس ضمن التصنيف ده/,'category screen must clarify that entries are admin-approved');
 });

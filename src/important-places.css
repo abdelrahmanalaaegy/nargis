@@ -54,3 +54,17 @@
 @media(max-width:520px){.business-recommendation-admin{padding:14px}.business-recommendation-toolbar{grid-template-columns:1fr}.business-recommendation-row{grid-template-columns:minmax(0,1fr)}.business-recommendation-row .business-recommendation-meta{grid-column:1;grid-row:auto}.business-recommendation-row>.btn{grid-column:1;grid-row:auto;width:100%}}
 
 .business-recommendation-admin .field-hint{margin:-8px 0 4px;color:#687084;font-size:12px;line-height:1.7}
+
+/* Category navigation: keep the landing screen separate from each category's results. */
+.important-place-category-card{position:relative}
+.important-place-category-card>svg:last-child{position:absolute;left:10px;bottom:12px;color:#88799b}
+.important-place-category-screen{min-height:55vh;animation:important-place-screen-in .18s ease-out}
+.important-place-category-back{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#5731a3;font:inherit;font-weight:900;padding:10px 2px;margin:2px 0 10px;cursor:pointer}
+.important-place-category-header{padding:8px 4px 14px}
+.important-place-category-header small{color:#7900d5;font-weight:900}
+.important-place-category-header h1{font-size:26px;margin:5px 0}
+.important-place-category-header p{margin:0;color:#716879;line-height:1.8;font-size:13px}
+.important-place-category-screen .important-place-search{margin:4px 0 16px}
+.important-place-category-screen .important-place-list-heading{margin-top:14px}
+@keyframes important-place-screen-in{from{opacity:.65;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.important-place-category-screen{animation:none}}
