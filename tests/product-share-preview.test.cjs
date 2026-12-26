@@ -52,7 +52,6 @@ test('product without approved photo exposes a same-origin image endpoint and se
   if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج بلا صورة',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
   if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
   if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([]);
-  if(u.pathname.endsWith('/assets/og/product-fallback.webp'))return new Response(new Uint8Array([82,73,70,70,1,2,3,4]),{headers:{'content-type':'image/webp'}});
   throw Error('Unexpected query '+u.pathname);
  };
  t.after(()=>globalThis.fetch=original);
@@ -61,7 +60,8 @@ test('product without approved photo exposes a same-origin image endpoint and se
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.match(image.headers.get('cache-control'),/no-store/);
- assert.equal((await image.arrayBuffer()).byteLength,8);
+ const {PREVIEW_IMAGES}=await import('../functions/share/preview/_assets.js');
+ assert.deepEqual(Buffer.from(await image.arrayBuffer()),Buffer.from(PREVIEW_IMAGES.product,'base64'));
 });
 
 test('approved product photos larger than 128 KB are not silently discarded',async t=>{

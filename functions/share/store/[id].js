@@ -103,7 +103,7 @@ export async function onRequest({ request, params, env }) {
   const siteOrigin = url.origin;
   const hostname = url.hostname.toLowerCase();
   if (hostname !== 'elnargis.pages.dev' && !hostname.endsWith('.elnargis.pages.dev')) return new Response('Not found', { status: 404 });
-  const fallbackImage = siteOrigin + '/assets/og/activity-fallback.webp';
+  const fallbackImage = siteOrigin + '/share/preview/activity?image=1&v=20261226-1';
   const appUrl = siteOrigin + '/#store/' + id;
 
   if (url.searchParams.get('image') === '1') {

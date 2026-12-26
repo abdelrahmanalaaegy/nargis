@@ -1,3 +1,4 @@
+import { PREVIEW_IMAGES } from '../preview/_assets.js';
 const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
@@ -44,20 +45,25 @@ export function pageHtml(product,url,imageUrl,imageType='image/webp',siteOrigin=
     '</head><body><main><h1>'+safeTitle+'</h1><p>'+safeDescription+'</p><a href="'+escapeHtml(siteOrigin+'/#listing/product/'+product.id)+'">افتح المنتج في تطبيق النرجس</a></main></body></html>';
 }
 
-async function fallbackImageResponse(request, fallbackImage) {
+async function fallbackImageResponse(request) {
   try {
-    const fallback = await fetch(fallbackImage);
-    if (!fallback.ok) return Response.redirect(fallbackImage, 302);
-    return new Response(request.method === 'HEAD' ? null : await fallback.arrayBuffer(), {
+    const binary = atob(PREVIEW_IMAGES.product);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Response(request.method === 'HEAD' ? null : bytes, {
       headers: {
-        'Content-Type': fallback.headers.get('content-type') || 'image/webp',
+        'Content-Type': 'image/webp',
+        'Content-Length': String(bytes.byteLength),
         'Cache-Control': 'no-store, no-cache, max-age=0, must-revalidate',
         'CDN-Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff'
       }
     });
   } catch {
-    return Response.redirect(fallbackImage, 302);
+    return new Response('Product fallback image unavailable', {
+      status: 500,
+      headers: { 'Cache-Control': 'no-store' }
+    });
   }
 }
 
@@ -67,7 +73,7 @@ export async function onRequest({request,params,env}) {
   const url=new URL(request.url),siteOrigin=url.origin,hostname=url.hostname.toLowerCase();
   if(hostname!=='elnargis.pages.dev'&&!hostname.endsWith('.elnargis.pages.dev'))return new Response('Not found',{status:404});
   const cacheBust=String(url.searchParams.get('v')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)||String(Date.now());
-  const fallbackImage=siteOrigin+'/assets/og/product-fallback.webp?v='+encodeURIComponent(cacheBust),appUrl=siteOrigin+'/#listing/product/'+id;
+  const fallbackImage=siteOrigin+'/share/preview/product?image=1&v='+encodeURIComponent(cacheBust),appUrl=siteOrigin+'/#listing/product/'+id;
   if(url.searchParams.get('version')==='1') {
     try {
       const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404});
@@ -77,9 +83,9 @@ export async function onRequest({request,params,env}) {
   }
   if(url.searchParams.get('image')==='1') {
     try { const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404}); const photo=await approvedProductPhoto(id,env);
-      if(!photo)return fallbackImageResponse(request,fallbackImage);
+      if(!photo)return fallbackImageResponse(request);
       return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{'Content-Type':photo.type,'Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-    } catch { return fallbackImageResponse(request,fallbackImage); }
+    } catch { return fallbackImageResponse(request); }
   }
   const userAgent=request.headers.get('user-agent')||'',browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
   if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||browserNavigation))return Response.redirect(appUrl,302);
