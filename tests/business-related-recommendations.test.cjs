@@ -7,11 +7,13 @@ const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011710_business_related_recommendations.sql','utf8');
+const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
 
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedBusinesses\.items\.length>0/);
- assert.match(workspace,/قد تهمك أنشطة مشابهة/);
+ assert.match(workspace,/<h2>قد تهمك<\/h2>/);
+ assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
  assert.match(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(item\.id\)/);
@@ -49,8 +51,92 @@ test('only published, available activities can be recommended and source is excl
  assert.match(migration,/target\.status='approved'/);
  assert.match(migration,/target\.paused=false/);
  assert.match(migration,/target\.deleted_at is null/);
+ assert.match(dedupeMigration,/target\.mall_place_id is null/);
  assert.match(migration,/target\.id<>source\.id/);
  assert.match(migration,/b\.status='approved'/);
  assert.match(migration,/b\.paused=false/);
  assert.match(migration,/b\.deleted_at is null/);
+});
+
+test('overlapping relationship rules return each business once and prefer the strongest reason',()=>{
+ assert.match(dedupeMigration,/select distinct on \(candidate\.id\)/);
+ assert.match(dedupeMigration,/order by deduplicated\.recommendation_tier/);
+ assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
+ assert.match(dedupeMigration,/least\(source_subcategory_id,\s*target_subcategory_id\)/);
+ assert.match(dedupeMigration,/greatest\(source_subcategory_id,\s*target_subcategory_id\)/);
+ assert.match(dedupeMigration,/or relation\.id is not null/);
+ assert.doesNotMatch(dedupeMigration,/or relation\.target_subcategory_id is not null/);
+ assert.match(dedupeMigration,/relation\.relationship_type='similar'[\s\S]*relation\.source_subcategory_id=target\.subcategory_id[\s\S]*relation\.target_subcategory_id=source\.subcategory_id/);
+});
+
+test('similar relation writes serialize by canonical unordered specialty pair before row locks',()=>{
+ const fn=dedupeMigration.slice(dedupeMigration.indexOf("create or replace function nargis_private.business_recommendation_admin_save_v1"));
+ const lock=fn.indexOf('pg_advisory_xact_lock(hashtextextended(');
+ const rowLock=fn.indexOf('for update');
+ assert.ok(lock>=0,'similar writes must take a transaction-scoped pair lock');
+ assert.ok(rowLock>lock,'pair lock must be acquired before any relation row lock');
+ assert.match(fn,/least\(p_source_subcategory_id,p_target_subcategory_id\)::text[\s\S]*greatest\(p_source_subcategory_id,p_target_subcategory_id\)::text/);
+});
+
+test('overlap fixture keeps complementary direction separate from symmetric similar relation',()=>{
+ const assertions=fs.readFileSync('tests/sql/business-related-recommendations-assertions.sql','utf8');
+ assert.match(assertions,/values\(v_bakery,v_dairy,'complementary',20,true\)/);
+ assert.match(assertions,/business_related_recommendations_v1\('00000000-0000-0000-0000-000000000009'\)[\s\S]*where id='00000000-0000-0000-0000-000000000003'[\s\S]*overlapping similar and complementary rules must not duplicate/);
+ assert.match(assertions,/strongest matching reason must win when multiple rules match/);
+ assert.match(assertions,/reverse similar matching must remain available independently/);
+});
+
+test('resident related-business suggestions are limited to activities outside malls',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(storeUi,/result\.business\.mall_place_id\|\|typeof window\.nargisResidentRelatedBusinesses/);
+ assert.match(storeUi,/!result\.business\.mall_place_id&&relatedBusinesses\.state==='ready'/);
+ assert.match(referenceUi,/concat\('mall_place_id'\)/);
+});
+
+ 
+test('mall activities are not loaded or presented as visitable before confirmed operation',()=>{
+ const places=fs.readFileSync('src/important-places.jsx','utf8');
+ assert.match(runtime,/mall\.operational_status==='operating'\?await api\.rest\('businesses'/);
+ assert.match(runtime,/is_visit_ready:mall\.operational_status==='operating'/);
+ assert.match(places,/mall\.operational_status==='operating'\?/);
+ assert.match(places,/المول غير مفتوح للزيارة حاليًا/);
+ assert.match(places,/لن نعرض أنشطة المول كأماكن متاحة للزيارة/);
+});
+
+ 
+test('resident mall directory is independent from legacy important-place mall rows',()=>{
+ const places=fs.readFileSync('src/important-places.jsx','utf8');
+ assert.match(runtime,/category:'neq\.mall'/);
+ assert.match(places,/r\.category!=='mall'/);
+ assert.match(places,/category==='mall'\?null:filtered\.length/);
+ assert.match(places,/category!=='mall'&&state==='loading'/);
+});
+
+ 
+test('resident general and section directories exclude unapproved, paused, deleted and mall-linked businesses',()=>{
+ assert.match(runtime,/params\.status='eq\.approved';params\.paused='eq\.false';params\.deleted_at='is\.null';params\.mall_place_id='is\.null'/);
+ assert.match(runtime,/'businesses\.status':'eq\.approved','businesses\.paused':'eq\.false','businesses\.deleted_at':'is\.null','businesses\.mall_place_id':'is\.null'/);
+ assert.match(runtime,/mall_place_id:'is\.null',select:'id,name,area_id,category_id,public_phone'/);
+});
+
+ 
+test('public catalog search and offer feeds only expose approved listings from active, approved non-mall businesses',()=>{
+ assert.match(runtime,/p\.status='eq\.approved';p\['businesses\.status'\]='eq\.approved';p\['businesses\.paused'\]='eq\.false';p\['businesses\.deleted_at'\]='is\.null';p\['businesses\.mall_place_id'\]='is\.null';p\.limit='25'/);
+ assert.match(runtime,/params\.status='eq\.approved';params\['businesses\.status'\]='eq\.approved';params\['businesses\.paused'\]='eq\.false';params\['businesses\.deleted_at'\]='is\.null';params\['businesses\.mall_place_id'\]='is\.null'/);
+ assert.match(runtime,/business_id:'eq\.'\+id,status:'eq\.approved'/);
+ assert.match(runtime,/p\.id='eq\.'\+id;p\.status='eq\.approved';p\['businesses\.status'\]='eq\.approved';p\['businesses\.paused'\]='eq\.false';p\['businesses\.deleted_at'\]='is\.null'/);
+});
+
+test('resident favorites exclude deleted businesses as well as unapproved and paused businesses',()=>{
+ assert.match(runtime,/'businesses\.status':'eq\.approved','businesses\.paused':'eq\.false','businesses\.deleted_at':'is\.null'/);
+});
+
+test('resident recommendations use the only explicitly anonymous read-only RPC',()=>{
+ const backend=fs.readFileSync('backend.js','utf8');
+ const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(backend,/function nargisIsPublicReadRpc\(name\)\{return name==='business_related_recommendations_v1';\}/);
+ assert.match(backend,/const publicRead=options\.public===true&&nargisIsPublicReadRpc\(name\)/);
+ assert.match(backend,/if\(options\.public===true&&!nargisIsPublicReadRpc\(name\)\)/);
+ assert.match(referenceUi,/api\.rpc\('business_related_recommendations_v1',[\s\S]*\{signal,public:true\}\)/);
 });

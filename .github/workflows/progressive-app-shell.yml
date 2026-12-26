@@ -50,16 +50,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Check out main baseline (private-repository safe)
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: main
           path: baseline-main
@@ -101,7 +101,7 @@ jobs:
           node scripts/admin-records-visual.cjs
       - name: Upload Admin RTL visual evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nargis-admin-rtl-visual
           path: |
@@ -121,6 +121,8 @@ jobs:
         run: node tests/browser/human-readable-ui.mobile.cjs
       - name: Verify resident/business data loading, guest smart ads, and browser cache isolation
         run: node tests/browser/data-loading.browser.cjs
+      - name: Verify resident related recommendations against mocked live RPC responses on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
       - name: Restore Playwright after browser fixtures
         if: always() && !cancelled()
         run: |
@@ -134,7 +136,7 @@ jobs:
         run: node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist dist
       - name: Upload before-after mobile screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nargis-mobile-before-after
           path: artifacts/mobile/

@@ -8,6 +8,7 @@ const panel=fs.readFileSync('src/business-recommendation-admin-panel.jsx','utf8'
 const places=fs.readFileSync('src/important-places.jsx','utf8');
 const css=fs.readFileSync('src/important-places.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011717_business_recommendation_admin.sql','utf8');
+const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
 
 test('admin relationship manager is mounted in the control app and exports its runtime actions',()=>{
  assert.match(places,/BusinessRecommendationAdminPanel ready=\{ready\}/);
@@ -48,4 +49,13 @@ test('admin can manage explicit similar and complementary relationships without 
  assert.match(panel,/تفعيل العلاقة في الترشيحات/);
  assert.match(panel,/تعديل/);
  assert.doesNotMatch(panel,/حذف/);
+});
+
+test('similar relationships are bidirectional and cannot be duplicated in reverse',()=>{
+ assert.match(panel,/form\.relationship_type==='similar'/);
+ assert.match(panel,/row\.source_subcategory_id===form\.target_subcategory_id/);
+ assert.match(dedupeMigration,/relation\.relationship_type='similar'/);
+ assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
+ assert.match(dedupeMigration,/relation\.id is distinct from p_id/);
+ assert.match(dedupeMigration,/return jsonb_build_object\('state','saved','id',v_id\)/);
 });

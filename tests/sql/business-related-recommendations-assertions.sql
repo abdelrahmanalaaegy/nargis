@@ -9,6 +9,7 @@ declare
  v_saved public.commercial_venues;
  v_admin_feed jsonb;
  v_admin_saved jsonb;
+ v_reverse_saved jsonb;
  v_dairy uuid;
  v_bakery uuid;
 begin
@@ -30,6 +31,14 @@ begin
  exception when sqlstate '42501' then
   null;
  end;
+ select id into v_dairy from public.business_subcategories where name='ألبان وجبن';
+ select id into v_bakery from public.business_subcategories where name='مخابز ومخبوزات';
+ begin
+  perform public.business_recommendation_admin_save_v1(null,v_dairy,v_bakery,'similar',5,true);
+  raise exception 'non-admin authenticated users must not write recommendation relations';
+ exception when sqlstate '42501' then
+  null;
+ end;
  perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
  v_suggestion:=public.mall_suggestion_submit_v1('مول اختبار',null,'اقتراح اختباري');
  v_suggestion_id:=(v_suggestion->>'id')::uuid;
@@ -44,6 +53,7 @@ begin
  if not exists(select 1 from public.businesses where id='00000000-0000-0000-0000-000000000001' and mall_place_id=v_mall_id) then
   raise exception 'business-to-mall association must persist';
  end if;
+ update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000001';
  update public.commercial_venues set operational_status='temporarily_closed' where id=v_mall_id;
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>6 then raise exception 'temporarily closed mall must be excluded from public options'; end if;
@@ -55,6 +65,14 @@ begin
  if v_ids[2]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area complement must rank before farther complement'; end if;
  if v_ids[3]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
+ update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>2 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
+ update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000003';
+ update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'mall-linked source activities must not receive ordinary recommendations'; end if;
+ update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000001';
  if '00000000-0000-0000-0000-000000000001'=any(v_ids) then raise exception 'source activity must not recommend itself'; end if;
  update public.business_subcategories set enabled=false where name='خضار وفاكهة';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
@@ -84,6 +102,26 @@ begin
    raise exception 'admin-created relation must persist with configured type and priority';
   end if;
   v_admin_saved:=public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,true);
+  v_reverse_saved:=public.business_recommendation_admin_save_v1(null,v_bakery,v_dairy,'similar',6,true);
+  if v_reverse_saved->>'id'<>v_admin_saved->>'id' then
+   raise exception 'reverse similar relation must update the existing symmetric relation';
+  end if;
+  select count(*) into v_count
+  from public.business_recommendation_relations
+  where relationship_type='similar'
+    and is_active
+    and least(source_subcategory_id,target_subcategory_id)=least(v_dairy,v_bakery)
+    and greatest(source_subcategory_id,target_subcategory_id)=greatest(v_dairy,v_bakery);
+  if v_count<>1 then raise exception 'only one active similar relation may exist for an unordered specialty pair'; end if;
+
+  insert into public.business_recommendation_relations(source_subcategory_id,target_subcategory_id,relationship_type,priority,is_active)
+  values(v_bakery,v_dairy,'complementary',20,true)
+  on conflict(source_subcategory_id,target_subcategory_id) do update
+    set relationship_type='complementary',priority=20,is_active=true,updated_at=now();
+
+  insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
+   select '00000000-0000-0000-0000-000000000010','ألبان اختبار','grocery',id,'n1','approved',false,null
+   from public.business_subcategories where id=v_dairy;
   insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
    select '00000000-0000-0000-0000-000000000009','مخبز اختبار','food',id,'n1','approved',false,null
    from public.business_subcategories where id=v_bakery;
@@ -91,6 +129,18 @@ begin
    select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
    where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
   ) then raise exception 'similar relationships must work in both directions'; end if;
+  select count(*) into v_count
+  from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
+  where id='00000000-0000-0000-0000-000000000003';
+  if v_count<>1 then raise exception 'overlapping similar and complementary rules must not duplicate a business'; end if;
+  if not exists(
+   select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
+   where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
+  ) then raise exception 'the strongest matching reason must win when multiple rules match'; end if;
+  if not exists(
+   select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000010')
+   where id='00000000-0000-0000-0000-000000000009' and match_reason='نشاط مشابه'
+  ) then raise exception 'reverse similar matching must remain available independently of complementary direction'; end if;
   update public.business_subcategories set enabled=false where id=v_bakery;
   v_admin_feed:=public.business_recommendation_admin_feed_v1();
   if not exists(select 1 from jsonb_array_elements(v_admin_feed->'subcategories') s where s->>'id'=v_bakery::text and s->>'enabled'='false') then

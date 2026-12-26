@@ -1,26 +1,33 @@
 name: NARGIS smart related recommendations — isolated PostgreSQL 17
 on:
+  push:
+    branches: [fix/nargis-recommendations-dedupe-cleanup-v1]
   pull_request:
     branches: [main]
     paths:
       - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
       - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
+      - 'supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql'
       - 'src/business-recommendation-admin-panel.jsx'
       - 'src/important-places.jsx'
       - 'src/important-places.css'
+      - 'src/resident-store-workspace.jsx'
+      - 'src/resident-discovery-v2.css'
       - 'reference-ui.js'
       - 'backend.js'
       - 'scripts/legacy-role-split.mjs'
       - 'tests/business-recommendation-admin.test.cjs'
+      - 'tests/business-related-recommendations.test.cjs'
       - 'tests/sql/business-related-recommendations-fixture.sql'
       - 'tests/sql/business-related-recommendations-assertions.sql'
+      - 'tests/sql/business-recommendation-concurrency.sh'
       - '.github/workflows/nargis-smart-related-recommendations.yml'
 permissions:
   contents: read
 jobs:
   isolated-postgres-17:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -41,9 +48,29 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: isolated_ci_only
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - name: Run full JavaScript regression suite
+        run: |
+          npm ci
+          npm test
+      - name: Build isolated resident browser preview
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: npm run build
+      - name: Install isolated browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Verify resident recommendations and mall exclusion on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
@@ -56,5 +83,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011710_business_related_recommendations.sql
       - name: Apply admin-managed recommendation relations migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011717_business_recommendation_admin.sql
+      - name: Apply symmetric relation deduplication migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql
       - name: Verify matching, ranking, privacy, and anonymous RPC access
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql
+      - name: Verify concurrent symmetric recommendation writes
+        run: bash tests/sql/business-recommendation-concurrency.sh

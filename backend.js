@@ -43,6 +43,7 @@ function nargisRequestInflightKey(identity,method,path,mode='auth'){return Strin
 function nargisRpcInflightKey(identity,name,body){return nargisRequestInflightKey(identity,'POST','/rest/v1/rpc/'+String(name)+'|'+JSON.stringify(body??{}));}
 // Public recommendation RPC is deliberately read-only; relation configuration stays private.
 function nargisIsReadOnlyRpc(name){return ['important_places_admin_feed_v1','business_related_recommendations_v1','business_recommendation_admin_feed_v1','mall_directory_options_v1','mall_admin_feed_v1','admin_catalog_archive_feed_v1','admin_taxonomy_options_v1','admin_taxonomy_review_feed_v1','business_rating_summaries','business_rating_public_comments','business_rating_feedback','business_rating_quality_metrics','merchant_metrics','admin_queue_counts','get_my_business_compliance_v1','admin_business_compliance_feed_v1','v5_admin_access_status','v5_admin_access_list','get_business_directory_sections','push_public_key_v1','merchant_ad_campaigns_v1','my_account_control','ad_delivery_load_v2','notice_permissions_read_v2','broadcast_stats_v2','ad_admin_summary_v1','merchant_demand_v2','merchant_ad_form_v2','merchant_ad_requests_v2','merchant_ad_price_v2','ad_admin_campaigns_read_v1','check_business_name_available_v1'].includes(name);}
+function nargisIsPublicReadRpc(name){return name==='business_related_recommendations_v1';}
 function nargisRpcMemoTtl(name){if(['my_account_control','v5_admin_access_status'].includes(name))return 30000;if(name==='admin_queue_counts')return 30000;if(['ad_admin_summary_v1','ad_admin_campaigns_read_v1','notice_permissions_read_v2','broadcast_stats_v2'].includes(name))return 15000;return 0;}
 function nargisShouldRetryRequest({method='GET',path='',idempotent=false,attempt=0,status=0,network=false,errorCode=''}={}){
  const target=String(path||'');
@@ -399,7 +400,9 @@ session=nargisLoadSession();
   const abortableRead=nargisIsReadOnlyRpc(name)&&!!options.signal;
   if(options.signal&&!nargisIsReadOnlyRpc(name))throw Error('Cancellation is supported only for read-only RPC requests.');
   if(options.signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
-  const hadSession=!!session,token=await access({timeoutMs:options.timeoutMs,diagnosticScope:options.diagnosticScope});assertCurrentToken(hadSession,token,true);
+  const publicRead=options.public===true&&nargisIsPublicReadRpc(name);
+  if(options.public===true&&!nargisIsPublicReadRpc(name))throw Error('Anonymous access is not allowed for this RPC.');
+  const hadSession=!!session,token=await access({timeoutMs:options.timeoutMs,diagnosticScope:options.diagnosticScope});assertCurrentToken(hadSession,token,!publicRead);
   if(options.signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
   const identity=requestIdentity(),memoTtl=nargisRpcMemoTtl(name),memoKey=identity+'|'+name+'|'+JSON.stringify(body??{}),memoEpoch=rpcMemoEpoch;
   if(memoTtl){const cached=rpcMemo.get(memoKey);if(cached&&Date.now()-cached.at<memoTtl){nargisRecordRequestDiagnosticV1({endpoint:'/rest/v1/rpc/'+name,method:'POST',durationMs:0,status:200,attempt:0,scope:options.diagnosticScope||null,cache:true});return cached.value;}}
