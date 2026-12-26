@@ -76,6 +76,7 @@ as $function$
               else 'خدمة مكملة' end as match_reason,
          case when target.subcategory_id=source.subcategory_id then 0
               else relation.priority end as recommendation_priority,
+         case when target.subcategory_id=source.subcategory_id or relation.relationship_type='similar' then 0 else 1 end as recommendation_tier,
          case when target.area_id=source.area_id then 0 else 1 end as area_priority
   from source
   join public.businesses target
@@ -95,7 +96,7 @@ as $function$
         candidates.subcategory_name,candidates.area_id,candidates.description,candidates.public_location,
         candidates.match_reason
  from candidates
- order by candidates.recommendation_priority,candidates.area_priority,candidates.name
+ order by candidates.recommendation_tier,candidates.area_priority,candidates.recommendation_priority,candidates.name
  limit 8;
 $function$;
 revoke all on function public.business_related_recommendations_v1(uuid) from public;
