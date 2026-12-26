@@ -52,3 +52,18 @@ test('mall directory read RPCs are registered as safe read-only requests',()=>{
  assert.match(backend,/mall_directory_options_v1/);
  assert.match(backend,/mall_admin_feed_v1/);
 });
+
+ 
+test('resident mall cards never expose linked activities until the mall is confirmed operating',()=>{
+ assert.match(runtime,/mall\.operational_status==='operating'\?await api\.rest\('businesses'/);
+ assert.match(runtime,/is_visit_ready:mall\.operational_status==='operating'/);
+ assert.match(places,/mall\.operational_status==='operating'\?/);
+ assert.match(places,/المول غير مفتوح للزيارة حاليًا/);
+ assert.match(places,/لن نعرض أنشطة المول كأماكن متاحة للزيارة/);
+});
+ 
+test('legacy mall rows are excluded from the resident important-places feed',()=>{
+ assert.match(runtime,/category:'neq\.mall'/);
+ assert.match(places,/r\.category!=='mall'/);
+ assert.match(places,/category==='mall'\?null:filtered\.length/);
+});
