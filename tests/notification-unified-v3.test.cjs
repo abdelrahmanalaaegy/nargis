@@ -5,6 +5,7 @@ const fs=require('node:fs');
 
 const migration=fs.readFileSync('supabase/migrations/20261226162131_nargis_unified_notifications_v3.sql','utf8');
 const adminQueueMigration=fs.readFileSync('supabase/migrations/20261226162517_nargis_admin_catalog_notification_events_v1.sql','utf8');
+const ratingMigration=fs.readFileSync('supabase/migrations/20261226162758_nargis_business_rating_notifications_v1.sql','utf8');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const inbox=fs.readFileSync('n13.js','utf8');
 const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
@@ -68,6 +69,10 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(adminQueueMigration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.entity_photos/);
  assert.match(adminQueueMigration,/منتج جديد يحتاج المراجعة/);
  assert.match(adminQueueMigration,/صورة جديدة تحتاج المراجعة/);
+ assert.match(ratingMigration,/rating:'\|p_business_id/);
+ assert.match(ratingMigration,/rating-reply:/);
+ assert.match(ratingMigration,/category='reviews'/);
+ assert.match(ratingMigration,/notification_delivery_preferences_v3_categories_check/);
  assert.match(worker,/TTL:604800/);
  assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
  assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
