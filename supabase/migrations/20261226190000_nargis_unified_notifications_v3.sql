@@ -146,7 +146,7 @@ create policy nargis_active_session_guard
 create function public.save_notification_delivery_preferences_v3(
   p_role text, p_muted_categories text[], p_push_enabled boolean
 ) returns boolean
-language plpgsql security invoker set search_path='' as $$
+language plpgsql security definer set search_path='' as $$
 begin
   perform nargis_private.require_active_session();
   if auth.uid() is null
@@ -1101,7 +1101,7 @@ create trigger nargis_merchant_ad_request_notice_v3 after update of status on pu
 
 -- Exact unread count for the active app role; the same RLS area rules apply.
 create function public.notification_unread_count_v3(p_role text)
-returns integer language plpgsql security invoker set search_path='' as $unread$
+returns integer language plpgsql security definer set search_path='' as $unread$
 declare v_smart integer:=0; v_account integer:=0;
 begin
   perform nargis_private.require_active_session();
@@ -1112,8 +1112,18 @@ begin
   if p_role='business' and not exists(select 1 from public.businesses where owner_id=auth.uid() and deleted_at is null) then return 0; end if;
 
   select count(*)::integer into v_smart
-  from public.smart_notice_inbox_v1
-  where recipient_id=auth.uid() and app_role=p_role and is_read=false and available_at<=now();
+  from public.smart_notice_inbox_v1 n
+  where n.recipient_id=auth.uid() and n.app_role=p_role and n.is_read=false and n.available_at<=now()
+    and (
+      n.target_area_id is null or p_role='control'
+      or (p_role='resident' and exists(
+        select 1 from public.profiles p where p.id=auth.uid() and p.area_id=n.target_area_id
+      ))
+      or (p_role='business' and exists(
+        select 1 from public.businesses b where b.owner_id=auth.uid()
+          and b.area_id=n.target_area_id and b.deleted_at is null
+      ))
+    );
 
   if p_role='resident' then
     select count(*)::integer into v_account from public.account_notices
