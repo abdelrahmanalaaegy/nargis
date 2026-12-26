@@ -66,9 +66,7 @@ begin
   if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and not is_active and relationship_type='similar' and priority=5) then
    raise exception 'admin must be able to update and disable a relation';
   end if;
- end;
-
-end $$;
+end $;
 set role anon;
 select count(*) from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
 select count(*) from public.mall_directory_options_v1();
