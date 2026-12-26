@@ -165,6 +165,14 @@ begin
  end if;
 
  if p_relationship_type='similar' then
+  -- Serialize every write to the same unordered pair before taking row locks.
+  -- The expression unique index remains the final guard for writes outside this RPC.
+  perform pg_advisory_xact_lock(hashtextextended(
+   least(p_source_subcategory_id,p_target_subcategory_id)::text || ':' ||
+   greatest(p_source_subcategory_id,p_target_subcategory_id)::text,
+   0
+  ));
+
   if p_id is not null then
    perform 1 from public.business_recommendation_relations where id=p_id for update;
    if not found then
