@@ -103,3 +103,10 @@ test('resident mall directory is independent from legacy important-place mall ro
  assert.match(places,/category==='mall'\?null:filtered\.length/);
  assert.match(places,/category!=='mall'&&state==='loading'/);
 });
+
+ 
+test('resident general and section directories exclude unapproved, paused, deleted and mall-linked businesses',()=>{
+ assert.match(runtime,/params\.status='eq\.approved';params\.paused='eq\.false';params\.deleted_at='is\.null';params\.mall_place_id='is\.null'/);
+ assert.match(runtime,/'businesses\.status':'eq\.approved','businesses\.paused':'eq\.false','businesses\.deleted_at':'is\.null','businesses\.mall_place_id':'is\.null'/);
+ assert.match(runtime,/mall_place_id:'is\.null',select:'id,name,area_id,category_id,public_phone'/);
+});
