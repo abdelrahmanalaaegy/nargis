@@ -28,9 +28,10 @@ test('activity photos publish immediately and ordinary edits do not send approve
  assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
 });
 
-test('the business management screen no longer exposes a separate activity-photo action',()=>{
+test('business management keeps photo upload separate while the dedicated photo route remains mounted',()=>{
  assert.doesNotMatch(form,/href=\{\x60#photo\/business\//);
  assert.match(form,/href=\{\x60#edit\/\$\{encodeURIComponent\(businessId\)\}\x60\}/);
  assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
- assert.doesNotMatch(routes,/photo\/business/);
+ assert.match(routes,/const BusinessPhotoWorkspace=React\.lazy\(/);
+ assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\)/);
 });
