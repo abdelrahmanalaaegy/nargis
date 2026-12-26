@@ -864,6 +864,17 @@ window.nargisUnreadV51=async function(){
  const [tasks,relevant]=await Promise.all([window.nargisRoleTasksV51(u),window.nargisRelevantV52(u).catch(()=>[])]);
  return tasks.length>0||relevant.some(x=>!x.seen);
 };
+window.nargisUnreadCountV3=async function(){
+ if(!api.hasSession())return 0;
+ const role=document.body.dataset.appRole;
+ if(!['resident','business','control'].includes(role))return 0;
+ try{
+  const value=await api.rpc('notification_unread_count_v3',{p_role:role});
+  return Math.max(0,Math.min(999,Number(value)||0));
+ }catch{
+  return (await window.nargisUnreadV51().catch(()=>false))?1:0;
+ }
+};
 window.nargisRoleTasksV51=async function(user){
  if(!api.hasSession())return [];
  const u=user||await api.user();if(!u?.id)return [];
