@@ -12,7 +12,7 @@ const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
 const shell=fs.readFileSync('src/main.jsx','utf8');
 const worker=fs.readFileSync('supabase/functions/nargis-smart-push-v1/index.ts','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
-const deliveryMigration=fs.readFileSync('supabase/migrations/20261226170000_nargis_notification_center_compact_v1.sql','utf8');
+const deliveryMigration=fs.readFileSync('supabase/migrations/20261226180000_nargis_notification_center_compact_v1.sql','utf8');
 
 test('control app is a first-class authenticated push and inbox role',()=>{
  assert.match(migration,/app_role in \('resident','business','control'\)/);
