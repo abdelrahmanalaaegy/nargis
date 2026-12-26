@@ -152,3 +152,19 @@ test('resident favorites and direct listing details both exclude mall-linked bus
  const listingQuery=runtime.slice(listingStart,listingEnd);
  assert.match(listingQuery,/p\['businesses\.mall_place_id'\]='is\.null'/);
 });
+
+
+test('resident related suggestions reuse photo-first store cards in a horizontal swipe rail',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
+ const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+ assert.match(storeUi,/ResidentApprovedBusinessCard/);
+ assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
+ assert.match(storeUi,/relatedFavoriteState\.markSaved/);
+ assert.match(routes,/createResidentStore\(\{Icon,ApprovedBusinessPhoto,/);
+ assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
+ assert.match(relatedCss,/overflow-x:auto/);
+ assert.match(relatedCss,/scroll-snap-type:x mandatory/);
+ assert.match(relatedCss,/resident-related-grid>\.resident-business-card/);
+ assert.match(relatedCss,/direction:rtl/);
+});
