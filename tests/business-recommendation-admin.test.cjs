@@ -59,3 +59,10 @@ test('similar relationships are bidirectional and cannot be duplicated in revers
  assert.match(dedupeMigration,/relation\.id is distinct from p_id/);
  assert.match(dedupeMigration,/return jsonb_build_object\('state','saved','id',v_id\)/);
 });
+
+
+test('admin duplicate guard ignores inactive historical rows but still blocks active duplicates',()=>{
+ assert.match(panel,/row\.is_active===true&&row\.id!==form\.id/);
+ assert.match(panel,/const duplicate=data\.relations\.find\(row=>row\.is_active===true/);
+ assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
+});
