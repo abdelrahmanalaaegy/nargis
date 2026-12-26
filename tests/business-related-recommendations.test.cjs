@@ -12,7 +12,8 @@ const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_busine
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedBusinesses\.items\.length>0/);
- assert.match(workspace,/قد تهمك أنشطة مشابهة/);
+ assert.match(workspace,/<h2>قد تهمك<\/h2>/);
+ assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
  assert.match(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(item\.id\)/);
@@ -50,7 +51,7 @@ test('only published, available activities can be recommended and source is excl
  assert.match(migration,/target\.status='approved'/);
  assert.match(migration,/target\.paused=false/);
  assert.match(migration,/target\.deleted_at is null/);
- assert.match(migration,/target\.mall_place_id is null/);
+ assert.match(dedupeMigration,/target\.mall_place_id is null/);
  assert.match(migration,/target\.id<>source\.id/);
  assert.match(migration,/b\.status='approved'/);
  assert.match(migration,/b\.paused=false/);
