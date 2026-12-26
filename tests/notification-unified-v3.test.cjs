@@ -12,6 +12,7 @@ const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
 const shell=fs.readFileSync('src/main.jsx','utf8');
 const worker=fs.readFileSync('supabase/functions/nargis-smart-push-v1/index.ts','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
+const deliveryMigration=fs.readFileSync('supabase/migrations/20261226170000_nargis_notification_center_compact_v1.sql','utf8');
 
 test('control app is a first-class authenticated push and inbox role',()=>{
  assert.match(migration,/app_role in \('resident','business','control'\)/);
@@ -34,14 +35,15 @@ test('reading the in-app notice does not cancel device delivery',()=>{
  assert.match(migration,/check \(attempts between 0 and 8\)/);
 });
 
-test('notification delivery is filtered by current area and account preferences',()=>{
+test('notification delivery keeps area and recipient guards without category preference filtering',()=>{
  assert.match(migration,/target_area_id text/);
  assert.match(migration,/cancel_stale_area_push_v3/);
  assert.match(migration,/push_job_area_current_v3/);
  assert.match(migration,/'target_area_id',case when target_area in/);
  assert.match(migration,/notification_delivery_preferences_v3/);
- assert.match(migration,/coalesce\(p\.push_enabled,true\)/);
- assert.match(migration,/muted_categories/);
+ assert.match(deliveryMigration,/s\.user_id=new\.recipient_id and s\.app_role=target_role/);
+ assert.match(deliveryMigration,/s\.user_id=new\.recipient_id and s\.app_role=new\.app_role/);
+ assert.doesNotMatch(deliveryMigration,/coalesce\(p\.push_enabled,true\)|target_category=any\(coalesce\(p\.muted_categories/);
 });
 
 test('new moderation and report queue events are persisted only for control recipients',()=>{
@@ -56,10 +58,9 @@ test('new moderation and report queue events are persisted only for control reci
  assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.businesses/);
 });
 
-test('inbox settings, device permission, and safe admin destinations are wired',()=>{
- assert.match(inbox,/notice-settings13/);
- assert.match(inbox,/data-notice-category/);
- assert.match(inbox,/window\.nargisNoticePreferencesSave/);
+test('compact inbox, device permission, and safe admin destinations are wired',()=>{
+ assert.match(inbox,/notice-card13/);
+ assert.doesNotMatch(inbox,/notice-settings13|data-notice-category/);
  assert.match(inbox,/window\.nargisEnablePush/);
  assert.ok(worker.includes('request-admin')&&worker.includes('moderation_appeals')&&worker.includes('account_requests'));
  assert.ok(worker.includes('catalog_items')&&worker.includes('offers')&&worker.includes('entity_photos')&&worker.includes('photo-review'));
