@@ -162,3 +162,9 @@ test('Foreground Push immediately refreshes the open app unread counter',async()
  assert.equal(worker.clients[0].messages[0]?.type,'NARGIS_NOTICE_RECEIVED');
  assert.match(uiSource,/data\.type==='NARGIS_NOTICE_RECEIVED'/);
 });
+
+test('Push registration, logout and account replacement share the same Web Lock',()=>{
+ assert.match(uiSource,/navigator\\.locks\\?\\.request/);
+ assert.match(uiSource,/pushIdentityLockV1\\(\\(\\)=>pushLinkCurrentSubscriptionV1\\(\\)\\)/);
+ assert.match(uiSource,/api\\.isCurrentSession\\?\\.\(u\\.id\)/);
+});
