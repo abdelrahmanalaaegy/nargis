@@ -19,8 +19,9 @@ function approvedEndpoint(value:unknown){
 }
 function safeDestination(value:unknown):string{
  if(typeof value!=="string")return "#notices";
- if(["#notices","#home","#offers-ui","#mine","#growth","#admin-center","#ads-admin","#growth-admin"].includes(value))return value;
- if(/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(value))return value;
+ if(["#notices","#home","#offers-ui","#mine","#growth","#admin-center","#ads-admin","#growth-admin","#loyalty","#my-groups"].includes(value))return value;
+ if(/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies|loyalty_programs|group_campaigns)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(value))return value;
+ if(/^#merchant05\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))return value;
  return /^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)?value:"#notices";
 }
 Deno.serve(async req=>{
