@@ -11,7 +11,7 @@ const mallMigration=fs.readFileSync('supabase/migrations/20261225230000_add_mall
 
 test('mall is a first-class important-place category in the admin editor and resident discovery',()=>{
  assert.match(importantUi,/\['mall','المولات','shop'\]/);
- assert.match(importantUi,/\['mall','المولات','shop','مولات'\]/);
+ assert.match(importantUi,/categories\.map\(\(\[id,label,icon\]\)/,'resident category cards must use the shared admin-defined category list');
  assert.match(mallMigration,/drop constraint if exists important_places_category_check/);
  assert.match(mallMigration,/'mall'/);
 });

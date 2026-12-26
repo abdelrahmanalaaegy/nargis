@@ -31,8 +31,11 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
   const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
-  const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{}});
-  const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:true,directory_section_ids:['shops']});
+  const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{},mallOptions:[]});
+  const [mallSuggestion,setMallSuggestion]=useState('');
+  const [mallSuggestionBusy,setMallSuggestionBusy]=useState(false);
+  const [mallSuggestionNotice,setMallSuggestionNotice]=useState('');
+  const [form,setForm]=useState({name:'',category_id:'shops',subcategory_id:'',area_id:'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:'',social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:true,directory_section_ids:['shops'],mall_place_id:null});
   const [notice,setNotice]=useState('');
   const [errors,setErrors]=useState({});
   const [photoFiles,setPhotoFiles]=useState({cover:null,card:null});
@@ -48,7 +51,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
-    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes});setForm({...data.business,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||''});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setNameIssue(data.business.complianceIssues||[]);setState('ready');})
+    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,editId,attempt]);
@@ -81,6 +84,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       const key=field.name||field.id||'field';
       next[key]=field.validity.valueMissing?'الحقل ده مطلوب.':field.validity.typeMismatch?'اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://.':field.validity.patternMismatch?'راجع صيغة البيانات المدخلة.':field.validity.tooShort?'اكتب بيانات أطول شوية.':'راجع القيمة المدخلة.';
     }
+    if(stepNumber===2&&form.mall_place_id==='__suggest__')next.mall_place_id='أرسل اقتراح المول أو اختر مولًا معتمدًا من القائمة.';
     if(stepNumber===1){
       if(!form.subcategory_id)next.subcategory_id='اختار التخصص الدقيق عشان نقدر نحدد دليل نشاطك.';
       if(['duplicate','checking','unknown'].includes(nameCheck.status))
@@ -98,7 +102,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       target?.focus?.({preventScroll:true});
     }));
   };
-  const errorLabels={name:'اسم النشاط',subcategory_id:'التخصص الدقيق',description:'وصف النشاط',public_phone:'رقم التواصل',facebook:'رابط Facebook',instagram:'رابط Instagram',tiktok:'رابط TikTok',youtube:'رابط YouTube',website:'الموقع الإلكتروني',whatsapp_group:'رابط جروب واتساب'};
+  const errorLabels={name:'اسم النشاط',subcategory_id:'التخصص الدقيق',mall_place_id:'موقع النشاط داخل مول',description:'وصف النشاط',public_phone:'رقم التواصل',facebook:'رابط Facebook',instagram:'رابط Instagram',tiktok:'رابط TikTok',youtube:'رابط YouTube',website:'الموقع الإلكتروني',whatsapp_group:'رابط جروب واتساب'};
 
   const submit=async e=>{
     e.preventDefault();
@@ -152,6 +156,20 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       <div className="business-form-step" data-step="2" hidden={step!==2}>
         <div className="lock-form-section"><Icon name="pin" size={20}/><h2>المنطقة وطريقة تقديم الخدمة</h2></div>
               <div className="business-form-row"><label className="field">المنطقة<select name="area_id" value={form.area_id} onChange={e=>set('area_id',e.target.value)}><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></label><label className="field">طريقة تقديم الخدمة<select name="service_mode" value={form.service_mode||'contact'} onChange={e=>set('service_mode',e.target.value)}>{Object.entries(config.modes).map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></label></div>
+              <section className="business-mall-location">
+                <label className="field">موقع النشاط داخل مول <small>اختياري — اختار المول لو نشاطك موجود بداخله فعلًا</small>
+                  <select name="mall_place_id" value={form.mall_place_id||''} onChange={e=>set('mall_place_id',e.target.value||null)}>
+                    <option value="">النشاط مش داخل مول</option>
+                    {config.mallOptions.map(mall=><option key={mall.id} value={mall.id}>{mall.name}{mall.operational_status==='under_construction'?' — تحت الإنشاء':mall.operational_status==='opening_soon'?' — قريب الافتتاح':''}</option>)}
+                    <option value="__suggest__">المول مش موجود؟ اقترح إضافته</option>
+                  </select>
+                </label>
+                {form.mall_place_id==='__suggest__'?<div className="business-mall-suggestion">
+                  <label className="field">اسم المول<input value={mallSuggestion} maxLength="120" onChange={e=>setMallSuggestion(e.target.value)} placeholder="اكتب اسم المول"/></label>
+                  <button type="button" className="btn secondary" disabled={mallSuggestionBusy||mallSuggestion.trim().length<2} onClick={async()=>{setMallSuggestionBusy(true);setMallSuggestionNotice('');try{const result=await window.nargisMallSuggestionSubmit(mallSuggestion.trim(),'','اقتراح من نموذج إضافة نشاط');setMallSuggestionNotice(result.state==='already_exists'?'المول موجود بالفعل في القائمة. اختاره من القائمة.':'وصل اقتراحك للإدارة للمراجعة.');setMallSuggestion('');set('mall_place_id',null);}catch(error){setMallSuggestionNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر إرسال الاقتراح.')||'تعذر إرسال الاقتراح.')}finally{setMallSuggestionBusy(false)}}}>{mallSuggestionBusy?'جارٍ الإرسال…':'إرسال الاقتراح للإدارة'}</button>
+                  {mallSuggestionNotice?<small role="status">{mallSuggestionNotice}</small>:null}
+                </div>:null}
+              </section>
               <label className={`field ${errors.description?'has-error':''}`}>وصف النشاط<textarea name="description" aria-invalid={Boolean(errors.description)} aria-describedby={errors.description?'business-error-description':undefined} required minLength="5" maxLength="500" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="اكتب وصفًا مختصرًا يساعد الجيران على معرفة نشاطك."/>{fieldError('description')}</label>
         <div className="business-form-step-actions"><button type="button" className="btn secondary business-prev" onClick={()=>moveStep(1)}>السابق</button><button type="button" className="btn business-next" onClick={()=>{const next=collectStepErrors(2);setErrors(next);if(Object.keys(next).length){focusValidationError(next,2);return;}moveStep(3);}}>التالي: الصور والعنوان</button></div>
       </div>
