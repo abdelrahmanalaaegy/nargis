@@ -135,7 +135,7 @@ as $function$
               else 'خدمة مكملة' end as match_reason,
          case when target.subcategory_id=source.subcategory_id then 0
               else relation.priority end as recommendation_priority,
-         case when target.subcategory_id=source.subcategory_id or relation.relationship_type='similar' then 0 else 1 end as recommendation_tier,
+         case when target.subcategory_id=source.subcategory_id then 0 when relation.relationship_type='similar' then 1 else 2 end as recommendation_tier,
          case when target.area_id=source.area_id then 0 else 1 end as area_priority
   from source
   join public.businesses target
