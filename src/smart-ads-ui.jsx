@@ -88,7 +88,7 @@ function SmartAd({campaign,placement}){
  useEffect(()=>{const change=()=>setPageVisible(!document.hidden);document.addEventListener('visibilitychange',change);return()=>document.removeEventListener('visibilitychange',change)},[]);
  useEffect(()=>{if(!loaded||!visible||!pageVisible||failed)return;const timer=setTimeout(()=>record(campaign,placement,'impression'),1000);return()=>clearTimeout(timer)},[loaded,visible,pageVisible,failed,campaign.id,placement]);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(failed||!href)return null;
+ if(failed||!href||!media?.source)return null;
  return <section ref={holder} className="home-ad-section smart-ad-placement" data-placement={placement} aria-label="إعلان ممول">
   <div className="resident-section-head"><small>إعلان ممول</small></div>
   <a className="home-ad-frame" href={href} aria-label={campaign.title} target={campaign.target_kind==='external'?'_blank':undefined} rel={campaign.target_kind==='external'?'noopener noreferrer':undefined} onClick={e=>{if(e.nativeEvent.isTrusted&&loaded)record(campaign,placement,'click')}}>
@@ -96,10 +96,9 @@ function SmartAd({campaign,placement}){
   </a>
  </section>
 }
-export function SmartPlacement({match,placement,reserve=false}){
- if(match?.campaign)return <SmartAd key={placement+':'+match.campaign.id} campaign={match.campaign} placement={placement}/>;
- if(!reserve)return null;
- return <section className="home-ad-section smart-ad-placement smart-ad-reserved" aria-hidden="true"><div className="resident-section-head"><small>إعلان ممول</small></div><div className="home-ad-frame"/></section>;
+export function SmartPlacement({match,placement}){
+ if(!match?.campaign)return null;
+ return <SmartAd key={placement+':'+match.campaign.id} campaign={match.campaign} placement={placement}/>;
 }
 function CommunityAd({context}){
  const placement=context.page==='requests'?'A10':'A09';
