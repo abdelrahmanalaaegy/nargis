@@ -112,7 +112,7 @@ create policy notification_delivery_preferences_v3_update
       or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
     )
   );
-create policy notification_delivery_preferences_v3_session_guard
+create policy nargis_active_session_guard
   on public.notification_delivery_preferences_v3 as restrictive for all to authenticated
   using ((select nargis_private.is_account_access_allowed(
     (select auth.uid()),
