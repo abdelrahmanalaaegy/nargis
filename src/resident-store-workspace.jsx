@@ -18,7 +18,7 @@ function visibleBusinessSocialLinks(value){
  });
 }
 export function createResidentStore(shared) {
-  const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName}=shared;
+  const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
   function ResidentRelatedCard({row,index,rating,ratingState,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
     const [optimisticSaved,setOptimisticSaved]=useState(false),[busy,setBusy]=useState(false);
     const saved=storedSaved||optimisticSaved;
