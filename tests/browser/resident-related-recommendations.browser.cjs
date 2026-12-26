@@ -30,6 +30,7 @@ async function waitForServer() {
     const errors = [];
     const rpcRequests = [];
     const businessRequests = [];
+    const supabaseRequests = [];
     let mode = 'recommendations';
     let mallSource = false;
     page.on('pageerror', error => errors.push(error.message));
@@ -43,6 +44,7 @@ async function waitForServer() {
       if (url.hostname !== projectHost) return route.abort();
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-allow-headers': '*' } });
       const path = url.pathname;
+      supabaseRequests.push({ path, method: request.method(), query: Object.fromEntries(url.searchParams.entries()), body: request.postData() || null });
       const respond = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(data) });
       if (path === '/auth/v1/user') return respond(null, 200);
       if (path === '/rest/v1/businesses') {
@@ -77,7 +79,10 @@ async function waitForServer() {
 
     await openStore();
     const section = page.locator('.resident-related-section');
-    await section.waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(1200);
+    if (!(await section.isVisible().catch(() => false))) {
+      throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('main').innerText().catch(() => '')).slice(0, 1600), errors }));
+    }
     assert.equal(await section.locator('.resident-related-card').count(), 2, 'only the two other eligible businesses should be shown; the source business must be removed');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
     assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
