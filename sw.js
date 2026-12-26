@@ -110,7 +110,6 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
  const identity=await readPushIdentityV1();
  if(!identity||identity.user_id!==data.recipient_user_id||identity.app_role!==runtimeRole||identity.push_enabled===false)return;
  if(data.target_area_id!==undefined&&data.target_area_id!==null&&(!['n1','n2'].includes(data.target_area_id)||runtimeRole!=='control'&&(!Array.isArray(identity.area_ids)||!identity.area_ids.includes(data.target_area_id))))return;
- if(data.target_area_id!==undefined&&data.target_area_id!==null&&(!['n1','n2'].includes(data.target_area_id)||runtimeRole!=='control'&&(!Array.isArray(identity.area_ids)||!identity.area_ids.includes(data.target_area_id))))return;
  const title=safeNoticeText(data.title,'تحديث من النرجس').slice(0,80),body=safeNoticeText(data.body,'افتح التطبيق لمعرفة التفاصيل.').slice(0,240);
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
