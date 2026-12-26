@@ -109,11 +109,12 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
  if(typeof data.recipient_user_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.recipient_user_id)||data.recipient_role!==runtimeRole)return;
  const identity=await readPushIdentityV1();
  if(!identity||identity.user_id!==data.recipient_user_id||identity.app_role!==runtimeRole||identity.push_enabled===false)return;
+ if(data.target_area_id!==undefined&&data.target_area_id!==null&&(!['n1','n2'].includes(data.target_area_id)||runtimeRole!=='control'&&(!Array.isArray(identity.area_ids)||!identity.area_ids.includes(data.target_area_id))))return;
  const title=safeNoticeText(data.title,'تحديث من النرجس').slice(0,80),body=safeNoticeText(data.body,'افتح التطبيق لمعرفة التفاصيل.').slice(0,240);
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
  const destination=safeNoticeDestination(data.destination,role);
- await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
+ await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id,recipient_user_id:data.recipient_user_id,recipient_role:data.recipient_role,...(['n1','n2'].includes(data.target_area_id)?{target_area_id:data.target_area_id}:{})}});
 })())});
 // Open the canonical role origin, not a .html alias that Pages may redirect.
 // Navigation can return a different WindowClient, null, or reject on Android.
