@@ -427,6 +427,29 @@ window.nargisMallSuggestionDecision=async function(id,decision,status='unknown')
  const result=await api.rpc('mall_suggestion_decide_v1',{p_id:id,p_decision:decision,p_operational_status:status},{timeoutMs:12000,diagnosticScope:'mall-admin'});
  const data=Array.isArray(result)?result[0]:result;if(!data||!['saved','stale'].includes(data.state))throw Error('لم يؤكد الخادم قرار المراجعة.');return data;
 };
+window.nargisBusinessRecommendationAdminFeed=async function({signal}={}){
+ if(!api.hasSession())return {state:'signed-out'};
+ try{
+  const result=await api.rpc('business_recommendation_admin_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'business-recommendations-admin'});
+  const data=Array.isArray(result)?result[0]:result;
+  if(!data||!Array.isArray(data.subcategories)||!Array.isArray(data.relations))throw Error('تعذر قراءة علاقات الأنشطة.');
+  return {state:'ready',...data};
+ }catch(error){if(String(error?.code||'')==='42501'||Number(error?.status)===403)return {state:'unauthorized'};throw error;}
+};
+window.nargisBusinessRecommendationAdminSave=async function(relation){
+ if(!relation||!validId(relation.source_subcategory_id)||!validId(relation.target_subcategory_id)||relation.source_subcategory_id===relation.target_subcategory_id)throw Error('اختار تخصصين مختلفين.');
+ if(!['similar','complementary'].includes(relation.relationship_type))throw Error('نوع العلاقة غير صالح.');
+ const priority=Number(relation.priority);
+ if(!Number.isInteger(priority)||priority<1||priority>1000)throw Error('الأولوية لازم تكون رقمًا من 1 إلى 1000.');
+ const result=await api.rpc('business_recommendation_admin_save_v1',{
+  p_id:relation.id||null,p_source_subcategory_id:relation.source_subcategory_id,
+  p_target_subcategory_id:relation.target_subcategory_id,p_relationship_type:relation.relationship_type,
+  p_priority:priority,p_is_active:relation.is_active!==false
+ },{timeoutMs:12000,diagnosticScope:'business-recommendations-admin'});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||data.state!=='saved'||!data.id)throw Error('لم يؤكد الخادم حفظ العلاقة.');
+ return data;
+};
 window.nargisSetSectionVisibility=async function(id,enabled,revision){
  if(!/^[a-z][a-z0-9_]{1,39}$/.test(String(id||''))||typeof enabled!=='boolean'||!Number.isSafeInteger(Number(revision)))throw Error('بيانات القسم غير صالحة.');
  const rows=await api.rpc('admin_set_app_section_visibility',{p_section_id:id,p_enabled:enabled,p_expected_revision:Number(revision)});
