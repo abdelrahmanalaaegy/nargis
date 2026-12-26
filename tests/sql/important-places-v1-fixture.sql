@@ -44,7 +44,7 @@ end
 $function$;
 create table public.areas(id text primary key);
 insert into public.areas(id) values('n1');
-create table public.businesses(id uuid primary key,owner_id uuid,name text,status text,paused boolean not null default false);
+create table public.businesses(id uuid primary key,owner_id uuid,name text,status text,paused boolean not null default false,deleted_at timestamptz);
 do $block$
 begin
  if not exists (select 1 from pg_roles where rolname='anon') then create role anon; end if;
@@ -54,3 +54,9 @@ $block$;
 create table public.admin_members(user_id uuid primary key);
 grant select on public.admin_members to authenticated;
 insert into public.admin_members(user_id) values('11111111-1111-4111-8111-111111111111');
+
+create or replace function nargis_private.normalize_business_name_v1(p_name text)
+returns text language sql immutable set search_path=''
+as $function$
+ select lower(btrim(coalesce(p_name,'')))
+$function$;
