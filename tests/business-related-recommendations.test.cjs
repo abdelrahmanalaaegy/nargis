@@ -33,11 +33,13 @@ test('recommendation feed is a resident-owned read-only RPC with bounded output'
 test('recommendations use exact subcategory and explicitly curated complements, never proximity alone',()=>{
  assert.match(migration,/target\.subcategory_id=source\.subcategory_id/);
  assert.match(migration,/business_recommendation_relations/);
+ assert.match(migration,/source_sub\.enabled=true/);
+ assert.match(migration,/sub\.category_id=target\.category_id and sub\.enabled=true/);
  assert.match(migration,/relationship_type text not null default 'complementary'/);
  assert.match(migration,/target\.area_id=source\.area_id/);
  assert.match(migration,/order by candidates\.recommendation_tier,candidates\.area_priority,candidates\.recommendation_priority/);
  assert.doesNotMatch(migration,/earthdistance|st_dwithin|similarity\(/i);
- for(const name of ['سوبر ماركت وبقالة','ألبان وجبن','خضار وفاكهة','جزارة ولحوم','فراخ ودواجن','عطارة وتوابل','مخابز ومخبوزات'])assert.ok(migration.includes(name));
+ for(const name of ['سوبر ماركت وبقالة','ألبان وجبن','خضار وفاكهة','جزارة ولحوم','فراخ ودواجن','عطارة وتوابل','مخابز ومخبوزات','مطاعم','كافيهات','عيادات طبية','معامل تحاليل','مراكز صيانة عربيات','ميكانيكا عربيات','كوافير حريمي','تنظيف بيوت ومكاتب','حضانة أطفال','أكاديميات رياضية','موبايلات وإكسسوارات'])assert.ok(migration.includes(name));
 });
 
 test('only published, available activities can be recommended and source is excluded',()=>{
