@@ -83,6 +83,8 @@ async function waitForServer() {
       await page.goto(origin + '/index.html#home', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.resident-home', { timeout: 15000 });
       await page.screenshot({ path: 'artifacts/resident-360/home.png' });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'resident home must not overflow horizontally at 360px');
+      assert.equal(await page.locator('#nav').evaluate(el => getComputedStyle(el).position), 'fixed', 'resident home bottom navigation must remain fixed');
       await page.waitForFunction(() => typeof window.nargisResidentRelatedBusinesses === 'function' && typeof window.nargisResidentStoreData === 'function', null, { timeout: 15000 });
       await page.evaluate(() => {
         window.__recommendationTestTrace = { calls: [], storeResults: [] };
