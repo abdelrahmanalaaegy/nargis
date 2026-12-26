@@ -158,13 +158,18 @@ begin
 
   update nargis_growth_private.push_jobs_v1 j
     set state='dead',finished_at=now(),lease_token=null,lease_until=null
-  from nargis_growth_private.push_subscriptions_v1 s
-  left join public.smart_notice_inbox_v1 n on n.id=j.notice_id
-  where j.subscription_id=s.id and s.user_id=auth.uid() and s.app_role=p_role
+  where j.subscription_id in (
+      select s.id from nargis_growth_private.push_subscriptions_v1 s
+      where s.user_id=auth.uid() and s.app_role=p_role
+    )
     and j.state in ('pending','leased')
     and (
       not p_push_enabled
-      or (n.id is not null and n.category<>'system' and n.category=any(p_muted_categories))
+      or exists(
+        select 1 from public.smart_notice_inbox_v1 n
+        where n.id=j.notice_id and n.category<>'system'
+          and n.category=any(p_muted_categories)
+      )
     );
   return true;
 end $;
@@ -778,7 +783,7 @@ drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.admin_m
 create trigger nargis_revoke_role_push_subscription_v3 after delete on public.admin_members
   for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
 drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.businesses;
-create trigger nargis_revoke_role_push_subscription_v3 after delete on public.businesses
+create trigger nargis_revoke_role_push_subscription_v3 after delete or update of deleted_at on public.businesses
   for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
 
 -- Exact unread count for the active app role; the same RLS area rules apply.
