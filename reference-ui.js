@@ -1185,6 +1185,7 @@ async function pushIdentityWriteV1(userId,role,pushEnabled=true,areaIds=[]){
  catch(error){try{await pushIdentityClearV1()}catch{}throw error;}
  const previousAreas=Array.isArray(previous?.area_ids)?[...new Set(previous.area_ids)].sort():[];
  const areaChanged=!!previous&&JSON.stringify(previousAreas)!==JSON.stringify(normalizedAreas);
+ const identityChanged=!!previous&&(previous.user_id!==userId||previous.app_role!==role);
  const pushDisabled=previous?.push_enabled===true&&!pushEnabled;
  const db=await pushIdentityDbOpenV1();
  await new Promise((resolve,reject)=>{
@@ -1194,7 +1195,7 @@ async function pushIdentityWriteV1(userId,role,pushEnabled=true,areaIds=[]){
   tx.onerror=()=>reject(tx.error||Error('Push identity write failed'));
   tx.onabort=()=>reject(tx.error||Error('Push identity write aborted'));
  }).finally(()=>db.close());
- if(areaChanged||pushDisabled){
+ if(identityChanged||areaChanged||pushDisabled){
   const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
   if(!await pushCloseNotificationsV1(reg)){
    try{await pushIdentityClearV1()}catch{}
