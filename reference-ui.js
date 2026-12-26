@@ -1295,13 +1295,12 @@ async function reconcilePushOwnerV1(){
     // Browser permission is origin-wide, but the account preference remains
     // authoritative. Keep a retry marker until server registration is confirmed.
     const role=pushRoleV1();
+    pushRememberPendingV1(true);
     const prefs=await api.rest('notification_delivery_preferences_v3',{
      select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
     }).catch(()=>null);
-    if(prefs===null)return false;
-    if(!Array.isArray(prefs))return false;
-    if(prefs[0]?.push_enabled===false)return true;
-    pushRememberPendingV1(true);
+    if(prefs===null||!Array.isArray(prefs))return false;
+    if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
     await window.nargisSyncPushRegistration();
    }
    return true;
