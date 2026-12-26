@@ -8,11 +8,12 @@ const projectRef='tvjghotcgsdzafnkeudn';
 const projectUrl='https://'+projectRef+'.supabase.co';
 const projectSessionKey='nargis-session-v2:'+projectRef;
 const legacySessionKey='nargis-session-v2';
-const source=fs.readFileSync('backend.js','utf8').replace(
-  "const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';",
+const originalSource=fs.readFileSync('backend.js','utf8');
+const source=originalSource.replace(
+  /const url='https:\/\/[^']+',key='[^']+',sessionKey='nargis-session-v2';/,
   "const url='"+projectUrl+"',key='sb_publishable_test_fixture_1234567890',sessionKey='"+projectSessionKey+"';"
 );
-assert.notEqual(source,fs.readFileSync('backend.js','utf8'),'test must instrument the active project config');
+assert.notEqual(source,originalSource,'test must instrument the active project config');
 
 function tokenFor(ref, claims={}){
   const payload=Buffer.from(JSON.stringify({iss:'https://'+ref+'.supabase.co/auth/v1',ref,...claims})).toString('base64url');
