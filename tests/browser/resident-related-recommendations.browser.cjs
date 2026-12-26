@@ -133,7 +133,7 @@ async function waitForServer() {
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'artifacts/resident-360/related-rail.png' });
     const navBefore = await page.locator('#nav').evaluate(el => ({position:getComputedStyle(el).position}));
-    await page.locator('.commerce-store-cover .resident-image-open-trigger').click();
+    await page.locator('.commerce-store-cover .resident-store-photo[role="button"]').click();
     await page.waitForSelector('.resident-image-viewer');
     const viewerBox = await page.locator('.resident-image-viewer-image').boundingBox();
     await page.screenshot({ path: 'artifacts/resident-360/activity-photo-viewer.png' });
@@ -150,7 +150,7 @@ async function waitForServer() {
     await page.waitForFunction(() => document.querySelector('.listing-detail h1')?.textContent?.includes('منتج اختبار الصور'), null, { timeout: 15000 });
     await page.screenshot({ path: 'artifacts/resident-360/product.png' });
     await page.waitForSelector('.ux-listing-cover .listing-photo-v5 img');
-    await page.locator('.ux-listing-cover .resident-image-open-trigger').click();
+    await page.locator('.ux-listing-cover .listing-photo-v5[role="button"]').click();
     await page.waitForSelector('.resident-image-viewer');
     const productImageBox = await page.locator('.resident-image-viewer-image').boundingBox();
     await page.screenshot({ path: 'artifacts/resident-360/product-photo-viewer.png' });
