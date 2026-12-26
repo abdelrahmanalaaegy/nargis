@@ -81,8 +81,34 @@ function safeNoticeText(value,fallback=''){
  let text=raw.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'').replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'').replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC)\b/gi,'').replace(/\s{2,}/g,' ').trim();
  return text||fallback;
 }
+async function readPushIdentityV1(){
+ if(typeof indexedDB==='undefined')return null;
+ return new Promise(resolve=>{
+  let settled=false;
+  const done=value=>{if(settled)return;settled=true;resolve(value||null);};
+  let request;
+  try{request=indexedDB.open('nargis-push-identity-v1',1);}catch{return done(null);}
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};
+  request.onerror=()=>done(null);
+  request.onblocked=()=>done(null);
+  request.onsuccess=()=>{
+   const db=request.result;
+   try{
+    const tx=db.transaction('state','readonly'),get=tx.objectStore('state').get('active');
+    get.onsuccess=()=>done(get.result||null);
+    get.onerror=()=>done(null);
+    tx.oncomplete=()=>db.close();
+    tx.onerror=()=>{db.close();done(null);};
+    tx.onabort=()=>{db.close();done(null);};
+   }catch{try{db.close()}catch{}done(null);}
+  };
+ });
+}
 self.addEventListener('push',event=>{event.waitUntil((async()=>{
  let data;try{data=event.data?.json()}catch{return}if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
+ if(typeof data.recipient_user_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.recipient_user_id)||data.recipient_role!==runtimeRole)return;
+ const identity=await readPushIdentityV1();
+ if(!identity||identity.user_id!==data.recipient_user_id||identity.app_role!==runtimeRole||identity.push_enabled===false)return;
  const title=safeNoticeText(data.title,'تحديث من النرجس').slice(0,80),body=safeNoticeText(data.body,'افتح التطبيق لمعرفة التفاصيل.').slice(0,240);
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
