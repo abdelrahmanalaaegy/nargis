@@ -168,7 +168,7 @@ begin
     get diagnostics account_affected=row_count;
   end if;
   return coalesce(smart_affected,0)+coalesce(account_affected,0);
-end $;
+end $$;
 revoke all on function nargis_growth_private.mark_all_smart_notices_read_v1(text)
   from public,anon,authenticated;
 grant execute on function nargis_growth_private.mark_all_smart_notices_read_v1(text)
