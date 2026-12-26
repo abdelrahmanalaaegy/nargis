@@ -154,21 +154,41 @@ test('resident favorites and direct listing details both exclude mall-linked bus
 });
 
 
-test('resident related suggestions reuse photo-first store cards in a horizontal swipe rail',()=>{
+test('resident related suggestions load isolated compact RTL cards on the activity route',()=>{
  const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
- const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
- assert.match(storeUi,/ResidentApprovedBusinessCard/);
+ const relatedCss=fs.readFileSync('src/resident-related-cards.css','utf8');
+ assert.match(storeUi,/resident-related-cards\.css/);
+ assert.match(storeUi,/function ResidentRelatedCard/);
  assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
+ assert.match(storeUi,/slice\(0,10\)/);
  assert.match(storeUi,/relatedFavoriteState\.markSaved/);
- assert.match(routes,/createResidentStore\(\{Icon,ApprovedBusinessPhoto,/);
- assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
- assert.match(relatedCss,/overflow-x:auto/);
- assert.match(relatedCss,/scroll-snap-type:x mandatory/);
- assert.match(storeUi,/match_reason:item\.match_reason/);
  assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
- assert.match(storeUi,/resident-related-card/);
- assert.match(relatedCss,/resident-related-grid>\.resident-related-card/);
- assert.match(relatedCss,/resident-related-match-reason/);
+ assert.doesNotMatch(storeUi,/ResidentApprovedBusinessCard|resident-related-match-reason|match_reason:item\.match_reason/);
+ assert.match(relatedCss,/flex:0 0 128px/);
+ assert.match(relatedCss,/aspect-ratio:1\/1/);
+ assert.match(relatedCss,/object-fit:cover/);
+ assert.match(relatedCss,/overflow-x:auto/);
+ assert.match(relatedCss,/scrollbar-width:none/);
+ assert.match(relatedCss,/scroll-snap-type:x mandatory/);
  assert.match(relatedCss,/direction:rtl/);
+ assert.match(relatedCss,/resident-related-favorite/);
+});
+
+test('resident activity and product photos use a bounded closeable viewer',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const navigation=fs.readFileSync('src/smart-navigation.jsx','utf8');
+ const viewer=fs.readFileSync('src/resident-image-viewer.jsx','utf8');
+ const css=fs.readFileSync('src/resident-image-viewer.css','utf8');
+ assert.match(storeUi,/ResidentImageViewer/);
+ assert.match(storeUi,/resident-image-open-trigger/);
+ assert.match(navigation,/ResidentImageViewer/);
+ assert.match(navigation,/resident-image-open-trigger/);
+ assert.match(viewer,/role="dialog" aria-modal="true"/);
+ assert.match(viewer,/aria-label="إغلاق الصورة"/);
+ assert.match(viewer,/event\.key==='Escape'/);
+ assert.match(css,/position:fixed/);
+ assert.match(css,/overflow:hidden/);
+ assert.match(css,/max-width:100%/);
+ assert.match(css,/max-height:100%/);
+ assert.match(css,/object-fit:contain/);
 });
