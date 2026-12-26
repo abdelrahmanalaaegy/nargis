@@ -64,3 +64,11 @@ test('overlapping relationship rules return each business once and prefer the st
  assert.match(dedupeMigration,/greatest\(source_subcategory_id,\s*target_subcategory_id\)/);
  assert.match(dedupeMigration,/or relation\.id is not null/);
 });
+
+test('resident related-business suggestions are limited to activities outside malls',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(storeUi,/result\.business\.mall_place_id\|\|typeof window\.nargisResidentRelatedBusinesses/);
+ assert.match(storeUi,/!result\.business\.mall_place_id&&relatedBusinesses\.state==='ready'/);
+ assert.match(referenceUi,/concat\('mall_place_id'\)/);
+});
