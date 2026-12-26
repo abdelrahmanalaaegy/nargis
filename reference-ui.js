@@ -1325,10 +1325,9 @@ window.nargisPushOfferState=async function(){
  const role=pushRoleV1();
  if(!pushSupportedV1()||!['resident','business','control'].includes(role)||Notification.permission==='denied'||!api.hasSession())return null;
  const user=await api.user();if(!user?.id)return null;
- const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
- if(Array.isArray(prefs)&&prefs[0]?.push_enabled===false)return null;
  if(Notification.permission==='granted'){
-  if(pushPendingV1())await window.nargisSyncPushRegistration();
+  const deviceStatus=await window.nargisPushStatus();
+  if(deviceStatus!=='on'||pushPendingV1())await window.nargisSyncPushRegistration();
   return null;
  }
  let saved='';try{saved=localStorage.getItem('nargis-push-onboarding-v2:'+role)||''}catch{}
@@ -1343,8 +1342,6 @@ window.nargisEnablePush=async function(){
  if(!api.hasSession())throw Error('سجّل الدخول أولًا لربط الإشعارات بحسابك.');
  const user=await api.user();
  if(!user?.id)throw Error('تعذر التحقق من الحساب الحالي.');
- const deliveryPrefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
- if(Array.isArray(deliveryPrefs)&&deliveryPrefs[0]?.push_enabled===false)throw Error('إعدادات حسابك توقف الإشعارات. فعّل السماح بإرسالها من مركز الإشعارات أولًا.');
  if(role==='business'&&!await pushBusinessEligibleV1(user.id))throw Error('لا يوجد نشاط مرتبط بحسابك حتى الآن.');
  if(role==='control'&&!await pushControlEligibleV1(user.id))throw Error('حساب الإدارة غير مخوّل لاستقبال إشعارات الإدارة.');
  pushRememberPendingV1(true);
@@ -1538,11 +1535,8 @@ window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);
 window.nargisNoticePreferencesRead=async function(){
  const role=document.body.dataset.appRole;
  if(!['resident','business','control'].includes(role)||!api.hasSession())return null;
- const rows=await api.rest('notification_delivery_preferences_v3',{select:'muted_categories,push_enabled,updated_at',app_role:'eq.'+role,user_id:'eq.'+(await api.user())?.id,limit:'1'});
- const prefs=Array.isArray(rows)&&rows[0]?rows[0]:{muted_categories:[],push_enabled:true};
- const normalized={muted_categories:Array.isArray(prefs.muted_categories)?prefs.muted_categories:[],push_enabled:prefs.push_enabled!==false};
  const deviceStatus=await window.nargisPushStatus();
- return {role,prefs:normalized,push_status:normalized.push_enabled?deviceStatus:'paused'};
+ return {role,push_status:deviceStatus};
 };
 window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
  return pushIdentityLockV1(async()=>{
