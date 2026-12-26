@@ -314,12 +314,36 @@ session=nargisLoadSession();
    }
    if(remaining){const e=new Error('المتصفح لم يؤكد فصل إشعارات الحساب السابق.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
   }
+  if(typeof registration?.getNotifications==='function'){
+   try{for(const notice of await registration.getNotifications())notice.close();}
+   catch{const e=new Error('تعذر إغلاق إشعارات الحساب السابق على الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
+  }
+  if(typeof indexedDB!=='undefined'){
+   let db;
+   try{
+    db=await new Promise((resolve,reject)=>{
+     const request=indexedDB.open('nargis-push-identity-v1',1);
+     request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('state'))request.result.createObjectStore('state');};
+     request.onsuccess=()=>resolve(request.result);
+     request.onerror=()=>reject(request.error||Error('Push identity storage unavailable'));
+     request.onblocked=()=>reject(Error('Push identity storage is blocked'));
+    });
+    await new Promise((resolve,reject)=>{
+     const tx=db.transaction('state','readwrite');tx.objectStore('state').delete('active');
+     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Push identity clear failed'));tx.onabort=()=>reject(tx.error||Error('Push identity clear aborted'));
+    });
+   }catch{
+    try{db?.close()}catch{}
+    const e=new Error('تعذر إزالة ربط الإشعارات القديم من هذا الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
+   }
+   try{db?.close()}catch{}
+  }
   try{
    localStorage.removeItem('nargis-push-owner-v1');
    localStorage.removeItem('nargis-push-endpoint-v1');
    if(typeof Notification!=='undefined'&&Notification.permission==='granted')localStorage.setItem('nargis-push-pending-v1','1');
    else localStorage.removeItem('nargis-push-pending-v1');
-  }catch{/* Local subscription is already confirmed detached; stale metadata is reconciled on boot. */}
+  }catch{/* The local subscription and Service Worker identity are already cleared. */}
   return true;
  }
  // Google OAuth uses a single-use PKCE verifier bound to this tab and origin.
