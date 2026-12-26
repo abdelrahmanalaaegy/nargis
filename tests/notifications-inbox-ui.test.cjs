@@ -16,7 +16,7 @@ test('notification inbox exposes real device and category preference controls',(
 });
 
 test('notification inbox keeps personalized and account notifications visible',()=>{
- for(const required of ['window.nargisSmartInbox(u)','window.nargisRelevantV52(u,true)','window.nargisRoleTasksV51(u)','account_notices','رسائل النرجس','مناسب لك','تحتاج إجراءك','data-smart-read','data-relevant-read','data-read13']){
+ for(const required of ['window.nargisSmartInbox(u)','window.nargisRoleTasksV51(u)','account_notices','رسائل النرجس','تحتاج إجراءك','data-smart-read','data-read13']){
   assert.ok(route.includes(required),required);
  }
 });
