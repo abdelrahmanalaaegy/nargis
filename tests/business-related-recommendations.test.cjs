@@ -63,6 +63,8 @@ test('overlapping relationship rules return each business once and prefer the st
  assert.match(dedupeMigration,/least\(source_subcategory_id,\s*target_subcategory_id\)/);
  assert.match(dedupeMigration,/greatest\(source_subcategory_id,\s*target_subcategory_id\)/);
  assert.match(dedupeMigration,/or relation\.id is not null/);
+ assert.doesNotMatch(dedupeMigration,/or relation\.target_subcategory_id is not null/);
+ assert.match(dedupeMigration,/relation\.relationship_type='similar'[\s\S]*relation\.source_subcategory_id=target\.subcategory_id[\s\S]*relation\.target_subcategory_id=source\.subcategory_id/);
 });
 
 test('resident related-business suggestions are limited to activities outside malls',()=>{
