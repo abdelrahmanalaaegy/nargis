@@ -141,7 +141,7 @@ function ActionFeedback(){
 window.nargisSuccessV51=message=>window.dispatchEvent(new CustomEvent('nargis-action-success',{detail:message}));
 function NotificationBell({ready,routeHash,onRouteChange,role,onCountChange}){
  const [unread,setUnread]=useState(0);
- const isNotice=hash=>/^#notices(?:\/|$)/.test(hash);
+ const isNotice=hash=>/^#notices(?:[/?]|$)/.test(hash);
  const open=isNotice(routeHash);
  const previous=useRef(null);
  const fallback='#'+(applications[document.body.dataset.appRole]?.start||'home');
