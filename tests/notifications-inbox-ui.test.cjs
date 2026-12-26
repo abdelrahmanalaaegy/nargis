@@ -11,7 +11,7 @@ const route=inbox.slice(start,end);
 const shell=fs.readFileSync('reference-ui.js','utf8');
 const account=fs.readFileSync('n02.js','utf8');
 const styles=fs.readFileSync('style.css','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261226170000_nargis_notification_center_compact_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226180000_nargis_notification_center_compact_v1.sql','utf8');
 
 test('notification center removes category preferences and keeps only device permission state',()=>{
  assert.doesNotMatch(route,/data-notice-category|notice-pref-list13|حفظ التفضيلات|اختار أنواع التنبيهات/);
