@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const form=fs.readFileSync('src/business-workspace.jsx','utf8');
 const api=fs.readFileSync('reference-ui.js','utf8');
 const routes=fs.readFileSync('src/business-routes.jsx','utf8');
+const shell=fs.readFileSync('src/main.jsx','utf8');
 
 test('cover and search image inputs are part of the business create/edit form',()=>{
  assert.match(form,/business-activity-photos/);
@@ -34,6 +35,10 @@ test('business management keeps photo upload separate while the dedicated photo 
  assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
  assert.match(routes,/const BusinessPhotoWorkspace=React\.lazy\(/);
  assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\)/);
+ assert.match(shell,/hash\.startsWith\('#photo\/business\/'\)/);
+ assert.match(shell,/routeHash\.startsWith\('#photo\/business\/'\)/);
+ assert.match(api,/window\.nargisBusinessPhotoData=async function\(id\)/);
+ assert.match(api,/window\.nargisSaveBusinessPhoto=async function\(id,kind,image_b64\)/);
 });
 
 test('dedicated business photo workspace stylesheet contains only active component styles',()=>{
