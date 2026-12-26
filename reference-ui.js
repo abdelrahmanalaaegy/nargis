@@ -1141,6 +1141,42 @@ function pushEndpointV1(){try{return localStorage.getItem(pushEndpointKeyV1)||''
 function pushRememberEndpointV1(value){try{if(value)localStorage.setItem(pushEndpointKeyV1,value);else localStorage.removeItem(pushEndpointKeyV1)}catch{}}
 function pushPendingV1(){try{return localStorage.getItem(pushPendingKeyV1)==='1'}catch{return false}}
 function pushRememberPendingV1(value){try{if(value)localStorage.setItem(pushPendingKeyV1,'1');else localStorage.removeItem(pushPendingKeyV1)}catch{}}
+function pushIdentityDbOpenV1(){
+ if(typeof indexedDB==='undefined')return Promise.reject(Error('IndexedDB unavailable'));
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('nargis-push-identity-v1',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||Error('Push identity storage unavailable'));
+  request.onblocked=()=>reject(Error('Push identity storage is blocked'));
+ });
+}
+async function pushIdentityWriteV1(userId,role,pushEnabled=true){
+ if(typeof userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)||!['resident','business','control'].includes(role)||typeof pushEnabled!=='boolean')throw Error('Invalid Push identity');
+ const db=await pushIdentityDbOpenV1();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('state','readwrite');
+  tx.objectStore('state').put({user_id:userId,app_role:role,push_enabled:pushEnabled},'active');
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>{db.close();reject(tx.error||Error('Push identity write failed'));};
+  tx.onabort=()=>{db.close();reject(tx.error||Error('Push identity write aborted'));};
+ });
+}
+async function pushIdentityClearV1(){
+ const db=await pushIdentityDbOpenV1();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('state','readwrite');
+  tx.objectStore('state').delete('active');
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>{db.close();reject(tx.error||Error('Push identity clear failed'));};
+  tx.onabort=()=>{db.close();reject(tx.error||Error('Push identity clear aborted'));};
+ });
+}
+async function pushCloseNotificationsV1(reg){
+ if(typeof reg?.getNotifications!=='function')return true;
+ try{for(const notice of await reg.getNotifications())notice.close();return true;}
+ catch{return false;}
+}
 function decodePushKeyV1(value){return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4)),x=>x.charCodeAt(0));}
 async function pushBusinessEligibleV1(userId){
  if(typeof userId!=='string'||!userId)return false;
@@ -1166,11 +1202,13 @@ async function pushLinkCurrentSubscriptionV1(){
  // A subscription owned by another account must never be revoked through the new
  // account's session. Detach it locally first; the old server row becomes harmless
  // when the push service invalidates this endpoint (404/410).
- if(owner&&owner!==u.id){
+ if(owner!==u.id&&(owner||sub)){
   if(sub){
-   const detached=await sub.unsubscribe();
-   if(!detached&&await reg.pushManager.getSubscription())throw Error('تعذر فصل اشتراك الحساب السابق عن الجهاز.');
+   try{await sub.unsubscribe()}catch{}
+   if(await reg.pushManager.getSubscription())throw Error('تعذر فصل اشتراك الحساب السابق عن الجهاز.');
   }
+  if(!await pushCloseNotificationsV1(reg))throw Error('تعذر إغلاق إشعارات الحساب السابق على الجهاز.');
+  await pushIdentityClearV1();
   pushRememberV1('');pushRememberEndpointV1('');
   sub=null;
  }else if(storedEndpoint&&storedEndpoint!==currentEndpoint){
@@ -1199,6 +1237,14 @@ async function pushLinkCurrentSubscriptionV1(){
   try{await sub.unsubscribe()}catch{}
   pushRememberV1('');pushRememberEndpointV1('');
   throw Error('تغير الحساب أثناء ربط الإشعارات. أعد المحاولة.');
+ }
+ try{await pushIdentityWriteV1(u.id,role,true);}
+ catch{
+  try{await api.rpc('push_register_v1',{p_role:role,p_endpoint:j.endpoint,p_enable:false});}catch{}
+  try{await sub.unsubscribe()}catch{}
+  try{await pushIdentityClearV1()}catch{}
+  pushRememberV1('');pushRememberEndpointV1('');
+  throw Error('تعذر تأمين ربط الإشعارات على هذا الجهاز. حاول مرة أخرى.');
  }
  pushRememberV1(u.id);pushRememberEndpointV1(j.endpoint);pushRememberPendingV1(false);return true;
 }
@@ -1279,6 +1325,10 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
   if(remaining)throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','المتصفح لم يؤكد فصل إشعارات الحساب عن هذا الجهاز.');
  }
  if(!stillCurrent())return false;
+ if(!await pushCloseNotificationsV1(reg))throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','تعذر إغلاق إشعارات الحساب السابق على الجهاز.');
+ try{await pushIdentityClearV1();}catch{
+  throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','تعذر إزالة ربط الإشعارات القديم من هذا الجهاز.');
+ }
  // Local detachment is the privacy boundary. Clear the old owner before any
  // network cleanup so a later account can never inherit this device binding.
  pushRememberV1('');pushRememberEndpointV1('');
@@ -1303,6 +1353,8 @@ async function reconcilePushOwnerV1(){
     const detached=await sub.unsubscribe();
     if(!detached&&await reg.pushManager.getSubscription())return false;
    }
+   if(!await pushCloseNotificationsV1(reg))return false;
+   try{await pushIdentityClearV1();}catch{return false;}
    // Never call the old owner's disable RPC using a newly authenticated user.
    pushRememberV1('');pushRememberEndpointV1('');
    pushRememberPendingV1(Notification.permission==='granted');
@@ -1319,6 +1371,13 @@ async function reconcilePushOwnerV1(){
     await window.nargisSyncPushRegistration();
    }
    return true;
+  }
+  if(saved&&u?.id===saved){
+   const role=pushRoleV1();
+   const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'}).catch(()=>null);
+   if(prefs===null||!Array.isArray(prefs))return false;
+   await pushIdentityWriteV1(u.id,role,prefs[0]?.push_enabled!==false);
+   if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
   }
   if(pushPendingV1()&&u?.id){
    const role=pushRoleV1();
@@ -1343,7 +1402,7 @@ window.addEventListener('nargis-auth-changed',()=>{reconcilePushOwnerV1().catch(
 window.addEventListener('online',()=>{reconcilePushOwnerV1().catch(()=>{});});
 // Reconcile a permission accepted before signup when the app is opened again.
 function pushBootSyncV1(){
- if(pushPendingV1()&&api.hasSession())reconcilePushOwnerV1().catch(()=>{});
+ if(api.hasSession())reconcilePushOwnerV1().catch(()=>{});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pushBootSyncV1,{once:true});
 else Promise.resolve().then(pushBootSyncV1);
@@ -1414,6 +1473,11 @@ window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
  if(!['resident','business','control'].includes(role)||!Array.isArray(mutedCategories)||typeof pushEnabled!=='boolean')throw Error('إعدادات إشعارات غير صالحة.');
  const saved=await api.rpc('save_notification_delivery_preferences_v3',{p_role:role,p_muted_categories:mutedCategories,p_push_enabled:pushEnabled});
  if(saved!==true)throw Error('تعذر حفظ تفضيلات الإشعارات.');
+ const user=await api.user();
+ if(user?.id){
+  try{await pushIdentityWriteV1(user.id,role,pushEnabled);}
+  catch{throw Error('تم حفظ الإعدادات، لكن تعذر تحديث حماية الإشعارات على الجهاز. أعد فتح التطبيق وحاول مرة أخرى.');}
+ }
  return true;
 };
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business','control'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
