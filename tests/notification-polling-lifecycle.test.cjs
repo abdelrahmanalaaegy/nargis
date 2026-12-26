@@ -7,7 +7,7 @@ const source = fs.readFileSync('src/main.jsx', 'utf8');
 const bell = source.slice(source.indexOf('function NotificationBell'), source.indexOf('function AppShell'));
 
 test('unread count stays synchronized while the inbox is open', () => {
-  assert.match(bell, /const open=isNotice\(routeHash\)/);
+  assert.match(bell, /const isNotice=hash=>\/\^#notices\(\?:\[\/?\?\]\|\$\)\/\.test\(hash\)/);
   assert.match(bell, /if\(!live\|\|document\.visibilityState==='hidden'\)return/);
   assert.match(bell, /refresh\(\);timer=setInterval\(refresh,20000\)/);
   assert.match(bell, /window\.addEventListener\('nargis-notices-changed',refresh\)/);
