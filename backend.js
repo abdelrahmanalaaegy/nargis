@@ -487,7 +487,7 @@ session=nargisLoadSession();
  async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
  async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
  async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
- async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(attempt===authAttempt)++authAttempt;if(epoch===sessionEpoch&&attempt===authAttempt)save(null);try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
+ async function completeRecovery(password){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');const token=recoveryToken,epoch=sessionEpoch,attempt=authAttempt;await request('/auth/v1/user',{method:'PUT',token,body:{password}});if(recoveryToken===token)recoveryToken=null;if(epoch===sessionEpoch&&attempt===authAttempt)save(null);if(attempt===authAttempt)++authAttempt;try{await request('/auth/v1/logout?scope=global',{method:'POST',token});return true}catch{return false}}
  function cancelRecovery(){recoveryToken=null}
  async function sessionUser({timeoutMs=2600,diagnosticScope}={}){
   const token=await access({timeoutMs,diagnosticScope});
