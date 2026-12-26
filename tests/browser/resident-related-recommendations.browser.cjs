@@ -112,6 +112,11 @@ async function waitForServer() {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
     assert.equal(await section.locator('.resident-related-card').count(), 3, 'all three other eligible businesses should be shown; the source business must be removed');
+    assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
+    assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
+    assert.equal(await section.getByText('نشاط ثالث للاختبار').count(), 1, 'third recommendation must render once');
+    assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 0, 'repeated match reasons must not render');
+    assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 0, 'repeated match reasons must not render');
     const rail = section.locator('.resident-related-grid');
     const firstCard = section.locator('.resident-related-card').first();
     assert.equal(await firstCard.evaluate(el => Math.round(el.getBoundingClientRect().width)), 128, 'related card must be 128px wide at 360px viewport');
@@ -152,11 +157,6 @@ async function waitForServer() {
     assert.ok(productImageBox.width <= 344 && productImageBox.height <= 700, 'opened product photo must stay inside the 360x800 viewport');
     await page.locator('.resident-image-viewer-close').click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'product detail must not overflow horizontally at 360px');
-    assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
-    assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
-    assert.equal(await section.getByText('نشاط ثالث للاختبار').count(), 1, 'third recommendation must render once');
-    assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 1, 'similar match reason must render');
-    assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 1, 'complementary match reason must render');
     assert.equal(rpcRequests.length, 1, 'resident detail should request recommendations once');
     assert.equal(rpcRequests[0].p_business_id, storeId, 'recommendation RPC must receive the current business id');
     assert.ok(businessRequests.some(params => params.status === 'eq.approved' && params.paused === 'eq.false' && params.deleted_at === 'is.null'), 'store detail must request only approved, active, non-deleted businesses');
