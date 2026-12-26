@@ -251,4 +251,43 @@ BEGIN
 END
 $function$;
 
+
+CREATE OR REPLACE FUNCTION public.important_place_image_v1(p_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE result text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.important_places p
+    WHERE p.id = p_id
+      AND (
+        p.is_active = true
+        OR EXISTS (
+          SELECT 1 FROM public.admin_members a WHERE a.user_id = auth.uid()
+        )
+      )
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  -- Active place images remain public. Inactive place images are admin-only
+  -- and must use a live, non-revoked session.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.important_places p WHERE p.id = p_id AND p.is_active = true
+  ) THEN
+    PERFORM nargis_private.require_active_session();
+  END IF;
+
+  SELECT p.image_data_url INTO result
+  FROM public.important_places p
+  WHERE p.id = p_id;
+  RETURN result;
+END
+$function$;
+
 COMMIT;
