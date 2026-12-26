@@ -292,8 +292,11 @@ window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل حذف المنتج.');
  const [business]=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});
  if(!business||business.status!=='approved'||business.deleted_at)throw Error('لا تملك صلاحية حذف هذا المنتج.');
- const rows=await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null'},{method:'PATCH',body:{available:false,merchant_deleted_at:new Date().toISOString()},prefer:'return=representation'});
- if(!rows?.length)throw Error('لم يتم حذف المنتج. ربما لم يعد متاحًا أو سبق حذفه.');
+ const [item]=await api.rest('catalog_items',{select:'id',id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},{forceRefresh:true});
+ if(!item)throw Error('المنتج غير موجود أو سبق حذفه.');
+ await api.rest('catalog_items',{id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null'},{method:'PATCH',body:{available:false,merchant_deleted_at:new Date().toISOString()},prefer:'return=minimal'});
+ const remaining=await api.rest('catalog_items',{select:'id',id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},{forceRefresh:true});
+ if(remaining?.length)throw Error('لم يتم تأكيد إخفاء المنتج. حدّث الصفحة وحاول مرة أخرى.');
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/catalog_items'}}));
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/listing_photos_v5'}}));
  return true;
