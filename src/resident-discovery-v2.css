@@ -94,4 +94,4 @@
 .resident-related-grid .resident-business-copy small{font-size:9px}
 .resident-related-grid .resident-business-copy b{font-size:12px}
 .resident-related-grid .resident-business-copy>span{font-size:10px}
-@media(max-width:360px){.resident-related-grid>.resident-business-card{flex-basis:154px;width:154px}.resident-related-grid .resident-business-photo,.resident-related-grid .resident-business-photo-fallback{height:90px}}
+@media(max-width:420px){.resident-related-grid>.resident-business-card{flex-basis:154px;width:154px}.resident-related-grid .resident-business-photo,.resident-related-grid .resident-business-photo-fallback{height:90px}}
