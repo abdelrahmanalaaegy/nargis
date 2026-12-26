@@ -35,6 +35,8 @@ test('reading the in-app notice does not cancel device delivery',()=>{
 test('notification delivery is filtered by current area and account preferences',()=>{
  assert.match(migration,/target_area_id text/);
  assert.match(migration,/cancel_stale_area_push_v3/);
+ assert.match(migration,/push_job_area_current_v3/);
+ assert.match(migration,/'target_area_id',case when target_area in/);
  assert.match(migration,/notification_delivery_preferences_v3/);
  assert.match(migration,/coalesce\(p\.push_enabled,true\)/);
  assert.match(migration,/muted_categories/);
