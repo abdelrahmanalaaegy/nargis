@@ -1292,13 +1292,16 @@ async function reconcilePushOwnerV1(){
    pushRememberV1('');pushRememberEndpointV1('');
    pushRememberPendingV1(false);
    if(u?.id&&Notification.permission==='granted'){
-    // The browser permission is already granted; the new account's own saved
-    // preference and role eligibility decide whether it may be linked.
+    // Browser permission is origin-wide, but the account preference remains
+    // authoritative. Keep a retry marker until server registration is confirmed.
     const role=pushRoleV1();
     const prefs=await api.rest('notification_delivery_preferences_v3',{
      select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
-    }).catch(()=>[]);
-    if(Array.isArray(prefs)&&prefs[0]?.push_enabled===false)return true;
+    }).catch(()=>null);
+    if(prefs===null)return false;
+    if(!Array.isArray(prefs))return false;
+    if(prefs[0]?.push_enabled===false)return true;
+    pushRememberPendingV1(true);
     await window.nargisSyncPushRegistration();
    }
    return true;
