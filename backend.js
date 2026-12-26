@@ -388,7 +388,8 @@ session=nargisLoadSession();
   catch(error){
    // A server cleanup failure is safe only after the browser confirms that
    // the old local subscription is detached. Never log out on an unknown state.
-   if(error?.localDetached!==true){
+   if(error?.localDetached===true)shutdown=true;
+   else{
     if(!stillCurrent())return;
     const blocked=new Error('تعذر فصل إشعارات الحساب عن هذا الجهاز. لم يتم تسجيل الخروج لحماية خصوصية الحساب. حاول مرة أخرى.');
     blocked.code='NARGIS_PUSH_DETACH_REQUIRED';
