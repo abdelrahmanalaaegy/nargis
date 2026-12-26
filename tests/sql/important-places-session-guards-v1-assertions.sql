@@ -33,6 +33,7 @@ BEGIN
   END IF;
 
   PERFORM * FROM public.important_places_admin_feed_v1();
+  IF NOT public.check_business_name_available_v1('اسم غير موجود للاختبار',NULL) THEN RAISE EXCEPTION 'valid session could not check business name'; END IF;
   PERFORM public.important_place_save_v1(
     NULL,'school','مدرسة اختبار الجلسة','','عنوان اختبار الجلسة',NULL,
     NULL,NULL,NULL,'[]'::jsonb,'',true,80
@@ -82,6 +83,11 @@ BEGIN
   BEGIN
     PERFORM public.mall_suggestion_decide_v1('99999999-9999-4999-8999-999999999999','reject','unknown');
     RAISE EXCEPTION 'invalid session decided mall suggestion';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.check_business_name_available_v1('اسم مرفوض',NULL);
+    RAISE EXCEPTION 'invalid session checked business name';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
