@@ -203,7 +203,7 @@ test('visual lock 03 scopes internal surfaces by role and keeps approved images 
 
  test('branded splash appears once per role session, then refresh uses compact flower loader',()=>{const vm=require('node:vm'),mode=read('boot-mode.js');for(const role of ['resident','business','control']){const values=new Map();const run=type=>{const html={dataset:{bootRole:role}};const sessionStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};vm.runInNewContext(mode,{document:{documentElement:html},sessionStorage,performance:{getEntriesByType:()=>[{type}]}});return html.dataset.launch};assert.equal(run('navigate'),'intro');assert.equal(run('reload'),'resume');assert.equal(run('back_forward'),'resume');}assert.match(mode,/sessionStorage/);for(const p of ['index.html','business.html','control.html']){const h=read(p);assert.ok(h.indexOf('boot-mode.js')<h.indexOf('id="boot-splash"'));assert.ok(h.includes('id="boot-splash"'));assert.ok(h.includes('id="boot-resume"'));assert.ok(h.includes('nargis-petal'));assert.ok(h.includes('resume-shell'));assert.ok(h.includes('nargis-resume-shimmer'));assert.match(h,/nargis-flower-spin \.9s linear infinite/);assert.ok(h.includes('.resume-center>*{display:none!important}'));}const startup=read('startup.js');assert.ok(startup.includes("nargis-react-shell-ready"));assert.ok(startup.includes('450-(performance.now()-started)'));assert.ok(startup.includes("window.addEventListener('nargis-boot-ready'"));assert.doesNotMatch(startup,/petal\.animate|iterations:Infinity|intro\?2300|resume-brand/);});
 
- test('advertising capacity is server bounded and links use explicit destinations',()=>{const sql=read('scripts/smart-ads-schema.sql'),app=read('src/smart-navigation.jsx');assert.match(sql,/slot smallint primary key check\(slot between 1 and 3\)/);assert.match(sql,/enable row level security/);assert.match(sql,/home_ads_admin/);assert.match(app,/#listing\/offer\//);assert.match(app,/prefers-reduced-motion/);const home=read('src/resident-home-workspace.jsx');assert.doesNotMatch(home,/HomeAds/);assert.match(home,/homeAds\.ads\.A01&&<SmartPlacement placement="A01"/);assert.match(home,/useSmartPlacements\(active&&ready,\['A01','A02','A03'\]/);});
+ test('advertising capacity is server bounded and links use explicit destinations',()=>{const sql=read('supabase/migrations/20261207225517_nargis_smart_home_ad_slots.sql'),app=read('src/smart-navigation.jsx');assert.match(sql,/slot smallint primary key check\(slot between 1 and 3\)/);assert.match(sql,/enable row level security/);assert.match(sql,/home_ads_admin/);assert.match(app,/#listing\/offer\//);assert.match(app,/prefers-reduced-motion/);const home=read('src/resident-home-workspace.jsx');assert.doesNotMatch(home,/HomeAds/);assert.match(home,/homeAds\.ads\.A01&&<SmartPlacement placement="A01"/);assert.match(home,/useSmartPlacements\(active&&ready,\['A01','A02','A03'\]/);});
 
  test('discover home section occupies no DOM space for empty, loading, error or demo feeds',()=>{const home=read('src/resident-home-workspace.jsx');assert.match(home,/feed\.state==='ready'&&!feed\.demo&&\(feed\.rows\.length>0\?<section className="resident-section resident-featured">/);assert.ok(home.includes('محلات قريبة منك'));assert.ok(!home.includes('مفيش أنشطة منشورة في المنطقة دي لسه'));assert.ok(!home.includes('resident-business-skeleton'));assert.match(read('src/resident-routes.jsx'),/resident-home-workspace\.jsx/);});
 
@@ -211,3 +211,26 @@ test('visual lock 03 scopes internal surfaces by role and keeps approved images 
 
 test('V4 category sprite is the exact extracted user-reference asset',()=>{const svg=fs.readFileSync('assets/hd/commerce-v4-icons.svg','utf8');const data=svg.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/)[1];const buf=Buffer.from(data,'base64');assert.equal(buf.length,5802);assert.equal(require('node:crypto').createHash('sha256').update(buf).digest('hex'),'fb14920589beb10859b97e94b1ecbeed8f337adc56a313a426ffe6dc5c5d1f0d');});
 test('resident maintenance screen is isolated in a deferred role-only chunk',()=>{const app=read('src/resident-routes.jsx'),module=read('src/resident-maintenance.jsx');assert.match(app,/const ResidentMaintenance=React\.lazy\(\(\)=>import\('\.\/resident-maintenance\.jsx'\)/);assert.match(app,/#maintenance-ui.*LazyRoute/s);assert.match(module,/export function ResidentMaintenance/);assert.match(module,/data-react-maintenance="true"/);assert.match(module,/nargisVisibleSectionIds/);});
+
+test('canonical SQL migrations are the only maintained source; duplicate script copies stay removed',()=>{
+ const pairs=[
+  ['scripts/cleanup-v7-expiry-candidate.sql','supabase/migrations/20261210091105_nargis_cleanup_v7_expiry_sweep.sql'],
+  ['scripts/cleanup-v8-push-candidate.sql','supabase/migrations/20261210093104_nargis_cleanup_v8_stale_push_completion.sql'],
+  ['scripts/growth-notices-v1-runtime.sql','supabase/migrations/20261210051850_nargis_growth_notices_v1_runtime.sql'],
+  ['scripts/merchant-growth-notifications-v1.sql','supabase/migrations/20261210050422_nargis_merchant_growth_notifications_v1.sql'],
+  ['scripts/merchant-growth-v1-quote.sql','supabase/migrations/20261210050532_nargis_merchant_growth_quote_v1.sql'],
+  ['scripts/merchant-growth-v2.sql','supabase/migrations/20261210054007_nargis_merchant_growth_v2.sql'],
+  ['scripts/merchant-trial-v2.sql','supabase/migrations/20261210054335_nargis_merchant_trial_v2.sql'],
+  ['scripts/retire-unused-audience-v1.sql','supabase/migrations/20261210070204_nargis_retire_unused_audience_v1.sql'],
+  ['scripts/smart-ads-schema.sql','supabase/migrations/20261207225517_nargis_smart_home_ad_slots.sql'],
+  ['scripts/smart-ads-v1-operations-fix.sql','supabase/migrations/20261210043403_nargis_smart_ads_v1_advertiser_fix.sql'],
+  ['scripts/smart-ads-v1-operations.sql','supabase/migrations/20261210043311_nargis_smart_ads_v1_operations.sql'],
+  ['scripts/smart-ads-v1-schema.sql','supabase/migrations/20261210042637_nargis_smart_ads_v1_foundation.sql'],
+  ['scripts/smart-ads-v2-fairness.sql','supabase/migrations/20261210054656_nargis_smart_ads_v2_fairness.sql'],
+  ['scripts/smart-ads-v2-hardening-fix.sql','supabase/migrations/20261210055830_nargis_smart_ads_v2_hardening_fix.sql'],
+  ['scripts/smart-ads-v2-hardening.sql','supabase/migrations/20261210055743_nargis_smart_ads_v2_hardening.sql'],
+  ['scripts/smart-notifications-v2.sql','supabase/migrations/20261210055141_nargis_smart_notifications_v2.sql'],
+  ['scripts/smart-push-v1-schema.sql','supabase/migrations/20261210051218_nargis_smart_push_v1_schema.sql']
+ ];
+ for(const [copy,canonical] of pairs){assert.equal(fs.existsSync(copy),false,copy+' should not be maintained twice');assert.equal(fs.existsSync(canonical),true,canonical+' is canonical');}
+});
