@@ -122,6 +122,7 @@ async function waitForServer() {
     assert.equal(await firstCard.locator('.resident-related-photo').count(), 1, 'each card must have one square photo or logo');
     assert.equal(await firstCard.locator('.resident-related-favorite').count(), 1, 'each card must have a small favorite control on the photo');
     assert.equal(await firstCard.locator('.resident-related-card-copy>b').evaluate(el => getComputedStyle(el).whiteSpace), 'nowrap', 'activity name must stay on one line');
+    assert.equal(await firstCard.getByText('جاري التحميل', { exact: true }).count(), 0, 'rating placeholder must be a rating or جديد, never a loading message');
     assert.equal(await firstCard.locator('.lock-card-actions').count(), 0, 'recommendation cards must not show call or WhatsApp actions');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page itself must not overflow horizontally at 360px');
     await page.evaluate(() => window.scrollTo(0, 300));
