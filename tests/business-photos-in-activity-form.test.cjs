@@ -35,3 +35,11 @@ test('business management keeps photo upload separate while the dedicated photo 
  assert.match(routes,/const BusinessPhotoWorkspace=React\.lazy\(/);
  assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\)/);
 });
+
+test('dedicated business photo workspace stylesheet contains only active component styles',()=>{
+ const styles=fs.readFileSync('src/business-photo-workspace.css','utf8');
+ assert.match(styles,/\.activity-photo-slot/);
+ assert.match(styles,/\.activity-photo-file-picker/);
+ assert.match(styles,/\.activity-photo-source/);
+ assert.doesNotMatch(styles,/activity-photo-current|activity-photo-upload|activity-photo-controls|activity-photo-crop-hint|activity-photo-blur|activity-photo-editors|activity-photo-separate/);
+});
