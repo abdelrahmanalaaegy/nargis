@@ -69,7 +69,7 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(adminQueueMigration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.entity_photos/);
  assert.match(adminQueueMigration,/منتج جديد يحتاج المراجعة/);
  assert.match(adminQueueMigration,/صورة جديدة تحتاج المراجعة/);
- assert.match(ratingMigration,/rating:'\|p_business_id/);
+ assert.ok(ratingMigration.includes("'rating:'||p_business_id::text"));
  assert.match(ratingMigration,/rating-reply:/);
  assert.match(ratingMigration,/category='reviews'/);
  assert.match(ratingMigration,/notification_delivery_preferences_v3_categories_check/);
