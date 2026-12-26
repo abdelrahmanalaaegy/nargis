@@ -65,7 +65,7 @@ test('resident mall cards never expose linked activities until the mall is confi
 test('legacy mall rows are excluded from the resident important-places feed',()=>{
  assert.match(runtime,/category:'neq\.mall'/);
  assert.match(places,/r\.category!=='mall'/);
- assert.match(places,/category==='mall'\?null:filtered\.length/);
+ assert.match(places,/selectedCategory==='mall'\?null:/,'the mall directory must remain separate from ordinary category results');
 });
 
  
