@@ -35,7 +35,7 @@ export function createResidentStore(shared) {
       finally{setBusy(false);}
     };
     return <article className="resident-related-card">
-      <a className="resident-related-card-link" href={href} onClick={()=>window.scrollTo(0,0)} aria-label={'عرض '+row.name}>
+      <a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();if(window.location.hash!==href)window.location.hash=href.slice(1);window.scrollTo(0,0);}} aria-label={'عرض '+row.name}>
         <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/>
         <span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span>
       </a>
