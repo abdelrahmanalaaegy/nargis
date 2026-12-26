@@ -29,6 +29,9 @@ test('admin feed and writes are authenticated, admin-guarded, and not exposed as
  assert.match(runtime,/api\.rpc\('business_recommendation_admin_save_v1'/);
  assert.match(backend,/business_recommendation_admin_feed_v1/);
  assert.match(migration,/auth\.uid\(\) is null or not exists\(select 1 from public\.admin_members/);
+ assert.match(migration,/security invoker/);
+ assert.match(migration,/nargis_private\.business_recommendation_admin_feed_v1/);
+ assert.match(migration,/nargis_private\.business_recommendation_admin_save_v1/);
  assert.match(migration,/revoke all on function public\.business_recommendation_admin_feed_v1\(\) from public,anon/);
  assert.match(migration,/revoke all on function public\.business_recommendation_admin_save_v1\(uuid,uuid,uuid,text,integer,boolean\) from public,anon/);
 });
