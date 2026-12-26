@@ -1415,45 +1415,23 @@ async function reconcilePushOwnerV1(){
    pushRememberV1('');pushRememberEndpointV1('');
    pushRememberPendingV1(Notification.permission==='granted');
    if(u?.id&&Notification.permission==='granted'){
-    // Browser permission is origin-wide, but the account preference remains
-    // authoritative. Keep a retry marker until server registration is confirmed.
-    const role=pushRoleV1();
+    // A granted system permission is the only user-facing delivery switch.
+    // Account, role, and current-area checks remain enforced by registration and the server.
     pushRememberPendingV1(true);
-    const prefs=await api.rest('notification_delivery_preferences_v3',{
-     select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
-    }).catch(()=>null);
-    if(prefs===null||!Array.isArray(prefs))return false;
-    if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
     await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
    }
    return true;
   }
   if(saved&&u?.id===saved){
    const role=pushRoleV1();
-   const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'}).catch(()=>null);
-   if(prefs===null||!Array.isArray(prefs))return false;
+   const allowed=typeof Notification!=='undefined'&&Notification.permission==='granted';
    const areaIds=await pushCurrentAreaIdsV1(u.id,role);
-   await pushIdentityWriteV1(u.id,role,prefs[0]?.push_enabled!==false,areaIds);
+   await pushIdentityWriteV1(u.id,role,allowed,areaIds);
    const latest=await api.user();
    if(latest?.id!==u.id||pushRoleV1()!==role||!api.isCurrentSession?.(u.id)){try{await pushIdentityClearV1()}catch{}return false;}
-   if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
+   if(!allowed){pushRememberPendingV1(false);return true;}
   }
   if(pushPendingV1()&&u?.id){
-   const role=pushRoleV1();
-   const prefs=await api.rest('notification_delivery_preferences_v3',{
-    select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
-   }).catch(()=>null);
-   if(prefs===null||!Array.isArray(prefs))return false;
-   if(prefs[0]?.push_enabled===false){
-    if(!saved&&orphanSub){
-     try{await orphanSub.unsubscribe()}catch{}
-     if(await orphanReg?.pushManager?.getSubscription())return false;
-     try{await pushIdentityClearV1()}catch{return false;}
-     if(!await pushCloseNotificationsV1(orphanReg))return false;
-     pushRememberV1('');pushRememberEndpointV1('');
-    }
-    pushRememberPendingV1(false);return true;
-   }
    await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
   }
   return true;
@@ -1537,27 +1515,9 @@ window.nargisNoticePreferencesRead=async function(){
  const deviceStatus=await window.nargisPushStatus();
  return {role,push_status:deviceStatus};
 };
-window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
- return pushIdentityLockV1(async()=>{
- const role=document.body.dataset.appRole;
- if(!['resident','business','control'].includes(role)||!Array.isArray(mutedCategories)||typeof pushEnabled!=='boolean')throw Error('إعدادات إشعارات غير صالحة.');
- const user=await api.user();
- if(!user?.id||!api.isCurrentSession?.(user.id))throw Error('جلسة الحساب تغيرت. أعد فتح التطبيق قبل حفظ إعدادات الإشعارات.');
- const saved=await api.rpc('save_notification_delivery_preferences_v3',{p_role:role,p_muted_categories:mutedCategories,p_push_enabled:pushEnabled});
- if(saved!==true)throw Error('تعذر حفظ تفضيلات الإشعارات.');
- if(user?.id){
-  try{
-   const areaIds=await pushCurrentAreaIdsV1(user.id,role);
-   await pushIdentityWriteV1(user.id,role,pushEnabled,areaIds);
-   const latest=await api.user();
-   if(latest?.id!==user.id||pushRoleV1()!==role||!api.isCurrentSession?.(user.id)){try{await pushIdentityClearV1()}catch{}throw Error('تغير الحساب أثناء حفظ تفضيلات الإشعارات.');}
-  }catch{
-   try{await pushIdentityClearV1()}catch{}
-   throw Error('تم حفظ الإعدادات، لكن تعذر تحديث حماية الإشعارات على الجهاز. أعد فتح التطبيق وحاول مرة أخرى.');
-  }
- }
+window.nargisNoticePreferencesSave=async function(){
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted')return window.nargisSyncPushRegistration();
  return true;
- });
 };
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business','control'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
 window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset.appRole){
