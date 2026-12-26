@@ -37,7 +37,7 @@ test('notification destinations are opened only after a successful read receipt'
  assert.match(route,/safeLegacyNoticeDestination13\(rawDestination,role\)/);
  assert.match(route,/nargisSmartNoticeOpen\(id\)!==true/);
  assert.match(route,/if\(destination&&destination!=='#notices'\)location\.hash=destination/);
- assert.match(route,/#notices\/\+page12\(raw\)\+'\?'/);
+ assert.match(route,/location\.hash='#notices\/'\+page12\(raw\)\+'\?'/);
  assert.match(route,/else if\(current\(v\)\)route\(\)/);
 });
 
