@@ -342,7 +342,7 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
  if(!businessIds.length)return {ids:[],signedOut:false};
  const user=await api.user();ensureActive();
  if(!user)return {ids:[],signedOut:true};
- const rows=await api.rest('favorites',{select:'business_id,businesses!inner(id)',user_id:'eq.'+user.id,business_id:'in.('+businessIds.join(',')+')','businesses.status':'eq.approved','businesses.paused':'eq.false','businesses.deleted_at':'is.null',limit:String(businessIds.length)},{signal});
+ const rows=await api.rest('favorites',{select:'business_id,businesses!inner(id)',user_id:'eq.'+user.id,business_id:'in.('+businessIds.join(',')+')','businesses.status':'eq.approved','businesses.paused':'eq.false','businesses.deleted_at':'is.null','businesses.mall_place_id':'is.null',limit:String(businessIds.length)},{signal});
  ensureActive();
  return {ids:rows.map(row=>String(row.business_id)),signedOut:false};
 };
@@ -844,7 +844,7 @@ window.nargisListingData=async function(kind,id,{signal}={}){
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
  ensureActive();
  const table=kind==='offer'?'offers':'catalog_items',p=queryParams(table,{area:'all'});
- p.id='eq.'+id;p.status='eq.approved';p['businesses.status']='eq.approved';p['businesses.paused']='eq.false';p['businesses.deleted_at']='is.null';p.limit='1';
+ p.id='eq.'+id;p.status='eq.approved';p['businesses.status']='eq.approved';p['businesses.paused']='eq.false';p['businesses.deleted_at']='is.null';p['businesses.mall_place_id']='is.null';p.limit='1';
  const [row]=await api.rest(table,p,{signal});
  ensureActive();
  return row||null;

@@ -26,7 +26,7 @@ export default function BusinessRecommendationAdminPanel({ready}){
  const save=async event=>{
   event.preventDefault();if(busy)return;setBusy(true);setNotice('');
   try{
-   const duplicate=data.relations.find(row=>row.id!==form.id&&((row.source_subcategory_id===form.source_subcategory_id&&row.target_subcategory_id===form.target_subcategory_id)||(form.relationship_type==='similar'&&row.relationship_type==='similar'&&row.source_subcategory_id===form.target_subcategory_id&&row.target_subcategory_id===form.source_subcategory_id)));
+   const duplicate=data.relations.find(row=>row.is_active===true&&row.id!==form.id&&((row.source_subcategory_id===form.source_subcategory_id&&row.target_subcategory_id===form.target_subcategory_id)||(form.relationship_type==='similar'&&row.relationship_type==='similar'&&row.source_subcategory_id===form.target_subcategory_id&&row.target_subcategory_id===form.source_subcategory_id)));
    if(duplicate)throw Error('العلاقة بين التخصصين موجودة بالفعل. عدّل العلاقة المسجلة بدلًا من تكرارها.');
    await window.nargisBusinessRecommendationAdminSave(form);
    setForm(null);setNotice('تم حفظ العلاقة. ستُستخدم في الترشيحات الجديدة فورًا.');

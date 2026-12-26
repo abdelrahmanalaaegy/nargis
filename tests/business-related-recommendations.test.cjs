@@ -140,3 +140,15 @@ test('resident recommendations use the only explicitly anonymous read-only RPC',
  assert.match(backend,/if\(options\.public===true&&!nargisIsPublicReadRpc\(name\)\)/);
  assert.match(referenceUi,/api\.rpc\('business_related_recommendations_v1',[\s\S]*\{signal,public:true\}\)/);
 });
+
+
+test('resident favorites and direct listing details both exclude mall-linked businesses',()=>{
+ const favoriteStart=runtime.indexOf('window.nargisFavoriteBusinessIds=async function');
+ const favoriteEnd=runtime.indexOf('window.nargisRoleHomeFeed=',favoriteStart);
+ const favoriteQuery=runtime.slice(favoriteStart,favoriteEnd);
+ assert.match(favoriteQuery,/'businesses\.mall_place_id':'is\.null'/);
+ const listingStart=runtime.indexOf('window.nargisListingData=async function');
+ const listingEnd=runtime.indexOf('window.nargisAdsRead=',listingStart);
+ const listingQuery=runtime.slice(listingStart,listingEnd);
+ assert.match(listingQuery,/p\['businesses\.mall_place_id'\]='is\.null'/);
+});
