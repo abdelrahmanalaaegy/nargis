@@ -1,4 +1,7 @@
 -- Admin-managed, explicit taxonomy relationships for smart business recommendations.
+create schema if not exists nargis_private;
+grant usage on schema nargis_private to authenticated;
+
 alter table public.business_recommendation_relations
   add column if not exists id uuid default gen_random_uuid();
 
@@ -12,7 +15,7 @@ alter table public.business_recommendation_relations
 create unique index if not exists business_recommendation_relations_id_uidx
   on public.business_recommendation_relations(id);
 
-create or replace function public.business_recommendation_admin_feed_v1()
+create or replace function nargis_private.business_recommendation_admin_feed_v1()
 returns jsonb
 language plpgsql
 stable
@@ -43,7 +46,7 @@ begin
 end
 $function$;
 
-create or replace function public.business_recommendation_admin_save_v1(
+create or replace function nargis_private.business_recommendation_admin_save_v1(
  p_id uuid,
  p_source_subcategory_id uuid,
  p_target_subcategory_id uuid,
@@ -92,6 +95,35 @@ begin
  end if;
  return jsonb_build_object('state','saved','id',v_id);
 end
+$function$;
+
+revoke all on function nargis_private.business_recommendation_admin_feed_v1() from public;
+revoke all on function nargis_private.business_recommendation_admin_save_v1(uuid,uuid,uuid,text,integer,boolean) from public;
+grant execute on function nargis_private.business_recommendation_admin_feed_v1() to authenticated;
+grant execute on function nargis_private.business_recommendation_admin_save_v1(uuid,uuid,uuid,text,integer,boolean) to authenticated;
+
+create or replace function public.business_recommendation_admin_feed_v1()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path=''
+as $function$
+ select nargis_private.business_recommendation_admin_feed_v1()
+$function$;
+
+create or replace function public.business_recommendation_admin_save_v1(
+ p_id uuid,p_source_subcategory_id uuid,p_target_subcategory_id uuid,
+ p_relationship_type text,p_priority integer,p_is_active boolean
+)
+returns jsonb
+language sql
+security invoker
+set search_path=''
+as $function$
+ select nargis_private.business_recommendation_admin_save_v1(
+  p_id,p_source_subcategory_id,p_target_subcategory_id,p_relationship_type,p_priority,p_is_active
+ )
 $function$;
 
 revoke all on function public.business_recommendation_admin_feed_v1() from public,anon;
