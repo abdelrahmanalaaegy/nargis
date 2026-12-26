@@ -12,7 +12,7 @@ on:
       - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
       - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
       - 'supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql'
-      - 'supabase/migrations/20261226030000_nargis_important_places_single_select_policy_v2.sql'
+      - 'supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql'
       - 'tests/sql/taxonomy-review-fixture.sql'
       - 'tests/sql/taxonomy-review-assertions.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
@@ -31,7 +31,7 @@ on:
       - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
       - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
       - 'supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql'
-      - 'supabase/migrations/20261226030000_nargis_important_places_single_select_policy_v2.sql'
+      - 'supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql'
       - 'tests/sql/business-compliance-taxonomy-fixture.sql'
       - 'tests/sql/business-compliance-taxonomy-assertions.sql'
       - 'tests/sql/important-places-v1-fixture.sql'
@@ -118,6 +118,6 @@ jobs:
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-session-guards-v1-assertions.sql
-          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226030000_nargis_important_places_single_select_policy_v2.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-single-select-policy-v2-assertions.sql
 
