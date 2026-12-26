@@ -3,7 +3,7 @@ import {BackLink} from './smart-navigation.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
-import {useResidentFavoriteState,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
+import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
 
 const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني',whatsapp_group:'جروب واتساب'};
 const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
@@ -20,6 +20,30 @@ function visibleBusinessSocialLinks(value){
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
   const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
+  function ResidentRelatedCard({row,index,rating,ratingState,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
+    const [optimisticSaved,setOptimisticSaved]=useState(false),[busy,setBusy]=useState(false);
+    const saved=storedSaved||optimisticSaved;
+    useEffect(()=>{if(favoriteState==='loading'&&!storedSaved)setOptimisticSaved(false);},[favoriteState,storedSaved,row.id]);
+    const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
+    const save=async()=>{
+      if(busy||saved||favoriteState==='loading')return;
+      setOptimisticSaved(true);setBusy(true);
+      try{
+        const status=await window.nargisSaveFavorite?.(row.id);
+        if(status==='saved'){onFavoriteSaved?.(row.id);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}
+        else setOptimisticSaved(false);
+      }catch{setOptimisticSaved(false);}
+      finally{setBusy(false);}
+    };
+    return <article className="resident-related-card">
+      <a className="resident-related-card-link" href={href} onClick={()=>window.scrollTo(0,0)} aria-label={'عرض '+row.name}>
+        <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/>
+        <span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve state={ratingState}/></span>
+      </a>
+      {!row.demo&&<button className={'resident-related-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={16}/></button>}
+    </article>;
+  }
+
   function StoreLoyalty({id,ready}) {
    const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
    const mounted=useRef(false);
@@ -43,7 +67,7 @@ export function createResidentStore(shared) {
     const [catalogKind,setCatalogKind]=useState('all');
     const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
     const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
-    const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).map(item=>({...item,area:areaName(item.area_id),category:item.subcategory_name||catName(item.category_id),match_reason:item.match_reason||'',publicPhone:null,demo:false}));
+    const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).slice(0,10).map(item=>({...item,category:item.subcategory_name||catName(item.category_id),demo:false}));
     const relatedRatings=useRatingSummaries(relatedRows,active&&ready&&relatedBusinesses.state==='ready');
     const relatedFavoriteState=useResidentFavoriteState(relatedRows,active&&ready,relatedBusinesses.state==='ready',false);
     const saved=favoriteState.ids.has(String(id));
@@ -97,9 +121,9 @@ export function createResidentStore(shared) {
         <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
-        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedRows.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
-          <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
-          <div className="resident-related-grid">{relatedRows.map((row,index)=><div className="resident-related-card" key={row.id}><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved}/>{row.match_reason?<small className="resident-related-match-reason">{row.match_reason}</small>:null}</div>)}</div>
+        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedRows.length>0?<section className="resident-section resident-related-section" aria-label="قد تهمك">
+          <div className="resident-section-head"><div><h2>قد تهمك</h2></div></div>
+          <div className="resident-related-grid">{relatedRows.map((row,index)=><ResidentRelatedCard key={row.id} row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved}/>)}</div>
         </section>:null}
       </>:null}
     </main>;
