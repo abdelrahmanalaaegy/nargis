@@ -17,9 +17,11 @@ test('unread count stays synchronized while the inbox is open', () => {
   assert.match(bell, /\},\[ready\]\)/);
 });
 
-test('authentication changes remain observed while polling is paused', () => {
+test('authentication changes reset the badge and merchant nav receives the count', () => {
   assert.match(bell, /window\.addEventListener\('nargis-auth-changed',authChanged\)/);
   assert.match(bell, /onCountChange\?\.\(0\);refresh\(\)/);
   assert.match(bell, /if\(timer\)clearInterval\(timer\)/);
   assert.match(bell, /removeEventListener\('nargis-auth-changed',authChanged\)/);
+  assert.match(source, /onCountChange=\{setUnreadCount\}/);
+  assert.match(source, /href==='#notices'&&unreadCount>0/);
 });
