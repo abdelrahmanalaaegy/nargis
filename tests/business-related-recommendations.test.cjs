@@ -69,6 +69,15 @@ test('overlapping relationship rules return each business once and prefer the st
  assert.match(dedupeMigration,/relation\.relationship_type='similar'[\s\S]*relation\.source_subcategory_id=target\.subcategory_id[\s\S]*relation\.target_subcategory_id=source\.subcategory_id/);
 });
 
+test('similar relation writes serialize by canonical unordered specialty pair before row locks',()=>{
+ const fn=dedupeMigration.slice(dedupeMigration.indexOf("create or replace function nargis_private.business_recommendation_admin_save_v1"));
+ const lock=fn.indexOf('pg_advisory_xact_lock(hashtextextended(');
+ const rowLock=fn.indexOf('for update');
+ assert.ok(lock>=0,'similar writes must take a transaction-scoped pair lock');
+ assert.ok(rowLock>lock,'pair lock must be acquired before any relation row lock');
+ assert.match(fn,/least\(p_source_subcategory_id,p_target_subcategory_id\)::text[\\s\\S]*greatest\(p_source_subcategory_id,p_target_subcategory_id\)::text/);
+});
+
 test('overlap fixture keeps complementary direction separate from symmetric similar relation',()=>{
  const assertions=fs.readFileSync('tests/sql/business-related-recommendations-assertions.sql','utf8');
  assert.match(assertions,/values\(v_bakery,v_dairy,'complementary',20,true\)/);
