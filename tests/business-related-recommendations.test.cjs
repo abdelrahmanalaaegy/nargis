@@ -16,7 +16,7 @@ test('business detail page loads related activities and hides empty or failed re
  assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
  assert.match(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
- assert.match(workspace,/encodeURIComponent\(item\.id\)/);
+ assert.match(workspace,/encodeURIComponent\(id\)/);
  assert.match(css,/resident-related-grid/);
  assert.match(css,/@media\(max-width:420px\)/);
 });
