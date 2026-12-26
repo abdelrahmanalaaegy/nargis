@@ -66,6 +66,9 @@ test('inbox settings, device permission, and safe admin destinations are wired',
 test('app origins cannot cross-register or read another app role',()=>{
  assert.match(migration,/push_role_origin_allowed_v1/);
  assert.match(migration,/push_role_member_allowed_v1/);
+ assert.match(migration,/substring\(n\.event_key from '\^request:/);
+ assert.match(migration,/where endpoint=p_endpoint and user_id=uid and app_role=p_role/);
+ assert.match(migration,/v_record_id:=new\.business_id::text/);
  assert.match(migration,/elnargis\.pages\.dev/);
  assert.match(migration,/nargis-business\.pages\.dev/);
  assert.match(migration,/nargis-admin\.pages\.dev/);
