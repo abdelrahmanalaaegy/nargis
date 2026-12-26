@@ -75,7 +75,7 @@ test('similar relation writes serialize by canonical unordered specialty pair be
  const rowLock=fn.indexOf('for update');
  assert.ok(lock>=0,'similar writes must take a transaction-scoped pair lock');
  assert.ok(rowLock>lock,'pair lock must be acquired before any relation row lock');
- assert.match(fn,/least\(p_source_subcategory_id,p_target_subcategory_id\)::text[\\s\\S]*greatest\(p_source_subcategory_id,p_target_subcategory_id\)::text/);
+ assert.match(fn,/least\(p_source_subcategory_id,p_target_subcategory_id\)::text[\s\S]*greatest\(p_source_subcategory_id,p_target_subcategory_id\)::text/);
 });
 
 test('overlap fixture keeps complementary direction separate from symmetric similar relation',()=>{
