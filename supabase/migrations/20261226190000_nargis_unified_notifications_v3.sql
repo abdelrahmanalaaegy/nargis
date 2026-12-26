@@ -740,7 +740,7 @@ create trigger nargis_cancel_stale_area_push_v3 after update of area_id on publi
 
 -- Exact unread count for the active app role; the same RLS area rules apply.
 create function public.notification_unread_count_v3(p_role text)
-returns integer language plpgsql security invoker set search_path='' as $
+returns integer language plpgsql security invoker set search_path='' as $unread$
 declare v_smart integer:=0; v_account integer:=0;
 begin
   perform nargis_private.require_active_session();
@@ -764,7 +764,7 @@ begin
         'loyalty_programs','group_campaigns','request_replies','entity_photos');
   end if;
   return coalesce(v_smart,0)+coalesce(v_account,0);
-end $;
+end $unread$;
 revoke all on function public.notification_unread_count_v3(text) from public,anon,authenticated;
 grant execute on function public.notification_unread_count_v3(text) to authenticated;
 
