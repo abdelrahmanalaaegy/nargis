@@ -164,7 +164,7 @@ test('Foreground Push immediately refreshes the open app unread counter',async()
 });
 
 test('Push registration, logout and account replacement share the same Web Lock',()=>{
- assert.match(uiSource,/navigator\\.locks\\?\\.request/);
- assert.match(uiSource,/pushIdentityLockV1\\(\\(\\)=>pushLinkCurrentSubscriptionV1\\(\\)\\)/);
- assert.match(uiSource,/api\\.isCurrentSession\\?\\.\(u\\.id\)/);
+ assert.ok(uiSource.includes("navigator.locks?.request"));
+ assert.ok(uiSource.includes("pushIdentityLockV1(()=>pushLinkCurrentSubscriptionV1())"));
+ assert.ok(uiSource.includes("api.isCurrentSession?.(u.id)"));
 });
