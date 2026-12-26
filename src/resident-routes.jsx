@@ -9,7 +9,7 @@ export function createResidentRoutes(shared) {
   const ListingDetail=React.lazy(()=>import('./smart-navigation.jsx').then(m=>({default:m.ListingDetail})));
   let offersPromise,storePromise;
   const loadOffers=()=>offersPromise ||= import('./resident-offers.jsx').then(m=>m.createResidentOffers({Icon,ContentSkeleton,ReferenceCategoryArt}));
-  const loadStore=()=>storePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ReferenceCategoryArt,catName,areaName}));
+  const loadStore=()=>storePromise ||= import('./resident-store-workspace.jsx').then(m=>m.createResidentStore({Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}));
   const ResidentOffers=React.lazy(()=>loadOffers().then(Component=>({default:Component})));
   const ResidentStore=React.lazy(()=>loadStore().then(Component=>({default:Component})));
   return function ResidentRoutes({routeHash,legacyReady,residentDiscoveryStylesReady,setInstallSlot}) {
