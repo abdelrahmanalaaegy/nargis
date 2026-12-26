@@ -58,12 +58,14 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(inbox,/window\.nargisNoticePreferencesSave/);
  assert.match(inbox,/window\.nargisEnablePush/);
  assert.ok(worker.includes('request-admin')&&worker.includes('moderation_appeals')&&worker.includes('account_requests'));
+ assert.match(worker,/TTL:604800/);
  assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
  assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
 });
 
 test('app origins cannot cross-register or read another app role',()=>{
  assert.match(migration,/push_role_origin_allowed_v1/);
+ assert.match(migration,/push_role_member_allowed_v1/);
  assert.match(migration,/elnargis\.pages\.dev/);
  assert.match(migration,/nargis-business\.pages\.dev/);
  assert.match(migration,/nargis-admin\.pages\.dev/);
