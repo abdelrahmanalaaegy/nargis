@@ -55,6 +55,7 @@ async function notices13(v,raw){
  const labels=[
   ['requests','طلبات مناسبة ونشاطات قريبة'],
   ['replies','الردود على طلباتك'],
+  ['reviews','التقييمات والردود'],
   ['business_status','حالة النشاط والاعتماد'],
   ['catalog','المنتجات والخدمات'],
   ['offers','العروض'],
