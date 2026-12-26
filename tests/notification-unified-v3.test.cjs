@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
-const migration=fs.readFileSync('supabase/migrations/20261226190000_nargis_unified_notifications_v3.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226162131_nargis_unified_notifications_v3.sql','utf8');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const inbox=fs.readFileSync('n13.js','utf8');
 const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
