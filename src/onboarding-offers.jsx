@@ -68,13 +68,13 @@ export function PushOffer({role,ready,routeHash,Icon}){
  const dialog=useRef(null),generation=useRef(0),inFlight=useRef(false);
  const [candidate,setCandidate]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[authRevision,setAuthRevision]=useState(0);
  const key='nargis-push-onboarding-v2:'+role;
- const home=routeHash===(role==='business'?'#mine':'#home');
+ const home=routeHash===(role==='business'?'#mine':role==='control'?'#admin-center':'#home');
  const deferred=()=>{let saved='';try{saved=localStorage.getItem(key)||''}catch{}return saved==='enabled'||Number(saved)>Date.now()};
  const remember=value=>{try{localStorage.setItem(key,value)}catch{}};
  const close=(defer=false)=>{if(defer)remember(String(Date.now()+7*86400000));setCandidate(false);setError('')};
  useEffect(()=>{const changed=()=>{generation.current++;setCandidate(false);setError('');setAuthRevision(x=>x+1)};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed)},[]);
  useEffect(()=>{
-  if(!ready||!home||!['resident','business'].includes(role)){setCandidate(false);return}
+  if(!ready||!home||!['resident','business','control'].includes(role)){setCandidate(false);return}
   let alive=true,timer;
   const run=async()=>{
    if(!alive||!home)return;
@@ -101,7 +101,7 @@ export function PushOffer({role,ready,routeHash,Icon}){
    if(await window.nargisEnablePush()!==true)throw Error('تعذر تفعيل الإشعارات. حاول مرة أخرى.');
    if(epoch!==generation.current)return;
    remember('enabled');close();
-   window.nargisSuccessV51?.('تم تفعيل الإشعارات على الجهاز، وسيتم ربطها بحسابك بعد تسجيل الدخول أو اعتماد النشاط.');
+   window.nargisSuccessV51?.('تم تفعيل الإشعارات وربط هذا الجهاز بحسابك.');
    window.dispatchEvent(new Event('nargis-notices-changed'));
   }catch(e){
    if(epoch!==generation.current)return;
@@ -109,13 +109,13 @@ export function PushOffer({role,ready,routeHash,Icon}){
    else setError(window.nargisSafeUiErrorMessage?.(e,'تعذر تفعيل الإشعارات. حاول مرة أخرى.')||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');
   }finally{inFlight.current=false;setBusy(false)}
  };
- if(!['resident','business'].includes(role)||!ready)return null;
+ if(!['resident','business','control'].includes(role)||!ready)return null;
  return <dialog ref={dialog} className={'install-offer install-offer-'+role+' push-offer'} aria-labelledby="push-offer-title" aria-describedby="push-offer-desc" onCancel={e=>{e.preventDefault();if(!busy)close(true)}} onClick={e=>{if(e.target===e.currentTarget&&!busy)close(true)}}>
   <div className="install-offer-body">
    <button type="button" className="install-offer-close" aria-label="إغلاق" disabled={busy} onClick={()=>close(true)}>×</button>
    <div className="install-offer-art"><span className="install-offer-device"><Icon name="bell" size={54}/></span></div>
    <h2 id="push-offer-title">خليك على اطلاع بكل جديد 🔔</h2>
-   <p id="push-offer-desc">{role==='business'?'اعرف أول بأول طلبات العملاء وتحديثات نشاطك ورسائل الإدارة، حتى والتطبيق مقفول.':'تابع الردود على طلباتك والعروض المهمة ورسائل النرجس، حتى والتطبيق مقفول.'}</p>
+   <p id="push-offer-desc">{role==='business'?'اعرف أول بأول طلبات العملاء وتحديثات نشاطك ورسائل الإدارة، حتى والتطبيق مقفول.':role==='control'?'تابع الأنشطة والبلاغات والطلبات التي تحتاج مراجعتك، حتى والتطبيق مقفول.':'تابع الردود على طلباتك والعروض المهمة ورسائل النرجس، حتى والتطبيق مقفول.'}</p>
    <p className="muted">تقدر توقف الإشعارات أو تغيّر تفضيلاتك في أي وقت.</p>
    {error&&<p role="status" className="install-offer-guide">{error}</p>}
    <button type="button" className="install-offer-primary" id="push-offer-enable" disabled={busy||(typeof Notification!=='undefined'&&Notification.permission==='denied')} onClick={enable}>{busy?'جاري التفعيل…':'فعّل الإشعارات'}</button>
