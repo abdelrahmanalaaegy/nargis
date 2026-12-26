@@ -588,7 +588,7 @@ window.nargisOfferCategories=async({signal}={})=>{const rows=await api.rest('app
 window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
  if(!id||typeof id!=='string'||id.length>80)return [];
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const rows=await api.rpc('business_related_recommendations_v1',{p_business_id:id},{signal});
+ const rows=await api.rpc('business_related_recommendations_v1',{p_business_id:id},{signal,public:true});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return Array.isArray(rows)?rows.filter(row=>row&&row.id&&row.id!==id).slice(0,8):[];
 };
