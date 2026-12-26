@@ -67,3 +67,9 @@ test('legacy mall rows are excluded from the resident important-places feed',()=
  assert.match(places,/r\.category!=='mall'/);
  assert.match(places,/category==='mall'\?null:filtered\.length/);
 });
+
+ 
+test('new important-place entries cannot create malls outside the dedicated mall directory',()=>{
+ assert.match(places,/categories\.filter\(x=>form\.id\|\|x\[0\]!=='mall'\)/);
+ assert.match(places,/mall_place_id/);
+});
