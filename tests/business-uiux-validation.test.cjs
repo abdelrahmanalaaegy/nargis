@@ -75,11 +75,11 @@ test('business tools avoid duplicate status and product shortcuts and open loyal
   const merchant=read('n05.js');
   const tools=business.slice(business.indexOf('aria-label="أدوات النشاط"'),business.indexOf('aria-label="أدوات النشاط"')+1100);
   assert.doesNotMatch(tools,/الحالة والمواعيد|#business-life/);
-  assert.doesNotMatch(tools,/<span>المنتجات<\\/span>|#catalog-tools/);
+  assert.ok(!tools.includes('<span>المنتجات</span>')&&!tools.includes('#catalog-tools'));
   assert.match(tools,/طلبات الجيران/);
   assert.match(tools,/التوثيق والولاء/);
-  assert.match(merchant,/href="#merchant-program\\/loyalty_programs\/\$\{id\}"/);
-  assert.match(merchant,/href="#merchant-program\\/group_campaigns\/\$\{id\}"/);
+  assert.ok(merchant.includes('href="#merchant-program/loyalty_programs/${id}"'));
+  assert.ok(merchant.includes('href="#merchant-program/group_campaigns/${id}"'));
   assert.match(merchant,/async function merchantProgram05/);
   assert.match(merchant,/id="merchant-loyalty-form"/);
   assert.match(merchant,/id="merchant-group-form"/);
