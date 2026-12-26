@@ -338,6 +338,11 @@ session=nargisLoadSession();
    }
    try{db?.close()}catch{}
   }
+  if(typeof registration?.getNotifications==='function'){
+   try{for(const notice of await registration.getNotifications())notice.close();}
+   catch{const e=new Error('تعذر إغلاق إشعارات الحساب السابق على الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
+  }
+
   try{
    localStorage.removeItem('nargis-push-owner-v1');
    localStorage.removeItem('nargis-push-endpoint-v1');
