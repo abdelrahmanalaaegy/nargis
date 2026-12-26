@@ -1,4 +1,4 @@
-import { PREVIEW_IMAGES } from '../preview/assets.js';
+import { PREVIEW_IMAGES } from '../preview/_assets.js';
 const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
