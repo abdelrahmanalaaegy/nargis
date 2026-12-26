@@ -13,6 +13,7 @@ const businessState={pending:'قيد المراجعة',approved:'منشور',rej
   const BusinessManage=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessManage})));
   const MerchantGrowth=React.lazy(()=>import('./merchant-ads-v2.jsx'));
   const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
+  const BusinessPhotoWorkspace=React.lazy(()=>import('./business-photo-workspace.jsx').then(m=>({default:m.BusinessPhotoWorkspace})));
 
   return function BusinessRoutes({routeHash,legacyReady}) {
     return <>
@@ -21,6 +22,7 @@ const businessState={pending:'قيد المراجعة',approved:'منشور',rej
       {routeHash==='#mine'&&<LazyRoute key={routeHash}><BusinessHome active ready={legacyReady}/></LazyRoute>}
       {(routeHash==='#business/new'||routeHash.startsWith('#edit/'))&&<LazyRoute key={routeHash}><BusinessForm key={'business-form:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon}}/></LazyRoute>}
       {(routeHash.startsWith('#manage/')||routeHash.startsWith('#item/'))&&<LazyRoute key={routeHash}><BusinessManage key={'business-manage:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon,ReferenceCategoryArt,businessState}}/></LazyRoute>}
+      {routeHash.startsWith('#photo/business/')&&<LazyRoute key={routeHash}><BusinessPhotoWorkspace active ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
     </>;
   };
 }
