@@ -276,7 +276,7 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
 -- same category and per-device opt-out settings as smart notices.
 create or replace function nargis_growth_private.legacy_notice_push_v1()
 returns trigger language plpgsql security definer set search_path='' as $notify1$
-declare target_role text; target_category text;
+declare target_role text; target_category text; target_area text;
 begin
   target_role:=case
     when new.entity_type in ('businesses','business_verifications') then 'business'
@@ -301,12 +301,43 @@ begin
     else 'system' end;
   if target_role is null then return new; end if;
 
+  if new.entity_type in ('community_posts','reply_received') then
+    select area_id into target_area from public.community_posts where id=new.entity_id;
+  elsif new.entity_type='reports' then
+    select coalesce(p.area_id,b.area_id,bo.area_id,bc.area_id) into target_area
+    from public.reports r
+    left join public.community_posts p on p.id=r.post_id
+    left join public.businesses b on b.id=r.business_id
+    left join public.offers o on o.id=r.offer_id
+    left join public.businesses bo on bo.id=o.business_id
+    left join public.catalog_items ci on ci.id=r.catalog_id
+    left join public.businesses bc on bc.id=ci.business_id
+    where r.id=new.entity_id;
+  elsif new.entity_type in ('businesses','business_verifications') then
+    select area_id into target_area from public.businesses where id=new.entity_id;
+  elsif new.entity_type='catalog_items' then
+    select b.area_id into target_area from public.catalog_items i join public.businesses b on b.id=i.business_id where i.id=new.entity_id;
+  elsif new.entity_type='entity_photos' then
+    select coalesce(b.area_id,p.area_id) into target_area from public.entity_photos ep
+      left join public.businesses b on b.id=ep.business_id
+      left join public.community_posts p on p.id=ep.post_id
+      where ep.id=new.entity_id;
+  elsif new.entity_type='offers' then
+    select b.area_id into target_area from public.offers o join public.businesses b on b.id=o.business_id where o.id=new.entity_id;
+  elsif new.entity_type='request_replies' then
+    select b.area_id into target_area from public.request_replies rr join public.businesses b on b.id=rr.business_id where rr.id=new.entity_id;
+  elsif new.entity_type='loyalty_programs' then
+    select b.area_id into target_area from public.loyalty_programs lp join public.businesses b on b.id=lp.business_id where lp.id=new.entity_id;
+  elsif new.entity_type='group_campaigns' then
+    select b.area_id into target_area from public.group_campaigns gc join public.businesses b on b.id=gc.business_id where gc.id=new.entity_id;
+  end if;
+
   insert into nargis_growth_private.push_jobs_v1(subscription_id,source_key,payload,available_at)
   select s.id,'legacy:'||new.id,
     jsonb_build_object(
       'id','legacy:'||new.id,
       'title',case when new.entity_type='reply_received' then 'رد جديد على طلبك' else 'تحديث من النرجس' end,
-      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true,'category',target_category
+      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true,'category',target_category,'target_area_id',case when target_area in ('n1','n2') then target_area else null end
     ),now()
   from nargis_growth_private.push_subscriptions_v1 s
   left join public.notification_delivery_preferences_v3 p
@@ -341,6 +372,47 @@ set payload=j.payload||jsonb_build_object('category',
 from public.account_notices n
 where j.source_key='legacy:'||n.id and j.notice_id is null
   and j.payload->>'category' is null;
+
+-- Backfill area context for already queued legacy account-notice deliveries.
+update nargis_growth_private.push_jobs_v1 j
+set payload=j.payload||jsonb_build_object('target_area_id',area.area_id)
+from public.account_notices n
+cross join lateral (
+  select case
+    when n.entity_type in ('community_posts','reply_received') then
+      (select p.area_id from public.community_posts p where p.id=n.entity_id)
+    when n.entity_type='reports' then (
+      select coalesce(p.area_id,b.area_id,bo.area_id,bc.area_id)
+      from public.reports r
+      left join public.community_posts p on p.id=r.post_id
+      left join public.businesses b on b.id=r.business_id
+      left join public.offers o on o.id=r.offer_id
+      left join public.businesses bo on bo.id=o.business_id
+      left join public.catalog_items ci on ci.id=r.catalog_id
+      left join public.businesses bc on bc.id=ci.business_id
+      where r.id=n.entity_id
+    )
+    when n.entity_type in ('businesses','business_verifications') then
+      (select b.area_id from public.businesses b where b.id=n.entity_id)
+    when n.entity_type='catalog_items' then
+      (select b.area_id from public.catalog_items i join public.businesses b on b.id=i.business_id where i.id=n.entity_id)
+    when n.entity_type='entity_photos' then
+      (select coalesce(b.area_id,p.area_id) from public.entity_photos ep
+       left join public.businesses b on b.id=ep.business_id
+       left join public.community_posts p on p.id=ep.post_id where ep.id=n.entity_id)
+    when n.entity_type='offers' then
+      (select b.area_id from public.offers o join public.businesses b on b.id=o.business_id where o.id=n.entity_id)
+    when n.entity_type='request_replies' then
+      (select b.area_id from public.request_replies rr join public.businesses b on b.id=rr.business_id where rr.id=n.entity_id)
+    when n.entity_type='loyalty_programs' then
+      (select b.area_id from public.loyalty_programs lp join public.businesses b on b.id=lp.business_id where lp.id=n.entity_id)
+    when n.entity_type='group_campaigns' then
+      (select b.area_id from public.group_campaigns gc join public.businesses b on b.id=gc.business_id where gc.id=n.entity_id)
+    else null end as area_id
+) area
+where j.source_key='legacy:'||n.id and j.notice_id is null
+  and j.payload->>'target_area_id' is null
+  and area.area_id in ('n1','n2');
 
 
 -- The existing automatic events now receive explicit categories and area scope.
