@@ -12,7 +12,7 @@ const userA='10000000-0000-4000-8000-000000000001';
 const userB='10000000-0000-4000-8000-000000000002';
 
 function makeWorker(identity,host='elnargis.pages.dev'){
- const handlers={},shown=[],closed=[];
+ const handlers={},shown=[],closed=[],clients=[{messages:[],postMessage(message){this.messages.push(message);}}];
  const store=new Map(identity? [['active',identity]]:[]);
  const indexedDB={
   open(){
@@ -40,11 +40,11 @@ function makeWorker(identity,host='elnargis.pages.dev'){
   addEventListener:(name,handler)=>handlers[name]=handler,
   registration:{showNotification:async(title,options)=>shown.push({title,options})},
   skipWaiting:async()=>{},
-  clients:{matchAll:async()=>[],openWindow:async()=>null}
+  clients:{matchAll:async()=>clients,openWindow:async()=>null}
  };
  const context=vm.createContext({self,indexedDB,URL,console,caches:{},fetch:async()=>{throw Error('unused')}});
  vm.runInContext(workerSource,context);
- return {handlers,shown,closed,store};
+ return {handlers,shown,closed,store,clients};
 }
 async function send(worker,payload){
  let pending;
@@ -154,4 +154,11 @@ test('IndexedDB Push identity updates area and opt-out before any later delivery
  assert.equal(closed,3);
  await api.clear();
  assert.equal(data.has('active'),false);
+});
+
+test('Foreground Push immediately refreshes the open app unread counter',async()=>{
+ const worker=makeWorker({user_id:userA,app_role:'resident',push_enabled:true,area_ids:['n1']});
+ await send(worker,payload(userA));
+ assert.equal(worker.clients[0].messages[0]?.type,'NARGIS_NOTICE_RECEIVED');
+ assert.match(uiSource,/data\.type==='NARGIS_NOTICE_RECEIVED'/);
 });
