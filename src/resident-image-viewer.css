@@ -1,0 +1,11 @@
+.resident-image-viewer{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;height:100dvh;overflow:hidden;padding:calc(64px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px));background:rgba(13,10,18,.97);overscroll-behavior:contain;touch-action:pan-y}
+.resident-image-viewer-close{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:12px;z-index:1;display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:#fff;font-size:32px;line-height:1;box-shadow:0 3px 16px #0006}
+.resident-image-viewer-image{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;margin:auto;border-radius:8px;user-select:none;-webkit-user-drag:none}
+.resident-image-open-trigger{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:0;overflow:hidden;border:0;border-radius:inherit;background:transparent;color:inherit;line-height:0;text-align:inherit;cursor:zoom-in}
+.resident-image-open-trigger:focus-visible{outline:3px solid #ffe000;outline-offset:2px}
+.ux-listing-cover>.resident-image-open-trigger{height:100%;min-height:180px}
+.ux-listing-cover>.resident-image-open-trigger>.listing-photo-v5{display:grid;width:100%;height:100%;min-height:180px;aspect-ratio:16/9;place-items:center}
+.ux-listing-cover>.resident-image-open-trigger :is(img,.listing-photo-v5 img){display:block;width:100%;height:100%;max-height:360px;object-fit:cover}
+.commerce-store-cover>.resident-image-open-trigger{height:100%;min-height:180px}
+.commerce-store-cover>.resident-image-open-trigger>img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:520px){.resident-image-viewer{padding-inline:8px}.resident-image-viewer-image{max-width:100%;max-height:100%;border-radius:4px}}
