@@ -113,13 +113,17 @@ begin
    where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
   ) then raise exception 'similar relationships must work in both directions'; end if;
   select count(*) into v_count
-  from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000010')
-  where id='00000000-0000-0000-0000-000000000009';
+  from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
+  where id='00000000-0000-0000-0000-000000000003';
   if v_count<>1 then raise exception 'overlapping similar and complementary rules must not duplicate a business'; end if;
+  if not exists(
+   select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
+   where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
+  ) then raise exception 'the strongest matching reason must win when multiple rules match'; end if;
   if not exists(
    select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000010')
    where id='00000000-0000-0000-0000-000000000009' and match_reason='نشاط مشابه'
-  ) then raise exception 'the strongest matching reason must win when multiple rules match'; end if;
+  ) then raise exception 'reverse similar matching must remain available independently of complementary direction'; end if;
   update public.business_subcategories set enabled=false where id=v_bakery;
   v_admin_feed:=public.business_recommendation_admin_feed_v1();
   if not exists(select 1 from jsonb_array_elements(v_admin_feed->'subcategories') s where s->>'id'=v_bakery::text and s->>'enabled'='false') then
