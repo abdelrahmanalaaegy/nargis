@@ -83,9 +83,14 @@ begin
   select s.id,'legacy:'||new.id,
     jsonb_build_object(
       'id','legacy:'||new.id,
+      'recipient_user_id',s.user_id,
+      'recipient_role',s.app_role,
       'title',case when new.entity_type='reply_received' then 'رد جديد على طلبك' else 'تحديث من النرجس' end,
-      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true,
-      'category',target_category,'target_area_id',case when target_area in ('n1','n2') then target_area else null end
+      'body','افتح الإشعارات لمراجعة التفاصيل.',
+      'destination','#notices',
+      'sound',true,
+      'category',target_category,
+      'target_area_id',case when target_area in ('n1','n2') then target_area else null end
     ),now()
   from nargis_growth_private.push_subscriptions_v1 s
   where s.user_id=new.recipient_id and s.app_role=target_role
@@ -103,8 +108,15 @@ begin
     (subscription_id,source_key,notice_id,payload,available_at)
   select s.id,'smart:'||new.id,new.id,
     jsonb_build_object(
-      'id',new.id,'title',new.title,'body',new.body,
-      'destination',new.destination,'sound',new.sound,'image_path',new.image_path
+      'id',new.id,
+      'recipient_user_id',new.recipient_id,
+      'recipient_role',new.app_role,
+      'title',new.title,
+      'body',new.body,
+      'destination',new.destination,
+      'target_area_id',new.target_area_id,
+      'sound',new.sound,
+      'image_path',new.image_path
     ),new.available_at
   from nargis_growth_private.push_subscriptions_v1 s
   where s.user_id=new.recipient_id and s.app_role=new.app_role
