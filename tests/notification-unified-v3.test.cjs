@@ -105,5 +105,7 @@ test('sign-out tries server-side subscription removal before local unsubscribe',
  const end=runtime.indexOf("window.addEventListener('nargis-auth-changed'",start);
  const disable=runtime.slice(start,end);
  assert.ok(start>=0&&end>start);
- assert.ok(disable.indexOf('sub.unsubscribe()')<disable.indexOf("api.rpc('push_register_v1'"));\n assert.match(disable,/pushIdentityClearV1\(\)/);\n assert.match(disable,/localDetached/);
+ assert.ok(disable.indexOf('sub.unsubscribe()')<disable.indexOf("api.rpc('push_register_v1'"));
+ assert.match(disable,/pushIdentityClearV1\(\)/);
+ assert.match(disable,/localDetached/);
 });
