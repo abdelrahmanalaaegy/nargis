@@ -1111,10 +1111,11 @@ window.nargisBroadcast=async function(body){
  if(await smartAdAdminAllowed()!=='ready')throw Error('غير مصرح');
  return api.rpc('smart_broadcast_v2',body,{diagnosticScope:'notification-center'});
 };
-window.nargisSmartInbox=async function(user,unread=false){
+window.nargisSmartInbox=async function(user,unread=false,offset=0){
  const u=user||await api.user(),role=document.body.dataset.appRole;
  if(!u||!['resident','business','control'].includes(role))return [];
- return api.rest('smart_notice_inbox_v1',{select:'id,title,body,destination,sound,available_at,is_read,purpose,image_path,opened_at,category,target_area_id',recipient_id:'eq.'+u.id,app_role:'eq.'+role,available_at:'lte.'+new Date(Math.floor(Date.now()/10000)*10000).toISOString(),...(unread?{is_read:'eq.false'}:{}),order:'available_at.desc,id.desc',limit:unread?'1':'50'});
+ const pageOffset=Math.max(0,Math.floor(Number(offset)||0));
+ return api.rest('smart_notice_inbox_v1',{select:'id,title,body,destination,sound,available_at,is_read,purpose,image_path,opened_at,category,target_area_id',recipient_id:'eq.'+u.id,app_role:'eq.'+role,available_at:'lte.'+new Date(Math.floor(Date.now()/10000)*10000).toISOString(),...(unread?{is_read:'eq.false'}:{}),order:'available_at.desc,id.desc',limit:unread?'1':'51',...(unread?{}:{offset:String(pageOffset)})});
 };
 window.nargisSmartNoticeRead=async function(id){
  if(!validId(id))throw Error('إشعار غير صالح');
