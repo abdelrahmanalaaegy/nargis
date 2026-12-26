@@ -43,9 +43,9 @@ export function createResidentStore(shared) {
     const [catalogKind,setCatalogKind]=useState('all');
     const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
     const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
-    const relatedRatings=useRatingSummaries(relatedBusinesses.items,active&&ready&&relatedBusinesses.state==='ready');
-    const relatedFavoriteState=useResidentFavoriteState(relatedBusinesses.items,active&&ready,relatedBusinesses.state==='ready',false);
     const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).map(item=>({...item,area:areaName(item.area_id),category:item.subcategory_name||catName(item.category_id),match_reason:item.match_reason||'',publicPhone:null,demo:false}));
+    const relatedRatings=useRatingSummaries(relatedRows,active&&ready&&relatedBusinesses.state==='ready');
+    const relatedFavoriteState=useResidentFavoriteState(relatedRows,active&&ready,relatedBusinesses.state==='ready',false);
     const saved=favoriteState.ids.has(String(id));
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
@@ -97,7 +97,7 @@ export function createResidentStore(shared) {
         <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
-        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
+        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedRows.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
           <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
           <div className="resident-related-grid">{relatedRows.map((row,index)=><div className="resident-related-card" key={row.id}><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved}/>{row.match_reason?<small className="resident-related-match-reason">{row.match_reason}</small>:null}</div>)}</div>
         </section>:null}
