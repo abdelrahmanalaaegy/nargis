@@ -182,11 +182,14 @@ test('resident activity and product photos use a bounded closeable viewer',()=>{
  const viewer=fs.readFileSync('src/resident-image-viewer.jsx','utf8');
  const css=fs.readFileSync('src/resident-image-viewer.css','utf8');
  assert.match(storeUi,/ResidentImageViewer/);
- assert.match(storeUi,/resident-image-open-trigger/);
+ assert.match(storeUi,/resident-store-photo.*role="button"/);
  assert.match(navigation,/ResidentImageViewer/);
- assert.match(navigation,/resident-image-open-trigger/);
+ assert.match(navigation,/onOpen=\{src=>setOpenImage/);
  assert.match(viewer,/role="dialog" aria-modal="true"/);
  assert.match(viewer,/aria-label="إغلاق الصورة"/);
+ const listingPhoto=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(listingPhoto,/role=\{onOpen\?'button'/);
+ assert.match(listingPhoto,/onKeyDown=\{onOpen\?keydown/);
  assert.match(viewer,/event\.key==='Escape'/);
  assert.match(css,/position:fixed/);
  assert.match(css,/overflow:hidden/);
