@@ -63,6 +63,7 @@ as $function$
  with source as (
   select b.id,b.category_id,b.subcategory_id,b.area_id
   from public.businesses b
+  join public.business_subcategories source_sub on source_sub.id=b.subcategory_id and source_sub.category_id=b.category_id and source_sub.enabled=true
   where b.id=p_business_id
     and b.status='approved'
     and b.paused=false
@@ -84,13 +85,14 @@ as $function$
    and target.status='approved'
    and target.paused=false
    and target.deleted_at is null
-  left join public.business_subcategories sub on sub.id=target.subcategory_id
+  left join public.business_subcategories sub on sub.id=target.subcategory_id and sub.category_id=target.category_id and sub.enabled=true
   left join public.business_recommendation_relations relation
     on relation.source_subcategory_id=source.subcategory_id
    and relation.target_subcategory_id=target.subcategory_id
    and relation.is_active=true
-  where target.subcategory_id=source.subcategory_id
-     or relation.target_subcategory_id is not null
+  where sub.id is not null
+    and (target.subcategory_id=source.subcategory_id
+     or relation.target_subcategory_id is not null)
  )
  select candidates.id,candidates.name,candidates.category_id,candidates.subcategory_id,
         candidates.subcategory_name,candidates.area_id,candidates.description,candidates.public_location,
