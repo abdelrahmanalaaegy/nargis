@@ -34,7 +34,7 @@ function makePushDisable({unsubscribeResult=true,remainsAfter=false,serverResult
  const registration={pushManager:{getSubscription:async()=>{reads++;calls.push('getSubscription'+reads);return reads===1&&hasSubscription?sub:(remainsAfter?sub:null);}}};
  const window={};
  const fn=new Function('deps',`
-  const window=deps.window,navigator=deps.navigator,Notification=deps.Notification;
+  const window=deps.window,navigator=deps.navigator,Notification=deps.Notification;let pushLinkPromiseV1=null;
   const pushSupportedV1=deps.pushSupportedV1,pushRoleV1=deps.pushRoleV1,api=deps.api;
   const pushRememberV1=deps.pushRememberV1,pushRememberEndpointV1=deps.pushRememberEndpointV1;
   const pushRememberPendingV1=deps.pushRememberPendingV1,pushEndpointV1=deps.pushEndpointV1;
