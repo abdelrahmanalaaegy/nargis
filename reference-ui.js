@@ -1254,29 +1254,41 @@ window.nargisEnablePush=async function(){
  return true;
 };
 window.nargisDisablePush=async function(stillCurrent=()=>true){
+ const fail=(code,message,localDetached=false)=>Object.assign(new Error(message),{code,localDetached});
  if(!stillCurrent())return false;
- if(!pushSupportedV1()){pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);return true;}
- const role=pushRoleV1(),reg=await navigator.serviceWorker.getRegistration();
- const sub=await reg?.pushManager?.getSubscription();
+ if(!pushSupportedV1()){
+  pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);
+  return true;
+ }
+ const role=pushRoleV1();
+ let reg,sub;
+ try{
+  reg=await navigator.serviceWorker.getRegistration();
+  sub=await reg?.pushManager?.getSubscription();
+ }catch{
+  throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','تعذر التحقق من اشتراك الإشعارات على هذا الجهاز.');
+ }
  if(!stillCurrent())return false;
  const endpoint=sub?.endpoint||pushEndpointV1();
- let serverRemoved=!endpoint;
- if(endpoint&&api.hasSession()){
-  try{serverRemoved=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false})===true}catch{serverRemoved=false}
+ if(sub){
+  try{await sub.unsubscribe();}catch{}
+  let remaining;
+  try{remaining=await reg?.pushManager?.getSubscription();}catch{
+   throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','تعذر التأكد من فصل إشعارات الحساب عن هذا الجهاز.');
+  }
+  if(remaining)throw fail('NARGIS_PUSH_LOCAL_DETACH_FAILED','المتصفح لم يؤكد فصل إشعارات الحساب عن هذا الجهاز.');
  }
  if(!stillCurrent())return false;
- if(sub){
-  const removed=await sub.unsubscribe();
-  if(!removed&&await reg.pushManager.getSubscription())throw Error('تعذر إيقاف الإشعارات على الجهاز.');
- }
- // Local privacy wins even if server cleanup is temporarily unavailable. The
- // now-invalid endpoint is retired by delivery cleanup; never keep stale owner
- // metadata that could block the next account from registering.
+ // Local detachment is the privacy boundary. Clear the old owner before any
+ // network cleanup so a later account can never inherit this device binding.
  pushRememberV1('');pushRememberEndpointV1('');
- // Keep a one-shot re-link marker: after logout, the next authenticated account
- // must re-check its own preference before creating a fresh subscription.
  pushRememberPendingV1(Notification.permission==='granted');
- if(!serverRemoved)throw Error('تم فصل الإشعارات عن هذا الجهاز. تعذر تأكيد التنظيف على الخادم الآن، وسيُعاد تنظيف الاشتراك القديم عند محاولة التسليم.');
+ let serverRemoved=!endpoint;
+ if(endpoint&&api.hasSession()&&stillCurrent()){
+  try{serverRemoved=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false})===true;}
+  catch{serverRemoved=false;}
+ }
+ if(!serverRemoved)throw fail('NARGIS_PUSH_SERVER_CLEANUP_PENDING','تم فصل الإشعارات عن هذا الجهاز، لكن تعذر تأكيد تنظيف الاشتراك القديم على الخادم. سيُعاد تنظيفه عند محاولة التسليم.',true);
  return true;
 };
 let pushReconcilePromiseV1=null,pushReconcileRequestedV1=false;
