@@ -24,7 +24,7 @@ async function waitForServer() {
   try {
     await waitForServer();
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     await context.addInitScript(() => localStorage.setItem('nargis-demo', 'false'));
     const page = await context.newPage();
     const errors = [];
@@ -77,7 +77,7 @@ async function waitForServer() {
     });
 
     const openStore = async () => {
-      await page.goto(origin + '/index.html#store/' + storeId, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/index.html#home', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => typeof window.nargisResidentRelatedBusinesses === 'function' && typeof window.nargisResidentStoreData === 'function', null, { timeout: 15000 });
       await page.evaluate(() => {
         window.__recommendationTestTrace = { calls: [], storeResults: [] };
@@ -90,13 +90,11 @@ async function waitForServer() {
         window.nargisResidentStoreData = async (...args) => {
           const result = await storeData(...args);
           window.__recommendationTestTrace.storeResults.push({ state: result?.state, businessId: result?.business?.id, mallPlaceId: result?.business?.mall_place_id });
-          return result;
+          return result?.state === 'ready' ? { ...result, photoCover: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221200%22 height=%22900%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23a855f7%22/%3E%3C/svg%3E' } : result;
         };
+        window.nargisListingData = async (kind,id) => ({ id, title: 'منتج اختبار الصور', name: 'منتج اختبار الصور', kind: 'product', price: 120, description: 'وصف المنتج', business_id: '00000000-0000-4000-8000-000000000101', businesses: { name: 'نشاط اختبار التوصيات' } });
+        window.nargisListingPhotoV5 = async () => ({ src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221200%22 height=%22900%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%230ea5e9%22/%3E%3C/svg%3E' });
       });
-      // The application may begin loading the store as soon as its globals are registered.
-      // Re-enter the route after wrapping them so this test observes the complete request chain.
-      await page.evaluate(() => { location.hash = '#directory-ui'; });
-      await page.waitForTimeout(150);
       await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
       await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'), null, { timeout: 15000 });
     };
@@ -108,6 +106,41 @@ async function waitForServer() {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
     assert.equal(await section.locator('.resident-related-card').count(), 2, 'only the two other eligible businesses should be shown; the source business must be removed');
+    const rail = section.locator('.resident-related-grid');
+    const firstCard = section.locator('.resident-related-card').first();
+    assert.equal(await firstCard.evaluate(el => Math.round(el.getBoundingClientRect().width)), 128, 'related card must be 128px wide at 360px viewport');
+    assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth), 'related suggestions must be a horizontal scroll rail');
+    assert.equal(await rail.evaluate(el => getComputedStyle(el).direction), 'rtl', 'related rail must use RTL direction');
+    assert.equal(await rail.evaluate(el => getComputedStyle(el).scrollbarWidth), 'none', 'related rail scrollbar must be hidden');
+    const photoBox = await firstCard.locator('.resident-related-photo').boundingBox();
+    const copyBox = await firstCard.locator('.resident-related-card-copy').boundingBox();
+    assert.ok(Math.abs(photoBox.width-photoBox.height)<=2, 'related photo must be square');
+    assert.ok(copyBox.y >= photoBox.y + photoBox.height - 1, 'related card text must be below the photo, not over it');
+    const heartBox = await firstCard.locator('.resident-related-favorite').boundingBox();
+    assert.ok(heartBox.y >= photoBox.y && heartBox.y+heartBox.height <= photoBox.y+photoBox.height+2, 'favorite button must overlay only the photo area');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'store page must not overflow horizontally at 360px');
+    const navBefore = await page.locator('#nav').evaluate(el => ({position:getComputedStyle(el).position}));
+    await page.locator('.commerce-store-cover .resident-image-open-trigger').click();
+    await page.waitForSelector('.resident-image-viewer');
+    const viewerBox = await page.locator('.resident-image-viewer-image').boundingBox();
+    assert.ok(viewerBox.width <= 344 && viewerBox.height <= 700, 'opened activity photo must stay inside the 360x800 viewport');
+    assert.equal(await page.locator('.resident-image-viewer-close').isVisible(), true, 'photo viewer must have a visible close button');
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).overflow), 'hidden', 'background page must be locked while photo viewer is open');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'photo viewer must not cause horizontal page movement');
+    await page.locator('.resident-image-viewer-close').click();
+    await page.waitForFunction(() => !document.querySelector('.resident-image-viewer'));
+    assert.notEqual(await page.locator('body').evaluate(el => getComputedStyle(el).overflow), 'hidden', 'closing viewer must restore page scrolling');
+    assert.equal(await page.locator('#nav').evaluate(el => getComputedStyle(el).position), 'fixed', 'bottom navigation must remain fixed after closing the viewer');
+    assert.equal(navBefore.position, 'fixed', 'bottom navigation must already be fixed on the store page');
+    await page.evaluate(() => { location.hash = '#listing/product/00000000-0000-4000-8000-000000000202'; });
+    await page.waitForFunction(() => document.querySelector('.listing-detail h1')?.textContent?.includes('منتج اختبار الصور'), null, { timeout: 15000 });
+    await page.waitForSelector('.ux-listing-cover .listing-photo-v5 img');
+    await page.locator('.ux-listing-cover .resident-image-open-trigger').click();
+    await page.waitForSelector('.resident-image-viewer');
+    const productImageBox = await page.locator('.resident-image-viewer-image').boundingBox();
+    assert.ok(productImageBox.width <= 344 && productImageBox.height <= 700, 'opened product photo must stay inside the 360x800 viewport');
+    await page.locator('.resident-image-viewer-close').click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'product detail must not overflow horizontally at 360px');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
     assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
     assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 1, 'similar match reason must render');
@@ -156,7 +189,7 @@ async function waitForServer() {
     assert.equal(rpcRequests.length, rpcCountBeforeMall, 'mall-linked source must not call the ordinary recommendations RPC; requests=' + JSON.stringify(rpcRequests));
 
     assert.deepEqual(errors, [], 'resident recommendations flow must not produce browser runtime errors');
-    process.stdout.write('PASS: resident related recommendations render real RPC results, remove self, show match reasons, hide empty/error results, and stay disabled for mall-linked activities at 390px.\n');
+    process.stdout.write('PASS: resident related recommendations render real RPC results, remove self, show match reasons, hide empty/error results, and stay disabled for mall-linked activities at 360px.\n');
     await context.close();
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
