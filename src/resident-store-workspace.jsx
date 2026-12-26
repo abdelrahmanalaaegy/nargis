@@ -3,7 +3,9 @@ import {BackLink} from './smart-navigation.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
-import {useResidentFavoriteState,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
+import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
+import {ResidentImageViewer} from './resident-image-viewer.jsx';
+import './resident-related-cards.css';
 
 const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني',whatsapp_group:'جروب واتساب'};
 const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
@@ -19,7 +21,14 @@ function visibleBusinessSocialLinks(value){
 }
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
-  const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
+  function ResidentRelatedCard({row,index,rating,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
+    const [optimisticSaved,setOptimisticSaved]=useState(false),[busy,setBusy]=useState(false);
+    const saved=storedSaved||optimisticSaved;
+    useEffect(()=>{if(favoriteState==='loading'&&!storedSaved)setOptimisticSaved(false);},[favoriteState,storedSaved,row.id]);
+    const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
+    const save=async()=>{if(busy||saved||favoriteState==='loading')return;setOptimisticSaved(true);setBusy(true);try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved'){onFavoriteSaved?.(row.id);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else setOptimisticSaved(false);}catch{setOptimisticSaved(false);}finally{setBusy(false);}};
+    return <article className="resident-related-card"><a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();const scrollTop=()=>{document.scrollingElement&&(document.scrollingElement.scrollTop=0);document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});};if(window.location.hash!==href){window.addEventListener('hashchange',()=>{scrollTop();requestAnimationFrame(()=>{scrollTop();requestAnimationFrame(scrollTop);});},{once:true});window.location.hash=href.slice(1);}scrollTop();setTimeout(scrollTop,0);}} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/><span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span></a>{!row.demo&&<button className={'resident-related-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={16}/></button>}</article>;
+  }
   function StoreLoyalty({id,ready}) {
    const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
    const mounted=useRef(false);
@@ -41,9 +50,10 @@ export function createResidentStore(shared) {
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
     const [catalogKind,setCatalogKind]=useState('all');
+    const [openImage,setOpenImage]=useState(null);
     const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
     const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
-    const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).map(item=>({...item,area:areaName(item.area_id),category:item.subcategory_name||catName(item.category_id),match_reason:item.match_reason||'',publicPhone:null,demo:false}));
+    const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).slice(0,10).map(item=>({...item,category:item.subcategory_name||catName(item.category_id),demo:false}));
     const relatedRatings=useRatingSummaries(relatedRows,active&&ready&&relatedBusinesses.state==='ready');
     const relatedFavoriteState=useResidentFavoriteState(relatedRows,active&&ready,relatedBusinesses.state==='ready',false);
     const saved=favoriteState.ids.has(String(id));
@@ -80,7 +90,7 @@ export function createResidentStore(shared) {
       {result.state==='unavailable'?<section className="resident-empty"><b>النشاط غير متاح</b><p>قد يكون غير منشور حاليًا أو انتهت إتاحته.</p><a className="btn secondary" href="#directory-ui">العودة للاستكشاف</a></section>:null}
       {result.state==='ready'?<>
         <section className="resident-store-hero"><div className="commerce-store-cover">
-          {result.photoCover?<img className={'resident-store-photo'+(result.photoCoverLegacy?' resident-store-photo-legacy':'')} src={result.photoCover} alt={`صورة ${result.business.name}`} width="1200" height="900"/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>لا توجد صورة منشورة</span></div>}<div className="commerce-store-cover-actions"><button type="button" aria-label={saving?'جاري الحفظ في المفضلة':saved?'النشاط محفوظ في المفضلة':'حفظ النشاط في المفضلة'} aria-pressed={saved} aria-busy={saving||favoriteState.status==='loading'} disabled={saving||saved||favoriteState.status==='loading'} onClick={save}><Icon name="heart" size={22}/></button><button type="button" aria-label="مشاركة النشاط" onClick={share}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button></div></div>
+          {result.photoCover?<img className={'resident-store-photo'+(result.photoCoverLegacy?' resident-store-photo-legacy':'')} src={result.photoCover} alt={`صورة ${result.business.name}`} width="1200" height="900" role="button" tabIndex={0} aria-label="فتح صورة النشاط" onClick={()=>setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`})} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`});}}}/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>لا توجد صورة منشورة</span></div>}<div className="commerce-store-cover-actions"><button type="button" aria-label={saving?'جاري الحفظ في المفضلة':saved?'النشاط محفوظ في المفضلة':'حفظ النشاط في المفضلة'} aria-pressed={saved} aria-busy={saving||favoriteState.status==='loading'} disabled={saving||saved||favoriteState.status==='loading'} onClick={save}><Icon name="heart" size={22}/></button><button type="button" aria-label="مشاركة النشاط" onClick={share}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button></div></div>
           <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><div className="commerce-store-title"><h1>{result.business.name}</h1><RatingStars rating={ratings[id]}/></div><p>{result.business.description}</p>{[result.availabilityText,result.business.public_location,result.business.hours_text].some(value=>String(value||'').trim())?<div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>:null}{socialLinks.length?<nav className="resident-store-socials" aria-label="روابط التواصل الاجتماعي">{socialLinks.map(link=><a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</nav>:null}
             <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> {publicContact.tel}</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a>{publicContact.whatsappAlternate?<a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsappAlternate}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب إضافي</a>:null}</>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
           </div>
@@ -91,17 +101,18 @@ export function createResidentStore(shared) {
           {result.itemPage>0||result.hasMoreItems?<div className="directory-pagination">{result.itemPage>0?<a className="btn secondary" href={pageLink(true,result.itemPage-1)}>السابق</a>:<span/>}{result.hasMoreItems?<a className="btn" href={pageLink(true,result.itemPage+1)}>عرض المزيد</a>:null}</div>:null}
         </section>
         <section className="resident-section"><div className="resident-section-head"><div><small>عروض حالية من النشاط</small><h2>العروض</h2></div></div>
-          {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><ListingPhoto kind="offer" id={offer.id} alt={offer.title} className="offer-card-photo" fallback={<ReferenceCategoryArt name="offer"/>}/><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3><a href={`#listing/offer/${offer.id}`}>{offer.title}</a></h3><p>{offer.description}</p><a className="btn secondary" href={`#listing/offer/${offer.id}`}>تفاصيل العرض</a><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
+          {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><ListingPhoto kind="offer" id={offer.id} alt={offer.title} className="offer-card-photo" onOpen={src=>setOpenImage({src,alt:offer.title})} fallback={<ReferenceCategoryArt name="offer"/>}/><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3><a href={`#listing/offer/${offer.id}`}>{offer.title}</a></h3><p>{offer.description}</p><a className="btn secondary" href={`#listing/offer/${offer.id}`}>تفاصيل العرض</a><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
           {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
         </section>
         <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
-        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedRows.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
-          <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
-          <div className="resident-related-grid">{relatedRows.map((row,index)=><div className="resident-related-card" key={row.id}><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved}/>{row.match_reason?<small className="resident-related-match-reason">{row.match_reason}</small>:null}</div>)}</div>
+        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedRows.length>0?<section className="resident-section resident-related-section" aria-label="قد تهمك">
+          <div className="resident-section-head"><div><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
+          <div className="resident-related-grid">{relatedRows.map((row,index)=><ResidentRelatedCard key={row.id} row={row} index={index} rating={relatedRatings.values[row.id]} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved}/>)}</div>
         </section>:null}
       </>:null}
+      {openImage&&<ResidentImageViewer src={openImage.src} alt={openImage.alt} onClose={()=>setOpenImage(null)}/>}
     </main>;
   }
   return ResidentStore;

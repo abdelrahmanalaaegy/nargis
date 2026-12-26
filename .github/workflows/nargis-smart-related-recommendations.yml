@@ -14,12 +14,17 @@ on:
       - 'src/important-places.jsx'
       - 'src/important-places.css'
       - 'src/resident-store-workspace.jsx'
+      - 'src/resident-related-cards.css'
+      - 'src/resident-image-viewer.jsx'
+      - 'src/resident-image-viewer.css'
+      - 'src/smart-navigation.jsx'
       - 'src/resident-discovery-v2.css'
       - 'reference-ui.js'
       - 'backend.js'
       - 'scripts/legacy-role-split.mjs'
       - 'tests/business-recommendation-admin.test.cjs'
       - 'tests/business-related-recommendations.test.cjs'
+      - 'tests/browser/resident-related-recommendations.browser.cjs'
       - 'tests/sql/business-related-recommendations-fixture.sql'
       - 'tests/sql/business-related-recommendations-assertions.sql'
       - 'tests/sql/business-recommendation-concurrency.sh'
@@ -73,6 +78,15 @@ jobs:
           npx playwright install chromium
       - name: Verify resident recommendations and mall exclusion on mobile
         run: node tests/browser/resident-related-recommendations.browser.cjs
+      # Keep mobile screenshots available for visual review of the resident preview.
+      - name: Upload 360px resident screenshots for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: resident-360-browser-screenshots
+          path: artifacts/resident-360/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"

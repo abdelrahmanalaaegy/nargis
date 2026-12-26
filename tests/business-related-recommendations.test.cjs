@@ -5,6 +5,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const backend=fs.readFileSync('backend.js','utf8');
 const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+const relatedCss=fs.readFileSync('src/resident-related-cards.css','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011710_business_related_recommendations.sql','utf8');
 const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
@@ -14,17 +15,18 @@ test('business detail page loads related activities and hides empty or failed re
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
  assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
- assert.match(workspace,/match_reason/);
+ assert.doesNotMatch(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(id\)/);
- assert.match(css,/resident-related-grid/);
- assert.match(css,/@media\(max-width:420px\)/);
+ assert.match(workspace,/resident-related-cards\.css/);
+ assert.match(relatedCss,/resident-related-grid/);
+ assert.match(relatedCss,/@media\(max-width:420px\)/);
 });
 
 test('recommendation feed is a resident-owned read-only RPC with bounded output',()=>{
  assert.match(runtime,/window\.nargisResidentRelatedBusinesses=async function/);
  assert.match(runtime,/api\.rpc\('business_related_recommendations_v1'/);
- assert.match(runtime,/slice\(0,8\)/);
+ assert.match(runtime,/slice\(0,10\)/);
  assert.match(backend,/business_related_recommendations_v1/);
  assert.match(splitter,/nargisResidentRelatedBusinesses/);
  assert.match(migration,/returns table/);
@@ -154,21 +156,44 @@ test('resident favorites and direct listing details both exclude mall-linked bus
 });
 
 
-test('resident related suggestions reuse photo-first store cards in a horizontal swipe rail',()=>{
+test('resident related suggestions load isolated compact RTL cards on the activity route',()=>{
  const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
- const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
- assert.match(storeUi,/ResidentApprovedBusinessCard/);
+ const relatedCss=fs.readFileSync('src/resident-related-cards.css','utf8');
+ assert.match(storeUi,/resident-related-cards\.css/);
+ assert.match(storeUi,/function ResidentRelatedCard/);
  assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
+ assert.match(storeUi,/slice\(0,10\)/);
  assert.match(storeUi,/relatedFavoriteState\.markSaved/);
- assert.match(routes,/createResidentStore\(\{Icon,ApprovedBusinessPhoto,/);
- assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
- assert.match(relatedCss,/overflow-x:auto/);
- assert.match(relatedCss,/scroll-snap-type:x mandatory/);
- assert.match(storeUi,/match_reason:item\.match_reason/);
  assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
- assert.match(storeUi,/resident-related-card/);
- assert.match(relatedCss,/resident-related-grid>\.resident-related-card/);
- assert.match(relatedCss,/resident-related-match-reason/);
+ assert.doesNotMatch(storeUi,/ResidentApprovedBusinessCard|resident-related-match-reason|match_reason:item\.match_reason/);
+ assert.match(relatedCss,/flex:0 0 128px/);
+ assert.match(relatedCss,/aspect-ratio:1\/1/);
+ assert.match(relatedCss,/object-fit:cover/);
+ assert.match(relatedCss,/overflow-x:auto/);
+ assert.match(relatedCss,/scrollbar-width:none/);
+ assert.match(relatedCss,/scroll-snap-type:x mandatory/);
  assert.match(relatedCss,/direction:rtl/);
+ assert.match(relatedCss,/resident-related-favorite/);
+});
+
+test('resident activity and product photos use a bounded closeable viewer',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const navigation=fs.readFileSync('src/smart-navigation.jsx','utf8');
+ const viewer=fs.readFileSync('src/resident-image-viewer.jsx','utf8');
+ const css=fs.readFileSync('src/resident-image-viewer.css','utf8');
+ assert.match(storeUi,/ResidentImageViewer/);
+ assert.match(storeUi,/resident-store-photo.*role="button"/);
+ assert.match(navigation,/ResidentImageViewer/);
+ assert.match(navigation,/onOpen=\{src=>setOpenImage/);
+ assert.match(viewer,/role="dialog" aria-modal="true"/);
+ assert.match(viewer,/aria-label="إغلاق الصورة"/);
+ const listingPhoto=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(listingPhoto,/role=\{onOpen\?'button'/);
+ assert.match(listingPhoto,/onKeyDown=\{onOpen\?keydown/);
+ assert.match(viewer,/event\.key==='Escape'/);
+ assert.match(css,/position:fixed/);
+ assert.match(css,/overflow:hidden/);
+ assert.match(css,/max-width:100%/);
+ assert.match(css,/max-height:100%/);
+ assert.match(css,/object-fit:contain/);
 });
