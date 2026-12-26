@@ -30,6 +30,11 @@ export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon
   const d=dialog.current;if(!d)return;
   if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();
  },[open,installed]);
+ useEffect(()=>{
+  // A modal opened on the home screen must not keep blocking navigation to
+  // account, profile, notices, or another deep-linked task.
+  if(!home&&open){setOpen(false);setInstructions(false);}
+ },[home,open]);
 
  const install=async()=>{
   if(busy)return;const event=nativePromptRef.current;
@@ -63,19 +68,20 @@ export function PushOffer({role,ready,routeHash,Icon}){
  const dialog=useRef(null),generation=useRef(0),inFlight=useRef(false);
  const [candidate,setCandidate]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[authRevision,setAuthRevision]=useState(0);
  const key='nargis-push-onboarding-v2:'+role;
+ const home=routeHash===(role==='business'?'#mine':'#home');
  const deferred=()=>{let saved='';try{saved=localStorage.getItem(key)||''}catch{}return saved==='enabled'||Number(saved)>Date.now()};
  const remember=value=>{try{localStorage.setItem(key,value)}catch{}};
  const close=(defer=false)=>{if(defer)remember(String(Date.now()+7*86400000));setCandidate(false);setError('')};
  useEffect(()=>{const changed=()=>{generation.current++;setCandidate(false);setError('');setAuthRevision(x=>x+1)};window.addEventListener('nargis-auth-changed',changed);return()=>window.removeEventListener('nargis-auth-changed',changed)},[]);
  useEffect(()=>{
-  if(!ready||!['resident','business'].includes(role)){setCandidate(false);return}
+  if(!ready||!home||!['resident','business'].includes(role)){setCandidate(false);return}
   let alive=true,timer;
   const run=async()=>{
-   if(!alive)return;
+   if(!alive||!home)return;
    if(document.body.hasAttribute('data-booting')||document.querySelector('dialog[open]')||inFlight.current||document.visibilityState==='hidden'){timer=setTimeout(run,500);return}
    try{
     const state=await window.nargisPushOfferState?.();
-    if(!alive)return;
+    if(!alive||!home)return;
     if(state?.offer&&!deferred()){
      if(document.querySelector('dialog[open]')){timer=setTimeout(run,500);return}
      setError('');setCandidate(true);
@@ -86,7 +92,7 @@ export function PushOffer({role,ready,routeHash,Icon}){
   document.addEventListener('visibilitychange',resume);
   timer=setTimeout(run,250);
   return()=>{alive=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)};
- },[role,ready,authRevision]);
+ },[role,ready,home,authRevision]);
  useEffect(()=>{const d=dialog.current;if(!d)return;if(candidate&&!d.open){if(!document.querySelector('dialog[open]'))d.showModal();else setCandidate(false)}else if(!candidate&&d.open)d.close()},[candidate]);
  const enable=async()=>{
   if(!candidate||busy||inFlight.current)return;
