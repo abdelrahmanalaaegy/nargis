@@ -6,7 +6,7 @@ const backend=fs.readFileSync('backend.js','utf8');
 const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261226020000_business_related_recommendations.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226011710_business_related_recommendations.sql','utf8');
 
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);

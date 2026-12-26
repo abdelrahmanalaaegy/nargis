@@ -7,7 +7,7 @@ const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const panel=fs.readFileSync('src/business-recommendation-admin-panel.jsx','utf8');
 const places=fs.readFileSync('src/important-places.jsx','utf8');
 const css=fs.readFileSync('src/important-places.css','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261226030000_business_recommendation_admin.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226011717_business_recommendation_admin.sql','utf8');
 
 test('admin relationship manager is mounted in the control app and exports its runtime actions',()=>{
  assert.match(places,/BusinessRecommendationAdminPanel ready=\{ready\}/);

@@ -6,7 +6,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const backend=fs.readFileSync('backend.js','utf8');
 const places=fs.readFileSync('src/important-places.jsx','utf8');
 const admin=fs.readFileSync('src/mall-admin-panel.jsx','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261226010000_dynamic_commercial_venues_and_mall_link.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql','utf8');
 
 test('merchant mall selection is a dynamic optional dropdown, not a hard-coded list',()=>{
  assert.match(form,/name="mall_place_id"/);

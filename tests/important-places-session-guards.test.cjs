@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
-const migration=fs.readFileSync('supabase/migrations/20261226040000_nargis_important_places_active_session_guards_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql','utf8');
 
 test('all important-places and mall write/admin RPCs require an active session before membership checks or side effects',()=>{
  const names=[
