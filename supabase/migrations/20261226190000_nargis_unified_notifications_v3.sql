@@ -738,6 +738,36 @@ drop trigger if exists nargis_cancel_stale_area_push_v3 on public.businesses;
 create trigger nargis_cancel_stale_area_push_v3 after update of area_id on public.businesses
   for each row execute function nargis_growth_private.cancel_stale_area_push_v3();
 
+-- Exact unread count for the active app role; the same RLS area rules apply.
+create function public.notification_unread_count_v3(p_role text)
+returns integer language plpgsql security invoker set search_path='' as $
+declare v_smart integer:=0; v_account integer:=0;
+begin
+  perform nargis_private.require_active_session();
+  if auth.uid() is null or p_role not in ('resident','business','control') then return 0; end if;
+  if p_role='control' and not exists(select 1 from public.admin_members where user_id=auth.uid()) then return 0; end if;
+  if p_role='resident' and not exists(select 1 from public.profiles where id=auth.uid()) then return 0; end if;
+  if p_role='business' and not exists(select 1 from public.businesses where owner_id=auth.uid() and deleted_at is null) then return 0; end if;
+
+  select count(*)::integer into v_smart
+  from public.smart_notice_inbox_v1
+  where recipient_id=auth.uid() and app_role=p_role and is_read=false and available_at<=now();
+
+  if p_role='resident' then
+    select count(*)::integer into v_account from public.account_notices
+    where recipient_id=auth.uid() and is_read=false
+      and entity_type in ('reply_received','community_posts');
+  elsif p_role='business' then
+    select count(*)::integer into v_account from public.account_notices
+    where recipient_id=auth.uid() and is_read=false
+      and entity_type in ('businesses','catalog_items','offers','business_verifications',
+        'loyalty_programs','group_campaigns','request_replies','entity_photos');
+  end if;
+  return coalesce(v_smart,0)+coalesce(v_account,0);
+end $;
+revoke all on function public.notification_unread_count_v3(text) from public,anon,authenticated;
+grant execute on function public.notification_unread_count_v3(text) to authenticated;
+
 commit;
 
   and p.id=substr(n.event_key,9)::uuid
