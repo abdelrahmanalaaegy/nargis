@@ -953,6 +953,7 @@ begin
   if v_business.id is null then return new; end if;
   select area_id into v_resident_area from public.profiles where id=new.resident_id;
 
+  if v_campaign.joined_count<v_campaign.target then
   insert into public.smart_notice_inbox_v1(
     recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
   ) values(
@@ -974,6 +975,7 @@ begin
     case when v_business.area_id in ('n1','n2') then v_business.area_id else null end
   )
   on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+  end if;
 
   select g.* into v_campaign from public.group_campaigns g where g.id=new.campaign_id;
   if v_campaign.joined_count>=v_campaign.target then
