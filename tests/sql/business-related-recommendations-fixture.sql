@@ -1,6 +1,17 @@
+create extension if not exists pgcrypto;
 create role anon;
 create role authenticated;
 create role service_role;
+create schema auth;
+create table auth.users(id uuid primary key);
+create or replace function auth.uid() returns uuid
+language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create table public.areas(id text primary key);
+insert into public.areas(id) values('n1'),('n2');
+create table public.admin_members(user_id uuid primary key references auth.users(id));
+insert into auth.users(id) values('10000000-0000-0000-0000-000000000001');
+insert into public.admin_members(user_id) values('10000000-0000-0000-0000-000000000001');
 create table public.business_subcategories(
  id uuid primary key default gen_random_uuid(),
  name text not null,
@@ -21,8 +32,7 @@ create table public.businesses(
 insert into public.business_subcategories(name) values
  ('سوبر ماركت وبقالة'),('ألبان وجبن'),('خضار وفاكهة'),('جزارة ولحوم'),
  ('فراخ ودواجن'),('عطارة وتوابل'),('مكسرات وتسالي'),('مياه ومشروبات'),
- ('مخابز ومخبوزات');
-insert into public.business_subcategories(name) values ('أدوات منزلية');
+ ('مخابز ومخبوزات'),('أدوات منزلية');
 insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at,description,public_location)
 select '00000000-0000-0000-0000-000000000001','ماركت المصدر','grocery',id,'n1','approved',false,null,'',''
 from public.business_subcategories where name='سوبر ماركت وبقالة';
