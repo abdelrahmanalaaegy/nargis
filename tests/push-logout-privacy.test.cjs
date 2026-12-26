@@ -104,7 +104,7 @@ test('Google account switch is blocked until the previous local subscription is 
   const localStorage=d.storage,navigator=d.navigator,Notification=d.Notification;
   ${helper}
   return nargisDetachPriorPushForIncomingAccountV1;
- `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
+ `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{locks:{request:async(_name,_options,callback)=>callback()},serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
  await assert.rejects(fn('new-user'),e=>e.code==='NARGIS_PUSH_DETACH_REQUIRED');
  assert.equal(unsubscribeCalls,1);
  assert.equal(state.get('nargis-push-owner-v1'),'old-user');
@@ -122,7 +122,7 @@ test('Google account switch clears old Push binding only after confirmed detachm
   const localStorage=d.storage,navigator=d.navigator,Notification=d.Notification;
   ${helper}
   return nargisDetachPriorPushForIncomingAccountV1;
- `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
+ `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{locks:{request:async(_name,_options,callback)=>callback()},serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
  assert.equal(await fn('new-user'),true);
  assert.equal(unsubscribeCalls,1);
  assert.equal(state.has('nargis-push-owner-v1'),false);
