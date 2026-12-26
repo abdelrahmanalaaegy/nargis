@@ -76,6 +76,14 @@ begin
   if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and is_active and relationship_type='complementary' and priority=15) then
    raise exception 'admin-created relation must persist with configured type and priority';
   end if;
+  v_admin_saved:=public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,true);
+  insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
+   select '00000000-0000-0000-0000-000000000009','مخبز اختبار','food',id,'n1','approved',false,null
+   from public.business_subcategories where id=v_bakery;
+  if not exists(
+   select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
+   where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
+  ) then raise exception 'similar relationships must work in both directions'; end if;
   update public.business_subcategories set enabled=false where id=v_bakery;
   begin
    perform public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,true);
