@@ -797,7 +797,9 @@ declare
   admin record;
 begin
   if coalesce(new.status,'') not in ('pending','submitted','new') then return new; end if;
-  if tg_op='UPDATE' and old.status is not distinct from new.status then return new; end if;
+  if tg_op='UPDATE' then
+    if old.status is not distinct from new.status then return new; end if;
+  end if;
 
   case tg_table_name
     when 'businesses' then
