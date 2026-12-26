@@ -37,7 +37,7 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return response({error:"method"},405);
  const token=req.headers.get("X-Nargis-Worker")||"";
  if(!/^[0-9a-f]{64}$/.test(token))return response({error:"unauthorized"},401);
- let config;
+ let config: { publicKey?: string; privateKey?: string } | null = null;
  try{config=await rpc("push_worker_config_v1",{p_token:token});}catch{return response({error:"unauthorized"},401)}
  try{
   if(!config?.publicKey){
