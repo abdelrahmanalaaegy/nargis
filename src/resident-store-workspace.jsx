@@ -94,7 +94,7 @@ export function createResidentStore(shared) {
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
         {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
-          <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك أنشطة مشابهة</h2><p>أنشطة تقدم نفس النوع أو خدمات مكملة له.</p></div></div>
+          <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
           <div className="resident-related-grid">{relatedBusinesses.items.map(item=><a className="resident-related-card" href={`#store/${encodeURIComponent(item.id)}`} key={item.id}>
             <span className="resident-related-card-icon"><Icon name="store" size={21}/></span>
             <span className="resident-related-card-copy"><b>{item.name}</b><small>{item.subcategory_name||catName(item.category_id)} · {areaName(item.area_id)}</small><em>{item.match_reason}</em></span>
