@@ -15,6 +15,7 @@ insert into public.admin_members(user_id) values('10000000-0000-0000-0000-000000
 create table public.business_subcategories(
  id uuid primary key default gen_random_uuid(),
  name text not null,
+ category_id text not null default 'grocery',
  enabled boolean not null default true
 );
 create table public.businesses(
