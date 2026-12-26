@@ -28,8 +28,8 @@ begin
  end if;
  return jsonb_build_object(
   'subcategories',(
-   select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'name',s.name,'category_id',s.category_id) order by s.name),'[]'::jsonb)
-   from public.business_subcategories s where s.enabled=true
+   select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'name',s.name,'category_id',s.category_id,'enabled',s.enabled) order by s.name),'[]'::jsonb)
+   from public.business_subcategories s
   ),
   'relations',(
    select coalesce(jsonb_agg(jsonb_build_object(
