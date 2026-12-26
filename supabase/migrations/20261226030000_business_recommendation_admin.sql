@@ -70,9 +70,9 @@ begin
    or coalesce(p_priority,0) not between 1 and 1000 then
   raise exception 'invalid recommendation relation' using errcode='22023';
  end if;
- select name into v_source from public.business_subcategories where id=p_source_subcategory_id and (enabled=true or coalesce(p_is_active,false)=false);
+ select name into v_source from public.business_subcategories where id=p_source_subcategory_id and (enabled=true or coalesce(p_is_active,true)=false);
  if v_source is null then raise exception 'source subcategory unavailable' using errcode='22023'; end if;
- select name into v_target from public.business_subcategories where id=p_target_subcategory_id and (enabled=true or coalesce(p_is_active,false)=false);
+ select name into v_target from public.business_subcategories where id=p_target_subcategory_id and (enabled=true or coalesce(p_is_active,true)=false);
  if v_target is null then raise exception 'target subcategory unavailable' using errcode='22023'; end if;
 
  if p_id is null then
