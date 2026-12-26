@@ -7,6 +7,7 @@ const vm=require('node:vm');
 const workerSource=fs.readFileSync('sw.js','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226190000_nargis_push_recipient_identity_guard_v1.sql','utf8');
 const edge=fs.readFileSync('supabase/functions/nargis-smart-push-v1/index.ts','utf8');
+const uiSource=fs.readFileSync('reference-ui.js','utf8');
 const userA='10000000-0000-4000-8000-000000000001';
 const userB='10000000-0000-4000-8000-000000000002';
 
@@ -50,8 +51,8 @@ async function send(worker,payload){
  worker.handlers.push({data:{json:()=>payload},waitUntil:p=>{pending=p;}});
  await pending;
 }
-function payload(user,role='resident'){
- return {id:'notice-1',title:'تحديث',body:'رسالة اختبار',destination:'#notices',recipient_user_id:user,recipient_role:role};
+function payload(user,role='resident',area=null){
+ return {id:'notice-1',title:'تحديث',body:'رسالة اختبار',destination:'#notices',recipient_user_id:user,recipient_role:role,...(area?{target_area_id:area}:{})};
 }
 
 test('Service Worker shows a Push only when recipient matches the active origin identity',async()=>{
@@ -87,6 +88,23 @@ test('Database queue and delivery worker preserve only trusted recipient identit
  assert.match(migration,/'recipient_user_id',s\.user_id/);
  assert.match(migration,/'recipient_role',s\.app_role/);
  assert.match(edge,/recipient_user_id:job\.payload\.recipient_user_id/);
+ assert.match(migration,/'target_area_id',new\\.target_area_id/);
+ assert.match(edge,/target_area_id:job\\.payload\\.target_area_id/);
+ assert.match(workerSource,/identity\\.area_ids\\.includes\\(data\\.target_area_id\\)/);
  assert.match(edge,/recipient_role:job\.payload\.recipient_role/);
  assert.match(edge,/test\(job\.payload\.recipient_user_id\)/);
+});
+
+test('Service Worker suppresses in-flight notifications from a previous resident area',async()=>{
+ const worker=makeWorker({user_id:userA,app_role:'resident',push_enabled:true,area_ids:['n1']});
+ await send(worker,payload(userA,'resident','n1'));
+ assert.equal(worker.shown.length,1);
+ await send(worker,payload(userA,'resident','n2'));
+ assert.equal(worker.shown.length,1);
+});
+
+test('Active area is resolved from the authenticated profile or owned businesses',()=>{
+ assert.match(uiSource,/async function pushCurrentAreaIdsV1\\(userId,role\\)/);
+ assert.match(uiSource,/pushIdentityWriteV1\\(u\\.id,role,true,areaIds\\)/);
+ assert.match(uiSource,/nargis-data-cache-invalidated/);
 });
