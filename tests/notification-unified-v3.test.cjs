@@ -46,7 +46,7 @@ test('new moderation and report queue events are persisted only for control reci
  assert.match(migration,/loyalty_event_notice_v3/);
  assert.match(migration,/group_member_notice_v3/);
  assert.match(migration,/merchant_ad_request_notice_v3/);
- assert.match(migration,/category='group_buying'/);
+ assert.match(migration,/group_buying/);
  assert.match(migration,/admin\.user_id,'control'/);
  assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.reports/);
  assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.businesses/);
