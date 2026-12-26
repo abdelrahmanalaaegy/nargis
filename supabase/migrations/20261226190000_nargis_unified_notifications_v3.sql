@@ -109,11 +109,19 @@ grant insert(user_id,app_role,muted_categories,push_enabled,updated_at),
 
 create policy notification_delivery_preferences_v3_read
   on public.notification_delivery_preferences_v3 for select to authenticated
-  using (user_id = (select auth.uid()) and nargis_private.push_role_origin_allowed_v1(app_role));
+  using (
+    user_id=(select auth.uid())
+    and nargis_private.push_role_origin_allowed_v1(app_role)
+    and (
+      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
+      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
+      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
+    )
+  );
 create policy notification_delivery_preferences_v3_insert
   on public.notification_delivery_preferences_v3 for insert to authenticated
   with check (
-    user_id = (select auth.uid())
+    user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
       (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
@@ -123,9 +131,17 @@ create policy notification_delivery_preferences_v3_insert
   );
 create policy notification_delivery_preferences_v3_update
   on public.notification_delivery_preferences_v3 for update to authenticated
-  using (user_id = (select auth.uid()) and nargis_private.push_role_origin_allowed_v1(app_role))
+  using (
+    user_id=(select auth.uid())
+    and nargis_private.push_role_origin_allowed_v1(app_role)
+    and (
+      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
+      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
+      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
+    )
+  )
   with check (
-    user_id = (select auth.uid())
+    user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
       (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
@@ -209,6 +225,11 @@ alter policy smart_notice_read_v1 on public.smart_notice_inbox_v1
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
     and (
+      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
+      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
+      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
+    )
+    and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
         select 1 from public.profiles p
@@ -221,10 +242,16 @@ alter policy smart_notice_read_v1 on public.smart_notice_inbox_v1
       ))
     )
   );
+
 alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   using (
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
+    and (
+      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
+      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
+      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
+    )
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
@@ -241,6 +268,11 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   with check (
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
+    and (
+      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
+      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
+      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
+    )
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
