@@ -1206,6 +1206,9 @@ window.nargisPushStatus=async function(){
 window.nargisPushOfferState=async function(){
  const role=pushRoleV1();
  if(!pushSupportedV1()||!['resident','business','control'].includes(role)||Notification.permission==='denied'||!api.hasSession())return null;
+ const user=await api.user();if(!user?.id)return null;
+ const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
+ if(Array.isArray(prefs)&&prefs[0]?.push_enabled===false)return null;
  if(Notification.permission==='granted'){
   if(pushPendingV1())await window.nargisSyncPushRegistration();
   return null;
@@ -1332,7 +1335,9 @@ window.nargisNoticePreferencesRead=async function(){
  if(!['resident','business','control'].includes(role)||!api.hasSession())return null;
  const rows=await api.rest('notification_delivery_preferences_v3',{select:'muted_categories,push_enabled,updated_at',app_role:'eq.'+role,user_id:'eq.'+(await api.user())?.id,limit:'1'});
  const prefs=Array.isArray(rows)&&rows[0]?rows[0]:{muted_categories:[],push_enabled:true};
- return {role,prefs:{muted_categories:Array.isArray(prefs.muted_categories)?prefs.muted_categories:[],push_enabled:prefs.push_enabled!==false},push_status:await window.nargisPushStatus()};
+ const normalized={muted_categories:Array.isArray(prefs.muted_categories)?prefs.muted_categories:[],push_enabled:prefs.push_enabled!==false};
+ const deviceStatus=await window.nargisPushStatus();
+ return {role,prefs:normalized,push_status:normalized.push_enabled?deviceStatus:'paused'};
 };
 window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
  const role=document.body.dataset.appRole;
