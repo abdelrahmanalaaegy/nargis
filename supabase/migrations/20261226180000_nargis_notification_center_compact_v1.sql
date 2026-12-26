@@ -116,7 +116,7 @@ revoke all on function nargis_growth_private.push_enqueue_v1() from public,anon,
 -- Mark all currently visible smart notices read in one scoped server operation.
 create or replace function nargis_growth_private.mark_all_smart_notices_read_v1(p_role text)
 returns integer language plpgsql security definer set search_path='' as $$
-declare affected integer;
+declare smart_affected integer:=0; account_affected integer:=0;
 begin
   perform nargis_private.require_active_session();
   if auth.uid() is null or p_role not in ('resident','business','control')
@@ -141,9 +141,21 @@ begin
         where b.owner_id=auth.uid() and b.area_id=n.target_area_id and b.deleted_at is null
       ))
     );
-  get diagnostics affected=row_count;
-  return affected;
-end $$;
+  get diagnostics smart_affected=row_count;
+
+  if p_role='resident' then
+    update public.account_notices set is_read=true
+    where recipient_id=auth.uid() and is_read=false
+      and entity_type in ('reply_received','community_posts','reports');
+  elsif p_role='business' then
+    update public.account_notices set is_read=true
+    where recipient_id=auth.uid() and is_read=false
+      and entity_type in ('businesses','catalog_items','offers','business_verifications',
+        'loyalty_programs','group_campaigns','request_replies','entity_photos');
+  end if;
+  get diagnostics account_affected=row_count;
+  return coalesce(smart_affected,0)+coalesce(account_affected,0);
+end $;
 revoke all on function nargis_growth_private.mark_all_smart_notices_read_v1(text)
   from public,anon,authenticated;
 grant execute on function nargis_growth_private.mark_all_smart_notices_read_v1(text)
