@@ -9,7 +9,9 @@ const bell = source.slice(source.indexOf('function NotificationBell'), source.in
 test('unread polling is paused while the notification center is open', () => {
   assert.match(bell, /const open=isNotice\(routeHash\)/);
   assert.match(bell, /if\(!live\|\|document\.visibilityState==='hidden'\)return/);
-  assert.match(bell, /refresh\(\);if\(!open\)timer=setInterval\(refresh,20000\)/);\n  assert.match(bell, /window\.addEventListener\('nargis-notices-changed',refresh\)/);\n  assert.match(bell, /document\.addEventListener\('visibilitychange',refresh\)/);
+  assert.match(bell, /refresh\(\);if\(!open\)timer=setInterval\(refresh,20000\)/);
+  assert.match(bell, /window\.addEventListener\('nargis-notices-changed',refresh\)/);
+  assert.match(bell, /document\.addEventListener\('visibilitychange',refresh\)/);
   assert.match(bell, /window\.nargisUnreadCountV3\(\)/);
   assert.match(bell, /99\+/);
   assert.match(bell, /\},\[ready,open\]\)/);
