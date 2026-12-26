@@ -13,8 +13,8 @@ test('business detail page loads related activities and hides empty or failed re
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
- assert.doesNotMatch(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
- assert.doesNotMatch(workspace,/match_reason/);
+ assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
+ assert.match(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(id\)/);
  assert.match(css,/resident-related-grid/);
@@ -154,26 +154,21 @@ test('resident favorites and direct listing details both exclude mall-linked bus
 });
 
 
-test('resident related suggestions use compact 128px RTL cards and cap results at ten',()=>{
+test('resident related suggestions reuse photo-first store cards in a horizontal swipe rail',()=>{
  const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
  const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
- const referenceUi=fs.readFileSync('reference-ui.js','utf8');
- assert.match(storeUi,/function ResidentRelatedCard/);
+ assert.match(storeUi,/ResidentApprovedBusinessCard/);
  assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
  assert.match(storeUi,/relatedFavoriteState\.markSaved/);
- assert.match(storeUi,/slice\(0,10\)/);
- assert.match(referenceUi,/nargisResidentRelatedBusinesses[\s\S]*?slice\(0,10\)/);
- assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
- assert.match(storeUi,/resident-related-card-link/);
- assert.match(storeUi,/resident-related-favorite/);
- assert.doesNotMatch(storeUi,/resident-related-match-reason|match_reason:item\.match_reason/);
- assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-flow:row nowrap/);
- assert.match(relatedCss,/flex:0 0 128px/);
- assert.match(relatedCss,/aspect-ratio:1\/1/);
- assert.match(relatedCss,/text-overflow:ellipsis;white-space:nowrap/);
+ assert.match(routes,/createResidentStore\(\{Icon,ApprovedBusinessPhoto,/);
+ assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
  assert.match(relatedCss,/overflow-x:auto/);
  assert.match(relatedCss,/scroll-snap-type:x mandatory/);
- assert.match(relatedCss,/touch-action:pan-x/);
+ assert.match(storeUi,/match_reason:item\.match_reason/);
+ assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
+ assert.match(storeUi,/resident-related-card/);
+ assert.match(relatedCss,/resident-related-grid>\.resident-related-card/);
+ assert.match(relatedCss,/resident-related-match-reason/);
  assert.match(relatedCss,/direction:rtl/);
- assert.match(relatedCss,/\.resident-related-section\{width:100%;max-width:100%;min-width:0;overflow:hidden/);
 });
