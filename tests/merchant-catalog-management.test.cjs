@@ -23,7 +23,8 @@ test('merchant edits preserve the existing catalog publication state',()=>{
 test('merchant product removal is owner-scoped, confirmed, and preserves linked reports',()=>{
  assert.match(runtime,/window\.nargisDeleteBusinessItem=async function/);
  assert.match(runtime,/owner_id:'eq\.'\+user\.id/);
- assert.match(runtime,/method:'PATCH',body:\{available:false,merchant_deleted_at:new Date\(\)\.toISOString\(\)\}/);
+ assert.match(runtime,/method:'PATCH',body:\{available:false,merchant_deleted_at:new Date\(\)\.toISOString\(\)\},prefer:'return=minimal'/);
+ assert.match(runtime,/select:'id',id:'eq.'\+itemId,business_id:'eq.'\+businessId,merchant_deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'\},\{forceRefresh:true\}/);
  assert.match(workspace,/حذف المنتج/);
  assert.match(workspace,/window\.confirm\('حذف المنتج من قائمة نشاطك/);
  assert.match(softDeleteMigration,/merchant_deleted_at timestamptz/);
@@ -36,6 +37,9 @@ test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(runtime,/endpoint:'\/rest\/v1\/listing_photos_v5'/);
  assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
+ assert.match(photos,/window\.nargisDeleteListingPhotoV5\(kind,id\)/);
+ assert.match(workspace,/ListingPhotoEditor key=\{type\+itemId\} kind="product" id=\{itemId\}/);
+ assert.match(workspace,/itemId\?null:<><label className="field">صورة المنتج/);
 });
 
 test('product image preparation fits the whole image and compresses locally without external services',()=>{
@@ -186,4 +190,16 @@ test('listing photo owner checks run through a narrowly scoped definer predicate
  assert.ok(photoOwnerPolicyMigration.includes('grant execute on function nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid) to authenticated'));
  assert.ok(photoOwnerPolicyMigration.includes('nargis_private.can_manage_listing_photo_parent_v1(catalog_id,offer_id)'));
  assert.ok(photoOwnerPolicyMigration.includes('review_reason is null'));
+});
+
+test('merchant product soft-delete avoids RETURNING rows hidden by owner read policy and verifies disappearance',()=>{
+ const start=runtime.indexOf('window.nargisDeleteBusinessItem=async function');
+ const end=runtime.indexOf('\n};',start)+3;
+ const remove=runtime.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(remove,/prefer:'return=minimal'/);
+ assert.doesNotMatch(remove,/return=representation/);
+ assert.match(remove,/const \[item\]=await api\.rest\('catalog_items'/);
+ assert.match(remove,/const remaining=await api\.rest\('catalog_items'/);
+ assert.match(remove,/merchant_deleted_at:'is\.null'/);
 });
