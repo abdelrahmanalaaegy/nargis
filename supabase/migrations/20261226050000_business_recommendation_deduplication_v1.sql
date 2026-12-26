@@ -90,7 +90,7 @@ as $function$
    )
   where sub.id is not null
     and (target.subcategory_id=source.subcategory_id
-         or relation.target_subcategory_id is not null)
+         or relation.id is not null)
  ), deduplicated as (
   select distinct on (candidate.id) candidate.*
   from candidates candidate
