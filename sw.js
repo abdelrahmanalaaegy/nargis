@@ -116,7 +116,7 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
  const destination=safeNoticeDestination(data.destination,role);
   try{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  for(const client of windows)client.postMessage({type:'NARGIS_NOTICE_RECEIVED',id:data.id});
+  for(const client of windows){try{client.postMessage({type:'NARGIS_NOTICE_RECEIVED',id:data.id})}catch{}}
  }catch{}
 await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id,recipient_user_id:data.recipient_user_id,recipient_role:data.recipient_role,...(['n1','n2'].includes(data.target_area_id)?{target_area_id:data.target_area_id}:{})}});
 })())});
