@@ -9,7 +9,7 @@ const id = '01a7a7d6-cc6b-44d6-b650-d4121f4fb627';
 
 test('Pages Functions are invoked only for dynamic store share paths', () => {
   const source = fs.readFileSync('vite.config.js', 'utf8');
-  assert.ok(source.includes("include: ['/share/store/*','/share/product/*'], exclude: []"));
+  assert.ok(source.includes("include: ['/share/store/*','/share/product/*','/share/preview/*'], exclude: []"));
   assert.ok(source.includes("['assets/brand','assets/visual-lock','assets/hd','assets/og']"), 'app artwork and Open Graph banners must be copied into Pages output');
 });
 
