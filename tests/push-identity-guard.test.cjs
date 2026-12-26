@@ -88,9 +88,9 @@ test('Database queue and delivery worker preserve only trusted recipient identit
  assert.match(migration,/'recipient_user_id',s\.user_id/);
  assert.match(migration,/'recipient_role',s\.app_role/);
  assert.match(edge,/recipient_user_id:job\.payload\.recipient_user_id/);
- assert.match(migration,/'target_area_id',new\\.target_area_id/);
- assert.match(edge,/target_area_id:job\\.payload\\.target_area_id/);
- assert.match(workerSource,/identity\\.area_ids\\.includes\\(data\\.target_area_id\\)/);
+ assert.match(migration,/'target_area_id',new\.target_area_id/);
+ assert.match(edge,/target_area_id:job\.payload\.target_area_id/);
+ assert.match(workerSource,/identity\.area_ids\.includes\(data\.target_area_id\)/);
  assert.match(edge,/recipient_role:job\.payload\.recipient_role/);
  assert.match(edge,/test\(job\.payload\.recipient_user_id\)/);
 });
@@ -104,8 +104,8 @@ test('Service Worker suppresses in-flight notifications from a previous resident
 });
 
 test('Active area is resolved from the authenticated profile or owned businesses',()=>{
- assert.match(uiSource,/async function pushCurrentAreaIdsV1\\(userId,role\\)/);
- assert.match(uiSource,/pushIdentityWriteV1\\(u\\.id,role,true,areaIds\\)/);
+ assert.match(uiSource,/async function pushCurrentAreaIdsV1\(userId,role\)/);
+ assert.match(uiSource,/pushIdentityWriteV1\(u\.id,role,true,areaIds\)/);
  assert.match(uiSource,/nargis-data-cache-invalidated/);
 });
 
