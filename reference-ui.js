@@ -1564,8 +1564,9 @@ try{const u=new URL(location.href),id=u.searchParams.get('notice');if(validId(id
 async function openPendingNoticeV2(){if(!pendingNoticeV2||!api.hasSession()||openingNoticeV2)return;const id=pendingNoticeV2;openingNoticeV2=id;try{if(await window.nargisSmartNoticeOpen(id)){lastOpenedNoticeV2=id;if(pendingNoticeV2===id)pendingNoticeV2='';}}catch{}finally{openingNoticeV2='';if(pendingNoticeV2&&pendingNoticeV2!==id)openPendingNoticeV2();}}
 window.nargisFocusNoticeV2=function(){if(!focusNoticeV2||location.hash!=='#notices')return;const card=Array.from(document.querySelectorAll('[data-smart-notice-id]')).find(el=>el.dataset.smartNoticeId===focusNoticeV2);if(card){focusNoticeV2='';requestAnimationFrame(()=>{if(card.isConnected){card.scrollIntoView({block:'center',behavior:'instant'});card.focus({preventScroll:true});}})}};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
- const data=event.data;if(data?.type!=='NARGIS_OPEN_NOTICE')return;
+ const data=event.data;if(!['NARGIS_OPEN_NOTICE','NARGIS_NOTICE_RECEIVED'].includes(data?.type))return;
  try{const source=new URL(event.source?.scriptURL||'');if(source.origin!==location.origin||!source.pathname.endsWith('/sw.js'))return;}catch{return}
+ if(data.type==='NARGIS_NOTICE_RECEIVED'){window.dispatchEvent(new Event('nargis-notices-changed'));return;}
  const role=document.body.dataset.appRole,allowed=role==='business'?['#notices','#mine','#growth']:role==='resident'?['#notices','#home','#offers-ui']:['#notices','#admin-center'];
  const destination=window.nargisNoticeDestinationV3(data.destination,role);
  queueNoticeV2(data.id);if(location.hash!==destination)location.hash=destination;else window.nargisFocusNoticeV2();openPendingNoticeV2();
