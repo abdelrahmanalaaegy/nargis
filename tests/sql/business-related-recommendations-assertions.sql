@@ -31,6 +31,14 @@ begin
  exception when sqlstate '42501' then
   null;
  end;
+ select id into v_dairy from public.business_subcategories where name='ألبان وجبن';
+ select id into v_bakery from public.business_subcategories where name='مخابز ومخبوزات';
+ begin
+  perform public.business_recommendation_admin_save_v1(null,v_dairy,v_bakery,'similar',5,true);
+  raise exception 'non-admin authenticated users must not write recommendation relations';
+ exception when sqlstate '42501' then
+  null;
+ end;
  perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
  v_suggestion:=public.mall_suggestion_submit_v1('مول اختبار',null,'اقتراح اختباري');
  v_suggestion_id:=(v_suggestion->>'id')::uuid;
