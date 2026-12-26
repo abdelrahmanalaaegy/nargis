@@ -1,4 +1,4 @@
-import { PREVIEW_IMAGES } from './assets.js';
+import { PREVIEW_IMAGES } from './_assets.js';
 
 const ALLOWED_KEYS = new Set(['product', 'activity', 'admin', 'business', 'resident']);
 
