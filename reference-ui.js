@@ -1326,8 +1326,7 @@ window.nargisPushOfferState=async function(){
  if(!pushSupportedV1()||!['resident','business','control'].includes(role)||Notification.permission==='denied'||!api.hasSession())return null;
  const user=await api.user();if(!user?.id)return null;
  if(Notification.permission==='granted'){
-  const deviceStatus=await window.nargisPushStatus();
-  if(deviceStatus!=='on'||pushPendingV1())await window.nargisSyncPushRegistration();
+  try{await window.nargisSyncPushRegistration();}catch{/* Permission remains granted; retry registration on the next app start. */}
   return null;
  }
  let saved='';try{saved=localStorage.getItem('nargis-push-onboarding-v2:'+role)||''}catch{}
