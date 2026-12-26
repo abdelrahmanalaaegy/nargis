@@ -169,7 +169,9 @@ test('Push registration, logout and account replacement share the same Web Lock'
  assert.ok(uiSource.includes("api.isCurrentSession?.(u.id)"));
 });
 
-test('area reconciliation and preference updates serialize with Push identity changes',()=>{
+test('area reconciliation and system permission serialize with Push identity changes',()=>{
  assert.match(uiSource,/pushReconcilePromiseV1=pushIdentityLockV1\(async\(\)=>\{/);
- assert.match(uiSource,/window\.nargisNoticePreferencesSave=async function\(mutedCategories,pushEnabled\)\{\s*return pushIdentityLockV1\(async\(\)=>\{/);
+ assert.match(uiSource,/window\.nargisNoticePreferencesSave=async function\(\)\{\s*if\(typeof Notification!=='undefined'&&Notification\.permission==='granted'\)return window\.nargisSyncPushRegistration\(\)/);
+ const reconcile=uiSource.slice(uiSource.indexOf('async function reconcilePushOwnerV1'),uiSource.indexOf("window.addEventListener('nargis-auth-changed'"));
+ assert.doesNotMatch(reconcile,/notification_delivery_preferences_v3|push_enabled/);
 });
