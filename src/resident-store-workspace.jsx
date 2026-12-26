@@ -50,7 +50,7 @@ export function createResidentStore(shared) {
       return()=>{cancelled=true;controller.abort();};
     },[active,ready,id,itemPage,offerPage,retry]);
     useEffect(()=>{
-      if(!active||!ready||result.state!=='ready'||!result.business?.id||typeof window.nargisResidentRelatedBusinesses!=='function'){
+      if(!active||!ready||result.state!=='ready'||!result.business?.id||result.business.mall_place_id||typeof window.nargisResidentRelatedBusinesses!=='function'){
         setRelatedBusinesses({state:'idle',items:[]});return;
       }
       let cancelled=false;const controller=new AbortController();setRelatedBusinesses({state:'loading',items:[]});
@@ -58,7 +58,7 @@ export function createResidentStore(shared) {
         if(!cancelled)setRelatedBusinesses({state:'ready',items:Array.isArray(items)?items:[]});
       }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setRelatedBusinesses({state:'error',items:[]});});
       return()=>{cancelled=true;controller.abort();};
-    },[active,ready,result.state,result.business?.id,retry]);
+    },[active,ready,result.state,result.business?.id,result.business?.mall_place_id,retry]);
     const detailAds=useSmartPlacements(active&&ready&&result.state==='ready',['A08'],{page:'detail',query:result.business?.name||'',category:result.business?.category_id||'',businessId:result.business?.id});
     if(!active)return null;
     const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
@@ -93,7 +93,7 @@ export function createResidentStore(shared) {
         <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
-        {relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
+        {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
           <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك أنشطة مشابهة</h2><p>أنشطة تقدم نفس النوع أو خدمات مكملة له.</p></div></div>
           <div className="resident-related-grid">{relatedBusinesses.items.map(item=><a className="resident-related-card" href={`#store/${encodeURIComponent(item.id)}`} key={item.id}>
             <span className="resident-related-card-icon"><Icon name="store" size={21}/></span>
