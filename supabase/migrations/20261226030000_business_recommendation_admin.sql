@@ -66,7 +66,7 @@ begin
  end if;
  if p_source_subcategory_id is null or p_target_subcategory_id is null
    or p_source_subcategory_id=p_target_subcategory_id
-   or p_relationship_type not in ('similar','complementary')
+   or p_relationship_type is null or p_relationship_type not in ('similar','complementary')
    or coalesce(p_priority,0) not between 1 and 1000 then
   raise exception 'invalid recommendation relation' using errcode='22023';
  end if;
