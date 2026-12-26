@@ -1,0 +1,45 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const backend=fs.readFileSync('backend.js','utf8');
+const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
+const panel=fs.readFileSync('src/business-recommendation-admin-panel.jsx','utf8');
+const places=fs.readFileSync('src/important-places.jsx','utf8');
+const css=fs.readFileSync('src/important-places.css','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226030000_business_recommendation_admin.sql','utf8');
+
+test('admin relationship manager is mounted in the control app and exports its runtime actions',()=>{
+ assert.match(places,/BusinessRecommendationAdminPanel ready=\{ready\}/);
+ assert.match(panel,/nargisBusinessRecommendationAdminFeed/);
+ assert.match(panel,/nargisBusinessRecommendationAdminSave/);
+ assert.match(panel,/relationship_type/);
+ assert.match(panel,/is_active/);
+ assert.match(panel,/priority/);
+ assert.match(splitter,/nargisBusinessRecommendationAdminFeed/);
+ assert.match(splitter,/nargisBusinessRecommendationAdminSave/);
+ assert.match(css,/business-recommendation-admin/);
+ assert.match(css,/@media\(max-width:520px\)/);
+});
+
+test('admin feed and writes are authenticated, admin-guarded, and not exposed as direct table access',()=>{
+ assert.match(runtime,/window\.nargisBusinessRecommendationAdminFeed=async function/);
+ assert.match(runtime,/api\.rpc\('business_recommendation_admin_feed_v1'/);
+ assert.match(runtime,/window\.nargisBusinessRecommendationAdminSave=async function/);
+ assert.match(runtime,/api\.rpc\('business_recommendation_admin_save_v1'/);
+ assert.match(backend,/business_recommendation_admin_feed_v1/);
+ assert.match(migration,/auth\.uid\(\) is null or not exists\(select 1 from public\.admin_members/);
+ assert.match(migration,/revoke all on function public\.business_recommendation_admin_feed_v1\(\) from public,anon/);
+ assert.match(migration,/revoke all on function public\.business_recommendation_admin_save_v1\(uuid,uuid,uuid,text,integer,boolean\) from public,anon/);
+});
+
+test('admin can manage explicit similar and complementary relationships without deleting audit history',()=>{
+ assert.match(migration,/relationship_type text/);
+ assert.match(migration,/priority integer/);
+ assert.match(migration,/is_active boolean/);
+ assert.match(migration,/on conflict\(source_subcategory_id,target_subcategory_id\) do update/);
+ assert.match(migration,/where id=p_id returning id into v_id/);
+ assert.match(panel,/تفعيل العلاقة في الترشيحات/);
+ assert.match(panel,/تعديل/);
+ assert.doesNotMatch(panel,/حذف/);
+});
