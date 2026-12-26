@@ -1131,6 +1131,10 @@ const pushOwnerKeyV1='nargis-push-owner-v1';
 const pushPendingKeyV1='nargis-push-pending-v1';
 const pushEndpointKeyV1='nargis-push-endpoint-v1';
 const pushRoleV1=()=>document.body.dataset.appRole;
+function pushIdentityLockV1(task){
+ if(typeof navigator!=='undefined'&&navigator.locks?.request)return navigator.locks.request('nargis-push-identity-v1',{mode:'exclusive'},task);
+ return task();
+}
 const pushSupportedV1=()=>typeof Notification!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&window.isSecureContext;
 function pushRegistrationV1(){
  return Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('worker unavailable')),5000))]);
@@ -1235,7 +1239,7 @@ async function pushControlEligibleV1(userId){
 async function pushLinkCurrentSubscriptionV1(){
  const role=pushRoleV1();
  if(!pushSupportedV1()||Notification.permission!=='granted'||!['resident','business','control'].includes(role)||!api.hasSession())return false;
- const u=await api.user();if(!u?.id)return false;
+ const u=await api.user();if(!u?.id||!api.isCurrentSession?.(u.id))return false;
  const reg=await pushRegistrationV1();
  let sub=await reg.pushManager.getSubscription();
  const owner=pushOwnerV1(),storedEndpoint=pushEndpointV1(),currentEndpoint=sub?.endpoint||'';
@@ -1284,7 +1288,7 @@ async function pushLinkCurrentSubscriptionV1(){
   throw Error('تعذر تأمين ربط الإشعارات على هذا الجهاز. حاول مرة أخرى.');
  }
  const identityAfterWrite=await api.user();
- if(identityAfterWrite?.id!==u.id||pushRoleV1()!==role){
+ if(identityAfterWrite?.id!==u.id||pushRoleV1()!==role||!api.isCurrentSession?.(u.id)){
   try{await pushIdentityClearV1()}catch{}
   try{await sub.unsubscribe()}catch{}
   pushRememberV1('');pushRememberEndpointV1('');
@@ -1295,11 +1299,11 @@ async function pushLinkCurrentSubscriptionV1(){
 let pushLinkPromiseV1=null;
 window.nargisSyncPushRegistration=async function(){
  if(pushLinkPromiseV1)return pushLinkPromiseV1;
- pushLinkPromiseV1=pushLinkCurrentSubscriptionV1().catch(()=>false).finally(()=>{pushLinkPromiseV1=null});
+ pushLinkPromiseV1=pushIdentityLockV1(()=>pushLinkCurrentSubscriptionV1()).catch(()=>false).finally(()=>{pushLinkPromiseV1=null});
  return pushLinkPromiseV1;
 };
 window.nargisWaitPushIdleV1=async function(){
- if(pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
+ if(!(typeof navigator!=='undefined'&&navigator.locks?.request)&&pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
  return true;
 };
 window.nargisPushStatus=async function(){
@@ -1395,6 +1399,7 @@ async function reconcilePushOwnerV1(){
  if(pushReconcilePromiseV1){pushReconcileRequestedV1=true;return pushReconcilePromiseV1;}
  pushReconcilePromiseV1=(async()=>{
   const saved=pushOwnerV1(),u=await api.user();
+  if(u?.id&&!api.isCurrentSession?.(u.id))return false;
   if(saved&&u?.id!==saved){
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
@@ -1428,7 +1433,7 @@ async function reconcilePushOwnerV1(){
    const areaIds=await pushCurrentAreaIdsV1(u.id,role);
    await pushIdentityWriteV1(u.id,role,prefs[0]?.push_enabled!==false,areaIds);
    const latest=await api.user();
-   if(latest?.id!==u.id||pushRoleV1()!==role){try{await pushIdentityClearV1()}catch{}return false;}
+   if(latest?.id!==u.id||pushRoleV1()!==role||!api.isCurrentSession?.(u.id)){try{await pushIdentityClearV1()}catch{}return false;}
    if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
   }
   if(pushPendingV1()&&u?.id){
@@ -1527,15 +1532,16 @@ window.nargisNoticePreferencesRead=async function(){
 window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
  const role=document.body.dataset.appRole;
  if(!['resident','business','control'].includes(role)||!Array.isArray(mutedCategories)||typeof pushEnabled!=='boolean')throw Error('إعدادات إشعارات غير صالحة.');
+ const user=await api.user();
+ if(!user?.id||!api.isCurrentSession?.(user.id))throw Error('جلسة الحساب تغيرت. أعد فتح التطبيق قبل حفظ إعدادات الإشعارات.');
  const saved=await api.rpc('save_notification_delivery_preferences_v3',{p_role:role,p_muted_categories:mutedCategories,p_push_enabled:pushEnabled});
  if(saved!==true)throw Error('تعذر حفظ تفضيلات الإشعارات.');
- const user=await api.user();
  if(user?.id){
   try{
    const areaIds=await pushCurrentAreaIdsV1(user.id,role);
    await pushIdentityWriteV1(user.id,role,pushEnabled,areaIds);
    const latest=await api.user();
-   if(latest?.id!==user.id||pushRoleV1()!==role){try{await pushIdentityClearV1()}catch{}throw Error('تغير الحساب أثناء حفظ تفضيلات الإشعارات.');}
+   if(latest?.id!==user.id||pushRoleV1()!==role||!api.isCurrentSession?.(user.id)){try{await pushIdentityClearV1()}catch{}throw Error('تغير الحساب أثناء حفظ تفضيلات الإشعارات.');}
   }catch{
    try{await pushIdentityClearV1()}catch{}
    throw Error('تم حفظ الإعدادات، لكن تعذر تحديث حماية الإشعارات على الجهاز. أعد فتح التطبيق وحاول مرة أخرى.');
