@@ -157,6 +157,7 @@ test('resident favorites and direct listing details both exclude mall-linked bus
 test('resident related suggestions use compact 128px RTL cards and cap results at ten',()=>{
  const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+ const referenceUi=fs.readFileSync('reference-ui.js','utf8');
  assert.match(storeUi,/function ResidentRelatedCard/);
  assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
  assert.match(storeUi,/relatedFavoriteState\.markSaved/);
