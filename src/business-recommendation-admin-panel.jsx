@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 
 const blank=()=>({id:null,source_subcategory_id:'',target_subcategory_id:'',relationship_type:'complementary',priority:100,is_active:true});
 const relationLabel=value=>value==='similar'?'نشاط مشابه':'خدمة مكملة';
+const categoryLabels={grocery:'بقالة واحتياجات يومية',food:'مطاعم ومأكولات',health:'صحة وطب',beauty:'تجميل وعناية',car_services:'خدمات السيارات',education:'تعليم',games:'رياضة وترفيه',home_services:'خدمات منزلية',homebiz:'مشروعات منزلية',shops:'متاجر',services:'خدمات',delivery:'توصيل'};
 
 export default function BusinessRecommendationAdminPanel({ready}){
  const [data,setData]=useState({subcategories:[],relations:[]});
@@ -17,6 +18,7 @@ export default function BusinessRecommendationAdminPanel({ready}){
   return()=>{live=false;controller.abort()};
  },[ready,attempt]);
  const options=useMemo(()=>data.subcategories.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),[data.subcategories]);
+ const groupedOptions=useMemo(()=>options.reduce((groups,row)=>{const key=row.category_id||'other';(groups[key]||(groups[key]=[])).push(row);return groups;},{}),[options]);
  const visible=useMemo(()=>data.relations.filter(row=>(filter==='all'||(filter==='active'?row.is_active:!row.is_active))&&(!search||[row.source_name,row.target_name].join(' ').toLowerCase().includes(search.toLowerCase()))),[data.relations,filter,search]);
  const patch=(key,value)=>setForm(old=>({...old,[key]:value}));
  const save=async event=>{
@@ -37,8 +39,8 @@ export default function BusinessRecommendationAdminPanel({ready}){
    <div className="business-recommendation-stats"><b>{data.relations.length} علاقة مسجلة</b><span>{data.relations.filter(x=>x.is_active).length} مفعلة</span><span>{options.filter(row=>row.enabled).length} تخصص متاح</span></div>
    {form?<form className="important-place-form" onSubmit={save}>
     <h3>{form.id?'تعديل علاقة':'إضافة علاقة جديدة'}</h3>
-    <label className="field">النشاط الأساسي<select required value={form.source_subcategory_id} onChange={e=>patch('source_subcategory_id',e.target.value)}><option value="">اختار التخصص الأساسي</option>{options.map(row=><option key={row.id} value={row.id} disabled={!row.enabled&&row.id!==form.source_subcategory_id}>{row.name}{row.enabled?'':' (موقوف)'}</option>)}</select></label>
-    <label className="field">النشاط المرشح<select required value={form.target_subcategory_id} onChange={e=>patch('target_subcategory_id',e.target.value)}><option value="">اختار التخصص المرشح</option>{options.filter(row=>row.id!==form.source_subcategory_id).map(row=><option key={row.id} value={row.id} disabled={!row.enabled&&row.id!==form.target_subcategory_id}>{row.name}{row.enabled?'':' (موقوف)'}</option>)}</select></label>
+    <label className="field">النشاط الأساسي<select required value={form.source_subcategory_id} onChange={e=>patch('source_subcategory_id',e.target.value)}><option value="">اختار التخصص الأساسي</option>{Object.entries(groupedOptions).map(([category,rows])=><optgroup key={category} label={categoryLabels[category]||category}>{rows.map(row=><option key={row.id} value={row.id} disabled={!row.enabled&&row.id!==form.source_subcategory_id}>{row.name}{row.enabled?'':' (موقوف)'}</option>)}</optgroup>)}</select></label>
+    <label className="field">النشاط المرشح<select required value={form.target_subcategory_id} onChange={e=>patch('target_subcategory_id',e.target.value)}><option value="">اختار التخصص المرشح</option>{Object.entries(groupedOptions).map(([category,rows])=><optgroup key={category} label={categoryLabels[category]||category}>{rows.filter(row=>row.id!==form.source_subcategory_id).map(row=><option key={row.id} value={row.id} disabled={!row.enabled&&row.id!==form.target_subcategory_id}>{row.name}{row.enabled?'':' (موقوف)'}</option>)}</optgroup>)}</select></label>
     <div className="important-place-form-grid">
      <label className="field">نوع العلاقة<select value={form.relationship_type} onChange={e=>patch('relationship_type',e.target.value)}><option value="similar">نشاط مشابه</option><option value="complementary">خدمة مكملة</option></select></label>
      <label className="field">الأولوية (1 أعلى أولوية)<input type="number" min="1" max="1000" step="1" required value={form.priority} onChange={e=>patch('priority',e.target.value)}/></label>
