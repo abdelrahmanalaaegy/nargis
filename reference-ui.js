@@ -1279,9 +1279,9 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
  if(!serverRemoved)throw Error('تم فصل الإشعارات عن هذا الجهاز. تعذر تأكيد التنظيف على الخادم الآن، وسيُعاد تنظيف الاشتراك القديم عند محاولة التسليم.');
  return true;
 };
-let pushReconcilePromiseV1=null;
+let pushReconcilePromiseV1=null,pushReconcileRequestedV1=false;
 async function reconcilePushOwnerV1(){
- if(pushReconcilePromiseV1)return pushReconcilePromiseV1;
+ if(pushReconcilePromiseV1){pushReconcileRequestedV1=true;return pushReconcilePromiseV1;}
  pushReconcilePromiseV1=(async()=>{
   const saved=pushOwnerV1(),u=await api.user();
   if(saved&&u?.id!==saved){
@@ -1318,7 +1318,13 @@ async function reconcilePushOwnerV1(){
    await window.nargisSyncPushRegistration();
   }
   return true;
- })().finally(()=>{pushReconcilePromiseV1=null});
+ })().finally(()=>{
+  pushReconcilePromiseV1=null;
+  if(pushReconcileRequestedV1){
+   pushReconcileRequestedV1=false;
+   Promise.resolve().then(()=>reconcilePushOwnerV1()).catch(()=>{});
+  }
+ });
  return pushReconcilePromiseV1;
 }
 window.addEventListener('nargis-auth-changed',()=>{reconcilePushOwnerV1().catch(()=>{});});
