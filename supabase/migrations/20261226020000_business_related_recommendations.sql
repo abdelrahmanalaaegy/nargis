@@ -146,9 +146,13 @@ as $function$
    and target.deleted_at is null
   left join public.business_subcategories sub on sub.id=target.subcategory_id and sub.category_id=target.category_id and sub.enabled=true
   left join public.business_recommendation_relations relation
-    on relation.source_subcategory_id=source.subcategory_id
-   and relation.target_subcategory_id=target.subcategory_id
-   and relation.is_active=true
+    on relation.is_active=true
+   and (
+    (relation.source_subcategory_id=source.subcategory_id and relation.target_subcategory_id=target.subcategory_id)
+    or (relation.relationship_type='similar'
+        and relation.source_subcategory_id=target.subcategory_id
+        and relation.target_subcategory_id=source.subcategory_id)
+   )
   where sub.id is not null
     and (target.subcategory_id=source.subcategory_id
      or relation.target_subcategory_id is not null)
