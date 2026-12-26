@@ -1,11 +1,11 @@
 'use strict';
-const test = require('node:test');
+const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 
 let PREVIEW_IMAGES;
 let onRequest;
 
-test.before(async () => {
+before(async () => {
   const [assets, handler] = await Promise.all([
     import('../functions/share/preview/assets.js'),
     import('../functions/share/preview/[key].js')
@@ -87,6 +87,6 @@ test('product and store fallbacks use the matching named preview assets', () => 
   const fs = require('node:fs');
   const product = fs.readFileSync('functions/share/product/[id].js', 'utf8');
   const store = fs.readFileSync('functions/share/store/[id].js', 'utf8');
-  assert.match(product, /share\\/preview\\/product\\?image=1/);
-  assert.match(store, /share\\/preview\\/activity\\?image=1/);
+  assert.match(product, /share\/preview\/product\?image=1/);
+  assert.match(store, /share\/preview\/activity\?image=1/);
 });
