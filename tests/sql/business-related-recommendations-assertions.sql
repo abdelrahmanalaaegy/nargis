@@ -12,6 +12,11 @@ declare
  v_dairy uuid;
  v_bakery uuid;
 begin
+ select count(*) into v_count from public.business_recommendation_relations;
+ if v_count<40 then raise exception 'expected a curated recommendation map across core categories, got %',v_count; end if;
+ if (select count(distinct s.category_id) from public.business_recommendation_relations r join public.business_subcategories s on s.id=r.source_subcategory_id)<7 then
+  raise exception 'curated recommendation map must cover multiple business categories';
+ end if;
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>5 then raise exception 'expected five initial approved malls, got %',v_count; end if;
  if exists(select 1 from public.commercial_venues where name in ('الحياة','اللؤلؤة','طيبة','جولدن بلازا','المعز') and created_by is not null) then
