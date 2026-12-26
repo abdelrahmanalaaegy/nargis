@@ -131,3 +131,12 @@ test('public catalog search and offer feeds only expose approved listings from a
 test('resident favorites exclude deleted businesses as well as unapproved and paused businesses',()=>{
  assert.match(runtime,/'businesses\.status':'eq\.approved','businesses\.paused':'eq\.false','businesses\.deleted_at':'is\.null'/);
 });
+
+test('resident recommendations use the only explicitly anonymous read-only RPC',()=>{
+ const backend=fs.readFileSync('backend.js','utf8');
+ const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(backend,/function nargisIsPublicReadRpc\(name\)\{return name==='business_related_recommendations_v1';\}/);
+ assert.match(backend,/const publicRead=options\.public===true&&nargisIsPublicReadRpc\(name\)/);
+ assert.match(backend,/if\(options\.public===true&&!nargisIsPublicReadRpc\(name\)\)/);
+ assert.match(referenceUi,/api\.rpc\('business_related_recommendations_v1',[\s\S]*\{signal,public:true\}\)/);
+});
