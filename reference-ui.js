@@ -1188,8 +1188,18 @@ async function pushLinkCurrentSubscriptionV1(){
  if(typeof key!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(key))throw Error('خدمة الإشعارات غير متاحة الآن.');
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKeyV1(key)});
  const j=sub.toJSON();
+ const beforeRegister=await api.user();
+ if(beforeRegister?.id!==u.id||pushRoleV1()!==role){
+  try{await sub.unsubscribe()}catch{}
+  throw Error('تغير الحساب أثناء ربط الإشعارات. أعد المحاولة.');
+ }
  if(await api.rpc('push_register_v1',{p_role:role,p_endpoint:j.endpoint,p_p256dh:j.keys?.p256dh,p_auth:j.keys?.auth,p_enable:true})!==true)throw Error('تعذر ربط الجهاز.');
- const verified=await api.user();if(verified?.id!==u.id)throw Error('تغير الحساب.');
+ const verified=await api.user();
+ if(verified?.id!==u.id||pushRoleV1()!==role){
+  try{await sub.unsubscribe()}catch{}
+  pushRememberV1('');pushRememberEndpointV1('');
+  throw Error('تغير الحساب أثناء ربط الإشعارات. أعد المحاولة.');
+ }
  pushRememberV1(u.id);pushRememberEndpointV1(j.endpoint);pushRememberPendingV1(false);return true;
 }
 let pushLinkPromiseV1=null;
