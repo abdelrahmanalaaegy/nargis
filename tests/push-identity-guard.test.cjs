@@ -11,7 +11,7 @@ const uiSource=fs.readFileSync('reference-ui.js','utf8');
 const userA='10000000-0000-4000-8000-000000000001';
 const userB='10000000-0000-4000-8000-000000000002';
 
-function makeWorker(identity,host='elnargis.pages.dev'){
+function makeWorker(identity,host='elnargis.pages.dev',permission='granted'){
  const handlers={},shown=[],closed=[],clients=[{messages:[],postMessage(message){this.messages.push(message);}}];
  const store=new Map(identity? [['active',identity]]:[]);
  const indexedDB={
@@ -42,7 +42,7 @@ function makeWorker(identity,host='elnargis.pages.dev'){
   skipWaiting:async()=>{},
   clients:{matchAll:async()=>clients,openWindow:async()=>null}
  };
- const context=vm.createContext({self,indexedDB,URL,console,caches:{},fetch:async()=>{throw Error('unused')}});
+ const context=vm.createContext({self,indexedDB,URL,Notification:{permission},console,caches:{},fetch:async()=>{throw Error('unused')}});
  vm.runInContext(workerSource,context);
  return {handlers,shown,closed,store,clients};
 }
@@ -63,14 +63,19 @@ test('Service Worker shows a Push only when recipient matches the active origin 
  assert.equal(worker.shown.length,1);
 });
 
-test('Service Worker rejects old, role-mismatched, disabled, or identity-less Push messages',async()=>{
+test('Service Worker uses system permission, not retired in-app push preferences',async()=>{
  const worker=makeWorker({user_id:userA,app_role:'resident',push_enabled:false});
  await send(worker,payload(userA));
  await send(worker,payload(userA,'business'));
  const noIdentity=makeWorker(null);
  await send(noIdentity,payload(userA));
- assert.equal(worker.shown.length,0);
+ const denied=makeWorker({user_id:userA,app_role:'resident',push_enabled:true},'elnargis.pages.dev','denied');
+ await send(denied,payload(userA));
+ assert.equal(worker.shown.length,1);
  assert.equal(noIdentity.shown.length,0);
+ assert.equal(denied.shown.length,0);
+ assert.match(workerSource,/Notification\.permission!=='granted'/);
+ assert.doesNotMatch(workerSource,/identity\.push_enabled===false/);
 });
 
 test('Business and admin origins cannot display a resident-targeted Push',async()=>{
@@ -109,7 +114,7 @@ test('Active area is resolved from the authenticated profile or owned businesses
  assert.match(uiSource,/nargis-data-cache-invalidated/);
 });
 
-test('IndexedDB Push identity updates area and opt-out before any later delivery',async()=>{
+test('IndexedDB Push identity updates area and system-permission state before later delivery',async()=>{
  const start=uiSource.indexOf('function pushIdentityDbOpenV1(){');
  const end=uiSource.indexOf('function decodePushKeyV1',start);
  assert.ok(start>=0&&end>start);
