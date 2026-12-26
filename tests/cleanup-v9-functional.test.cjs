@@ -16,7 +16,7 @@ test('slow push cleanup cannot clear or revoke a newer login',async()=>{
  const source=fs.readFileSync('backend.js','utf8');
  const initial={access_token:'old-token',refresh_token:'old-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'old'}};
  let stored=JSON.stringify(initial),release,guard;const calls=[];
- const ctx=vm.createContext({URLSearchParams,Date,Event,AbortSignal,setTimeout,clearTimeout,localStorage:{getItem:()=>stored,setItem:(_,s)=>stored=s,removeItem:()=>stored=null},sessionStorage:{removeItem(){}},window:{dispatchEvent(){},nargisDisablePush:check=>{guard=check;return new Promise(r=>release=r)}},fetch:async(url,options)=>{calls.push({url,headers:options.headers});return {ok:true,status:200,text:async()=>JSON.stringify({access_token:'new-token',refresh_token:'new-refresh',expires_in:3600,user:{id:'new'}})}}});
+ const ctx=vm.createContext({URLSearchParams,Date,Event,AbortSignal,setTimeout,clearTimeout,localStorage:{getItem:key=>key==='nargis-session-v2'?stored:null,setItem:(key,value)=>{if(key==='nargis-session-v2')stored=value},removeItem:key=>{if(key==='nargis-session-v2')stored=null}},sessionStorage:{removeItem(){}},window:{dispatchEvent(){},nargisDisablePush:check=>{guard=check;return new Promise(r=>release=r)}},fetch:async(url,options)=>{calls.push({url,headers:options.headers});return {ok:true,status:200,text:async()=>JSON.stringify({access_token:'new-token',refresh_token:'new-refresh',expires_in:3600,user:{id:'new'}})}}});
  vm.runInContext(source+'\nglobalThis.testApi=api;',ctx);
  const pending=ctx.testApi.signOut();assert.equal(guard(),true);
  await ctx.testApi.signIn('new@example.test','fixture');assert.equal(guard(),false);

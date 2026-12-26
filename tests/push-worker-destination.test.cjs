@@ -17,11 +17,26 @@ const destinations = [
   '#notices',
   '#home',
   '#growth',
+  '#loyalty',
+  '#my-groups',
+  '#merchant05/' + entityId,
+  '#moderate/businesses/pending/0',
+  '#request-admin/moderation_appeals/pending/0',
+  '#moderate/loyalty_programs/pending/0',
+  '#moderate/group_campaigns/pending/0',
   'https://example.invalid',
   '#store/bad',
   '#listing/offer/' + entityId + '/extra',
+  '#merchant05/' + entityId,
+  '#moderate/businesses/pending/0',
+  '#store/' + entityId,
 ];
-const expectedDestinations = destinations.map((value, index) => index < 7 ? value : '#notices');
+const roles = [
+  'resident','resident','resident','resident','resident','resident','business',
+  'resident','resident','business','control','control','control','control',
+  'resident','resident','resident','resident','business','control',
+];
+const expectedDestinations = destinations.map((value, index) => index < 14 ? value : '#notices');
 
 function createWorker(serviceKey, jobs) {
   let handler;
@@ -71,7 +86,15 @@ const jobs = destinations.map((destination, index) => ({
   endpoint: 'https://fcm.googleapis.com/fcm/send/fixture-' + index,
   p256dh: 'A'.repeat(87),
   auth_key: 'A'.repeat(22),
-  payload: { id: 'notice-' + index, title: 'اختبار', body: 'اختبار', destination, sound: true },
+  payload: {
+    id: 'notice-' + index,
+    recipient_user_id: entityId,
+    recipient_role: roles[index],
+    title: 'اختبار',
+    body: 'اختبار',
+    destination,
+    sound: true,
+  },
 }));
 
 (async () => {
@@ -88,10 +111,10 @@ const jobs = destinations.map((destination, index) => ({
   assert.equal(response.status, 200);
   assert.equal((await response.json()).accepted, jobs.length);
   assert.equal(secretWorker.finished.length, jobs.length);
-  assert.deepEqual(
-    secretWorker.delivered.sort((a, b) => a[0] - b[0]).map((entry) => entry[1].destination),
-    expectedDestinations,
-  );
+  const delivered = secretWorker.delivered.sort((a, b) => a[0] - b[0]).map((entry) => entry[1]);
+  assert.deepEqual(delivered.map((entry) => entry.destination), expectedDestinations);
+  assert.deepEqual(delivered.map((entry) => entry.recipient_role), roles);
+  assert.ok(delivered.every((entry) => entry.recipient_user_id === entityId));
   assert.ok(secretWorker.finished.every((entry) => entry.p_code === 201));
   assert.ok(secretWorker.rpcHeaders.length > 0);
   assert.ok(secretWorker.rpcHeaders.every((headers) => headers.apikey === secretKey));

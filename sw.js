@@ -81,20 +81,53 @@ function safeNoticeText(value,fallback=''){
  let text=raw.replace(/\b(?:account|item|entity|user|business|product)\s*[·:]\s*[0-9a-f-]{8,}(?:…|\.\.\.)?/gi,'').replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'').replace(/\b(?:UUID|PGRST\d+|HTTP\s+\d{3}|SQLSTATE|JSON|RPC)\b/gi,'').replace(/\s{2,}/g,' ').trim();
  return text||fallback;
 }
+async function readPushIdentityV1(){
+ if(typeof indexedDB==='undefined')return null;
+ return new Promise(resolve=>{
+  let settled=false;
+  const done=value=>{if(settled)return;settled=true;resolve(value||null);};
+  let request;
+  try{request=indexedDB.open('nargis-push-identity-v1',1);}catch{return done(null);}
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};
+  request.onerror=()=>done(null);
+  request.onblocked=()=>done(null);
+  request.onsuccess=()=>{
+   const db=request.result;
+   try{
+    const tx=db.transaction('state','readonly'),get=tx.objectStore('state').get('active');
+    get.onsuccess=()=>done(get.result||null);
+    get.onerror=()=>done(null);
+    tx.oncomplete=()=>db.close();
+    tx.onerror=()=>{db.close();done(null);};
+    tx.onabort=()=>{db.close();done(null);};
+   }catch{try{db.close()}catch{}done(null);}
+  };
+ });
+}
 self.addEventListener('push',event=>{event.waitUntil((async()=>{
  let data;try{data=event.data?.json()}catch{return}if(!data||typeof data.title!=='string'||typeof data.body!=='string')return;
+ if(typeof data.recipient_user_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.recipient_user_id)||data.recipient_role!==runtimeRole)return;
+ const identity=await readPushIdentityV1();
+ if(!identity||identity.user_id!==data.recipient_user_id||identity.app_role!==runtimeRole||identity.push_enabled===false)return;
+ if(data.target_area_id!==undefined&&data.target_area_id!==null&&(!['n1','n2'].includes(data.target_area_id)||runtimeRole!=='control'&&(!Array.isArray(identity.area_ids)||!identity.area_ids.includes(data.target_area_id))))return;
  const title=safeNoticeText(data.title,'تحديث من النرجس').slice(0,80),body=safeNoticeText(data.body,'افتح التطبيق لمعرفة التفاصيل.').slice(0,240);
  const role=(self.location.hostname==='nargis-business.pages.dev'||self.location.hostname.endsWith('.nargis-business.pages.dev'))?'business':(self.location.hostname==='nargis-admin.pages.dev'||self.location.hostname.endsWith('.nargis-admin.pages.dev'))?'control':'resident';
  const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
  const destination=safeNoticeDestination(data.destination,role);
- await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id}});
+  try{
+  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of windows){try{client.postMessage({type:'NARGIS_NOTICE_RECEIVED',id:data.id})}catch{}}
+ }catch{}
+await self.registration.showNotification(title,{body,icon:new URL('assets/brand/'+role+'-install-v2-192.png',ROOT).href,tag:typeof data.id==='string'?data.id.slice(0,80):undefined,silent:data.sound===false,...(typeof data.image==='string'&&/^https:\/\/tvjghotcgsdzafnkeudn\.supabase\.co\/storage\/v1\/object\/public\/nargis-notice-images-v2\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(data.image)?{image:data.image}:{}),data:{destination,id:data.id,recipient_user_id:data.recipient_user_id,recipient_role:data.recipient_role,...(['n1','n2'].includes(data.target_area_id)?{target_area_id:data.target_area_id}:{})}});
 })())});
 // Open the canonical role origin, not a .html alias that Pages may redirect.
 // Navigation can return a different WindowClient, null, or reject on Android.
 function safeNoticeDestination(destination,role){
- const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center']:['#notices','#home','#offers-ui'];
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center','#ads-admin','#growth-admin']:['#notices','#home','#offers-ui','#loyalty','#my-groups'];
  if(allowed.includes(destination))return destination;
  if(typeof destination==='string'&&role==='resident'&&/^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ if(typeof destination==='string'&&role==='business'&&/^#merchant05\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|catalog_items|offers|entity_photos|reports|business_verifications|community_posts|request_replies|loyalty_programs|group_campaigns)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0|photo-review\/0\/pending)$/.test(destination))return destination;
  return '#notices';
 }
 function notificationTarget(data){
