@@ -1163,15 +1163,21 @@ async function pushLinkCurrentSubscriptionV1(){
  const reg=await pushRegistrationV1();
  let sub=await reg.pushManager.getSubscription();
  const owner=pushOwnerV1(),storedEndpoint=pushEndpointV1(),currentEndpoint=sub?.endpoint||'';
- const staleEndpoints=new Set();
- if(owner&&owner!==u.id){if(storedEndpoint)staleEndpoints.add(storedEndpoint);if(currentEndpoint)staleEndpoints.add(currentEndpoint);}
- else if(storedEndpoint&&storedEndpoint!==currentEndpoint)staleEndpoints.add(storedEndpoint);
- for(const endpoint of staleEndpoints){
-  const revoked=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false});
-  if(revoked!==true)throw Error('تعذر إيقاف ربط الجهاز السابق.');
+ // A subscription owned by another account must never be revoked through the new
+ // account's session. Detach it locally first; the old server row becomes harmless
+ // when the push service invalidates this endpoint (404/410).
+ if(owner&&owner!==u.id){
+  if(sub){
+   const detached=await sub.unsubscribe();
+   if(!detached&&await reg.pushManager.getSubscription())throw Error('تعذر فصل اشتراك الحساب السابق عن الجهاز.');
+  }
+  pushRememberV1('');pushRememberEndpointV1('');
+  sub=null;
+ }else if(storedEndpoint&&storedEndpoint!==currentEndpoint){
+  // Same owner: cleanup is best-effort and must not block a healthy current endpoint.
+  try{await api.rpc('push_register_v1',{p_role:role,p_endpoint:storedEndpoint,p_enable:false});}catch{}
+  pushRememberEndpointV1('');
  }
- if(owner&&owner!==u.id&&sub){await sub.unsubscribe();sub=null;}
- if(staleEndpoints.size){pushRememberEndpointV1('');if(owner&&owner!==u.id)pushRememberV1('');}
  if(role==='business'&&!await pushBusinessEligibleV1(u.id))return false;
  if(role==='control'&&!await pushControlEligibleV1(u.id))return false;
  if(role==='resident'){
@@ -1244,9 +1250,8 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
  const sub=await reg?.pushManager?.getSubscription();
  if(!stillCurrent())return false;
  const endpoint=sub?.endpoint||pushEndpointV1();
- if(!endpoint){pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);return true;}
- let serverRemoved=false;
- if(api.hasSession()){
+ let serverRemoved=!endpoint;
+ if(endpoint&&api.hasSession()){
   try{serverRemoved=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false})===true}catch{serverRemoved=false}
  }
  if(!stillCurrent())return false;
@@ -1254,26 +1259,44 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
   const removed=await sub.unsubscribe();
   if(!removed&&await reg.pushManager.getSubscription())throw Error('تعذر إيقاف الإشعارات على الجهاز.');
  }
- if(!serverRemoved)throw Error('تم إيقاف التنبيه على هذا الجهاز، لكن تعذر تأكيد إلغاء ربطه من الخادم. اتصل بالإنترنت ثم أعد المحاولة.');
+ // Local privacy wins even if server cleanup is temporarily unavailable. The
+ // now-invalid endpoint is retired by delivery cleanup; never keep stale owner
+ // metadata that could block the next account from registering.
  pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);
+ if(!serverRemoved)throw Error('تم فصل الإشعارات عن هذا الجهاز. تعذر تأكيد التنظيف على الخادم الآن، وسيُعاد تنظيف الاشتراك القديم عند محاولة التسليم.');
  return true;
 };
+let pushReconcilePromiseV1=null;
 async function reconcilePushOwnerV1(){
- const saved=pushOwnerV1(),u=await api.user();
- if(saved&&u?.id!==saved){
-  const reg=await navigator.serviceWorker.getRegistration();
-  const sub=await reg?.pushManager?.getSubscription();
-  const endpoint=sub?.endpoint||pushEndpointV1();
-  let removed=false;
-  if(endpoint&&api.hasSession()){
-   try{removed=await api.rpc('push_register_v1',{p_role:pushRoleV1(),p_endpoint:endpoint,p_enable:false})===true}catch{}
+ if(pushReconcilePromiseV1)return pushReconcilePromiseV1;
+ pushReconcilePromiseV1=(async()=>{
+  const saved=pushOwnerV1(),u=await api.user();
+  if(saved&&u?.id!==saved){
+   const reg=await navigator.serviceWorker.getRegistration();
+   const sub=await reg?.pushManager?.getSubscription();
+   if(sub){
+    const detached=await sub.unsubscribe();
+    if(!detached&&await reg.pushManager.getSubscription())return false;
+   }
+   // Never call the old owner's disable RPC using a newly authenticated user.
+   pushRememberV1('');pushRememberEndpointV1('');
+   pushRememberPendingV1(false);
+   if(u?.id&&Notification.permission==='granted'){
+    // The browser permission is already granted; the new account's own saved
+    // preference and role eligibility decide whether it may be linked.
+    const role=pushRoleV1();
+    const prefs=await api.rest('notification_delivery_preferences_v3',{
+     select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
+    }).catch(()=>[]);
+    if(Array.isArray(prefs)&&prefs[0]?.push_enabled===false)return true;
+    await window.nargisSyncPushRegistration();
+   }
+   return true;
   }
-  if(sub)try{await sub.unsubscribe()}catch{}
-  pushRememberPendingV1(false);
-  if(removed){pushRememberV1('');pushRememberEndpointV1('');}
-  return;
- }
- if(pushPendingV1()&&u?.id)await window.nargisSyncPushRegistration();
+  if(pushPendingV1()&&u?.id)await window.nargisSyncPushRegistration();
+  return true;
+ })().finally(()=>{pushReconcilePromiseV1=null});
+ return pushReconcilePromiseV1;
 }
 window.addEventListener('nargis-auth-changed',()=>{reconcilePushOwnerV1().catch(()=>{});});
 window.addEventListener('online',()=>{reconcilePushOwnerV1().catch(()=>{});});
