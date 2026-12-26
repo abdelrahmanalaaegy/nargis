@@ -289,6 +289,39 @@ session=nargisLoadSession();
   return execute();
  }
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});sessionUserVerified=false;return true}
+ async function nargisDetachPriorPushForIncomingAccountV1(incomingUserId){
+  let oldOwner='',oldEndpoint='',storageReadFailed=false;
+  try{oldOwner=localStorage.getItem('nargis-push-owner-v1')||'';oldEndpoint=localStorage.getItem('nargis-push-endpoint-v1')||'';}
+  catch{storageReadFailed=true;}
+  if(oldOwner&&oldOwner===incomingUserId&&!storageReadFailed)return true;
+  if(typeof navigator==='undefined'||!navigator.serviceWorker){
+   if(oldOwner||oldEndpoint||storageReadFailed){const e=new Error('تعذر التحقق من فصل إشعارات الحساب السابق.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
+   return true;
+  }
+  let registration,subscription;
+  try{
+   registration=await navigator.serviceWorker.getRegistration();
+   subscription=await registration?.pushManager?.getSubscription();
+  }catch{
+   const e=new Error('تعذر التحقق من اشتراك الإشعارات على هذا الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
+  }
+  if(oldOwner===incomingUserId&&!storageReadFailed)return true;
+  if(subscription){
+   try{await subscription.unsubscribe();}catch{}
+   let remaining;
+   try{remaining=await registration?.pushManager?.getSubscription();}catch{
+    const e=new Error('تعذر التأكد من فصل إشعارات الحساب السابق.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
+   }
+   if(remaining){const e=new Error('المتصفح لم يؤكد فصل إشعارات الحساب السابق.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
+  }
+  try{
+   localStorage.removeItem('nargis-push-owner-v1');
+   localStorage.removeItem('nargis-push-endpoint-v1');
+   if(typeof Notification!=='undefined'&&Notification.permission==='granted')localStorage.setItem('nargis-push-pending-v1','1');
+   else localStorage.removeItem('nargis-push-pending-v1');
+  }catch{/* Local subscription is already confirmed detached; stale metadata is reconciled on boot. */}
+  return true;
+ }
  // Google OAuth uses a single-use PKCE verifier bound to this tab and origin.
  const googleKey=sessionKey+':google-pkce:'+url;
  function googleRedirect(){if(typeof location==='undefined')return null;if(nargisNamedHost(location.hostname)&&location.protocol==='https:')return location.origin+'/';return null;}
@@ -319,7 +352,10 @@ session=nargisLoadSession();
   try{
    const result=await request('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:pending.verifier}});
    if(attempt!==authAttempt||epoch!==sessionEpoch)return;
-   if(!result?.user?.id||!accept(result))throw Error('invalid OAuth response');
+   if(!result?.user?.id)throw Error('invalid OAuth response');
+   await nargisDetachPriorPushForIncomingAccountV1(result.user.id);
+   if(attempt!==authAttempt||epoch!==sessionEpoch||session)return;
+   if(!accept(result))throw Error('invalid OAuth response');
    // Bootstrap only the pre-authorized owner identity. The database independently
    // verifies Google identity, active session, invitation, and first-admin state.
    if(String(result.user.email||'').trim().toLowerCase()==='abdelrahmanalaaegy@gmail.com'){
@@ -327,7 +363,7 @@ session=nargisLoadSession();
     try{claimed=await request('/rest/v1/rpc/claim_first_admin',{method:'POST',body:{}})===true;}catch{}
     if(!claimed)googleMessage('تم تسجيل الدخول، لكن لم يتم تفعيل صلاحية المالك. تواصل مع الدعم.');
    }
-  }catch{googleMessage('تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
+  }catch(error){googleMessage(error?.code==='NARGIS_PUSH_DETACH_REQUIRED'?'لم يتم تبديل الحساب لأن إشعارات الحساب السابق لم تُفصل بأمان. حاول مرة أخرى.':'تعذر إكمال الدخول بجوجل. حاول مرة أخرى من نفس المتصفح.');}
  }
  const googleReturn=typeof location!=='undefined'&&/(?:^|[?&])(?:code|error)=/.test(location.search||'')?finishGoogle().catch(()=>googleMessage('تعذر إكمال الدخول بجوجل.')):null;
  async function access(options={}){
