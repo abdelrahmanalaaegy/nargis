@@ -41,7 +41,7 @@ test('resident and business account menus point to the inbox; admin menu has the
 
 test('bulk read and device permission are wired without changing recipient targeting',()=>{
  assert.match(route,/mark_all_smart_notices_read_v1/);
- assert.match(migration,/recipient_id=auth\.uid\(\) and app_role=p_role/);
+ assert.match(migration,/n\.recipient_id=auth\.uid\(\)\s+and n\.app_role=p_role/);
  assert.match(migration,/push_role_origin_allowed_v1\(p_role\)/);
  assert.match(migration,/target_area_id is null or p_role='control'/);
  assert.match(migration,/from nargis_growth_private\.push_subscriptions_v1 s\s+where s\.user_id=new\.recipient_id and s\.app_role=target_role/);
