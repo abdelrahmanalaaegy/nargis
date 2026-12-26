@@ -17,12 +17,13 @@ export default function BusinessRecommendationAdminPanel({ready}){
   return()=>{live=false;controller.abort()};
  },[ready,attempt]);
  const options=useMemo(()=>data.subcategories.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),[data.subcategories]);
- const names=useMemo(()=>new Map(options.map(x=>[x.id,x.name])),[options]);
  const visible=useMemo(()=>data.relations.filter(row=>(filter==='all'||(filter==='active'?row.is_active:!row.is_active))&&(!search||[row.source_name,row.target_name].join(' ').toLowerCase().includes(search.toLowerCase()))),[data.relations,filter,search]);
  const patch=(key,value)=>setForm(old=>({...old,[key]:value}));
  const save=async event=>{
   event.preventDefault();if(busy)return;setBusy(true);setNotice('');
   try{
+   const duplicate=data.relations.find(row=>row.id!==form.id&&row.source_subcategory_id===form.source_subcategory_id&&row.target_subcategory_id===form.target_subcategory_id);
+   if(duplicate)throw Error('العلاقة بين التخصصين موجودة بالفعل. عدّل العلاقة المسجلة بدلًا من تكرارها.');
    await window.nargisBusinessRecommendationAdminSave(form);
    setForm(null);setNotice('تم حفظ العلاقة. ستُستخدم في الترشيحات الجديدة فورًا.');
    setAttempt(x=>x+1);
