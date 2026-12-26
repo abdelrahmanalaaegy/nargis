@@ -10,6 +10,7 @@ test('notification center scopes legacy inbox rows to the active app role',()=>{
  assert.match(source,/const legacyNoticeTypes=role==='resident'\?\['reply_received','community_posts','reports'\]:role==='business'\?\['businesses','catalog_items','offers','business_verifications','loyalty_programs','group_campaigns','request_replies','entity_photos'\]:\[\]/);
  assert.match(source,/entity_type:'in\.\('\+legacyNoticeTypes\.join\(','\)\+'\)'/);
  assert.match(source,/legacyNoticeTypes\.length\?api\.rest\('account_notices'/);
+ assert.ok(source.includes(".catch(()=>[]):Promise.resolve([])"));
  assert.match(source,/Promise\.resolve\(\[\]\)/);
  assert.match(countMigration,/entity_type in \('reply_received','community_posts','reports'\)/);
  assert.match(countMigration,/entity_type in \('businesses','catalog_items','offers','business_verifications',\s*'loyalty_programs','group_campaigns','request_replies','entity_photos'\)/);
