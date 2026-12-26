@@ -42,6 +42,8 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Build isolated taxonomy and activity fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-fixture.sql
+      - name: Apply dynamic mall directory migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226010000_dynamic_commercial_venues_and_mall_link.sql
       - name: Apply recommendation migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226020000_business_related_recommendations.sql
       - name: Verify matching, ranking, privacy, and anonymous RPC access
