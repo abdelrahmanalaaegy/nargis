@@ -7,5 +7,3 @@
 .resident-store-photo[role=button]{cursor:zoom-in}
 .resident-store-photo[role=button]:focus-visible,.listing-photo-v5[role=button]:focus-visible{outline:3px solid #ffe000;outline-offset:2px}
 .listing-photo-v5[role=button]{cursor:zoom-in}
-.ux-listing-cover .listing-photo-v5[role=button]{display:grid;width:100%;height:100%;min-height:180px;aspect-ratio:16/9;place-items:center}
-.ux-listing-cover .listing-photo-v5[role=button] img{display:block;width:100%;height:100%;max-height:360px;object-fit:cover}
