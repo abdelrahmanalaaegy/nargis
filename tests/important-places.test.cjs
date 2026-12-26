@@ -84,3 +84,15 @@ test('saving a place normalizes the admin row and preserves its image for immedi
  assert.match(adminUi,/const compact=compactImportantPlaceAdminRow\(saved\);setRows\(old=>\[compact,/,'normal save must normalize rows before storing them');
  assert.match(adminUi,/row\.has_image\?await window\.nargisImportantPlaceImage\(row\.id\)/,'the next edit must reload the saved image based on the normalized flag');
 });
+
+test('editing a place keeps its stored image when preview retrieval fails and removes it only on explicit request',async()=>{
+ const {compactImportantPlaceAdminRow}=await import('../src/important-place-admin-utils.js');
+ const migration=fs.readFileSync('supabase/migrations/20261224210000_nargis_important_places_admin_v1.sql','utf8');
+ const adminUi=fs.readFileSync('src/important-places.jsx','utf8');
+ const existing={id:'place-2',has_image:true,image_data_url:null};
+ const compact=compactImportantPlaceAdminRow(existing);
+ assert.equal(compact.has_image,true,'missing image payload must not erase the existing image flag');
+ assert.match(adminUi,/image_data_url:row\.has_image&&image_data_url===null\?null/,'failed preview retrieval must send null, not an empty removal value');
+ assert.match(migration,/when p_image_data_url is null then image_data_url/,'null image input during update must preserve the database image');
+ assert.match(migration,/when p_image_data_url in \('','__REMOVE_IMAGE__'\) then null/,'only an explicit empty/removal sentinel may delete the image');
+});
