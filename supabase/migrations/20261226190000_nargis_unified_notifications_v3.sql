@@ -231,7 +231,7 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
 -- Legacy account notices keep their existing inbox records but now obey the
 -- same category and per-device opt-out settings as smart notices.
 create or replace function nargis_growth_private.legacy_notice_push_v1()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify1$
 declare target_role text; target_category text;
 begin
   target_role:=case
@@ -272,7 +272,9 @@ begin
     and (target_category='system' or not(target_category=any(coalesce(p.muted_categories,'{}'::text[]))))
   on conflict(subscription_id,source_key) do nothing;
   return new;
-end $;
+end $notify1$;
+
+revoke all on function nargis_growth_private.legacy_notice_push_v1() from public,anon,authenticated;
 
 -- The existing automatic events now receive explicit categories and area scope.
 create or replace function nargis_growth_private.auto_notice_v1(
@@ -817,7 +819,7 @@ create trigger nargis_cancel_stale_area_push_v3 after update of area_id,deleted_
 -- Removing the last eligible profile or admin membership revokes its app role
 -- subscription immediately; FK cascade removes every queued device job.
 create function nargis_growth_private.revoke_role_push_subscription_v3()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify2$
 begin
   if tg_table_name='profiles' then
     delete from nargis_growth_private.push_subscriptions_v1
@@ -832,7 +834,7 @@ begin
       where user_id=old.owner_id and app_role='business';
   end if;
   return old;
-end $;
+end $notify2$;
 revoke all on function nargis_growth_private.revoke_role_push_subscription_v3() from public,anon,authenticated;
 drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.profiles;
 create trigger nargis_revoke_role_push_subscription_v3 after delete on public.profiles
@@ -860,7 +862,7 @@ where p.app_role='resident'
 on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
 
 create function nargis_growth_private.personal_interest_notice_v3()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify3$
 declare v_area text; v_category text;
 begin
   if new.app_role<>'resident' then return new; end if;
@@ -876,7 +878,7 @@ begin
   )
   on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
   return new;
-end $;
+end $notify3$;
 revoke all on function nargis_growth_private.personal_interest_notice_v3() from public,anon,authenticated;
 drop trigger if exists nargis_personal_interest_notice_v3 on public.personal_interest_notifications_v1;
 create trigger nargis_personal_interest_notice_v3 after insert on public.personal_interest_notifications_v1
@@ -884,7 +886,7 @@ create trigger nargis_personal_interest_notice_v3 after insert on public.persona
 
 -- Loyalty stamps/redemptions are visible to the member and the owning merchant.
 create function nargis_growth_private.loyalty_event_notice_v3()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify4$
 declare
   v_member public.loyalty_members%rowtype;
   v_program public.loyalty_programs%rowtype;
@@ -932,7 +934,7 @@ begin
   )
   on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
   return new;
-end $;
+end $notify4$;
 revoke all on function nargis_growth_private.loyalty_event_notice_v3() from public,anon,authenticated;
 drop trigger if exists nargis_loyalty_event_notice_v3 on public.loyalty_events;
 create trigger nargis_loyalty_event_notice_v3 after insert on public.loyalty_events
@@ -941,7 +943,7 @@ create trigger nargis_loyalty_event_notice_v3 after insert on public.loyalty_eve
 -- A new group member is notified, the merchant is informed, and all members
 -- receive one completion event when the group reaches its target.
 create function nargis_growth_private.group_member_notice_v3()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify5$
 declare
   v_campaign public.group_campaigns%rowtype;
   v_business public.businesses%rowtype;
@@ -1004,7 +1006,7 @@ begin
     on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
   end if;
   return new;
-end $;
+end $notify5$;
 revoke all on function nargis_growth_private.group_member_notice_v3() from public,anon,authenticated;
 drop trigger if exists zz_nargis_group_member_notice_v3 on public.group_members;
 create trigger zz_nargis_group_member_notice_v3 after insert on public.group_members
@@ -1012,7 +1014,7 @@ create trigger zz_nargis_group_member_notice_v3 after insert on public.group_mem
 
 -- Merchant-facing advertising request decisions.
 create function nargis_growth_private.merchant_ad_request_notice_v3()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $notify6$
 declare v_area text; v_title text; v_body text;
 begin
   if old.status is not distinct from new.status then return new; end if;
@@ -1035,7 +1037,7 @@ begin
   )
   on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
   return new;
-end $;
+end $notify6$;
 revoke all on function nargis_growth_private.merchant_ad_request_notice_v3() from public,anon,authenticated;
 drop trigger if exists nargis_merchant_ad_request_notice_v3 on public.ad_merchant_requests_v2;
 create trigger nargis_merchant_ad_request_notice_v3 after update of status on public.ad_merchant_requests_v2
