@@ -44,6 +44,15 @@ begin
  if v_ids[3]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
  if '00000000-0000-0000-0000-000000000001'=any(v_ids) then raise exception 'source activity must not recommend itself'; end if;
+ update public.business_subcategories set enabled=false where name='خضار وفاكهة';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>2 then raise exception 'disabled target subcategories must not be recommended'; end if;
+ update public.business_subcategories set enabled=true where name='خضار وفاكهة';
+ update public.business_subcategories set category_id='shops' where name='ألبان وجبن';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>2 then raise exception 'category/subcategory mismatches must not be recommended'; end if;
+ update public.business_subcategories set category_id='grocery' where name='ألبان وجبن';
+
  if has_table_privilege('anon','public.business_recommendation_relations','SELECT') then raise exception 'anonymous users must not read the internal relation table directly'; end if;
  if not has_function_privilege('anon','public.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users need read-only recommendation RPC access'; end if;
  if not has_function_privilege('anon','public.mall_directory_options_v1()','EXECUTE') then raise exception 'anonymous users need public mall directory RPC access'; end if;
