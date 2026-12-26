@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 const migration=fs.readFileSync('supabase/migrations/20261226162131_nargis_unified_notifications_v3.sql','utf8');
+const adminQueueMigration=fs.readFileSync('supabase/migrations/20261226162517_nargis_admin_catalog_notification_events_v1.sql','utf8');
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const inbox=fs.readFileSync('n13.js','utf8');
 const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
@@ -60,6 +61,13 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(inbox,/window\.nargisNoticePreferencesSave/);
  assert.match(inbox,/window\.nargisEnablePush/);
  assert.ok(worker.includes('request-admin')&&worker.includes('moderation_appeals')&&worker.includes('account_requests'));
+ assert.ok(worker.includes('catalog_items')&&worker.includes('offers')&&worker.includes('entity_photos')&&worker.includes('photo-review'));
+ assert.ok(sw.includes('catalog_items')&&sw.includes('offers')&&sw.includes('entity_photos')&&sw.includes('photo-review'));
+ assert.match(adminQueueMigration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.catalog_items/);
+ assert.match(adminQueueMigration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.offers/);
+ assert.match(adminQueueMigration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.entity_photos/);
+ assert.match(adminQueueMigration,/منتج جديد يحتاج المراجعة/);
+ assert.match(adminQueueMigration,/صورة جديدة تحتاج المراجعة/);
  assert.match(worker,/TTL:604800/);
  assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
  assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
