@@ -23,7 +23,7 @@ on:
       - 'tests/sql/important-places-single-select-policy-v2-assertions.sql'
       - '.github/workflows/nargis-taxonomy-compliance.yml'
   push:
-    branches: [work/nargis-resident-directory-ux-v1]
+    branches: [work/nargis-resident-directory-ux-v1, fix/important-places-single-select-policy]
     paths:
       - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
       - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
