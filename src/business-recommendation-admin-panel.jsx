@@ -10,12 +10,14 @@ export default function BusinessRecommendationAdminPanel({ready}){
  const [form,setForm]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
  useEffect(()=>{
-  if(!ready)return;
+  if(!ready){setData({subcategories:[],relations:[]});setState('loading');return;}
   let live=true;const controller=new AbortController();setState('loading');
   window.nargisBusinessRecommendationAdminFeed({signal:controller.signal})
-   .then(result=>{if(!live||controller.signal.aborted)return;setState(result.state||'error');if(result.state==='ready')setData({subcategories:result.subcategories,relations:result.relations});})
-   .catch(()=>{if(live&&!controller.signal.aborted)setState('error')});
-  return()=>{live=false;controller.abort()};
+   .then(result=>{if(!live||controller.signal.aborted)return;setState(result.state||'error');if(result.state==='ready')setData({subcategories:result.subcategories,relations:result.relations});else setData({subcategories:[],relations:[]});})
+   .catch(()=>{if(live&&!controller.signal.aborted){setData({subcategories:[],relations:[]});setState('error')}});
+  const authChanged=()=>{setData({subcategories:[],relations:[]});setState('loading');setAttempt(x=>x+1);};
+  window.addEventListener('nargis-auth-changed',authChanged);
+  return()=>{live=false;controller.abort();window.removeEventListener('nargis-auth-changed',authChanged)};
  },[ready,attempt]);
  const options=useMemo(()=>data.subcategories.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),[data.subcategories]);
  const groupedOptions=useMemo(()=>options.reduce((groups,row)=>{const key=row.category_id||'other';(groups[key]||(groups[key]=[])).push(row);return groups;},{}),[options]);
