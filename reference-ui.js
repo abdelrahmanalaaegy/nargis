@@ -590,7 +590,7 @@ window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const rows=await api.rpc('business_related_recommendations_v1',{p_business_id:id},{signal,public:true});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- return Array.isArray(rows)?rows.filter(row=>row&&row.id&&row.id!==id).slice(0,8):[];
+ return Array.isArray(rows)?rows.filter(row=>row&&row.id&&row.id!==id).slice(0,10):[];
 };
 window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}={}){
  if(!validId(id))return {state:'unavailable'};

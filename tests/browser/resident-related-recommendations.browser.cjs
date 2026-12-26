@@ -24,7 +24,7 @@ async function waitForServer() {
   try {
     await waitForServer();
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     await context.addInitScript(() => localStorage.setItem('nargis-demo', 'false'));
     const page = await context.newPage();
     const errors = [];
@@ -68,7 +68,8 @@ async function waitForServer() {
         return respond([
           { id: selfId, name: 'النشاط نفسه', category_id: 'shops', area_id: 'n1', match_reason: 'نشاط مشابه' },
           { id: '00000000-0000-4000-8000-000000000102', name: 'نشاط مشابه للاختبار', category_id: 'shops', subcategory_name: 'بقالة', area_id: 'n1', match_reason: 'نشاط مشابه' },
-          { id: '00000000-0000-4000-8000-000000000103', name: 'خدمة مكملة للاختبار', category_id: 'services', subcategory_name: 'صيانة', area_id: 'n2', match_reason: 'خدمة مكملة' }
+          { id: '00000000-0000-4000-8000-000000000103', name: 'خدمة مكملة للاختبار', category_id: 'services', subcategory_name: 'صيانة', area_id: 'n2', match_reason: 'خدمة مكملة' },
+          ...Array.from({ length: 9 }, (_, index) => ({ id: '00000000-0000-4000-8000-'+String(104 + index).padStart(12,'0'), name: 'نشاط إضافي '+(index+1), category_id: 'shops', subcategory_name: 'محلات', area_id: 'n1' }))
         ]);
       }
       if (path.startsWith('/rest/v1/')) return respond([]);
@@ -107,11 +108,32 @@ async function waitForServer() {
     if (!(await section.isVisible().catch(() => false))) {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
-    assert.equal(await section.locator('.resident-related-card').count(), 2, 'only the two other eligible businesses should be shown; the source business must be removed');
+    assert.equal(await section.locator('.resident-related-card').count(), 10, 'show at most ten recommendations and remove the source activity');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
     assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
-    assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 1, 'similar match reason must render');
-    assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 1, 'complementary match reason must render');
+    assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 0, 'repeated match reasons must not appear under cards');
+    assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 0, 'repeated match reasons must not appear under cards');
+    const rail = section.locator('.resident-related-grid');
+    const firstCard = section.locator('.resident-related-card').first();
+    const cardWidth = await firstCard.evaluate(el => el.getBoundingClientRect().width);
+    assert.ok(cardWidth >= 120 && cardWidth <= 140, 'related cards must be 120-140px wide, got '+cardWidth);
+    assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth), 'the related rail must overflow horizontally');
+    assert.equal(await rail.evaluate(el => getComputedStyle(el).scrollSnapType.includes('mandatory')), true, 'the rail must use mandatory scroll snap');
+    assert.equal(await firstCard.locator('.resident-related-photo').count(), 1, 'each card must have one square photo or logo');
+    const photoBounds = await firstCard.locator('.resident-related-photo').evaluate(el => { const rect = el.getBoundingClientRect(); return { width: rect.width, height: rect.height }; });
+    assert.ok(Math.abs(photoBounds.width - photoBounds.height) <= 2, 'recommendation photo must be square, got '+JSON.stringify(photoBounds));
+    assert.equal(await firstCard.locator('.resident-related-favorite').count(), 1, 'each card must have a small favorite control on the photo');
+    assert.equal(await firstCard.locator('.resident-related-card-copy>b').evaluate(el => getComputedStyle(el).whiteSpace), 'nowrap', 'activity name must stay on one line');
+    assert.equal(await firstCard.getByText('جاري التحميل', { exact: true }).count(), 0, 'rating placeholder must be a rating or جديد, never a loading message');
+    assert.equal(await firstCard.locator('.lock-card-actions').count(), 0, 'recommendation cards must not show call or WhatsApp actions');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page itself must not overflow horizontally at 360px');
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await firstCard.locator('.resident-related-card-link').click();
+    await page.waitForFunction(() => location.hash.includes('00000000-0000-4000-8000-000000000102'));
+    await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 3000 });
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'opening a recommendation must start the activity page at the top');
+    await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
+    await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
     assert.equal(rpcRequests.length, 1, 'resident detail should request recommendations once');
     assert.equal(rpcRequests[0].p_business_id, storeId, 'recommendation RPC must receive the current business id');
     assert.ok(businessRequests.some(params => params.status === 'eq.approved' && params.paused === 'eq.false' && params.deleted_at === 'is.null'), 'store detail must request only approved, active, non-deleted businesses');
@@ -156,7 +178,7 @@ async function waitForServer() {
     assert.equal(rpcRequests.length, rpcCountBeforeMall, 'mall-linked source must not call the ordinary recommendations RPC; requests=' + JSON.stringify(rpcRequests));
 
     assert.deepEqual(errors, [], 'resident recommendations flow must not produce browser runtime errors');
-    process.stdout.write('PASS: resident related recommendations render real RPC results, remove self, show match reasons, hide empty/error results, and stay disabled for mall-linked activities at 390px.\n');
+    process.stdout.write('PASS: resident related recommendations render real RPC results, remove self, show match reasons, hide empty/error results, and stay disabled for mall-linked activities at 360px.\n');
     await context.close();
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
