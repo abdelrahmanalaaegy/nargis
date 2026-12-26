@@ -1400,6 +1400,12 @@ async function reconcilePushOwnerV1(){
  pushReconcilePromiseV1=(async()=>{
   const saved=pushOwnerV1(),u=await api.user();
   if(u?.id&&!api.isCurrentSession?.(u.id))return false;
+  let orphanReg=null,orphanSub=null;
+  if(!saved&&u?.id){
+   orphanReg=await navigator.serviceWorker.getRegistration();
+   orphanSub=await orphanReg?.pushManager?.getSubscription();
+   if(orphanSub&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
+  }
   if(saved&&u?.id!==saved){
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
@@ -1442,7 +1448,16 @@ async function reconcilePushOwnerV1(){
     select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
    }).catch(()=>null);
    if(prefs===null||!Array.isArray(prefs))return false;
-   if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
+   if(prefs[0]?.push_enabled===false){
+    if(!saved&&orphanSub){
+     try{await orphanSub.unsubscribe()}catch{}
+     if(await orphanReg?.pushManager?.getSubscription())return false;
+     try{await pushIdentityClearV1()}catch{return false;}
+     if(!await pushCloseNotificationsV1(orphanReg))return false;
+     pushRememberV1('');pushRememberEndpointV1('');
+    }
+    pushRememberPendingV1(false);return true;
+   }
    await window.nargisSyncPushRegistration();
   }
   return true;
