@@ -24,15 +24,15 @@ test('home feeds and role dashboards retain their previous visible data during r
  assert.match(offers,/old\.offers\?\.length\?old:/);
 });
 
-test('ad placements reserve the exact ad-frame ratio and preload selected creative before swapping',()=>{
- const ads=read('src/smart-ads-ui.jsx'),home=read('src/resident-home-workspace.jsx'),styles=read('src/styles.css');
- assert.match(ads,/smart-ad-reserved/);
- assert.match(ads,/await Promise\.all\(Object\.values\(next\)/);
- assert.match(ads,/await image\.decode\(\)/);
- assert.match(home,/reserve=\{homeAds\.state==='loading'\}/);
- assert.match(styles,/smart-ad-reserved \.home-ad-frame\{aspect-ratio:2\.5/);
+test('resident ad slots exist only for active campaigns with preloaded creatives',()=>{
+ const ads=read('src/smart-ads-ui.jsx'),home=read('src/resident-home-workspace.jsx');
+ assert.ok(!ads.includes('smart-ad-reserved'));
+ assert.ok(ads.includes('await Promise.all(Object.values(next)'));
+ assert.ok(ads.includes('await image.decode()'));
+ assert.ok(!home.includes("reserve={homeAds.state==='loading'}"));
+ assert.ok(ads.includes('if(!match?.campaign)return null;'));
+ assert.ok(ads.includes('if(failed||!href||!media?.source)return null;'));
 });
-
 test('directory and offers refresh paths report completion and retain existing offers on failure',()=>{
  assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshTaskDone/);
  assert.match(read('src/resident-offers.jsx'),/nargisRefreshTaskDone/);

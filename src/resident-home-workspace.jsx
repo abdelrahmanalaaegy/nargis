@@ -65,7 +65,7 @@ export function createResidentHome(shared) {
         <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
       </form>
       <div className="resident-install-slot" ref={installSlotRef}/>
-      {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}{!homeAds.ads.A01&&homeAds.state==='loading'&&<SmartPlacement placement="A01" reserve/>}
+      {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}
       {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
         <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
         <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
@@ -78,14 +78,14 @@ export function createResidentHome(shared) {
         <div className="resident-category-grid">{visibleSections?visibleHomeCategories.map(([id,label,art],i)=><button type="button" key={`${id}-${art}`} className={`resident-category tone-${i+1}`} onClick={()=>openCategory(id)}><span className="resident-category-art"><CommerceCategoryArt id={id}/></span><b>{label}</b></button>):Array.from({length:8},(_,i)=><div key={`section-skeleton-${i}`} className="resident-category resident-category-skeleton" aria-hidden="true"><span className="resident-category-art"/><b/></div>)}</div>
         {sectionsSlow&&!visibleSections&&<p className="resident-load-status" role="status">الاتصال بطيء، ما زلنا نحمّل…</p>}
       </section>
-      <SmartPlacement placement="A02" match={homeAds.ads.A02} reserve={homeAds.state==='loading'}/>
+      <SmartPlacement placement="A02" match={homeAds.ads.A02}/>
       {ratingFeed.error&&<p className="resident-rating-error" role="alert">تعذر تحميل التقييمات حاليًا. <button className="btn secondary" type="button" onClick={ratingFeed.retry}>إعادة المحاولة</button></p>}
       {feed.error&&<p className="resident-load-error" role="alert">تعذر تحديث المحلات. {feed.rows.length?'نعرض آخر بيانات تم تحميلها بنجاح.':'حاول إعادة التحميل.'} <button type="button" onClick={retryHome}>إعادة المحاولة</button></p>}
       {feed.state==='ready'&&!feed.demo&&(feed.rows.length>0?<section className="resident-section resident-featured">
         <div className="resident-section-head"><h2>محلات قريبة منك</h2><a href="#directory-ui">عرض الكل</a></div>
         <div className="resident-business-grid">{feed.rows.map((row,i)=><ApprovedBusinessCard row={row} index={i} rating={ratings[row.id]} ratingState={ratingFeed.loading?'loading':ratingFeed.error?'error':'ready'} saved={favoriteState.ids.has(row.id)} favoriteState={favoriteState.status} onFavoriteSaved={favoriteState.markSaved} key={row.id}/>)}</div>
       </section>:<section className="resident-section resident-empty-state" aria-live="polite"><span aria-hidden="true">⌂</span><div><h2>لسه مفيش أنشطة منشورة هنا</h2><p>تقدر تستكشف كل الأدلة أو ترجع لاحقًا لما تنضم أنشطة جديدة لمنطقتك.</p><a href="#directory-ui">استكشف كل الأنشطة</a></div></section>)}
-      <SmartPlacement placement="A03" match={homeAds.ads.A03} reserve={homeAds.state==='loading'}/>
+      <SmartPlacement placement="A03" match={homeAds.ads.A03}/>
       <section className="community-hub" aria-label="مجتمع النرجس">
         <div className="resident-section-head"><h2>مجتمع النرجس</h2></div>
         <a className="community-important-places" href="#important-places"><span><Icon name="map-pin" size={27}/></span><div><b>أماكن تهمك</b><small>الشرطة والمستشفيات والمدارس والتموين ومواعيد السيارات</small></div><strong>استكشف ‹</strong></a>
