@@ -165,6 +165,10 @@ test('resident related suggestions reuse photo-first store cards in a horizontal
  assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
  assert.match(relatedCss,/overflow-x:auto/);
  assert.match(relatedCss,/scroll-snap-type:x mandatory/);
- assert.match(relatedCss,/resident-related-grid>\.resident-business-card/);
+ assert.match(storeUi,/match_reason:item\.match_reason/);
+ assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
+ assert.match(storeUi,/resident-related-card/);
+ assert.match(relatedCss,/resident-related-grid>\.resident-related-card/);
+ assert.match(relatedCss,/resident-related-match-reason/);
  assert.match(relatedCss,/direction:rtl/);
 });
