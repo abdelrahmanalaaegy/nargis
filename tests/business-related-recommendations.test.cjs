@@ -35,7 +35,7 @@ test('recommendations use exact subcategory and explicitly curated complements, 
  assert.match(migration,/business_recommendation_relations/);
  assert.match(migration,/relationship_type text not null default 'complementary'/);
  assert.match(migration,/target\.area_id=source\.area_id/);
- assert.match(migration,/order by candidates\.recommendation_priority,candidates\.area_priority/);
+ assert.match(migration,/order by candidates\.recommendation_tier,candidates\.area_priority,candidates\.recommendation_priority/);
  assert.doesNotMatch(migration,/earthdistance|st_dwithin|similarity\(/i);
  for(const name of ['سوبر ماركت وبقالة','ألبان وجبن','خضار وفاكهة','جزارة ولحوم','فراخ ودواجن','عطارة وتوابل','مخابز ومخبوزات'])assert.ok(migration.includes(name));
 });
