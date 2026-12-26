@@ -45,6 +45,8 @@ Deno.serve(async req=>{
    config=await rpc("push_worker_config_v1",{p_token:token,p_public:keys.publicKey,p_private:keys.privateKey});
   }
   if(!config||!config.publicKey||!config.privateKey)return response({error:"configuration unavailable"},503);
+ const vapidPublicKey=config.publicKey;
+ const vapidPrivateKey=config.privateKey;
   const jobs=await rpc("push_worker_claim_v1",{p_limit:30});
   if(!Array.isArray(jobs))throw Error("invalid jobs");
   let accepted=0,retryOrFailed=0;
@@ -54,7 +56,7 @@ Deno.serve(async req=>{
     if(approvedEndpoint(job.endpoint)&&/^[A-Za-z0-9_-]{87}$/.test(job.p256dh)&&/^[A-Za-z0-9_-]{22}$/.test(job.auth_key)&&typeof job.payload?.title==="string"&&typeof job.payload?.body==="string"&&typeof job.payload?.recipient_user_id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(job.payload.recipient_user_id)&&["resident","business","control"].includes(job.payload?.recipient_role)){
      try{
       const safe={recipient_user_id:job.payload.recipient_user_id,recipient_role:job.payload.recipient_role,...(["n1","n2"].includes(job.payload?.target_area_id)?{target_area_id:job.payload.target_area_id}:{}),id:String(job.payload.id||job.job_id).slice(0,80),title:job.payload.title.slice(0,80),body:job.payload.body.slice(0,240),destination:safeDestination(job.payload.destination,job.payload.recipient_role),sound:job.payload.sound!==false,...(typeof job.payload.image_path==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(job.payload.image_path)?{image:url+"/storage/v1/object/public/nargis-notice-images-v2/"+job.payload.image_path}:{})};
-      const result=await webpush.sendNotification({endpoint:job.endpoint,keys:{p256dh:job.p256dh,auth:job.auth_key}},JSON.stringify(safe),{vapidDetails:{subject:"https://elnargis.pages.dev",publicKey:config.publicKey,privateKey:config.privateKey},TTL:604800,urgency:"normal",contentEncoding:"aes128gcm",timeout:8000});
+      const result=await webpush.sendNotification({endpoint:job.endpoint,keys:{p256dh:job.p256dh,auth:job.auth_key}},JSON.stringify(safe),{vapidDetails:{subject:"https://elnargis.pages.dev",publicKey:vapidPublicKey,privateKey:vapidPrivateKey},TTL:604800,urgency:"normal",contentEncoding:"aes128gcm",timeout:8000});
       code=result.statusCode;
      }catch(error){const e=error as {statusCode?:number};code=Number.isInteger(e.statusCode)?Number(e.statusCode):503;}
     }
