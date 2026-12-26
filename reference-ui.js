@@ -1161,13 +1161,16 @@ async function pushLinkCurrentSubscriptionV1(){
  const u=await api.user();if(!u?.id)return false;
  const reg=await pushRegistrationV1();
  let sub=await reg.pushManager.getSubscription();
- const owner=pushOwnerV1(),oldEndpoint=pushEndpointV1()||sub?.endpoint||'';
- if(owner&&owner!==u.id&&oldEndpoint){
-  const revoked=await api.rpc('push_register_v1',{p_role:role,p_endpoint:oldEndpoint,p_enable:false});
-  if(revoked!==true)throw Error('تعذر إيقاف ربط الجهاز بالحساب السابق.');
-  if(sub){await sub.unsubscribe();sub=null;}
-  pushRememberV1('');pushRememberEndpointV1('');
+ const owner=pushOwnerV1(),storedEndpoint=pushEndpointV1(),currentEndpoint=sub?.endpoint||'';
+ const staleEndpoints=new Set();
+ if(owner&&owner!==u.id){if(storedEndpoint)staleEndpoints.add(storedEndpoint);if(currentEndpoint)staleEndpoints.add(currentEndpoint);}
+ else if(storedEndpoint&&storedEndpoint!==currentEndpoint)staleEndpoints.add(storedEndpoint);
+ for(const endpoint of staleEndpoints){
+  const revoked=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false});
+  if(revoked!==true)throw Error('تعذر إيقاف ربط الجهاز السابق.');
  }
+ if(owner&&owner!==u.id&&sub){await sub.unsubscribe();sub=null;}
+ if(staleEndpoints.size){pushRememberEndpointV1('');if(owner&&owner!==u.id)pushRememberV1('');}
  if(role==='business'&&!await pushBusinessEligibleV1(u.id))return false;
  if(role==='control'&&!await pushControlEligibleV1(u.id))return false;
  if(role==='resident'){
