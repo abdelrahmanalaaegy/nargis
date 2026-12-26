@@ -9,9 +9,9 @@ const end=source.indexOf('async function taxonomy13(',start);
 assert.ok(start>=0&&end>start,'real notifications route exists');
 const route=source.slice(start,end);
 
-test('notification inbox opens as a feed without settings or preference controls',()=>{
- for(const forbidden of ['push-settings-v1','push-toggle-v1','notice-prefs-v2','notice-prefs-save-v2','nargisNoticePreferencesRead','nargisNoticePreferencesSave','nargisPushStatus','nargisEnablePush','nargisDisablePush']){
-  assert.equal(route.includes(forbidden),false,forbidden);
+test('notification inbox exposes real device and category preference controls',()=>{
+ for(const required of ['notice-settings13','data-notice-category','notice-push-enable13','nargisNoticePreferencesSave','nargisEnablePush','push_enabled']){
+  assert.ok(route.includes(required),required);
  }
 });
 
