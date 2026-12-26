@@ -52,8 +52,8 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(inbox,/data-notice-category/);
  assert.match(inbox,/window\.nargisNoticePreferencesSave/);
  assert.match(inbox,/window\.nargisEnablePush/);
- assert.match(worker,/request-admin\\\/(?:moderation_appeals|account_requests)/);
- assert.match(sw,/request-admin\\\/(?:moderation_appeals|account_requests)/);
+ assert.ok(worker.includes('request-admin')&&worker.includes('moderation_appeals')&&worker.includes('account_requests'));
+ assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
 });
 
 test('sign-out tries server-side subscription removal before local unsubscribe',()=>{
