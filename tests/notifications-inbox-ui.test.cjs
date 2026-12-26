@@ -32,6 +32,8 @@ test('all notification cards are compact, keyboard-accessible full-card actions'
  assert.match(styles,/\.notice-card13:focus-visible/);
  assert.match(styles,/\.notice-list13\{display:grid;gap:8px\}/);
  assert.match(styles,/\.notice-center-head13\{display:grid;gap:4px;padding:0\}/);
+ assert.match(styles,/data-app-role=\\"business\\".*#EA580C/s);
+ assert.match(styles,/data-app-role=\\"control\\".*#1D4ED8/s);
 });
 
 test('notification destinations are opened only after a successful read receipt',()=>{
