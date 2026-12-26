@@ -6,7 +6,7 @@ declare
 begin
  select array_agg(id),array_agg(match_reason),count(*)
  into v_ids,v_reasons,v_count
- from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') with ordinality as r(id,name,category_id,subcategory_id,subcategory_name,area_id,description,public_location,match_reason,ordinality);
  if v_count<>3 then raise exception 'expected exactly 3 eligible recommendations, got %',v_count; end if;
  if v_ids[1]<>'00000000-0000-0000-0000-000000000002' then raise exception 'same-subcategory activity must rank first'; end if;
  if v_ids[2]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area complement must rank before farther complement'; end if;
