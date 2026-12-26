@@ -173,8 +173,8 @@ function legacyShell() {
         console.log('PERF V8 role='+role+' initial_js_bytes='+sum(js)+' initial_js_gzip='+gzip(js)+' initial_css_bytes='+sum(css)+' initial_css_gzip='+gzip(css)+' initial_total_bytes='+(sum(js)+sum(css))+' deferred_js_bytes='+sum(deferredJS)+' deferred_css_bytes='+sum(deferredCSS)+' deferred_css='+deferredCSS.map(x=>x.name+':'+x.bytes).join(',')+' deferred_total_bytes='+sum(deferred)+' largest_initial='+top);
       }
       if(!lazyFiles.length)throw Error('No lazy route chunks produced');
-      // Only dynamic store-share URLs need a Pages Function; keep all static app assets on the static path.
-      writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['/share/store/*','/share/product/*'], exclude: [] }));
+      // Dynamic store/product shares and embedded preview images use Pages Functions; static app assets stay on the static path.
+      writeFileSync(path.join(out, '_routes.json'), JSON.stringify({ version: 1, include: ['/share/store/*','/share/product/*','/share/preview/*'], exclude: [] }));
       console.log('PERF V6 initial_js_bytes='+initialFiles.filter(x=>x.endsWith('.js')).reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' deferred_js_bytes='+lazyFiles.reduce((sum,x)=>sum+statSync(path.join(buildDir,x)).size,0)+' chunks='+lazyFiles.join(','));
       const shellFiles = readdirSync(out, { recursive: true }).map(String).filter(file => file !== 'sw.js' && statSync(path.join(out, file)).isFile()).sort();
       const digest = createHash('sha256');
