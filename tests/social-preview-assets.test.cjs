@@ -1,8 +1,18 @@
+'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { PREVIEW_IMAGES } = await import('../functions/share/preview/assets.js');
-const { onRequest } = await import('../functions/share/preview/[key].js');
+let PREVIEW_IMAGES;
+let onRequest;
+
+test.before(async () => {
+  const [assets, handler] = await Promise.all([
+    import('../functions/share/preview/assets.js'),
+    import('../functions/share/preview/[key].js')
+  ]);
+  PREVIEW_IMAGES = assets.PREVIEW_IMAGES;
+  onRequest = handler.onRequest;
+});
 
 const expectedKeys = ['product', 'activity', 'admin', 'business', 'resident'];
 
@@ -56,4 +66,27 @@ test('preview endpoint rejects unknown keys and unsupported methods', async () =
     params: { key: 'product' }
   });
   assert.equal(rejected.status, 405);
+});
+
+test('all app entry points use their dedicated refreshed social preview URL', () => {
+  const fs = require('node:fs');
+  const expected = [
+    ['index.html', 'resident'],
+    ['business.html', 'business'],
+    ['control.html', 'admin']
+  ];
+  for (const [path, key] of expected) {
+    const html = fs.readFileSync(path, 'utf8');
+    assert.equal((html.match(new RegExp('/share/preview/' + key + '\\?image=1&amp;v=20261226-1', 'g')) || []).length, 3, path);
+    assert.match(html, /og:image:width" content="1200"/);
+    assert.match(html, /og:image:height" content="1200"/);
+  }
+});
+
+test('product and store fallbacks use the matching named preview assets', () => {
+  const fs = require('node:fs');
+  const product = fs.readFileSync('functions/share/product/[id].js', 'utf8');
+  const store = fs.readFileSync('functions/share/store/[id].js', 'utf8');
+  assert.match(product, /share\\/preview\\/product\\?image=1/);
+  assert.match(store, /share\\/preview\\/activity\\?image=1/);
 });
