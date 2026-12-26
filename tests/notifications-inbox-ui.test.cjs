@@ -51,6 +51,9 @@ test('bulk read and device permission are wired without changing recipient targe
  assert.match(migration,/n\.recipient_id=auth\.uid\(\)\s+and n\.app_role=p_role/);
  assert.match(migration,/push_role_origin_allowed_v1\(p_role\)/);
  assert.match(migration,/target_area_id is null or p_role='control'/);
+ assert.match(migration,/entity_type in \('reply_received','community_posts','reports'\)/);
+ assert.match(migration,/entity_type in \('businesses','catalog_items','offers','business_verifications'/);
+ assert.match(migration,/return coalesce\(smart_affected,0\)\+coalesce\(account_affected,0\);\s+end \$\$;/);
  assert.match(migration,/from nargis_growth_private\.push_subscriptions_v1 s\s+where s\.user_id=new\.recipient_id and s\.app_role=target_role/);
  assert.doesNotMatch(migration,/coalesce\(p\.push_enabled,true\)|target_category=any\(coalesce\(p\.muted_categories/);
 });
