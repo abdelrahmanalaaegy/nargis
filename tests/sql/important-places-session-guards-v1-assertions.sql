@@ -37,6 +37,10 @@ BEGIN
     NULL,'school','مدرسة اختبار الجلسة','','عنوان اختبار الجلسة',NULL,
     NULL,NULL,NULL,'[]'::jsonb,'',true,80
   );
+  PERFORM public.important_place_save_v1(
+    NULL,'school','مكان عام بصورة اختبارية','','عنوان صورة عامة',NULL,
+    NULL,NULL,'data:image/webp;base64,QUJD','[]'::jsonb,'',true,70
+  );
 END
 $block$;
 
