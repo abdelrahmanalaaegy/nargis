@@ -82,6 +82,7 @@ end $origin$;
 revoke all on function nargis_private.push_role_origin_allowed_v1(text) from public,anon,authenticated;
 grant execute on function nargis_private.push_role_origin_allowed_v1(text) to authenticated;
 
+-- Per-account, per-app delivery preferences. Core system/security notices
 -- are never muted; inbox persistence is independent from push opt-in.
 create table public.notification_delivery_preferences_v3 (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
