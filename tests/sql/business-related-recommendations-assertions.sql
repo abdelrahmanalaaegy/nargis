@@ -171,7 +171,7 @@ begin
    raise exception 'recommendation RPC must return at most ten distinct eligible activities; got %, distinct %',v_count,v_unique;
   end if;
   if v_has_self then raise exception 'ten-result recommendations must still exclude the source activity'; end if;
-end $;
+end $$;
 set role anon;
 select count(*) from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
 select count(*) from public.mall_directory_options_v1();
