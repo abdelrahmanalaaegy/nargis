@@ -25,7 +25,7 @@ test('all important-places and mall write/admin RPCs require an active session b
  }
 });
 
-test('public mall directory options and public image reads remain separate from authenticated write guards',()=>{
- assert.doesNotMatch(migration,/CREATE OR REPLACE FUNCTION public\\.mall_directory_options_v1/);
- assert.doesNotMatch(migration,/CREATE OR REPLACE FUNCTION public\\.important_place_image_v1/);
+test('public mall directory options and public image reads remain separate from authenticated session patch',()=>{
+ assert.equal(migration.includes('CREATE OR REPLACE FUNCTION public.mall_directory_options_v1'),false);
+ assert.equal(migration.includes('CREATE OR REPLACE FUNCTION public.important_place_image_v1'),false);
 });
