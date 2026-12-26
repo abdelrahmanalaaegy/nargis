@@ -32,6 +32,40 @@ alter table public.smart_notice_inbox_v1
   add constraint smart_notice_inbox_v1_target_area_check
   check (target_area_id is null or target_area_id in ('n1','n2'));
 
+-- Backfill the delivery context for existing scheduled and automatic notices.
+update public.smart_notice_inbox_v1
+set category='marketing'
+where purpose='marketing' and category='system';
+
+update public.smart_notice_inbox_v1 n
+set target_area_id=b.area
+from public.smart_broadcasts_v1 b
+where n.broadcast_id=b.id and b.area in ('n1','n2') and n.target_area_id is null;
+
+update public.smart_notice_inbox_v1 n
+set target_area_id=p.area_id
+from public.community_posts p
+where n.event_key like 'request:%'
+  and p.id=substr(n.event_key,9)::uuid
+  and p.area_id in ('n1','n2')
+  and n.target_area_id is null;
+
+update public.smart_notice_inbox_v1 n
+set target_area_id=b.area_id
+from public.offers o join public.businesses b on b.id=o.business_id
+where n.event_key like 'offer:%'
+  and o.id=substr(n.event_key,7)::uuid
+  and b.area_id in ('n1','n2')
+  and n.target_area_id is null;
+
+update public.smart_notice_inbox_v1 n
+set target_area_id=b.area_id
+from public.ad_campaigns_v1 c join public.businesses b on b.id=c.business_id
+where n.event_key like 'expiry:%'
+  and c.id=substr(n.event_key,8)::uuid
+  and b.area_id in ('n1','n2')
+  and n.target_area_id is null;
+
 -- Per-account, per-app delivery preferences. Core system/security notices
 -- are never muted; inbox persistence is independent from push opt-in.
 create table public.notification_delivery_preferences_v3 (
