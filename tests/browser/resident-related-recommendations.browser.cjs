@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
@@ -23,6 +24,7 @@ async function waitForServer() {
   let browser;
   try {
     await waitForServer();
+    fs.mkdirSync('artifacts/resident-360', { recursive: true });
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     await context.addInitScript(() => localStorage.setItem('nargis-demo', 'false'));
@@ -78,6 +80,8 @@ async function waitForServer() {
 
     const openStore = async () => {
       await page.goto(origin + '/index.html#home', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.resident-home', { timeout: 15000 });
+      await page.screenshot({ path: 'artifacts/resident-360/home.png' });
       await page.waitForFunction(() => typeof window.nargisResidentRelatedBusinesses === 'function' && typeof window.nargisResidentStoreData === 'function', null, { timeout: 15000 });
       await page.evaluate(() => {
         window.__recommendationTestTrace = { calls: [], storeResults: [] };
@@ -102,6 +106,7 @@ async function waitForServer() {
     await openStore();
     const section = page.locator('.resident-related-section');
     await page.waitForTimeout(1200);
+    await page.screenshot({ path: 'artifacts/resident-360/activity.png' });
     if (!(await section.isVisible().catch(() => false))) {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
@@ -119,10 +124,13 @@ async function waitForServer() {
     const heartBox = await firstCard.locator('.resident-related-favorite').boundingBox();
     assert.ok(heartBox.y >= photoBox.y && heartBox.y+heartBox.height <= photoBox.y+photoBox.height+2, 'favorite button must overlay only the photo area');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'store page must not overflow horizontally at 360px');
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'artifacts/resident-360/related-rail.png' });
     const navBefore = await page.locator('#nav').evaluate(el => ({position:getComputedStyle(el).position}));
     await page.locator('.commerce-store-cover .resident-image-open-trigger').click();
     await page.waitForSelector('.resident-image-viewer');
     const viewerBox = await page.locator('.resident-image-viewer-image').boundingBox();
+    await page.screenshot({ path: 'artifacts/resident-360/activity-photo-viewer.png' });
     assert.ok(viewerBox.width <= 344 && viewerBox.height <= 700, 'opened activity photo must stay inside the 360x800 viewport');
     assert.equal(await page.locator('.resident-image-viewer-close').isVisible(), true, 'photo viewer must have a visible close button');
     assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).overflow), 'hidden', 'background page must be locked while photo viewer is open');
@@ -134,10 +142,12 @@ async function waitForServer() {
     assert.equal(navBefore.position, 'fixed', 'bottom navigation must already be fixed on the store page');
     await page.evaluate(() => { location.hash = '#listing/product/00000000-0000-4000-8000-000000000202'; });
     await page.waitForFunction(() => document.querySelector('.listing-detail h1')?.textContent?.includes('منتج اختبار الصور'), null, { timeout: 15000 });
+    await page.screenshot({ path: 'artifacts/resident-360/product.png' });
     await page.waitForSelector('.ux-listing-cover .listing-photo-v5 img');
     await page.locator('.ux-listing-cover .resident-image-open-trigger').click();
     await page.waitForSelector('.resident-image-viewer');
     const productImageBox = await page.locator('.resident-image-viewer-image').boundingBox();
+    await page.screenshot({ path: 'artifacts/resident-360/product-photo-viewer.png' });
     assert.ok(productImageBox.width <= 344 && productImageBox.height <= 700, 'opened product photo must stay inside the 360x800 viewport');
     await page.locator('.resident-image-viewer-close').click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'product detail must not overflow horizontally at 360px');
