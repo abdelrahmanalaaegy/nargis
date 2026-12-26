@@ -10,7 +10,7 @@ as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 create table public.areas(id text primary key);
 insert into public.areas(id) values('n1'),('n2');
 create table public.admin_members(user_id uuid primary key references auth.users(id));
-insert into auth.users(id) values('10000000-0000-0000-0000-000000000001');
+insert into auth.users(id) values('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002');
 insert into public.admin_members(user_id) values('10000000-0000-0000-0000-000000000001');
 create table public.business_subcategories(
  id uuid primary key default gen_random_uuid(),
