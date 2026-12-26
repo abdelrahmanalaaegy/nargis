@@ -384,10 +384,6 @@ async function residentColdHomeBudget(browser) {
     }));
   }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    window.__nargisAuthChanges = [];
-    window.addEventListener('nargis-auth-changed', () => window.__nargisAuthChanges.push({ at: performance.now(), identity: window.nargisIdentityKey?.() || 'unavailable' }));
-  });
   const requests = [];
   const requestDetails = [];
   const businessRequests = [];
@@ -440,7 +436,7 @@ async function residentColdHomeBudget(browser) {
     const coldHomeRequests = requests.slice();
     const coreHomeRequests = coldHomeRequests.filter(path => path !== '/rest/v1/entity_photos');
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
-    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails, authChanges: await page.evaluate(() => window.__nargisAuthChanges || []) }));
+    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
     assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
     assert.ok(coldPhotoRequests.length <= 1, 'visible business photos must be fetched in at most one cold-home batch: ' + coldPhotoRequests.join(','));
     assert.ok(coreHomeRequests.includes('/rest/v1/app_sections'), 'sections are part of the cold home request budget');
