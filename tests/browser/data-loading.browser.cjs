@@ -384,6 +384,21 @@ async function residentColdHomeBudget(browser) {
     }));
   }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__nargisHomeTrace = [];
+    for (const eventName of ['nargis-auth-changed','nargis-auth-session-updated','nargis-data-cache-invalidated','nargis-demo-change','hashchange','focus','change']) {
+      window.addEventListener(eventName, event => window.__nargisHomeTrace.push({ type:'event', name:eventName, detail:event?.detail||null, hash:location.hash, region:document.getElementById('region')?.value||null, at:performance.now() }));
+    }
+    for (const name of ['nargisHomeFeed','nargisVisibleSectionIds']) {
+      let current;
+      Object.defineProperty(window,name,{configurable:true,get(){return current;},set(fn){
+        current=typeof fn==='function'?function(...args){
+          window.__nargisHomeTrace.push({type:'call',name,args,stack:new Error().stack,at:performance.now()});
+          return fn.apply(this,args);
+        }:fn;
+      }});
+    }
+  });
   const requests = [];
   const requestDetails = [];
   const businessRequests = [];
@@ -434,6 +449,7 @@ async function residentColdHomeBudget(browser) {
     await page.waitForFunction(() => document.querySelectorAll('.resident-category-grid button').length > 0, null, { timeout: 10000 });
     await sleep(900);
     const coldHomeRequests = requests.slice();
+    process.stdout.write('HOME TRACE ' + JSON.stringify(await page.evaluate(() => window.__nargisHomeTrace || [])) + '\\n');
     const coreHomeRequests = coldHomeRequests.filter(path => path !== '/rest/v1/entity_photos');
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
     assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
