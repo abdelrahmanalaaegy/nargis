@@ -162,6 +162,7 @@ test('resident related suggestions use compact 128px RTL cards and cap results a
  assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
  assert.match(storeUi,/relatedFavoriteState\.markSaved/);
  assert.match(storeUi,/slice\(0,10\)/);
+ assert.match(referenceUi,/nargisResidentRelatedBusinesses[\s\S]*?slice\(0,10\)/);
  assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
  assert.match(storeUi,/resident-related-card-link/);
  assert.match(storeUi,/resident-related-favorite/);
