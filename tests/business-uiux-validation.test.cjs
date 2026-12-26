@@ -70,6 +70,23 @@ test('activity management is organized into four clear tabs and sensitive action
   assert.doesNotMatch(source, /إدارة النشاط/);
   assert.doesNotMatch(source, /merchant-danger-zone/);
 });
+test('business tools avoid duplicate status and product shortcuts and open loyalty and group-buy forms on dedicated screens',()=>{
+  const business=read('src/business-workspace.jsx');
+  const merchant=read('n05.js');
+  const tools=business.slice(business.indexOf('aria-label="أدوات النشاط"'),business.indexOf('aria-label="أدوات النشاط"')+1100);
+  assert.doesNotMatch(tools,/الحالة والمواعيد|#business-life/);
+  assert.doesNotMatch(tools,/<span>المنتجات<\\/span>|#catalog-tools/);
+  assert.match(tools,/طلبات الجيران/);
+  assert.match(tools,/التوثيق والولاء/);
+  assert.match(merchant,/href="#merchant-program\\/loyalty_programs\/\$\{id\}"/);
+  assert.match(merchant,/href="#merchant-program\\/group_campaigns\/\$\{id\}"/);
+  assert.match(merchant,/async function merchantProgram05/);
+  assert.match(merchant,/id="merchant-loyalty-form"/);
+  assert.match(merchant,/id="merchant-group-form"/);
+  assert.match(merchant,/bindForm05\('merchant-loyalty-form','loyalty_programs'/);
+  assert.match(merchant,/bindForm05\('merchant-group-form','group_campaigns'/);
+  assert.doesNotMatch(merchant.slice(merchant.indexOf('async function merchant05'),merchant.indexOf('async function merchantProgram05')),/id="loyalty-form"|id="group-form"/);
+});
 test('saving a new product keeps the form ready for the next product and preserves photo editing', () => {
   const source = read('src/business-workspace.jsx');
   const formStart = source.indexOf('export function BusinessForm');
