@@ -112,6 +112,13 @@ test('resident general and section directories exclude unapproved, paused, delet
 });
 
  
+test('public catalog search and offer feeds only expose approved listings from active, approved non-mall businesses',()=>{
+ assert.match(runtime,/p\.status='eq\.approved';p\['businesses\.status'\]='eq\.approved';p\['businesses\.paused'\]='eq\.false';p\['businesses\.deleted_at'\]='is\.null';p\['businesses\.mall_place_id'\]='is\.null';p\.limit='25'/);
+ assert.match(runtime,/params\.status='eq\.approved';params\['businesses\.status'\]='eq\.approved';params\['businesses\.paused'\]='eq\.false';params\['businesses\.deleted_at'\]='is\.null';params\['businesses\.mall_place_id'\]='is\.null'/);
+ assert.match(runtime,/business_id:'eq\.'\+id,status:'eq\.approved'/);
+ assert.match(runtime,/p\.id='eq\.'\+id;p\.status='eq\.approved';p\['businesses\.status'\]='eq\.approved';p\['businesses\.paused'\]='eq\.false';p\['businesses\.deleted_at'\]='is\.null'/);
+});
+
 test('resident favorites exclude deleted businesses as well as unapproved and paused businesses',()=>{
  assert.match(runtime,/'businesses\.status':'eq\.approved','businesses\.paused':'eq\.false','businesses\.deleted_at':'is\.null'/);
 });
