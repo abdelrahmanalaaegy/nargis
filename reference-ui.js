@@ -1353,7 +1353,7 @@ window.nargisEnablePush=async function(){
 };
 window.nargisDisablePush=async function(stillCurrent=()=>true){
  const fail=(code,message,localDetached=false)=>Object.assign(new Error(message),{code,localDetached});
- if(pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
+ if(!(typeof navigator!=='undefined'&&navigator.locks?.request)&&pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
  if(!stillCurrent())return false;
  if(!pushSupportedV1()){
   pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);
