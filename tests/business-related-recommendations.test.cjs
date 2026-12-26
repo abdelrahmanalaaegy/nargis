@@ -50,6 +50,7 @@ test('only published, available activities can be recommended and source is excl
  assert.match(migration,/target\.status='approved'/);
  assert.match(migration,/target\.paused=false/);
  assert.match(migration,/target\.deleted_at is null/);
+ assert.match(migration,/target\.mall_place_id is null/);
  assert.match(migration,/target\.id<>source\.id/);
  assert.match(migration,/b\.status='approved'/);
  assert.match(migration,/b\.paused=false/);
