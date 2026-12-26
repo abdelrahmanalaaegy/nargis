@@ -290,6 +290,7 @@ session=nargisLoadSession();
  }
  function accept(s){if(!s?.access_token||!s?.refresh_token)return false;save({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),user:s.user});sessionUserVerified=false;return true}
  async function nargisDetachPriorPushForIncomingAccountV1(incomingUserId){
+  if(typeof window!=='undefined'&&typeof window.nargisWaitPushIdleV1==='function')await window.nargisWaitPushIdleV1();
   let oldOwner='',oldEndpoint='',storageReadFailed=false;
   try{oldOwner=localStorage.getItem('nargis-push-owner-v1')||'';oldEndpoint=localStorage.getItem('nargis-push-endpoint-v1')||'';}
   catch{storageReadFailed=true;}
