@@ -82,6 +82,19 @@ end $origin$;
 revoke all on function nargis_private.push_role_origin_allowed_v1(text) from public,anon,authenticated;
 grant execute on function nargis_private.push_role_origin_allowed_v1(text) to authenticated;
 
+create function nargis_private.push_role_member_allowed_v1(p_role text)
+returns boolean language sql stable security definer set search_path='' as $member$
+  select case
+    when auth.uid() is null then false
+    when p_role='resident' then exists(select 1 from public.profiles p where p.id=auth.uid())
+    when p_role='business' then exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null)
+    when p_role='control' then exists(select 1 from public.admin_members a where a.user_id=auth.uid())
+    else false
+  end
+$member$;
+revoke all on function nargis_private.push_role_member_allowed_v1(text) from public,anon,authenticated;
+grant execute on function nargis_private.push_role_member_allowed_v1(text) to authenticated;
+
 -- Per-account, per-app delivery preferences. Core system/security notices
 -- are never muted; inbox persistence is independent from push opt-in.
 create table public.notification_delivery_preferences_v3 (
@@ -112,42 +125,26 @@ create policy notification_delivery_preferences_v3_read
   using (
     user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
   );
 create policy notification_delivery_preferences_v3_insert
   on public.notification_delivery_preferences_v3 for insert to authenticated
   with check (
     user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
   );
 create policy notification_delivery_preferences_v3_update
   on public.notification_delivery_preferences_v3 for update to authenticated
   using (
     user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
   )
   with check (
     user_id=(select auth.uid())
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
   );
 create policy nargis_active_session_guard
   on public.notification_delivery_preferences_v3 as restrictive for all to authenticated
@@ -224,11 +221,7 @@ alter policy smart_notice_read_v1 on public.smart_notice_inbox_v1
   using (
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
@@ -247,11 +240,7 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   using (
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
@@ -268,11 +257,7 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
   with check (
     recipient_id=(select auth.uid()) and available_at<=now()
     and nargis_private.push_role_origin_allowed_v1(app_role)
-    and (
-      (app_role='resident' and exists(select 1 from public.profiles p where p.id=auth.uid()))
-      or (app_role='business' and exists(select 1 from public.businesses b where b.owner_id=auth.uid() and b.deleted_at is null))
-      or (app_role='control' and exists(select 1 from public.admin_members a where a.user_id=auth.uid()))
-    )
+    and nargis_private.push_role_member_allowed_v1(app_role)
     and (
       target_area_id is null or app_role='control'
       or (app_role='resident' and exists(
