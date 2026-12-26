@@ -21,6 +21,7 @@ begin
       'title',new.title,
       'body',new.body,
       'destination',new.destination,
+      'target_area_id',new.target_area_id,
       'sound',new.sound,
       'image_path',new.image_path
     ),new.available_at
