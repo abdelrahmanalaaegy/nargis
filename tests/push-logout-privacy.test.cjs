@@ -90,3 +90,58 @@ test('successful Push shutdown detaches locally before server cleanup',async()=>
  assert.equal(state.owner,'');
  assert.equal(state.endpoint,'');
 });
+
+test('Google account switch is blocked until the previous local subscription is detached',async()=>{
+ const start=backend.indexOf(' async function nargisDetachPriorPushForIncomingAccountV1(');
+ const end=backend.indexOf('\n // Google OAuth',start);
+ assert.ok(start>=0&&end>start);
+ const helper=backend.slice(start,end);
+ const state=new Map([['nargis-push-owner-v1','old-user'],['nargis-push-endpoint-v1','https://push.example/e']]);
+ let unsubscribeCalls=0;
+ const sub={unsubscribe:async()=>{unsubscribeCalls++;return false;}};
+ const registration={pushManager:{getSubscription:async()=>sub}};
+ const fn=new Function('d',`
+  const localStorage=d.storage,navigator=d.navigator,Notification=d.Notification;
+  ${helper}
+  return nargisDetachPriorPushForIncomingAccountV1;
+ `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
+ await assert.rejects(fn('new-user'),e=>e.code==='NARGIS_PUSH_DETACH_REQUIRED');
+ assert.equal(unsubscribeCalls,1);
+ assert.equal(state.get('nargis-push-owner-v1'),'old-user');
+});
+
+test('Google account switch clears old Push binding only after confirmed detachment',async()=>{
+ const start=backend.indexOf(' async function nargisDetachPriorPushForIncomingAccountV1(');
+ const end=backend.indexOf('\n // Google OAuth',start);
+ const helper=backend.slice(start,end);
+ const state=new Map([['nargis-push-owner-v1','old-user'],['nargis-push-endpoint-v1','https://push.example/e']]);
+ let reads=0,unsubscribeCalls=0;
+ const sub={unsubscribe:async()=>{unsubscribeCalls++;return true;}};
+ const registration={pushManager:{getSubscription:async()=>{reads++;return reads===1?sub:null;}}};
+ const fn=new Function('d',`
+  const localStorage=d.storage,navigator=d.navigator,Notification=d.Notification;
+  ${helper}
+  return nargisDetachPriorPushForIncomingAccountV1;
+ `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{serviceWorker:{getRegistration:async()=>registration}},Notification:{permission:'granted'}});
+ assert.equal(await fn('new-user'),true);
+ assert.equal(unsubscribeCalls,1);
+ assert.equal(state.has('nargis-push-owner-v1'),false);
+ assert.equal(state.has('nargis-push-endpoint-v1'),false);
+ assert.equal(state.get('nargis-push-pending-v1'),'1');
+});
+
+test('same-account Google reauthentication preserves its existing Push subscription',async()=>{
+ const start=backend.indexOf(' async function nargisDetachPriorPushForIncomingAccountV1(');
+ const end=backend.indexOf('\n // Google OAuth',start);
+ const helper=backend.slice(start,end);
+ let unsubscribeCalls=0;
+ const state=new Map([['nargis-push-owner-v1','same-user'],['nargis-push-endpoint-v1','https://push.example/e']]);
+ const sub={unsubscribe:async()=>{unsubscribeCalls++;return true;}};
+ const fn=new Function('d',`
+  const localStorage=d.storage,navigator=d.navigator,Notification=d.Notification;
+  ${helper}
+  return nargisDetachPriorPushForIncomingAccountV1;
+ `)({storage:{getItem:k=>state.get(k)||null,setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)},navigator:{serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}},Notification:{permission:'granted'}});
+ assert.equal(await fn('same-user'),true);
+ assert.equal(unsubscribeCalls,0);
+});
