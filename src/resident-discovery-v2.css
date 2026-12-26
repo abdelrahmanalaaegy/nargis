@@ -81,3 +81,17 @@
 .directory-result-grid .lock-card-cover{position:relative;overflow:hidden;}
 .directory-result-grid .lock-favorite{width:34px;height:34px;display:grid;place-items:center;}
 @media(max-width:520px){.commerce-filter-grid>button{min-height:86px}.commerce-filter-grid .commerce-art{width:46px;height:46px;flex-basis:46px}.commerce-filter-grid .commerce-art-emoji{font-size:24px}}
+
+
+/* Related activities: compact, readable cards at the end of a business profile. */
+.resident-related-section{margin-top:22px}
+.resident-related-section .resident-section-head p{margin:5px 0 0;color:#716b79;font-size:12px;line-height:1.6}
+.resident-related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.resident-related-card{display:flex;min-width:0;min-height:76px;align-items:center;gap:10px;padding:11px;border:1px solid #eceaf2;border-radius:16px;background:#fff;color:#24202d;text-decoration:none;box-shadow:0 5px 16px #1713210b}
+.resident-related-card-icon{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;border-radius:12px;background:#f4e8ff;color:#760080}
+.resident-related-card-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.resident-related-card-copy b{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.resident-related-card-copy small{overflow:hidden;color:#716b79;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.resident-related-card-copy em{color:#760080;font-size:10px;font-style:normal;font-weight:800}
+.resident-related-card>svg:last-child{flex:0 0 auto;color:#8a8293}
+@media(max-width:420px){.resident-related-grid{grid-template-columns:1fr;gap:8px}.resident-related-card{min-height:70px}}
