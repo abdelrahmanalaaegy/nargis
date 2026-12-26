@@ -52,3 +52,5 @@
 .business-recommendation-row .business-recommendation-meta{grid-column:1;grid-row:2}
 .business-recommendation-row>.btn{grid-column:2;grid-row:1 / span 2;white-space:nowrap}
 @media(max-width:520px){.business-recommendation-admin{padding:14px}.business-recommendation-toolbar{grid-template-columns:1fr}.business-recommendation-row{grid-template-columns:minmax(0,1fr)}.business-recommendation-row .business-recommendation-meta{grid-column:1;grid-row:auto}.business-recommendation-row>.btn{grid-column:1;grid-row:auto;width:100%}}
+
+.business-recommendation-admin .field-hint{margin:-8px 0 4px;color:#687084;font-size:12px;line-height:1.7}
