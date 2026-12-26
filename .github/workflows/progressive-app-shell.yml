@@ -121,6 +121,8 @@ jobs:
         run: node tests/browser/human-readable-ui.mobile.cjs
       - name: Verify resident/business data loading, guest smart ads, and browser cache isolation
         run: node tests/browser/data-loading.browser.cjs
+      - name: Verify resident related recommendations against mocked live RPC responses on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
       - name: Restore Playwright after browser fixtures
         if: always() && !cancelled()
         run: |
