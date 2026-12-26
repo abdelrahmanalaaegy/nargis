@@ -98,7 +98,7 @@ begin
   if v_count<>1 then raise exception 'only one active similar relation may exist for an unordered specialty pair'; end if;
 
   insert into public.business_recommendation_relations(source_subcategory_id,target_subcategory_id,relationship_type,priority,is_active)
-  values(v_dairy,v_bakery,'complementary',20,true)
+  values(v_bakery,v_dairy,'complementary',20,true)
   on conflict(source_subcategory_id,target_subcategory_id) do update
     set relationship_type='complementary',priority=20,is_active=true,updated_at=now();
 
