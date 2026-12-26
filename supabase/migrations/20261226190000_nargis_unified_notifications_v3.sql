@@ -893,13 +893,15 @@ declare
   v_title text;
   v_body text;
 begin
-  select m.*,p.id,p.business_id,p.reward,p.target,p.status,b.id,b.owner_id,b.area_id
-    into v_member,v_program,v_business
-  from public.loyalty_members m
-  join public.loyalty_programs p on p.id=m.program_id
-  join public.businesses b on b.id=p.business_id
-  where m.id=new.member_id;
-  if v_member.id is null or v_business.id is null then return new; end if;
+  select m.* into v_member
+    from public.loyalty_members m where m.id=new.member_id;
+  if v_member.id is null then return new; end if;
+  select p.* into v_program
+    from public.loyalty_programs p where p.id=v_member.program_id;
+  if v_program.id is null then return new; end if;
+  select b.* into v_business
+    from public.businesses b where b.id=v_program.business_id;
+  if v_business.id is null then return new; end if;
   select area_id into v_resident_area from public.profiles where id=v_member.resident_id;
   if new.action='stamp' then
     v_title:='تم إضافة ختم إلى كارت الولاء';
@@ -1056,7 +1058,7 @@ begin
   if p_role='resident' then
     select count(*)::integer into v_account from public.account_notices
     where recipient_id=auth.uid() and is_read=false
-      and entity_type in ('reply_received','community_posts');
+      and entity_type in ('reply_received','community_posts','reports');
   elsif p_role='business' then
     select count(*)::integer into v_account from public.account_notices
     where recipient_id=auth.uid() and is_read=false
