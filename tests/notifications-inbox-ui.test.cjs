@@ -18,7 +18,8 @@ test('notification center removes category preferences and keeps only device per
  assert.match(route,/حالة إشعارات الجهاز|الإشعارات مفعّلة على هذا الجهاز/);
  assert.match(shell,/return \{role,push_status:deviceStatus\}/);
  assert.doesNotMatch(shell,/deliveryPrefs\)\&\&deliveryPrefs\[0\]\?\.push_enabled===false/);
- const reconcile=shell.slice(shell.indexOf('async function reconcilePushOwnerV1'),shell.indexOf("window.addEventListener('nargis-auth-changed'"));\n assert.doesNotMatch(reconcile,/notification_delivery_preferences_v3|push_enabled/);
+ const reconcile=shell.slice(shell.indexOf('async function reconcilePushOwnerV1'),shell.indexOf("window.addEventListener('nargis-auth-changed'"));
+ assert.doesNotMatch(reconcile,/notification_delivery_preferences_v3|push_enabled/);
 });
 
 test('all notification cards are compact, keyboard-accessible full-card actions',()=>{
