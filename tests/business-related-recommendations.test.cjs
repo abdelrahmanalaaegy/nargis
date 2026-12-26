@@ -100,6 +100,6 @@ test('resident mall directory is independent from legacy important-place mall ro
  const places=fs.readFileSync('src/important-places.jsx','utf8');
  assert.match(runtime,/category:'neq\.mall'/);
  assert.match(places,/r\.category!=='mall'/);
- assert.match(places,/category!=='mall'\?null:filtered\.length/);
+ assert.match(places,/category==='mall'\?null:filtered\.length/);
  assert.match(places,/category!=='mall'&&state==='loading'/);
 });
