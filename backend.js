@@ -315,10 +315,6 @@ session=nargisLoadSession();
    }
    if(remaining){const e=new Error('المتصفح لم يؤكد فصل إشعارات الحساب السابق.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
   }
-  if(typeof registration?.getNotifications==='function'){
-   try{for(const notice of await registration.getNotifications())notice.close();}
-   catch{const e=new Error('تعذر إغلاق إشعارات الحساب السابق على الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;}
-  }
   if(typeof indexedDB!=='undefined'){
    let db;
    try{
