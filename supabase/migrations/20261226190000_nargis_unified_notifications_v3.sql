@@ -192,6 +192,8 @@ begin
         where n.id=j.notice_id and n.category<>'system'
           and n.category=any(p_muted_categories)
       )
+      or (j.notice_id is null and j.payload->>'category'<>'system'
+        and j.payload->>'category'=any(p_muted_categories))
     );
   return true;
 end $$;
@@ -287,7 +289,7 @@ begin
     jsonb_build_object(
       'id','legacy:'||new.id,
       'title',case when new.entity_type='reply_received' then 'رد جديد على طلبك' else 'تحديث من النرجس' end,
-      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true
+      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true,'category',target_category
     ),now()
   from nargis_growth_private.push_subscriptions_v1 s
   left join public.notification_delivery_preferences_v3 p
