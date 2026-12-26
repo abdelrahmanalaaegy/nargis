@@ -62,6 +62,14 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
 });
 
+test('device registration is verified and stale account endpoints can be revoked',()=>{
+ assert.match(migration,/push_registration_status_v1/);
+ assert.match(migration,/delete from nargis_growth_private\.push_subscriptions_v1 where endpoint=p_endpoint/);
+ assert.match(runtime,/pushEndpointKeyV1/);
+ assert.match(runtime,/reconcilePushOwnerV1/);
+ assert.match(runtime,/window\.addEventListener\('online'/);
+});
+
 test('sign-out tries server-side subscription removal before local unsubscribe',()=>{
  const start=runtime.indexOf('window.nargisDisablePush=async function');
  const end=runtime.indexOf("window.addEventListener('nargis-auth-changed'",start);
