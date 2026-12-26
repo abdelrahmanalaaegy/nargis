@@ -20,6 +20,7 @@ on:
       - 'tests/business-related-recommendations.test.cjs'
       - 'tests/sql/business-related-recommendations-fixture.sql'
       - 'tests/sql/business-related-recommendations-assertions.sql'
+      - 'tests/sql/business-recommendation-concurrency.sh'
       - '.github/workflows/nargis-smart-related-recommendations.yml'
 permissions:
   contents: read
@@ -86,3 +87,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql
       - name: Verify matching, ranking, privacy, and anonymous RPC access
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql
+      - name: Verify concurrent symmetric recommendation writes
+        run: bash tests/sql/business-recommendation-concurrency.sh
