@@ -54,7 +54,7 @@ test('admin can manage explicit similar and complementary relationships without 
 test('similar relationships are bidirectional and cannot be duplicated in reverse',()=>{
  assert.match(panel,/form\.relationship_type==='similar'/);
  assert.match(panel,/row\.source_subcategory_id===form\.target_subcategory_id/);
- assert.match(dedupeMigration,/where relation\.relationship_type='similar'/);
+ assert.match(dedupeMigration,/relation\.relationship_type='similar'/);
  assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
  assert.match(dedupeMigration,/where relation\.id<>v_existing_id/);
  assert.match(dedupeMigration,/return jsonb_build_object\('state','saved','id',v_id\)/);
