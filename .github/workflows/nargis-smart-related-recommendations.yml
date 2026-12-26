@@ -5,13 +5,17 @@ on:
     paths:
       - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
       - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
+      - 'supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql'
       - 'src/business-recommendation-admin-panel.jsx'
       - 'src/important-places.jsx'
       - 'src/important-places.css'
+      - 'src/resident-store-workspace.jsx'
+      - 'src/resident-discovery-v2.css'
       - 'reference-ui.js'
       - 'backend.js'
       - 'scripts/legacy-role-split.mjs'
       - 'tests/business-recommendation-admin.test.cjs'
+      - 'tests/business-related-recommendations.test.cjs'
       - 'tests/sql/business-related-recommendations-fixture.sql'
       - 'tests/sql/business-related-recommendations-assertions.sql'
       - '.github/workflows/nargis-smart-related-recommendations.yml'
@@ -56,5 +60,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011710_business_related_recommendations.sql
       - name: Apply admin-managed recommendation relations migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011717_business_recommendation_admin.sql
+      - name: Apply symmetric relation deduplication migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql
       - name: Verify matching, ranking, privacy, and anonymous RPC access
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql
