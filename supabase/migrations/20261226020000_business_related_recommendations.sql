@@ -16,7 +16,7 @@ create index if not exists business_recommendation_relations_target_idx
   on public.business_recommendation_relations(target_subcategory_id,priority)
   where is_active=true;
 alter table public.business_recommendation_relations enable row level security;
-revoke all on public.business_recommendation_relations from anon,authenticated;
+revoke all on public.business_recommendation_relations from public,anon,authenticated;
 grant select on public.business_recommendation_relations to service_role;
 
 -- Curated grocery complements. These are explicit taxonomy relationships, not proximity guesses.
