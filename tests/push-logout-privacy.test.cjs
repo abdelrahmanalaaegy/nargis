@@ -13,6 +13,14 @@ assert.ok(signStart>=0&&signEnd>signStart,'signOut implementation must exist');
 assert.ok(pushStart>=0&&pushEnd>pushStart,'Push shutdown implementation must exist');
 const signOutSource=backend.slice(signStart,signEnd);
 const pushDisableSource=ui.slice(pushStart,pushEnd);
+const signInStart=backend.indexOf(' async function signIn(email,password){');
+const signInEnd=backend.indexOf('\n function confirmationURL',signInStart);
+const incomingSessionStart=backend.indexOf('async function nargisAcceptIncomingSessionV1(');
+const incomingSessionEnd=backend.indexOf('\n // Google OAuth',incomingSessionStart);
+assert.ok(signInStart>=0&&signInEnd>signInStart,'password sign-in implementation must exist');
+assert.ok(incomingSessionStart>=0&&incomingSessionEnd>incomingSessionStart,'incoming session handoff must exist');
+const signInSource=backend.slice(signInStart,signInEnd);
+const incomingSessionSource=backend.slice(incomingSessionStart,incomingSessionEnd);
 
 function makeSignOut(disable){
  const deps={saved:[],requests:[],cacheCleared:0,window:{nargisDisablePush:disable},sessionStorage:{removeItem(){} }};
@@ -173,4 +181,11 @@ test('cross-tab auth changes invalidate stale sessions before they can rebind Pu
 test('logout does not deadlock waiting on a registration promise queued behind its own Web Lock',()=>{
  assert.match(pushDisableSource,/if\(!\(typeof navigator!=='undefined'&&navigator\.locks\?\.request\)&&pushLinkPromiseV1\)/);
  assert.match(signOutSource,/navigator\.locks\.request\('nargis-push-identity-v1'/);
+});
+
+test('password login and signup detach a previous account Push binding before accepting a new session',()=>{
+ assert.match(signInSource,/nargisAcceptIncomingSessionV1\(s,attempt,epoch\)/);
+ assert.match(backend,/nargisAcceptIncomingSessionV1\(s,attempt,epoch\)/);
+ assert.match(incomingSessionSource,/nargisDetachPriorPushForIncomingAccountV1\(incoming\.user\.id\)/);
+ assert.match(incomingSessionSource,/navigator\.locks\.request\('nargis-push-identity-v1'/);
 });
