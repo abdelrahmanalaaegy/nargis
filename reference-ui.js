@@ -1180,7 +1180,9 @@ async function pushCloseNotificationsV1(reg){
 async function pushIdentityWriteV1(userId,role,pushEnabled=true,areaIds=[]){
  if(typeof userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)||!['resident','business','control'].includes(role)||typeof pushEnabled!=='boolean'||!Array.isArray(areaIds))throw Error('Invalid Push identity');
  const normalizedAreas=[...new Set(areaIds.filter(area=>area==='n1'||area==='n2'))].sort();
- const previous=await pushIdentityReadV1().catch(()=>null);
+ let previous;
+ try{previous=await pushIdentityReadV1();}
+ catch(error){try{await pushIdentityClearV1()}catch{}throw error;}
  const previousAreas=Array.isArray(previous?.area_ids)?[...new Set(previous.area_ids)].sort():[];
  const areaChanged=!!previous&&JSON.stringify(previousAreas)!==JSON.stringify(normalizedAreas);
  const pushDisabled=previous?.push_enabled===true&&!pushEnabled;
@@ -1280,6 +1282,13 @@ async function pushLinkCurrentSubscriptionV1(){
   pushRememberV1('');pushRememberEndpointV1('');
   throw Error('تعذر تأمين ربط الإشعارات على هذا الجهاز. حاول مرة أخرى.');
  }
+ const identityAfterWrite=await api.user();
+ if(identityAfterWrite?.id!==u.id||pushRoleV1()!==role){
+  try{await pushIdentityClearV1()}catch{}
+  try{await sub.unsubscribe()}catch{}
+  pushRememberV1('');pushRememberEndpointV1('');
+  throw Error('تغير الحساب أثناء تأمين الإشعارات. أعد المحاولة.');
+ }
  pushRememberV1(u.id);pushRememberEndpointV1(j.endpoint);pushRememberPendingV1(false);return true;
 }
 let pushLinkPromiseV1=null;
@@ -1287,6 +1296,10 @@ window.nargisSyncPushRegistration=async function(){
  if(pushLinkPromiseV1)return pushLinkPromiseV1;
  pushLinkPromiseV1=pushLinkCurrentSubscriptionV1().catch(()=>false).finally(()=>{pushLinkPromiseV1=null});
  return pushLinkPromiseV1;
+};
+window.nargisWaitPushIdleV1=async function(){
+ if(pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
+ return true;
 };
 window.nargisPushStatus=async function(){
  const role=pushRoleV1();
@@ -1335,6 +1348,7 @@ window.nargisEnablePush=async function(){
 };
 window.nargisDisablePush=async function(stillCurrent=()=>true){
  const fail=(code,message,localDetached=false)=>Object.assign(new Error(message),{code,localDetached});
+ if(pushLinkPromiseV1){try{await pushLinkPromiseV1}catch{}}
  if(!stillCurrent())return false;
  if(!pushSupportedV1()){
   pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);
@@ -1412,6 +1426,8 @@ async function reconcilePushOwnerV1(){
    if(prefs===null||!Array.isArray(prefs))return false;
    const areaIds=await pushCurrentAreaIdsV1(u.id,role);
    await pushIdentityWriteV1(u.id,role,prefs[0]?.push_enabled!==false,areaIds);
+   const latest=await api.user();
+   if(latest?.id!==u.id||pushRoleV1()!==role){try{await pushIdentityClearV1()}catch{}return false;}
    if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
   }
   if(pushPendingV1()&&u?.id){
@@ -1517,6 +1533,8 @@ window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
   try{
    const areaIds=await pushCurrentAreaIdsV1(user.id,role);
    await pushIdentityWriteV1(user.id,role,pushEnabled,areaIds);
+   const latest=await api.user();
+   if(latest?.id!==user.id||pushRoleV1()!==role){try{await pushIdentityClearV1()}catch{}throw Error('تغير الحساب أثناء حفظ تفضيلات الإشعارات.');}
   }catch{
    try{await pushIdentityClearV1()}catch{}
    throw Error('تم حفظ الإعدادات، لكن تعذر تحديث حماية الإشعارات على الجهاز. أعد فتح التطبيق وحاول مرة أخرى.');
