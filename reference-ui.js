@@ -1272,7 +1272,10 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
  // Local privacy wins even if server cleanup is temporarily unavailable. The
  // now-invalid endpoint is retired by delivery cleanup; never keep stale owner
  // metadata that could block the next account from registering.
- pushRememberV1('');pushRememberEndpointV1('');pushRememberPendingV1(false);
+ pushRememberV1('');pushRememberEndpointV1('');
+ // Keep a one-shot re-link marker: after logout, the next authenticated account
+ // must re-check its own preference before creating a fresh subscription.
+ pushRememberPendingV1(Notification.permission==='granted');
  if(!serverRemoved)throw Error('تم فصل الإشعارات عن هذا الجهاز. تعذر تأكيد التنظيف على الخادم الآن، وسيُعاد تنظيف الاشتراك القديم عند محاولة التسليم.');
  return true;
 };
@@ -1290,7 +1293,7 @@ async function reconcilePushOwnerV1(){
    }
    // Never call the old owner's disable RPC using a newly authenticated user.
    pushRememberV1('');pushRememberEndpointV1('');
-   pushRememberPendingV1(false);
+   pushRememberPendingV1(Notification.permission==='granted');
    if(u?.id&&Notification.permission==='granted'){
     // Browser permission is origin-wide, but the account preference remains
     // authoritative. Keep a retry marker until server registration is confirmed.
@@ -1322,7 +1325,7 @@ window.addEventListener('nargis-auth-changed',()=>{reconcilePushOwnerV1().catch(
 window.addEventListener('online',()=>{reconcilePushOwnerV1().catch(()=>{});});
 // Reconcile a permission accepted before signup when the app is opened again.
 function pushBootSyncV1(){
- if(pushPendingV1()&&api.hasSession())window.nargisSyncPushRegistration();
+ if(pushPendingV1()&&api.hasSession())reconcilePushOwnerV1().catch(()=>{});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pushBootSyncV1,{once:true});
 else Promise.resolve().then(pushBootSyncV1);
