@@ -321,6 +321,10 @@ session=nargisLoadSession();
    const e=new Error('تعذر التحقق من اشتراك الإشعارات على هذا الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
   }
   if(oldOwner===incomingUserId&&!storageReadFailed)return true;
+  if(!(typeof navigator!=='undefined'&&navigator.locks?.request)&&oldOwner!==incomingUserId&&(oldOwner||oldEndpoint||subscription)){
+   const e=new Error('المتصفح لا يدعم تنسيق تبديل الحسابات بأمان أثناء وجود اشتراك إشعارات. افصل الإشعارات أو استخدم متصفحًا أحدث ثم أعد المحاولة.');
+   e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
+  }
   if(subscription){
    try{await subscription.unsubscribe();}catch{}
    let remaining;
