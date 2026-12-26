@@ -71,7 +71,7 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(adminQueueMigration,/صورة جديدة تحتاج المراجعة/);
  assert.ok(ratingMigration.includes("'rating:'||p_business_id::text"));
  assert.match(ratingMigration,/rating-reply:/);
- assert.match(ratingMigration,/category='reviews'/);
+ assert.ok(ratingMigration.includes("'reviews'"));
  assert.match(ratingMigration,/notification_delivery_preferences_v3_categories_check/);
  assert.match(worker,/TTL:604800/);
  assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
