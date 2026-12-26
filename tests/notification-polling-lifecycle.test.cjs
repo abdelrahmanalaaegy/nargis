@@ -10,6 +10,8 @@ test('unread polling is paused while the notification center is open', () => {
   assert.match(bell, /const open=isNotice\(routeHash\)/);
   assert.match(bell, /if\(!live\|\|open\|\|document\.visibilityState==='hidden'\)return/);
   assert.match(bell, /if\(!open\)\{refresh\(\);timer=setInterval\(refresh,20000\)/);
+  assert.match(bell, /window\.nargisUnreadCountV3\(\)/);
+  assert.match(bell, /99\+/);
   assert.match(bell, /\},\[ready,open\]\)/);
 });
 
