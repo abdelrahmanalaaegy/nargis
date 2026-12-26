@@ -41,7 +41,12 @@ test('notification delivery is filtered by current area and account preferences'
 });
 
 test('new moderation and report queue events are persisted only for control recipients',()=>{
- assert.match(migration,/admin_queue_notice_v3/);\n assert.match(migration,/personal_interest_notice_v3/);\n assert.match(migration,/loyalty_event_notice_v3/);\n assert.match(migration,/group_member_notice_v3/);\n assert.match(migration,/merchant_ad_request_notice_v3/);\n assert.match(migration,/category='group_buying'/);
+ assert.match(migration,/admin_queue_notice_v3/);
+ assert.match(migration,/personal_interest_notice_v3/);
+ assert.match(migration,/loyalty_event_notice_v3/);
+ assert.match(migration,/group_member_notice_v3/);
+ assert.match(migration,/merchant_ad_request_notice_v3/);
+ assert.match(migration,/category='group_buying'/);
  assert.match(migration,/admin\.user_id,'control'/);
  assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.reports/);
  assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.businesses/);
@@ -53,7 +58,8 @@ test('inbox settings, device permission, and safe admin destinations are wired',
  assert.match(inbox,/window\.nargisNoticePreferencesSave/);
  assert.match(inbox,/window\.nargisEnablePush/);
  assert.ok(worker.includes('request-admin')&&worker.includes('moderation_appeals')&&worker.includes('account_requests'));
- assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));\n assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
+ assert.ok(sw.includes('request-admin')&&sw.includes('moderation_appeals')&&sw.includes('account_requests'));
+ assert.ok(sw.includes('#loyalty')&&sw.includes('#my-groups')&&sw.includes('#merchant05'));
 });
 
 test('sign-out tries server-side subscription removal before local unsubscribe',()=>{
