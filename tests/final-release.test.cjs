@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const backend=fs.readFileSync('backend.js','utf8'),demo=fs.readFileSync('demo.js','utf8'),legacy=fs.readFileSync('reference-ui.js','utf8'),roles=fs.readFileSync('scripts/n29-roles.js','utf8'),account=fs.readFileSync('n02.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8')+fs.readFileSync('src/control-home-workspace.jsx','utf8');
+const backend=fs.readFileSync('backend.js','utf8'),demo=fs.readFileSync('demo.js','utf8'),legacy=fs.readFileSync('reference-ui.js','utf8'),roles=fs.readFileSync('scripts/n29-roles.js','utf8'),account=fs.readFileSync('n02.js','utf8'),app=fs.readFileSync('src/main.jsx','utf8')+fs.readFileSync('src/control-home-workspace.jsx','utf8'),residentHome=fs.readFileSync('src/resident-home-workspace.jsx','utf8');
 test('official domains always show real data even when an old demo preference exists',()=>{
  const named=backend.slice(backend.indexOf('const nargisAppOrigins='),backend.indexOf('function nargisAppHref('));
  const predicates=demo.split('\n').filter(l=>l.startsWith('const demoAllowed=')||l.startsWith('const demoOn=')).join('\n');
@@ -25,7 +25,8 @@ test('account entry point is Google-only and profile boot remains coherent',()=>
  assert.match(account,/api\.signInGoogle\(\)/);
  assert.doesNotMatch(account,/api\.signIn\(|api\.signUp\(|api\.resendConfirmation\(|email_address_not_authorized|over_email_send_rate_limit/);
  assert.doesNotMatch(account,/name="password"|auth-switch|#recover/);
- assert.match(app,/const prefetchHomeRead=name=>\{try\{Promise\.resolve\(window\[name\]\?\.\(false\)\)\.catch\(\(\)=>\{\}\);\}catch\{\}\};/);
- assert.match(app,/prefetchHomeRead\('nargisHomeFeed'\);\s*prefetchHomeRead\('nargisVisibleSectionIds'\);/);
+ assert.doesNotMatch(app,/prefetchHomeRead|nargisHomeFeed|nargisVisibleSectionIds/);
+ assert.match(residentHome,/window\.nargisHomeFeed\(force\)/);
+ assert.match(residentHome,/window\.nargisVisibleSectionIds\(force\)/);
  assert.match(app,/setLegacyReady\(true\)/);
 });
