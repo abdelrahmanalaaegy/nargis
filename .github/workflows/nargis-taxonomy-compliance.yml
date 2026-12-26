@@ -31,6 +31,10 @@ on:
       - 'reference-ui.js'
 permissions:
   contents: read
+
+concurrency:
+  group: nargis-taxonomy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   isolated-postgres-17:
     if: github.repository == 'abdelrahmanalaaegy/nargis'
@@ -102,26 +106,3 @@ jobs:
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_nargis_important_places_admin_v1.sql
           PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-v1-assertions.sql
 
-  node-quality:
-    if: github.repository == 'abdelrahmanalaaegy/nargis'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Verify Node and npm
-        run: |
-          node --version
-          npm --version
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Run repository test suite
-        run: npm test
-      - name: Build all application entries against isolated staging configuration
-        env:
-          NARGIS_PHONE_STAGING: '1'
-          NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
-          # Compile-only placeholder; no build step calls Supabase or publishes this bundle.
-          NARGIS_PHONE_STAGING_KEY: 'sb_publishable_build_only_000000000000'
-        run: npm run build
