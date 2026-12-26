@@ -782,12 +782,15 @@ begin
     when 'ad_merchant_requests_v2' then
       v_title:='طلب إعلان جديد من تاجر';
       v_destination:='#ads-admin';
+      v_category:='ads';
     when 'loyalty_programs' then
       v_title:='برنامج ولاء جديد يحتاج المراجعة';
       v_destination:='#moderate/loyalty_programs/pending/0';
+      v_category:='loyalty';
     when 'group_campaigns' then
       v_title:='حملة شراء جماعي جديدة تحتاج المراجعة';
       v_destination:='#moderate/group_campaigns/pending/0';
+      v_category:='group_buying';
     else return new;
   end case;
 
