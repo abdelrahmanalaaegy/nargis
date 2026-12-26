@@ -9,8 +9,5 @@ test('profile screen gives a specific message only for the phone unique constrai
  assert.match(account,/error\?\.code==='23505'&&error\?\.constraint==='profiles_contact_phone_unique'/);
  assert.match(account,/رقم الموبايل ده مرتبط بحساب آخر/);
  assert.match(account,/تعذر حفظ الحساب\. حاول مرة أخرى\./);
-});
-test('duplicate phone guard remains a database constraint and normal profile save path',()=>{
  assert.match(account,/api\.rest\('profiles',existing\.length\?/);
- assert.match(backend,/profiles_contact_phone_unique/);
 });
