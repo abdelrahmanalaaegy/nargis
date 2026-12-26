@@ -70,6 +70,9 @@ test('overlapping relationship rules return each business once and prefer the st
 test('overlap fixture keeps complementary direction separate from symmetric similar relation',()=>{
  const assertions=fs.readFileSync('tests/sql/business-related-recommendations-assertions.sql','utf8');
  assert.match(assertions,/values\(v_bakery,v_dairy,'complementary',20,true\)/);
+ assert.match(assertions,/business_related_recommendations_v1\('00000000-0000-0000-0000-000000000009'\)[\s\S]*where id='00000000-0000-0000-0000-000000000003'[\s\S]*overlapping similar and complementary rules must not duplicate/);
+ assert.match(assertions,/strongest matching reason must win when multiple rules match/);
+ assert.match(assertions,/reverse similar matching must remain available independently/);
 });
 
 test('resident related-business suggestions are limited to activities outside malls',()=>{
