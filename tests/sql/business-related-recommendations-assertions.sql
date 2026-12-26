@@ -76,10 +76,18 @@ begin
   if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and is_active and relationship_type='complementary' and priority=15) then
    raise exception 'admin-created relation must persist with configured type and priority';
   end if;
+  update public.business_subcategories set enabled=false where id=v_bakery;
+  begin
+   perform public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,true);
+   raise exception 'admin must not activate a relation to a disabled specialty';
+  exception when sqlstate '22023' then
+   null;
+  end;
   v_admin_saved:=public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,false);
   if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and not is_active and relationship_type='similar' and priority=5) then
-   raise exception 'admin must be able to update and disable a relation';
+   raise exception 'admin must be able to disable a relation even if a specialty is disabled';
   end if;
+  update public.business_subcategories set enabled=true where id=v_bakery;
 end $$;
 set role anon;
 select count(*) from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
