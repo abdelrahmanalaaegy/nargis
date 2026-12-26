@@ -29,3 +29,13 @@ test('public mall directory options and public image reads remain separate from 
  assert.equal(migration.includes('CREATE OR REPLACE FUNCTION public.mall_directory_options_v1'),false);
  assert.equal(migration.includes('CREATE OR REPLACE FUNCTION public.important_place_image_v1'),false);
 });
+
+test('inactive important-place images require a live session while active public images stay readable',()=>{
+ const start=migration.indexOf('CREATE OR REPLACE FUNCTION public.important_place_image_v1');
+ assert.ok(start>=0);
+ const body=migration.slice(start,migration.indexOf('$function$;',start)+10);
+ const guard=body.indexOf('PERFORM nargis_private.require_active_session();');
+ const imageRead=body.indexOf('SELECT p.image_data_url');
+ assert.ok(guard>=0&&imageRead>guard);
+ assert.match(body,/p\.is_active = true/);
+});
