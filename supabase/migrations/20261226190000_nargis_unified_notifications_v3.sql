@@ -538,7 +538,7 @@ grant execute on function nargis_growth_private.push_register_v1(text,text,text,
 create or replace function public.push_register_v1(
   p_role text,p_endpoint text,p_p256dh text default null,
   p_auth text default null,p_enable boolean default true
-) returns boolean language sql security definer set search_path='' as $
+) returns boolean language sql security definer set search_path='' as $$
   select nargis_growth_private.push_register_v1(p_role,p_endpoint,p_p256dh,p_auth,p_enable)
 $$;
 revoke all on function public.push_register_v1(text,text,text,text,boolean)
@@ -608,7 +608,7 @@ revoke all on function nargis_growth_private.open_smart_notice_v2(uuid,text)
 grant execute on function nargis_growth_private.open_smart_notice_v2(uuid,text)
   to authenticated;
 create or replace function public.open_smart_notice_v2(p_id uuid,p_role text)
-returns boolean language sql security definer set search_path='' as $
+returns boolean language sql security definer set search_path='' as $$
   select nargis_growth_private.open_smart_notice_v2(p_id,p_role)
 $$;
 revoke all on function public.open_smart_notice_v2(uuid,text)
