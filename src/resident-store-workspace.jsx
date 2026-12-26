@@ -36,6 +36,7 @@ export function createResidentStore(shared) {
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
     const [result,setResult]=useState({state:'loading'});
+    const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
     const [catalogKind,setCatalogKind]=useState('all');
@@ -48,6 +49,16 @@ export function createResidentStore(shared) {
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{if(!cancelled){setResult(data);if(data.state==='ready'){window.nargisRecordStoreInteraction?.(id,'view');if(data.items.length||data.offers.length)window.nargisRecordStoreInteraction?.(id,'catalog');}}}).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult({state:'error'});});
       return()=>{cancelled=true;controller.abort();};
     },[active,ready,id,itemPage,offerPage,retry]);
+    useEffect(()=>{
+      if(!active||!ready||result.state!=='ready'||!result.business?.id||typeof window.nargisResidentRelatedBusinesses!=='function'){
+        setRelatedBusinesses({state:'idle',items:[]});return;
+      }
+      let cancelled=false;const controller=new AbortController();setRelatedBusinesses({state:'loading',items:[]});
+      window.nargisResidentRelatedBusinesses(result.business.id,{signal:controller.signal}).then(items=>{
+        if(!cancelled)setRelatedBusinesses({state:'ready',items:Array.isArray(items)?items:[]});
+      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setRelatedBusinesses({state:'error',items:[]});});
+      return()=>{cancelled=true;controller.abort();};
+    },[active,ready,result.state,result.business?.id,retry]);
     const detailAds=useSmartPlacements(active&&ready&&result.state==='ready',['A08'],{page:'detail',query:result.business?.name||'',category:result.business?.category_id||'',businessId:result.business?.id});
     if(!active)return null;
     const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
@@ -79,6 +90,14 @@ export function createResidentStore(shared) {
           {result.offers.length?<div className="offers-grid">{result.offers.map(offer=><article className="offer-card" key={offer.id}><ListingPhoto kind="offer" id={offer.id} alt={offer.title} className="offer-card-photo" fallback={<ReferenceCategoryArt name="offer"/>}/><div className="offer-card-top"><span className="offer-tag">عرض متاح</span><Icon name="tag" size={22}/></div><h3><a href={`#listing/offer/${offer.id}`}>{offer.title}</a></h3><p>{offer.description}</p><a className="btn secondary" href={`#listing/offer/${offer.id}`}>تفاصيل العرض</a><div className="offer-prices">{offer.old_price!=null?<del>{money(offer.old_price)}</del>:null}<strong>{money(offer.price)}</strong></div><small>حتى {new Date(offer.ends_at).toLocaleDateString('ar-EG')}</small><a className="offer-report" href={`#report/offer_id/${encodeURIComponent(offer.id)}`}>إبلاغ عن العرض</a></article>)}</div>:<div className="resident-empty"><b>لا توجد عروض متاحة حاليًا</b><p>تابع النشاط أو تواصل معه لمعرفة التفاصيل.</p></div>}
           {result.offerPage>0||result.hasMoreOffers?<div className="directory-pagination">{result.offerPage>0?<a className="btn secondary" href={pageLink(false,result.offerPage-1)}>السابق</a>:<span/>}{result.hasMoreOffers?<a className="btn" href={pageLink(false,result.offerPage+1)}>عرض المزيد</a>:null}</div>:null}
         </section>
+        {relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
+          <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك أنشطة مشابهة</h2><p>أنشطة تقدم نفس النوع أو خدمات مكملة له.</p></div></div>
+          <div className="resident-related-grid">{relatedBusinesses.items.map(item=><a className="resident-related-card" href={`#store/${encodeURIComponent(item.id)}`} key={item.id}>
+            <span className="resident-related-card-icon"><Icon name="store" size={21}/></span>
+            <span className="resident-related-card-copy"><b>{item.name}</b><small>{item.subcategory_name||catName(item.category_id)} · {areaName(item.area_id)}</small><em>{item.match_reason}</em></span>
+            <Icon name="chevron-left" size={18}/>
+          </a>)}</div>
+        </section>:null}
         <SmartPlacement placement="A08" match={detailAds.ads.A08}/>
         <StoreLoyalty id={id} ready={ready}/>
         <RatingPanel business={result.business} ready={ready}/>
