@@ -45,6 +45,7 @@ begin
  if not exists(select 1 from public.businesses where id='00000000-0000-0000-0000-000000000001' and mall_place_id=v_mall_id) then
   raise exception 'business-to-mall association must persist';
  end if;
+ update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000001';
  update public.commercial_venues set operational_status='temporarily_closed' where id=v_mall_id;
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>6 then raise exception 'temporarily closed mall must be excluded from public options'; end if;
