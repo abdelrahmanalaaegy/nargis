@@ -92,10 +92,11 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
 // Open the canonical role origin, not a .html alias that Pages may redirect.
 // Navigation can return a different WindowClient, null, or reject on Android.
 function safeNoticeDestination(destination,role){
- const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center','#ads-admin','#growth-admin']:['#notices','#home','#offers-ui'];
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center','#ads-admin','#growth-admin']:['#notices','#home','#offers-ui','#loyalty','#my-groups'];
  if(allowed.includes(destination))return destination;
  if(typeof destination==='string'&&role==='resident'&&/^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
- if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(destination))return destination;
+ if(typeof destination==='string'&&role==='business'&&/^#merchant05\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies|loyalty_programs|group_campaigns)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(destination))return destination;
  return '#notices';
 }
 function notificationTarget(data){
