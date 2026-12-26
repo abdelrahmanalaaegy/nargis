@@ -130,7 +130,6 @@ as $function$
 declare
  v_id uuid;
  v_existing_id uuid;
- v_conflict_id uuid;
  v_source text;
  v_target text;
 begin
@@ -165,133 +164,95 @@ begin
  end if;
 
  if p_relationship_type='similar' then
-  if p_id is null then
-   select relation.id into v_existing_id
-   from public.business_recommendation_relations relation
-   where (relation.source_subcategory_id=p_source_subcategory_id
-          and relation.target_subcategory_id=p_target_subcategory_id)
-      or (relation.relationship_type='similar'
-          and relation.source_subcategory_id=p_target_subcategory_id
-          and relation.target_subcategory_id=p_source_subcategory_id)
-   order by case
-              when relation.source_subcategory_id=p_source_subcategory_id
-               and relation.target_subcategory_id=p_target_subcategory_id then 0
-              else 1
-            end,
-            relation.is_active desc,
-            relation.updated_at desc,
-            relation.id
-   limit 1
-   for update;
-
-   if v_existing_id is null then
-    insert into public.business_recommendation_relations(
-     source_subcategory_id,target_subcategory_id,relationship_type,
-     priority,is_active,updated_at
-    ) values (
-     p_source_subcategory_id,p_target_subcategory_id,'similar',
-     p_priority,coalesce(p_is_active,true),now()
-    )
-    returning id into v_id;
-   else
-    if coalesce(p_is_active,true) then
-     update public.business_recommendation_relations relation
-     set is_active=false,updated_at=now()
-     where relation.id<>v_existing_id
-       and relation.relationship_type='similar'
-       and relation.is_active=true
-       and least(relation.source_subcategory_id,relation.target_subcategory_id)
-           =least(p_source_subcategory_id,p_target_subcategory_id)
-       and greatest(relation.source_subcategory_id,relation.target_subcategory_id)
-           =greatest(p_source_subcategory_id,p_target_subcategory_id);
-    end if;
-    update public.business_recommendation_relations
-    set source_subcategory_id=p_source_subcategory_id,
-        target_subcategory_id=p_target_subcategory_id,
-        relationship_type='similar',
-        priority=p_priority,
-        is_active=coalesce(p_is_active,true),
-        updated_at=now()
-    where id=v_existing_id
-    returning id into v_id;
-   end if;
-  else
-   perform 1
-   from public.business_recommendation_relations
-   where id=p_id
-   for update;
+  if p_id is not null then
+   perform 1 from public.business_recommendation_relations where id=p_id for update;
    if not found then
     raise exception 'recommendation relation not found' using errcode='P0002';
    end if;
+  end if;
 
-   select relation.id into v_conflict_id
-   from public.business_recommendation_relations relation
-   where relation.id<>p_id
-     and (
-       (relation.source_subcategory_id=p_source_subcategory_id
-        and relation.target_subcategory_id=p_target_subcategory_id)
-       or (relation.relationship_type='similar'
-           and relation.source_subcategory_id=p_target_subcategory_id
-           and relation.target_subcategory_id=p_source_subcategory_id)
-     )
-   order by case
-              when relation.source_subcategory_id=p_source_subcategory_id
-               and relation.target_subcategory_id=p_target_subcategory_id then 0
-              else 1
-            end,
-            relation.is_active desc,
-            relation.updated_at desc,
-            relation.id
-   limit 1
-   for update;
+  -- Prefer an exact-direction row; otherwise reuse the reverse similar row.
+  select relation.id into v_existing_id
+  from public.business_recommendation_relations relation
+  where relation.id is distinct from p_id
+    and (
+      (relation.source_subcategory_id=p_source_subcategory_id
+       and relation.target_subcategory_id=p_target_subcategory_id)
+      or (relation.relationship_type='similar'
+          and relation.source_subcategory_id=p_target_subcategory_id
+          and relation.target_subcategory_id=p_source_subcategory_id)
+    )
+  order by case
+             when relation.source_subcategory_id=p_source_subcategory_id
+              and relation.target_subcategory_id=p_target_subcategory_id then 0
+             else 1
+           end,
+           relation.is_active desc,
+           relation.updated_at desc,
+           relation.id
+  limit 1
+  for update;
 
-   if v_conflict_id is not null then
-    if coalesce(p_is_active,true) then
-     update public.business_recommendation_relations relation
-     set is_active=false,updated_at=now()
-     where relation.id<>v_conflict_id
-       and relation.relationship_type='similar'
-       and relation.is_active=true
-       and least(relation.source_subcategory_id,relation.target_subcategory_id)
-           =least(p_source_subcategory_id,p_target_subcategory_id)
-       and greatest(relation.source_subcategory_id,relation.target_subcategory_id)
-           =greatest(p_source_subcategory_id,p_target_subcategory_id);
-    end if;
+  if v_existing_id is not null then
+   -- Keep the existing row's direction so its primary key and history remain stable.
+   if p_id is not null then
     update public.business_recommendation_relations
     set is_active=false,updated_at=now()
     where id=p_id;
-
-    update public.business_recommendation_relations
-    set source_subcategory_id=p_source_subcategory_id,
-        target_subcategory_id=p_target_subcategory_id,
-        relationship_type='similar',
-        priority=p_priority,
-        is_active=coalesce(p_is_active,true),
-        updated_at=now()
-    where id=v_conflict_id
-    returning id into v_id;
-   else
-    if coalesce(p_is_active,true) then
-     update public.business_recommendation_relations relation
-     set is_active=false,updated_at=now()
-     where relation.id<>p_id
-       and relation.relationship_type='similar'
-       and relation.is_active=true
-       and least(relation.source_subcategory_id,relation.target_subcategory_id)
-           =least(p_source_subcategory_id,p_target_subcategory_id)
-       and greatest(relation.source_subcategory_id,relation.target_subcategory_id)
-           =greatest(p_source_subcategory_id,p_target_subcategory_id);
-    end if;
-    update public.business_recommendation_relations
-    set source_subcategory_id=p_source_subcategory_id,
-        target_subcategory_id=p_target_subcategory_id,
-        relationship_type='similar',
-        priority=p_priority,
-        is_active=coalesce(p_is_active,true),
-        updated_at=now()
-    where id=p_id
-    returning id into v_id;
    end if;
+   if coalesce(p_is_active,true) then
+    update public.business_recommendation_relations relation
+    set is_active=false,updated_at=now()
+    where relation.id<>v_existing_id
+      and relation.relationship_type='similar'
+      and relation.is_active=true
+      and least(relation.source_subcategory_id,relation.target_subcategory_id)
+          =least(p_source_subcategory_id,p_target_subcategory_id)
+      and greatest(relation.source_subcategory_id,relation.target_subcategory_id)
+          =greatest(p_source_subcategory_id,p_target_subcategory_id);
+   end if;
+   update public.business_recommendation_relations
+   set relationship_type='similar',
+       priority=p_priority,
+       is_active=coalesce(p_is_active,true),
+       updated_at=now()
+   where id=v_existing_id
+   returning id into v_id;
+  elsif p_id is not null then
+   if coalesce(p_is_active,true) then
+    update public.business_recommendation_relations relation
+    set is_active=false,updated_at=now()
+    where relation.id<>p_id
+      and relation.relationship_type='similar'
+      and relation.is_active=true
+      and least(relation.source_subcategory_id,relation.target_subcategory_id)
+          =least(p_source_subcategory_id,p_target_subcategory_id)
+      and greatest(relation.source_subcategory_id,relation.target_subcategory_id)
+          =greatest(p_source_subcategory_id,p_target_subcategory_id);
+   end if;
+   update public.business_recommendation_relations
+   set source_subcategory_id=p_source_subcategory_id,
+       target_subcategory_id=p_target_subcategory_id,
+       relationship_type='similar',
+       priority=p_priority,
+       is_active=coalesce(p_is_active,true),
+       updated_at=now()
+   where id=p_id
+   returning id into v_id;
+  else
+   insert into public.business_recommendation_relations(
+    source_subcategory_id,target_subcategory_id,relationship_type,
+    priority,is_active,updated_at
+   ) values (
+    p_source_subcategory_id,p_target_subcategory_id,'similar',
+    p_priority,coalesce(p_is_active,true),now()
+   )
+   on conflict(source_subcategory_id,target_subcategory_id) do update
+    set relationship_type='similar',
+        priority=excluded.priority,
+        is_active=excluded.is_active,
+        updated_at=now()
+   returning id into v_id;
   end if;
  else
   if p_id is null then
