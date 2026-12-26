@@ -37,7 +37,7 @@ export function createResidentStore(shared) {
     return <article className="resident-related-card">
       <a className="resident-related-card-link" href={href} onClick={()=>window.scrollTo(0,0)} aria-label={'عرض '+row.name}>
         <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/>
-        <span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve state={ratingState}/></span>
+        <span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span>
       </a>
       {!row.demo&&<button className={'resident-related-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={16}/></button>}
     </article>;
