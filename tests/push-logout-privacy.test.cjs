@@ -169,3 +169,8 @@ test('cross-tab auth changes invalidate stale sessions before they can rebind Pu
  assert.ok(backend.includes("isCurrentSession:userId=>"));
  assert.ok(backend.includes("identityEpoch++;authAttempt++;"));
 });
+
+test('logout does not deadlock waiting on a registration promise queued behind its own Web Lock',()=>{
+ assert.match(pushDisableSource,/if\(!\(typeof navigator!=='undefined'&&navigator\.locks\?\.request\)&&pushLinkPromiseV1\)/);
+ assert.match(signOutSource,/navigator\.locks\.request\('nargis-push-identity-v1'/);
+});
