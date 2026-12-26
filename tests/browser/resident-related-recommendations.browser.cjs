@@ -30,6 +30,7 @@ async function waitForServer() {
     const errors = [];
     const rpcRequests = [];
     const businessRequests = [];
+    const servedBusinessFixtures = [];
     const supabaseRequests = [];
     let mode = 'recommendations';
     let mallSource = false;
@@ -49,6 +50,7 @@ async function waitForServer() {
       if (path === '/auth/v1/user') return respond(null, 200);
       if (path === '/rest/v1/businesses') {
         businessRequests.push(Object.fromEntries(url.searchParams.entries()));
+        servedBusinessFixtures.push({ mallSource, requestedId: url.searchParams.get('id') });
         return respond([{
           id: storeId, name: 'نشاط اختبار التوصيات', category_id: 'shops', subcategory_id: '00000000-0000-4000-8000-000000000201',
           area_id: 'n1', description: 'وصف اختبار', status: 'approved', paused: false, deleted_at: null,
@@ -127,6 +129,10 @@ async function waitForServer() {
     await page.waitForTimeout(500);
     assert.equal(await page.locator('.resident-related-section').count(), 0, 'failed recommendation RPC must fail closed without rendering stale recommendations');
 
+    // Capture the request count after all normal, empty, and error scenarios.
+    // A transient 503 may legitimately cause retries; those belong to the error scenario,
+    // not to the mall scenario. Compare against this checkpoint instead of a fixed total.
+    const rpcCountBeforeMall = rpcRequests.length;
     mode = 'recommendations';
     mallSource = true;
     await page.evaluate(() => { location.hash = '#directory-ui'; });
@@ -135,7 +141,8 @@ async function waitForServer() {
     await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
     await page.waitForTimeout(500);
     assert.equal(await page.locator('.resident-related-section').count(), 0, 'mall-linked source activity must not show ordinary related-business recommendations');
-    assert.equal(rpcRequests.length, 3, 'mall-linked source must not call the ordinary recommendations RPC');
+    assert.equal(servedBusinessFixtures.at(-1)?.mallSource, true, 'mall scenario must actually load a mall-linked source fixture');
+    assert.equal(rpcRequests.length, rpcCountBeforeMall, 'mall-linked source must not call the ordinary recommendations RPC; requests=' + JSON.stringify(rpcRequests));
 
     assert.deepEqual(errors, [], 'resident recommendations flow must not produce browser runtime errors');
     process.stdout.write('PASS: resident related recommendations render real RPC results, remove self, show match reasons, hide empty/error results, and stay disabled for mall-linked activities at 390px.\n');
