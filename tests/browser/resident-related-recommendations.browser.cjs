@@ -62,6 +62,9 @@ async function waitForServer() {
         rpcRequests.push(request.postDataJSON());
         if (mode === 'error') return respond({ message: 'temporary RPC failure' }, 503);
         if (mode === 'empty') return respond([]);
+        if (mode === 'self-only') return respond([
+          { id: selfId, name: 'النشاط نفسه', category_id: 'shops', area_id: 'n1', match_reason: 'نشاط مشابه' }
+        ]);
         return respond([
           { id: selfId, name: 'النشاط نفسه', category_id: 'shops', area_id: 'n1', match_reason: 'نشاط مشابه' },
           { id: '00000000-0000-4000-8000-000000000102', name: 'نشاط مشابه للاختبار', category_id: 'shops', subcategory_name: 'بقالة', area_id: 'n1', match_reason: 'نشاط مشابه' },
@@ -112,6 +115,14 @@ async function waitForServer() {
     assert.equal(rpcRequests.length, 1, 'resident detail should request recommendations once');
     assert.equal(rpcRequests[0].p_business_id, storeId, 'recommendation RPC must receive the current business id');
     assert.ok(businessRequests.some(params => params.status === 'eq.approved' && params.paused === 'eq.false' && params.deleted_at === 'is.null'), 'store detail must request only approved, active, non-deleted businesses');
+
+    mode = 'self-only';
+    await page.evaluate(() => { location.hash = '#directory-ui'; });
+    await page.waitForTimeout(250);
+    await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
+    await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.resident-related-section').count(), 0, 'a response containing only the source business must not leave an empty recommendation section');
 
     mode = 'empty';
     await page.evaluate(() => { location.hash = '#directory-ui'; });

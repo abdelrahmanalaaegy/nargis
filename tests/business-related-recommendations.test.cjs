@@ -11,12 +11,12 @@ const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_busine
 
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
- assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedBusinesses\.items\.length>0/);
+ assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
  assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
  assert.match(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
- assert.match(workspace,/encodeURIComponent\(item\.id\)/);
+ assert.match(workspace,/encodeURIComponent\(id\)/);
  assert.match(css,/resident-related-grid/);
  assert.match(css,/@media\(max-width:420px\)/);
 });
@@ -151,4 +151,24 @@ test('resident favorites and direct listing details both exclude mall-linked bus
  const listingEnd=runtime.indexOf('window.nargisAdsRead=',listingStart);
  const listingQuery=runtime.slice(listingStart,listingEnd);
  assert.match(listingQuery,/p\['businesses\.mall_place_id'\]='is\.null'/);
+});
+
+
+test('resident related suggestions reuse photo-first store cards in a horizontal swipe rail',()=>{
+ const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
+ const relatedCss=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+ assert.match(storeUi,/ResidentApprovedBusinessCard/);
+ assert.match(storeUi,/relatedRows\.map\(\(row,index\)=>/);
+ assert.match(storeUi,/relatedFavoriteState\.markSaved/);
+ assert.match(routes,/createResidentStore\(\{Icon,ApprovedBusinessPhoto,/);
+ assert.match(relatedCss,/\.resident-related-grid\{display:flex;flex-wrap:nowrap/);
+ assert.match(relatedCss,/overflow-x:auto/);
+ assert.match(relatedCss,/scroll-snap-type:x mandatory/);
+ assert.match(storeUi,/match_reason:item\.match_reason/);
+ assert.match(storeUi,/filter\(item=>String\(item\?\.id\)!==String\(result\.business\?\.id\)\)/);
+ assert.match(storeUi,/resident-related-card/);
+ assert.match(relatedCss,/resident-related-grid>\.resident-related-card/);
+ assert.match(relatedCss,/resident-related-match-reason/);
+ assert.match(relatedCss,/direction:rtl/);
 });
