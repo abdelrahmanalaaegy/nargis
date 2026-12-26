@@ -50,6 +50,7 @@ function makePushDisable({unsubscribeResult=true,remainsAfter=false,serverResult
   const pushSupportedV1=deps.pushSupportedV1,pushRoleV1=deps.pushRoleV1,api=deps.api;
   const pushRememberV1=deps.pushRememberV1,pushRememberEndpointV1=deps.pushRememberEndpointV1;
   const pushRememberPendingV1=deps.pushRememberPendingV1,pushEndpointV1=deps.pushEndpointV1;
+  const pushIdentityClearV1=deps.pushIdentityClearV1,pushCloseNotificationsV1=deps.pushCloseNotificationsV1;
   ${pushDisableSource}
   return window.nargisDisablePush;
  `)({
@@ -59,6 +60,8 @@ function makePushDisable({unsubscribeResult=true,remainsAfter=false,serverResult
   pushRememberV1:value=>{calls.push('clear-owner');state.owner=value;},
   pushRememberEndpointV1:value=>{calls.push('clear-endpoint');state.endpoint=value;},
   pushRememberPendingV1:value=>{calls.push('pending');state.pending=value;},
+  pushIdentityClearV1:async()=>{calls.push('clear-identity');return true;},
+  pushCloseNotificationsV1:async()=>{calls.push('close-notifications');return true;},
   pushEndpointV1:()=>state.endpoint
  });
  return {fn,calls,state};
