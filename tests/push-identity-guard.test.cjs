@@ -168,3 +168,8 @@ test('Push registration, logout and account replacement share the same Web Lock'
  assert.ok(uiSource.includes("pushIdentityLockV1(()=>pushLinkCurrentSubscriptionV1())"));
  assert.ok(uiSource.includes("api.isCurrentSession?.(u.id)"));
 });
+
+test('area reconciliation and preference updates serialize with Push identity changes',()=>{
+ assert.match(uiSource,/pushReconcilePromiseV1=pushIdentityLockV1\(async\(\)=>\{/);
+ assert.match(uiSource,/window\.nargisNoticePreferencesSave=async function\(mutedCategories,pushEnabled\)\{\s*return pushIdentityLockV1\(async\(\)=>\{/);
+});
