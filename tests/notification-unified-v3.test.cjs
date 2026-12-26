@@ -1,0 +1,65 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const migration=fs.readFileSync('supabase/migrations/20261226190000_nargis_unified_notifications_v3.sql','utf8');
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const inbox=fs.readFileSync('n13.js','utf8');
+const onboarding=fs.readFileSync('src/onboarding-offers.jsx','utf8');
+const shell=fs.readFileSync('src/main.jsx','utf8');
+const worker=fs.readFileSync('supabase/functions/nargis-smart-push-v1/index.ts','utf8');
+const sw=fs.readFileSync('sw.js','utf8');
+
+test('control app is a first-class authenticated push and inbox role',()=>{
+ assert.match(migration,/app_role in \('resident','business','control'\)/);
+ assert.match(migration,/p_role='control' and not exists\(select 1 from public\.admin_members/);
+ assert.match(runtime,/\['resident','business','control'\]/);
+ assert.match(runtime,/window\.nargisSmartInbox=async function/);
+ assert.match(runtime,/window\.nargisSmartNoticeOpen=async function/);
+ assert.match(onboarding,/\['resident','business','control'\]/);
+ assert.match(shell,/PushOffer role=\{role\}/);
+});
+
+test('reading the in-app notice does not cancel device delivery',()=>{
+ const start=migration.indexOf('create or replace function public.push_worker_claim_v1');
+ const end=migration.indexOf('revoke all on function public.push_worker_claim_v1',start);
+ assert.ok(start>=0&&end>start);
+ const claim=migration.slice(start,end);
+ assert.doesNotMatch(claim,/is_read/);
+ assert.match(claim,/state='leased'/);
+ assert.match(claim,/attempts<8/);
+ assert.match(migration,/check \(attempts between 0 and 8\)/);
+});
+
+test('notification delivery is filtered by current area and account preferences',()=>{
+ assert.match(migration,/target_area_id text/);
+ assert.match(migration,/cancel_stale_area_push_v3/);
+ assert.match(migration,/notification_delivery_preferences_v3/);
+ assert.match(migration,/coalesce\(p\.push_enabled,true\)/);
+ assert.match(migration,/muted_categories/);
+});
+
+test('new moderation and report queue events are persisted only for control recipients',()=>{
+ assert.match(migration,/admin_queue_notice_v3/);
+ assert.match(migration,/admin\.user_id,'control'/);
+ assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.reports/);
+ assert.match(migration,/nargis_admin_queue_notice_v3 after insert or update of status on public\.businesses/);
+});
+
+test('inbox settings, device permission, and safe admin destinations are wired',()=>{
+ assert.match(inbox,/notice-settings13/);
+ assert.match(inbox,/data-notice-category/);
+ assert.match(inbox,/window\.nargisNoticePreferencesSave/);
+ assert.match(inbox,/window\.nargisEnablePush/);
+ assert.match(worker,/request-admin\\\/(?:moderation_appeals|account_requests)/);
+ assert.match(sw,/request-admin\\\/(?:moderation_appeals|account_requests)/);
+});
+
+test('sign-out tries server-side subscription removal before local unsubscribe',()=>{
+ const start=runtime.indexOf('window.nargisDisablePush=async function');
+ const end=runtime.indexOf("window.addEventListener('nargis-auth-changed'",start);
+ const disable=runtime.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.ok(disable.indexOf("api.rpc('push_register_v1'")<disable.indexOf('sub.unsubscribe()'));
+});
