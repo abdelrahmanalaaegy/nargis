@@ -149,6 +149,9 @@ test('IndexedDB Push identity updates area and opt-out before any later delivery
  await api.write(userA,'resident',false,['n2']);
  assert.equal(data.get('active').push_enabled,false);
  assert.equal(closed,2);
+ await api.write(userB,'resident',true,['n2']);
+ assert.equal(data.get('active').user_id,userB);
+ assert.equal(closed,3);
  await api.clear();
  assert.equal(data.has('active'),false);
 });
