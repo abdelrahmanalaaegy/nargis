@@ -320,7 +320,31 @@ session=nargisLoadSession();
   }catch{
    const e=new Error('تعذر التحقق من اشتراك الإشعارات على هذا الجهاز.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
   }
-  if(oldOwner===incomingUserId&&!storageReadFailed)return true;
+  if(oldOwner===incomingUserId&&!storageReadFailed){
+   if(typeof indexedDB==='undefined')return true;
+   let identityDb,identity=null;
+   try{
+    identityDb=await new Promise((resolve,reject)=>{
+     const request=indexedDB.open('nargis-push-identity-v1',1);
+     request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('state'))request.result.createObjectStore('state');};
+     request.onsuccess=()=>resolve(request.result);
+     request.onerror=()=>reject(request.error||Error('Push identity storage unavailable'));
+     request.onblocked=()=>reject(Error('Push identity storage is blocked'));
+    });
+    identity=await new Promise((resolve,reject)=>{
+     const tx=identityDb.transaction('state','readonly'),request=tx.objectStore('state').get('active');
+     request.onsuccess=()=>resolve(request.result||null);
+     request.onerror=()=>reject(request.error||Error('Push identity read failed'));
+     tx.onerror=()=>reject(tx.error||Error('Push identity read failed'));
+     tx.onabort=()=>reject(tx.error||Error('Push identity read aborted'));
+    });
+   }catch{
+    try{identityDb?.close()}catch{}
+    const e=new Error('تعذر التحقق من هوية إشعارات الجهاز قبل تسجيل الدخول. حاول مرة أخرى.');e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
+   }
+   try{identityDb?.close()}catch{}
+   if(identity?.user_id===incomingUserId&&identity?.app_role===document.body.dataset.appRole)return true;
+  }
   if(!(typeof navigator!=='undefined'&&navigator.locks?.request)&&oldOwner!==incomingUserId&&(oldOwner||oldEndpoint||subscription)){
    const e=new Error('المتصفح لا يدعم تنسيق تبديل الحسابات بأمان أثناء وجود اشتراك إشعارات. افصل الإشعارات أو استخدم متصفحًا أحدث ثم أعد المحاولة.');
    e.code='NARGIS_PUSH_DETACH_REQUIRED';throw e;
