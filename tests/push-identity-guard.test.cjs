@@ -108,3 +108,47 @@ test('Active area is resolved from the authenticated profile or owned businesses
  assert.match(uiSource,/pushIdentityWriteV1\\(u\\.id,role,true,areaIds\\)/);
  assert.match(uiSource,/nargis-data-cache-invalidated/);
 });
+
+test('IndexedDB Push identity updates area and opt-out before any later delivery',async()=>{
+ const start=uiSource.indexOf('function pushIdentityDbOpenV1(){');
+ const end=uiSource.indexOf('function decodePushKeyV1',start);
+ assert.ok(start>=0&&end>start);
+ const helpers=uiSource.slice(start,end);
+ const data=new Map();let closed=0;
+ const indexedDB={open(){
+  const request={};
+  setImmediate(()=>{
+   request.result={
+    objectStoreNames:{contains:()=>true},
+    transaction(){
+     const tx={};
+     tx.objectStore=()=>({
+      get(key){const result={};setImmediate(()=>{result.result=data.get(key)||null;result.onsuccess?.();tx.oncomplete?.();});return result;},
+      put(value,key){data.set(key,value);setImmediate(()=>tx.oncomplete?.());},
+      delete(key){data.delete(key);setImmediate(()=>tx.oncomplete?.());}
+     });
+     return tx;
+    },
+    close(){}
+   };
+   request.onsuccess?.();
+  });
+  return request;
+ }};
+ const reg={getNotifications:async()=>[{close(){closed++;}}]};
+ const api=new Function('d',`
+  const indexedDB=d.indexedDB,navigator=d.navigator;
+  ${helpers}
+  return {write:pushIdentityWriteV1,read:pushIdentityReadV1,clear:pushIdentityClearV1};
+ `)({indexedDB,navigator:{serviceWorker:{getRegistration:async()=>reg}}});
+ await api.write(userA,'resident',true,['n1']);
+ assert.deepEqual(data.get('active').area_ids,['n1']);
+ await api.write(userA,'resident',true,['n2']);
+ assert.deepEqual(data.get('active').area_ids,['n2']);
+ assert.equal(closed,1);
+ await api.write(userA,'resident',false,['n2']);
+ assert.equal(data.get('active').push_enabled,false);
+ assert.equal(closed,2);
+ await api.clear();
+ assert.equal(data.has('active'),false);
+});
