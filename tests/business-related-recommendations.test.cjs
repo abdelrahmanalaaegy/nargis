@@ -67,6 +67,11 @@ test('overlapping relationship rules return each business once and prefer the st
  assert.match(dedupeMigration,/relation\.relationship_type='similar'[\s\S]*relation\.source_subcategory_id=target\.subcategory_id[\s\S]*relation\.target_subcategory_id=source\.subcategory_id/);
 });
 
+test('overlap fixture keeps complementary direction separate from symmetric similar relation',()=>{
+ const assertions=fs.readFileSync('tests/sql/business-related-recommendations-assertions.sql','utf8');
+ assert.match(assertions,/values\(v_bakery,v_dairy,'complementary',20,true\)/);
+});
+
 test('resident related-business suggestions are limited to activities outside malls',()=>{
  const storeUi=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  const referenceUi=fs.readFileSync('reference-ui.js','utf8');
