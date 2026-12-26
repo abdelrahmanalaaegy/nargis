@@ -185,11 +185,11 @@ begin
   select relation.id into v_existing_id
   from public.business_recommendation_relations relation
   where relation.id is distinct from p_id
+    and relation.relationship_type='similar'
     and (
       (relation.source_subcategory_id=p_source_subcategory_id
        and relation.target_subcategory_id=p_target_subcategory_id)
-      or (relation.relationship_type='similar'
-          and relation.source_subcategory_id=p_target_subcategory_id
+      or (relation.source_subcategory_id=p_target_subcategory_id
           and relation.target_subcategory_id=p_source_subcategory_id)
     )
   order by case
