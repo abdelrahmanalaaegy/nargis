@@ -60,7 +60,7 @@ test('product without approved photo exposes a same-origin image endpoint and se
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.match(image.headers.get('cache-control'),/no-store/);
- const {PREVIEW_IMAGES}=await import('../functions/share/preview/assets.js');
+ const {PREVIEW_IMAGES}=await import('../functions/share/preview/_assets.js');
  assert.deepEqual(Buffer.from(await image.arrayBuffer()),Buffer.from(PREVIEW_IMAGES.product,'base64'));
 });
 
