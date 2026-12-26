@@ -39,6 +39,17 @@ async function resolveNoticeEntities13(rows){
  }));
  return result;
 }
+function safeLegacyNoticeDestination13(destination,role){
+ if(typeof destination!=='string')return '';
+ if(role==='resident'&&(/^#post\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||destination==='#my-reports'))return destination;
+ if(role==='business'&&(
+  /^#(?:manage|verification-details|merchant05)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#item\/(?:catalog_items|offers)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#post\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#photo\/(?:post|business)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)
+ ))return destination;
+ return '';
+}
 async function notices13(v,raw){
  const u=await needUser(v);if(!u)return;
  const query=new URLSearchParams(String(raw||'').split('?')[1]||''),p=page12(raw),sp=Math.max(0,Number(query.get('sp'))||0),role=document.body.dataset.appRole;
@@ -62,8 +73,7 @@ async function notices13(v,raw){
   ...rows.slice(0,24).map(r=>{
    const entity=resolved.get(r.entity_type+':'+r.entity_id)||{};
    const rawDestination=entity.destination||'';
-   const candidate=rawDestination?window.nargisNoticeDestinationV3(rawDestination,role):'';
-   const destination=candidate&&!(candidate==='#notices'&&rawDestination!=='#notices')?candidate:'';
+   const destination=safeLegacyNoticeDestination13(rawDestination,role);
    const title=(noticeLabels13[r.entity_type]||'تحديث')+(entity.title?' · '+(window.nargisSafeUiText?.(entity.title)||entity.title):'');
    const body=r.entity_type==='reply_received'?'وصل رد تاجر على طلبك.':({approved:'تم اعتماد المحتوى وأصبح متاحًا بحسب حالته.',rejected:'لم يتم اعتماد المحتوى. راجع القرار والتفاصيل.',suspended:'تم إيقاف المحتوى. راجع سبب القرار.',resolved:'تمت معالجة البلاغ.',dismissed:'تم حفظ البلاغ دون إجراء.'})[r.new_status]||n05Status(r.new_status);
    return {kind:'legacy',id:String(r.id),title,body,at:r.created_at,is_read:!!r.is_read,destination,image_path:''};
@@ -116,8 +126,8 @@ async function notices13(v,raw){
   try{await window.nargisEnablePush();if(current(v))route();}
   catch(error){button.disabled=false;const status=main.querySelector('#notice-center-status');if(status)status.textContent=window.nargisSafeUiErrorMessage?.(error,'تعذر تفعيل الإشعارات. راجع إعدادات الهاتف وحاول مرة أخرى.')||'تعذر تفعيل الإشعارات. راجع إعدادات الهاتف وحاول مرة أخرى.';}
  });
- main.querySelector('[data-smart-more]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.set('sp',String(sp+1));location.hash='#notices?'+next.toString();});
- main.querySelector('[data-smart-newer]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.delete('sp');location.hash='#notices?'+next.toString();});
+ main.querySelector('[data-smart-more]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.set('sp',String(sp+1));location.hash='#notices/'+page12(raw)+'?'+next.toString();});
+ main.querySelector('[data-smart-newer]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.delete('sp');location.hash='#notices/'+page12(raw)+(next.toString()?'?'+next.toString():'');});
 }async function taxonomy13(v,rawCat){if(!await needAdmin(v))return;const cat=businessCategories.has(rawCat)?rawCat:'services';const rows=await api.rest('business_subcategories',{select:'id,name,enabled,category_id',category_id:'eq.'+cat,order:'name.asc,id.asc',limit:'1000'});if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>التصنيفات الفرعية</h1><label class="field">القسم<select id="tax-cat13">${categories.filter(c=>businessCategories.has(c[0])).map(c=>`<option value="${c[0]}" ${cat===c[0]?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label><form id="tax-add13" class="panel"><label class="field">تخصص جديد<input name="name" minlength="2" maxlength="60" required></label><button class="btn">إضافة</button><p role="status" id="tax-status13"></p></form><p class="muted">إيقاف تخصص يمنع اختياره في الأنشطة الجديدة دون حذف الأنشطة القديمة.</p>${rows.map(r=>`<form class="panel tax-row13" data-tax13="${r.id}"><label class="field">الاسم<input name="name" minlength="2" maxlength="60" required value="${esc(r.name)}"></label><label class="consent"><input name="enabled" type="checkbox" ${r.enabled?'checked':''}> متاح للاختيار</label><button class="btn secondary">حفظ</button><p role="status"></p></form>`).join('')}`))return;main.querySelector('#tax-cat13').onchange=e=>{location.hash='taxonomy/'+e.target.value;};const add=main.querySelector('#tax-add13');add.onsubmit=async e=>{e.preventDefault();const b=add.querySelector('button');b.disabled=true;try{await write05('business_subcategories',{category_id:cat,name:add.elements.name.value.trim()});if(current(v))route();}catch{status('tax-status13','تعذر الإضافة. تأكد من عدم تكرار الاسم.');b.disabled=false;}};main.querySelectorAll('[data-tax13]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!validId(f.dataset.tax13))return;const b=f.querySelector('button');b.disabled=true;try{await write05('business_subcategories',{name:f.elements.name.value.trim(),enabled:f.elements.enabled.checked},{id:'eq.'+f.dataset.tax13},'PATCH');if(current(v))route();}catch{f.querySelector('[role=status]').textContent='تعذر الحفظ.';b.disabled=false;}});}
 async function specialty13(v,cat,id,raw){if(!businessCategories.has(cat)||!validId(id))return fail(v);const [s]=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,id:'eq.'+id,enabled:'eq.true'});if(!s)return setView(v,empty('التخصص غير متاح','ارجع إلى القسم.'));const p=page12(raw),params=queryParams('businesses',{cat,area:region.value,offset:p*24});params.subcategory_id='eq.'+id;params.limit='25';const rows=await api.rest('businesses',params);if(!setView(v,`<a class="back" href="#category/${cat}">‹ ${esc(catName(cat))}</a><h1>${esc(s.name)}</h1><p class="muted">${esc(regionName())}</p>${cardsBusinesses(rows.slice(0,24))}${pager12('specialty/'+cat+'/'+id,p,rows.length>24)}`))return;wireStores();wireFavorites();}
 const directoryBefore13=directory12;directory12=async function(v,cat,raw){await directoryBefore13(v,cat,raw);if(demoOn()||!current(v)||!businessCategories.has(cat))return;try{const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,enabled:'eq.true',order:'name.asc,id.asc',limit:'1000'});if(!current(v)||!rows.length)return;const box=document.createElement('div');box.className='chips specialty13';box.setAttribute('aria-label','التخصصات');box.innerHTML=rows.map(s=>`<a class="chip" href="#specialty/${cat}/${esc(s.id)}/0">${esc(s.name)}</a>`).join('');main.querySelector('h1')?.after(box);}catch{/* Directory remains usable if specialty data fails. */}};
