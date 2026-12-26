@@ -26,6 +26,7 @@ The following SQL contents were already applied to the staging project and recor
 | `business_related_recommendations` | `20261226020000` | `20261226011710` |
 | `business_recommendation_admin` | `20261226030000` | `20261226011717` |
 | `nargis_important_places_active_session_guards_v1` | `20261226040000` | `20261226020723` |
+| `nargis_important_places_single_select_policy_v2` | `20261226030000` | `20261226023712` |
 
 The new filenames now match the versions recorded by Supabase, preventing these four already-applied migrations from appearing as pending solely because of a timestamp mismatch. Both isolated PostgreSQL workflows and all migration-reading Node tests now reference these canonical filenames.
 
