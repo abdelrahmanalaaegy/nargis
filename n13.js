@@ -43,11 +43,12 @@ async function notices13(v,raw){
  const u=await needUser(v);if(!u)return;
  const query=new URLSearchParams(String(raw||'').split('?')[1]||''),p=page12(raw),sp=Math.max(0,Number(query.get('sp'))||0),role=document.body.dataset.appRole;
  const legacyNoticeTypes=role==='resident'?['reply_received','community_posts','reports']:role==='business'?['businesses','catalog_items','offers','business_verifications','loyalty_programs','group_campaigns','request_replies','entity_photos']:[];
- const [rows,tasks,smartRows,prefs]=await Promise.all([
+ const [rows,tasks,smartRows,prefs,unreadCount]=await Promise.all([
   legacyNoticeTypes.length?api.rest('account_notices',{select:'id,entity_type,entity_id,new_status,created_at,is_read',recipient_id:'eq.'+u.id,entity_type:'in.('+legacyNoticeTypes.join(',')+')',order:'created_at.desc,id.desc',limit:'25',offset:String(p*24)}).catch(()=>[]):Promise.resolve([]),
   window.nargisRoleTasksV51(u).catch(()=>[]),
   window.nargisSmartInbox(u,false,sp*50).catch(()=>[]),
-  window.nargisNoticePreferencesRead?.().catch(()=>null)
+  window.nargisNoticePreferencesRead?.().catch(()=>null),
+  api.rpc('notification_unread_count_v3',{p_role:role}).catch(()=>null)
  ]);
  const smartHasMore=smartRows.length>50,smart=smartRows.slice(0,50);
  const resolved=await resolveNoticeEntities13(rows.slice(0,24));
@@ -68,15 +69,17 @@ async function notices13(v,raw){
    return {kind:'legacy',id:String(r.id),title,body,at:r.created_at,is_read:!!r.is_read,destination,image_path:''};
   })
  ].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
- const unread=cards.filter(x=>!x.is_read).length;
+ const unread=unreadCount==null?cards.filter(x=>!x.is_read).length:Math.max(0,Number(unreadCount)||0);
  const pushStatus=prefs?.push_status||'unsupported';
  const statusCopy={on:'الإشعارات مفعّلة على هذا الجهاز',off:'الإشعارات غير مفعّلة على هذا الجهاز',denied:'الإشعارات محظورة من إعدادات الهاتف أو المتصفح',unsupported:'الإشعارات غير مدعومة على هذا الجهاز أو المتصفح'};
  const permissionAction=pushStatus==='off'?'<button class="notice-enable13" type="button" data-notice-enable>تفعيل الإشعارات</button>':pushStatus==='denied'?'<p class="notice-permission-help13">افتح إعدادات الهاتف، ثم إعدادات إشعارات التطبيق أو المتصفح، واسمح بالإشعارات.</p>':'';
  const permission='<section class="notice-permission13" aria-label="حالة إشعارات الجهاز"><span class="notice-permission-dot13 '+(pushStatus==='on'?'is-on':'')+'" aria-hidden="true"></span><span>'+esc(statusCopy[pushStatus]||'حالة الإشعارات غير معروفة')+'</span>'+permissionAction+'</section>';
  const cardHtml=cards.map(x=>{
   const icon=x.kind==='smart'?'✦':x.kind==='legacy'?'●':'•';
+  const elapsed=Math.max(0,Date.now()-(Date.parse(x.at)||Date.now())),minutes=Math.floor(elapsed/60000),hours=Math.floor(elapsed/3600000),days=Math.floor(elapsed/86400000);
+  const age=elapsed<60000?'الآن':minutes<60?'منذ '+minutes+' دقيقة':hours<24?'منذ '+hours+' ساعة':days<7?'منذ '+days+' يوم':new Date(x.at).toLocaleDateString('ar-EG');
   const image=x.image_path&&window.nargisNoticeImageUrl(x.image_path)?'<img class="notice-card-image13" alt="" loading="lazy" src="'+esc(window.nargisNoticeImageUrl(x.image_path))+'">':'';
-  return '<button type="button" class="notice-card13 '+(x.is_read?'':'is-unread')+'" data-notice-kind="'+x.kind+'" data-notice-id="'+esc(x.id)+'" data-notice-destination="'+esc(x.destination)+'" aria-label="'+esc(x.title)+(x.destination?'، فتح التفاصيل':'، تحديد كمقروء')+'"><span class="notice-card-icon13" aria-hidden="true">'+icon+'</span><span class="notice-card-copy13"><strong>'+esc(x.title)+'</strong>'+(x.body?'<span class="notice-card-body13">'+esc(x.body)+'</span>':'')+'<small>'+esc(new Date(x.at).toLocaleString('ar-EG'))+'</small></span>'+(image?image:'')+(x.is_read?'':'<span class="notice-card-new13">جديد</span>')+'</button>';
+  return '<button type="button" class="notice-card13 '+(x.is_read?'':'is-unread')+'" data-notice-kind="'+x.kind+'" data-notice-id="'+esc(x.id)+'" data-notice-destination="'+esc(x.destination)+'" aria-label="'+esc(x.title)+(x.destination?'، فتح التفاصيل':'، تحديد كمقروء')+'"><span class="notice-card-icon13" aria-hidden="true">'+icon+'</span><span class="notice-card-copy13"><strong>'+esc(x.title)+'</strong>'+(x.body?'<span class="notice-card-body13">'+esc(x.body)+'</span>':'')+'<small>'+esc(age)+'</small></span>'+(image?image:'')+(x.is_read?'':'<span class="notice-card-new13">جديد</span>')+'</button>';
  }).join('');
  const tasksHtml=tasks.length?'<section class="notice-tasks13"><h2>تحتاج إجراءك</h2>'+tasks.map(x=>'<a class="notice-task13" href="'+esc(x.href)+'">'+esc(x.label)+' <span aria-hidden="true">‹</span></a>').join('')+'</section>':'';
  const pagination=(sp>0?'<button class="btn secondary" data-smart-newer>الإشعارات الأحدث</button>':'')+(smartHasMore?'<button class="btn secondary" data-smart-more>تحميل إشعارات أقدم</button>':'')+(legacyNoticeTypes.length?pager12('notices',p,rows.length>24):'');
