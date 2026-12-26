@@ -42,8 +42,9 @@ async function resolveNoticeEntities13(rows){
 async function notices13(v,raw){
  const u=await needUser(v);if(!u)return;
  const query=new URLSearchParams(String(raw||'').split('?')[1]||''),p=page12(raw),sp=Math.max(0,Number(query.get('sp'))||0),role=document.body.dataset.appRole;
+ const legacyNoticeTypes=role==='resident'?['reply_received','community_posts','reports']:role==='business'?['businesses','catalog_items','offers','business_verifications','loyalty_programs','group_campaigns','request_replies','entity_photos']:[];
  const [rows,tasks,smartRows,prefs]=await Promise.all([
-  api.rest('account_notices',{select:'id,entity_type,entity_id,new_status,created_at,is_read',recipient_id:'eq.'+u.id,order:'created_at.desc,id.desc',limit:'25',offset:String(p*24)}),
+  legacyNoticeTypes.length?api.rest('account_notices',{select:'id,entity_type,entity_id,new_status,created_at,is_read',recipient_id:'eq.'+u.id,entity_type:'in.('+legacyNoticeTypes.join(',')+')',order:'created_at.desc,id.desc',limit:'25',offset:String(p*24)}):Promise.resolve([]),
   window.nargisRoleTasksV51(u).catch(()=>[]),
   window.nargisSmartInbox(u,false,sp*50).catch(()=>[]),
   window.nargisNoticePreferencesRead?.().catch(()=>null)
