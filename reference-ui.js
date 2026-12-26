@@ -1305,7 +1305,15 @@ async function reconcilePushOwnerV1(){
    }
    return true;
   }
-  if(pushPendingV1()&&u?.id)await window.nargisSyncPushRegistration();
+  if(pushPendingV1()&&u?.id){
+   const role=pushRoleV1();
+   const prefs=await api.rest('notification_delivery_preferences_v3',{
+    select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
+   }).catch(()=>null);
+   if(prefs===null||!Array.isArray(prefs))return false;
+   if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
+   await window.nargisSyncPushRegistration();
+  }
   return true;
  })().finally(()=>{pushReconcilePromiseV1=null});
  return pushReconcilePromiseV1;
