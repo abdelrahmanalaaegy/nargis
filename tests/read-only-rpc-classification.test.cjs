@@ -14,6 +14,7 @@ test('verified read-only RPCs are classified as idempotent reads', () => {
     'get_business_directory_sections',
     'v5_admin_access_list',
     'push_public_key_v1',
+    'notification_unread_count_v3',
   ]) {
     assert.match(allowlist, new RegExp(`'${rpc}'`), `${rpc} must be explicitly classified as read-only`);
   }

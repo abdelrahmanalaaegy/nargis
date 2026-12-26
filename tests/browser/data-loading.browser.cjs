@@ -738,10 +738,9 @@ async function cacheInvalidationImpact(browser) {
     if (homeRead) observed.homeReads.push({ path, method: request.method() });
     if (path === '/rest/v1/ad_campaigns_v1') observed.adPlacements.push(url.searchParams.get('placements'));
     if (path === '/rest/v1/rpc/record_smart_ad_v1' && request.method() === 'POST') { observed.impressions++; return reply(route, 200, true); }
-    if (path === '/rest/v1/smart_notice_inbox_v1' && request.method() === 'PATCH') {
+    if (path === '/rest/v1/rpc/open_smart_notice_v2' && request.method() === 'POST') {
       observed.noticeWrites++;
-      const id = url.searchParams.get('id')?.replace(/^eq\./, '') || 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-      return reply(route, 200, [{ id, is_read: true }]);
+      return reply(route, 200, true);
     }
     if (path === '/auth/v1/user') return reply(route, 200, { id: 'resident-cache-test-user' });
     if (path === '/rest/v1/app_sections') return reply(route, 200, [{ id: 'shops' }, { id: 'services' }, { id: 'education' }, { id: 'games' }, { id: 'requests' }, { id: 'offers' }]);

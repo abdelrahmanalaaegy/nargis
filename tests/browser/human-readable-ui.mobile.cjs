@@ -93,9 +93,11 @@ async function waitForServer(origin) {
             const mockedReadOnlyPosts = new Set([
               '/rest/v1/rpc/business_rating_feedback',
               '/rest/v1/rpc/get_my_business_compliance_v1',
+              '/rest/v1/rpc/notification_unread_count_v3',
               '/functions/v1/nargis-startup-diagnostics-v1'
             ]);
             if (request.method() === 'POST' && mockedReadOnlyPosts.has(url.pathname)) {
+              if (url.pathname === '/rest/v1/rpc/notification_unread_count_v3') return reply(200, 0);
               return reply(200, url.pathname.endsWith('nargis-startup-diagnostics-v1') ? { ok: true, isolated: true } : []);
             }
             if (request.method() !== 'GET') {
