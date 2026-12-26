@@ -1225,6 +1225,8 @@ window.nargisEnablePush=async function(){
  if(!api.hasSession())throw Error('سجّل الدخول أولًا لربط الإشعارات بحسابك.');
  const user=await api.user();
  if(!user?.id)throw Error('تعذر التحقق من الحساب الحالي.');
+ const deliveryPrefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
+ if(Array.isArray(deliveryPrefs)&&deliveryPrefs[0]?.push_enabled===false)throw Error('إعدادات حسابك توقف الإشعارات. فعّل السماح بإرسالها من مركز الإشعارات أولًا.');
  if(role==='business'&&!await pushBusinessEligibleV1(user.id))throw Error('لا يوجد نشاط مرتبط بحسابك حتى الآن.');
  if(role==='control'&&!await pushControlEligibleV1(user.id))throw Error('حساب الإدارة غير مخوّل لاستقبال إشعارات الإدارة.');
  pushRememberPendingV1(true);
