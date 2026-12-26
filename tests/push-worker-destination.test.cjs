@@ -17,13 +17,18 @@ const destinations = [
   '#notices',
   '#home',
   '#growth',
+  '#loyalty',
+  '#my-groups',
+  '#merchant05/' + entityId,
   '#moderate/businesses/pending/0',
   '#request-admin/moderation_appeals/pending/0',
+  '#moderate/loyalty_programs/pending/0',
+  '#moderate/group_campaigns/pending/0',
   'https://example.invalid',
   '#store/bad',
   '#listing/offer/' + entityId + '/extra',
 ];
-const expectedDestinations = destinations.map((value, index) => index < 9 ? value : '#notices');
+const expectedDestinations = destinations.map((value, index) => index < 14 ? value : '#notices');
 
 function createWorker(serviceKey, jobs) {
   let handler;
