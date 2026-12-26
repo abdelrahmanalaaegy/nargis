@@ -11,7 +11,8 @@ test('all important-places and mall write/admin RPCs require an active session b
   'mall_suggestion_submit_v1',
   'mall_admin_feed_v1',
   'mall_admin_save_v1',
-  'mall_suggestion_decide_v1'
+  'mall_suggestion_decide_v1',
+  'check_business_name_available_v1'
  ];
  for(const name of names){
   const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
