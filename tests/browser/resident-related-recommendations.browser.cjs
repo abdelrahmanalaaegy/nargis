@@ -128,6 +128,7 @@ async function waitForServer() {
     await page.evaluate(() => window.scrollTo(0, 300));
     await firstCard.locator('.resident-related-card-link').click();
     await page.waitForFunction(() => location.hash.includes('00000000-0000-4000-8000-000000000102'));
+    await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 3000 });
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'opening a recommendation must start the activity page at the top');
     await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
     await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
