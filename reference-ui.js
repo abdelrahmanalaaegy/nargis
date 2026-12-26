@@ -1397,7 +1397,7 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
 let pushReconcilePromiseV1=null,pushReconcileRequestedV1=false;
 async function reconcilePushOwnerV1(){
  if(pushReconcilePromiseV1){pushReconcileRequestedV1=true;return pushReconcilePromiseV1;}
- pushReconcilePromiseV1=(async()=>{
+ pushReconcilePromiseV1=pushIdentityLockV1(async()=>{
   const saved=pushOwnerV1(),u=await api.user();
   if(u?.id&&!api.isCurrentSession?.(u.id))return false;
   let orphanReg=null,orphanSub=null;
@@ -1428,7 +1428,7 @@ async function reconcilePushOwnerV1(){
     }).catch(()=>null);
     if(prefs===null||!Array.isArray(prefs))return false;
     if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
-    await window.nargisSyncPushRegistration();
+    await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
    }
    return true;
   }
@@ -1458,10 +1458,10 @@ async function reconcilePushOwnerV1(){
     }
     pushRememberPendingV1(false);return true;
    }
-   await window.nargisSyncPushRegistration();
+   await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
   }
   return true;
- })().finally(()=>{
+ }).finally(()=>{
   pushReconcilePromiseV1=null;
   if(pushReconcileRequestedV1){
    pushReconcileRequestedV1=false;
@@ -1545,6 +1545,7 @@ window.nargisNoticePreferencesRead=async function(){
  return {role,prefs:normalized,push_status:normalized.push_enabled?deviceStatus:'paused'};
 };
 window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
+ return pushIdentityLockV1(async()=>{
  const role=document.body.dataset.appRole;
  if(!['resident','business','control'].includes(role)||!Array.isArray(mutedCategories)||typeof pushEnabled!=='boolean')throw Error('إعدادات إشعارات غير صالحة.');
  const user=await api.user();
@@ -1563,6 +1564,7 @@ window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
   }
  }
  return true;
+ });
 };
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business','control'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
 window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset.appRole){
