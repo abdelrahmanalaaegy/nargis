@@ -530,7 +530,11 @@ async function residentGuestAds(browser, withActiveAd = true) {
       assert.equal(await page.locator('.home-ad-section').count(), 0, 'no empty ad space may remain in the homepage layout');
     }
     assert.ok(observed.catalogueRequests.some(x => x.method === 'GET' && !x.authorization), 'guest must load the ad catalogue through an unauthenticated GET');
-    assert.ok(observed.deliveryRequests.some(x => x.method === 'GET' && !x.authorization), 'guest must send an unauthenticated GET to ad_delivery_load_v2');
+    if (withActiveAd) {
+      assert.ok(observed.deliveryRequests.some(x => x.method === 'GET' && !x.authorization), 'guest with an eligible campaign must send an unauthenticated GET to ad_delivery_load_v2');
+    } else {
+      assert.equal(observed.deliveryRequests.length, 0, 'an empty campaign catalogue must skip the unnecessary delivery-load query');
+    }
     assert.deepEqual(observed.forbiddenHosts, [], 'guest test must never contact production or another Supabase host');
     process.stdout.write('GUEST SMART ADS ' + JSON.stringify({
       scenario: withActiveAd ? 'resident-home-with-active-ad' : 'resident-home-with-empty-catalogue',
