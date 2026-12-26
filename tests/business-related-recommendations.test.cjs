@@ -11,7 +11,7 @@ const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_busine
 
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
- assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedBusinesses\.items\.length>0/);
+ assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
  assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
  assert.match(workspace,/match_reason/);
