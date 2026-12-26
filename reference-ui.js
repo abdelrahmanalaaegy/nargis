@@ -1323,10 +1323,11 @@ window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
 };
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business','control'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
 window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset.appRole){
- const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center','#ads-admin','#growth-admin']:['#notices','#home','#offers-ui'];
+ const allowed=role==='business'?['#notices','#mine','#growth']:role==='control'?['#notices','#admin-center','#ads-admin','#growth-admin']:['#notices','#home','#offers-ui','#loyalty','#my-groups'];
  if(allowed.includes(destination))return destination;
  if(typeof destination==='string'&&role==='resident'&&/^#(?:listing\/(?:offer|product)|store|post)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
- if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(destination))return destination;
+ if(typeof destination==='string'&&role==='business'&&/^#merchant05\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination))return destination;
+ if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|reports|business_verifications|community_posts|request_replies|loyalty_programs|group_campaigns)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0)$/.test(destination))return destination;
  return '#notices';
 };
 let pendingNoticeV2='',lastOpenedNoticeV2='',openingNoticeV2='',focusNoticeV2='';
