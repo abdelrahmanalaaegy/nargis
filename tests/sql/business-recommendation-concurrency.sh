@@ -67,5 +67,11 @@ if [[ "$active_count" != "1" ]]; then
   exit 1
 fi
 
+complementary_count="$(psql -X -v ON_ERROR_STOP=1 -Atq -c "select count(*) from public.business_recommendation_relations where relationship_type='complementary' and is_active=true and source_subcategory_id='$target_id'::uuid and target_subcategory_id='$source_id'::uuid")"
+if [[ "$complementary_count" != "1" ]]; then
+  echo "Concurrent similar writes must preserve the reverse complementary relation, got $complementary_count" >&2
+  exit 1
+fi
+
 psql -X -v ON_ERROR_STOP=1 -q -c "update public.business_recommendation_relations set is_active=false,updated_at=now() where id='$id_a'::uuid"
 echo "PASS: two concurrent reverse RPC writes reused relation $id_a; exactly one active symmetric pair remained."
