@@ -99,8 +99,7 @@ from (values
 ) as mapping(source_name,target_name,priority)
 join public.business_subcategories source on source.name=mapping.source_name and source.enabled=true
 join public.business_subcategories target on target.name=mapping.target_name and target.enabled=true
-on conflict(source_subcategory_id,target_subcategory_id) do update
-set relationship_type=excluded.relationship_type,priority=excluded.priority,is_active=true,updated_at=now();
+on conflict(source_subcategory_id,target_subcategory_id) do nothing;
 
 create or replace function nargis_private.business_related_recommendations_v1(p_business_id uuid)
 returns table (
