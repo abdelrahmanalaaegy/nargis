@@ -251,14 +251,7 @@ function AppShell({entryRole}={}) {
       if(root)root.setAttribute('aria-busy','false');
       // Auth callbacks and the legacy role router may replace the hash during boot.
       setRouteHash(location.hash||'#'+app.start);
-      // Start the resident public home reads before the lazy route and style gates open.
-      // The backend's short-lived public GET cache lets the mounted route reuse these results.
-      if(role==='resident'&&(!location.hash||location.hash==='#home')){
-        // Prefetch is an optimization; a synchronous failure must never fail app boot.
-        const prefetchHomeRead=name=>{try{Promise.resolve(window[name]?.(false)).catch(()=>{});}catch{}};
-        prefetchHomeRead('nargisHomeFeed');
-        prefetchHomeRead('nargisVisibleSectionIds');
-      }
+      // ResidentHome owns its initial data reads; avoid a parallel prefetch that repeats them.
       setLegacyReady(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{if(stopped)return;window.dispatchEvent(new Event('nargis-boot-ready'));}));
     };
