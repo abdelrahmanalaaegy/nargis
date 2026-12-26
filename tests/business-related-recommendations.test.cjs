@@ -84,3 +84,13 @@ test('resident related-business suggestions are limited to activities outside ma
  assert.match(storeUi,/!result\.business\.mall_place_id&&relatedBusinesses\.state==='ready'/);
  assert.match(referenceUi,/concat\('mall_place_id'\)/);
 });
+
+ 
+test('mall activities are not loaded or presented as visitable before confirmed operation',()=>{
+ const places=fs.readFileSync('src/important-places.jsx','utf8');
+ assert.match(runtime,/mall\.operational_status==='operating'\?await api\.rest\('businesses'/);
+ assert.match(runtime,/is_visit_ready:mall\.operational_status==='operating'/);
+ assert.match(places,/mall\.operational_status==='operating'\?/);
+ assert.match(places,/المول غير مفتوح للزيارة حاليًا/);
+ assert.match(places,/لن نعرض أنشطة المول كأماكن متاحة للزيارة/);
+});
