@@ -15,7 +15,9 @@ const migration=fs.readFileSync('supabase/migrations/20261226180000_nargis_notif
 
 test('notification center removes category preferences and keeps only device permission state',()=>{
  assert.doesNotMatch(route,/data-notice-category|notice-pref-list13|حفظ التفضيلات|اختار أنواع التنبيهات/);
- assert.match(route,/حالة إشعارات الجهاز|الإشعارات مفعّلة على هذا الجهاز/);
+ assert.doesNotMatch(route,/كل التحديثات اللي تهمك وتخص حسابك ونشاطك في النرجس|الإشعارات مفعّلة على هذا الجهاز/);
+ assert.match(route,/const permission=pushStatus==='on'\?'':/);
+ assert.match(route,/الإشعارات غير مفعّلة على هذا الجهاز/);
  assert.match(route,/notification_unread_count_v3/);
  assert.match(route,/منذ '\+minutes\+' دقيقة/);
  assert.match(shell,/return \{role,push_status:deviceStatus\}/);
