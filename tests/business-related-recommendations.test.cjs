@@ -5,6 +5,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const backend=fs.readFileSync('backend.js','utf8');
 const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+const relatedCss=fs.readFileSync('src/resident-related-cards.css','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011710_business_related_recommendations.sql','utf8');
 const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
@@ -14,17 +15,18 @@ test('business detail page loads related activities and hides empty or failed re
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
  assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
- assert.match(workspace,/match_reason/);
+ assert.doesNotMatch(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(id\)/);
- assert.match(css,/resident-related-grid/);
- assert.match(css,/@media\(max-width:420px\)/);
+ assert.match(workspace,/resident-related-cards\.css/);
+ assert.match(relatedCss,/resident-related-grid/);
+ assert.match(relatedCss,/@media\(max-width:420px\)/);
 });
 
 test('recommendation feed is a resident-owned read-only RPC with bounded output',()=>{
  assert.match(runtime,/window\.nargisResidentRelatedBusinesses=async function/);
  assert.match(runtime,/api\.rpc\('business_related_recommendations_v1'/);
- assert.match(runtime,/slice\(0,8\)/);
+ assert.match(runtime,/slice\(0,10\)/);
  assert.match(backend,/business_related_recommendations_v1/);
  assert.match(splitter,/nargisResidentRelatedBusinesses/);
  assert.match(migration,/returns table/);
