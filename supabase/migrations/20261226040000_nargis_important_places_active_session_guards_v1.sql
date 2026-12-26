@@ -290,4 +290,37 @@ BEGIN
 END
 $function$;
 
+
+CREATE OR REPLACE FUNCTION public.check_business_name_available_v1(
+  p_name text,
+  p_exclude_business_id uuid DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE normalized_name text;
+BEGIN
+  PERFORM nargis_private.require_active_session();
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE='42501';
+  END IF;
+
+  normalized_name := nargis_private.normalize_business_name_v1(p_name);
+  IF char_length(normalized_name)<2 THEN
+    RETURN true;
+  END IF;
+
+  RETURN NOT EXISTS (
+    SELECT 1
+    FROM public.businesses b
+    WHERE b.id IS DISTINCT FROM p_exclude_business_id
+      AND b.deleted_at IS NULL
+      AND nargis_private.normalize_business_name_v1(b.name)=normalized_name
+  );
+END
+$function$;
+
 COMMIT;
