@@ -1325,10 +1325,8 @@ window.nargisPushOfferState=async function(){
  const role=pushRoleV1();
  if(!pushSupportedV1()||!['resident','business','control'].includes(role)||Notification.permission==='denied'||!api.hasSession())return null;
  const user=await api.user();if(!user?.id)return null;
- const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
- if(Array.isArray(prefs)&&prefs[0]?.push_enabled===false)return null;
  if(Notification.permission==='granted'){
-  if(pushPendingV1())await window.nargisSyncPushRegistration();
+  try{await window.nargisSyncPushRegistration();}catch{/* Permission remains granted; retry registration on the next app start. */}
   return null;
  }
  let saved='';try{saved=localStorage.getItem('nargis-push-onboarding-v2:'+role)||''}catch{}
@@ -1343,8 +1341,6 @@ window.nargisEnablePush=async function(){
  if(!api.hasSession())throw Error('سجّل الدخول أولًا لربط الإشعارات بحسابك.');
  const user=await api.user();
  if(!user?.id)throw Error('تعذر التحقق من الحساب الحالي.');
- const deliveryPrefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+user.id,app_role:'eq.'+role,limit:'1'}).catch(()=>[]);
- if(Array.isArray(deliveryPrefs)&&deliveryPrefs[0]?.push_enabled===false)throw Error('إعدادات حسابك توقف الإشعارات. فعّل السماح بإرسالها من مركز الإشعارات أولًا.');
  if(role==='business'&&!await pushBusinessEligibleV1(user.id))throw Error('لا يوجد نشاط مرتبط بحسابك حتى الآن.');
  if(role==='control'&&!await pushControlEligibleV1(user.id))throw Error('حساب الإدارة غير مخوّل لاستقبال إشعارات الإدارة.');
  pushRememberPendingV1(true);
@@ -1385,7 +1381,7 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
  // Local detachment is the privacy boundary. Clear the old owner before any
  // network cleanup so a later account can never inherit this device binding.
  pushRememberV1('');pushRememberEndpointV1('');
- pushRememberPendingV1(Notification.permission==='granted');
+ pushRememberPendingV1(typeof Notification!=='undefined'&&Notification.permission==='granted');
  let serverRemoved=!endpoint;
  if(endpoint&&api.hasSession()&&stillCurrent()){
   try{serverRemoved=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false})===true;}
@@ -1404,8 +1400,10 @@ async function reconcilePushOwnerV1(){
   if(!saved&&u?.id&&pushSupportedV1()){
    orphanReg=await navigator.serviceWorker.getRegistration();
    orphanSub=await orphanReg?.pushManager?.getSubscription();
-   if(orphanSub&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
   }
+  // A previously granted browser permission should automatically register
+  // the signed-in account even when this browser has no saved subscription yet.
+  if(!saved&&u?.id&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
   if(saved&&u?.id!==saved){
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
@@ -1419,45 +1417,23 @@ async function reconcilePushOwnerV1(){
    pushRememberV1('');pushRememberEndpointV1('');
    pushRememberPendingV1(Notification.permission==='granted');
    if(u?.id&&Notification.permission==='granted'){
-    // Browser permission is origin-wide, but the account preference remains
-    // authoritative. Keep a retry marker until server registration is confirmed.
-    const role=pushRoleV1();
+    // A granted system permission is the only user-facing delivery switch.
+    // Account, role, and current-area checks remain enforced by registration and the server.
     pushRememberPendingV1(true);
-    const prefs=await api.rest('notification_delivery_preferences_v3',{
-     select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
-    }).catch(()=>null);
-    if(prefs===null||!Array.isArray(prefs))return false;
-    if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
     await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
    }
    return true;
   }
   if(saved&&u?.id===saved){
    const role=pushRoleV1();
-   const prefs=await api.rest('notification_delivery_preferences_v3',{select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'}).catch(()=>null);
-   if(prefs===null||!Array.isArray(prefs))return false;
+   const allowed=typeof Notification!=='undefined'&&Notification.permission==='granted';
    const areaIds=await pushCurrentAreaIdsV1(u.id,role);
-   await pushIdentityWriteV1(u.id,role,prefs[0]?.push_enabled!==false,areaIds);
+   await pushIdentityWriteV1(u.id,role,allowed,areaIds);
    const latest=await api.user();
    if(latest?.id!==u.id||pushRoleV1()!==role||!api.isCurrentSession?.(u.id)){try{await pushIdentityClearV1()}catch{}return false;}
-   if(prefs[0]?.push_enabled===false){pushRememberPendingV1(false);return true;}
+   if(!allowed){pushRememberPendingV1(false);return true;}
   }
   if(pushPendingV1()&&u?.id){
-   const role=pushRoleV1();
-   const prefs=await api.rest('notification_delivery_preferences_v3',{
-    select:'push_enabled',user_id:'eq.'+u.id,app_role:'eq.'+role,limit:'1'
-   }).catch(()=>null);
-   if(prefs===null||!Array.isArray(prefs))return false;
-   if(prefs[0]?.push_enabled===false){
-    if(!saved&&orphanSub){
-     try{await orphanSub.unsubscribe()}catch{}
-     if(await orphanReg?.pushManager?.getSubscription())return false;
-     try{await pushIdentityClearV1()}catch{return false;}
-     if(!await pushCloseNotificationsV1(orphanReg))return false;
-     pushRememberV1('');pushRememberEndpointV1('');
-    }
-    pushRememberPendingV1(false);return true;
-   }
    await (typeof navigator!=='undefined'&&navigator.locks?.request?pushLinkCurrentSubscriptionV1():window.nargisSyncPushRegistration());
   }
   return true;
@@ -1538,33 +1514,12 @@ window.nargisNoticeImageUrl=path=>api.noticeImageUrl(path);
 window.nargisNoticePreferencesRead=async function(){
  const role=document.body.dataset.appRole;
  if(!['resident','business','control'].includes(role)||!api.hasSession())return null;
- const rows=await api.rest('notification_delivery_preferences_v3',{select:'muted_categories,push_enabled,updated_at',app_role:'eq.'+role,user_id:'eq.'+(await api.user())?.id,limit:'1'});
- const prefs=Array.isArray(rows)&&rows[0]?rows[0]:{muted_categories:[],push_enabled:true};
- const normalized={muted_categories:Array.isArray(prefs.muted_categories)?prefs.muted_categories:[],push_enabled:prefs.push_enabled!==false};
  const deviceStatus=await window.nargisPushStatus();
- return {role,prefs:normalized,push_status:normalized.push_enabled?deviceStatus:'paused'};
+ return {role,push_status:deviceStatus};
 };
-window.nargisNoticePreferencesSave=async function(mutedCategories,pushEnabled){
- return pushIdentityLockV1(async()=>{
- const role=document.body.dataset.appRole;
- if(!['resident','business','control'].includes(role)||!Array.isArray(mutedCategories)||typeof pushEnabled!=='boolean')throw Error('إعدادات إشعارات غير صالحة.');
- const user=await api.user();
- if(!user?.id||!api.isCurrentSession?.(user.id))throw Error('جلسة الحساب تغيرت. أعد فتح التطبيق قبل حفظ إعدادات الإشعارات.');
- const saved=await api.rpc('save_notification_delivery_preferences_v3',{p_role:role,p_muted_categories:mutedCategories,p_push_enabled:pushEnabled});
- if(saved!==true)throw Error('تعذر حفظ تفضيلات الإشعارات.');
- if(user?.id){
-  try{
-   const areaIds=await pushCurrentAreaIdsV1(user.id,role);
-   await pushIdentityWriteV1(user.id,role,pushEnabled,areaIds);
-   const latest=await api.user();
-   if(latest?.id!==user.id||pushRoleV1()!==role||!api.isCurrentSession?.(user.id)){try{await pushIdentityClearV1()}catch{}throw Error('تغير الحساب أثناء حفظ تفضيلات الإشعارات.');}
-  }catch{
-   try{await pushIdentityClearV1()}catch{}
-   throw Error('تم حفظ الإعدادات، لكن تعذر تحديث حماية الإشعارات على الجهاز. أعد فتح التطبيق وحاول مرة أخرى.');
-  }
- }
+window.nargisNoticePreferencesSave=async function(){
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted')return window.nargisSyncPushRegistration();
  return true;
- });
 };
 window.nargisSmartNoticeOpen=async function(id){if(!validId(id))return false;const role=document.body.dataset.appRole;if(!['resident','business','control'].includes(role)||!api.hasSession())return false;const result=await api.rpc('open_smart_notice_v2',{p_id:id,p_role:role});if(result)window.dispatchEvent(new Event('nargis-notices-changed'));return result;};
 window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset.appRole){

@@ -39,62 +39,92 @@ async function resolveNoticeEntities13(rows){
  }));
  return result;
 }
+function safeLegacyNoticeDestination13(destination,role){
+ if(typeof destination!=='string')return '';
+ if(role==='resident'&&(/^#post\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||destination==='#my-reports'))return destination;
+ if(role==='business'&&(
+  /^#(?:manage|verification-details|merchant05)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#item\/(?:catalog_items|offers)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#post\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)||
+  /^#photo\/(?:post|business)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destination)
+ ))return destination;
+ return '';
+}
 async function notices13(v,raw){
  const u=await needUser(v);if(!u)return;
  const query=new URLSearchParams(String(raw||'').split('?')[1]||''),p=page12(raw),sp=Math.max(0,Number(query.get('sp'))||0),role=document.body.dataset.appRole;
  const legacyNoticeTypes=role==='resident'?['reply_received','community_posts','reports']:role==='business'?['businesses','catalog_items','offers','business_verifications','loyalty_programs','group_campaigns','request_replies','entity_photos']:[];
- const [rows,tasks,smartRows,prefs]=await Promise.all([
+ const [rows,tasks,smartRows,prefs,unreadCount]=await Promise.all([
   legacyNoticeTypes.length?api.rest('account_notices',{select:'id,entity_type,entity_id,new_status,created_at,is_read',recipient_id:'eq.'+u.id,entity_type:'in.('+legacyNoticeTypes.join(',')+')',order:'created_at.desc,id.desc',limit:'25',offset:String(p*24)}).catch(()=>[]):Promise.resolve([]),
   window.nargisRoleTasksV51(u).catch(()=>[]),
   window.nargisSmartInbox(u,false,sp*50).catch(()=>[]),
-  window.nargisNoticePreferencesRead?.().catch(()=>null)
+  window.nargisNoticePreferencesRead?.().catch(()=>null),
+  api.rpc('notification_unread_count_v3',{p_role:role}).catch(()=>null)
  ]);
  const smartHasMore=smartRows.length>50,smart=smartRows.slice(0,50);
  const resolved=await resolveNoticeEntities13(rows.slice(0,24));
- const destinations=rows.slice(0,24).map(r=>resolved.get(r.entity_type+':'+r.entity_id)?.destination||null);
- const titles=rows.slice(0,24).map(r=>resolved.get(r.entity_type+':'+r.entity_id)?.title||'');
- const labels=[
-  ['requests','طلبات مناسبة ونشاطات قريبة'],
-  ['replies','الردود على طلباتك'],
-  ['reviews','التقييمات والردود'],
-  ['business_status','حالة النشاط والاعتماد'],
-  ['catalog','المنتجات والخدمات'],
-  ['offers','العروض'],
-  ['ads','الإعلانات والحملات'],
-  ['loyalty','كارت الولاء'],
-  ['group_buying','الشراء الجماعي'],
-  ['moderation','المراجعات والاعتراضات'],
-  ['reports','البلاغات'],
-  ['marketing','العروض والتنبيهات التسويقية']
- ];
- const muted=new Set(prefs?.prefs?.muted_categories||[]);
- const pushEnabled=prefs?.prefs?.push_enabled!==false;
+ const cards=[
+  ...smart.map(x=>{
+   const rawDestination=typeof x.destination==='string'?x.destination:'';
+   const candidate=rawDestination?window.nargisNoticeDestinationV3(rawDestination,role):'';
+   const destination=candidate&&!(candidate==='#notices'&&rawDestination!=='#notices')?candidate:'';
+   return {kind:'smart',id:String(x.id),title:window.nargisSafeUiText?.(x.title)||x.title||'إشعار من النرجس',body:window.nargisSafeUiText?.(x.body)||x.body||'',at:x.available_at,is_read:!!x.is_read,destination,image_path:x.image_path||''};
+  }),
+  ...rows.slice(0,24).map(r=>{
+   const entity=resolved.get(r.entity_type+':'+r.entity_id)||{};
+   const rawDestination=entity.destination||'';
+   const destination=safeLegacyNoticeDestination13(rawDestination,role);
+   const title=(noticeLabels13[r.entity_type]||'تحديث')+(entity.title?' · '+(window.nargisSafeUiText?.(entity.title)||entity.title):'');
+   const body=r.entity_type==='reply_received'?'وصل رد تاجر على طلبك.':({approved:'تم اعتماد المحتوى وأصبح متاحًا بحسب حالته.',rejected:'لم يتم اعتماد المحتوى. راجع القرار والتفاصيل.',suspended:'تم إيقاف المحتوى. راجع سبب القرار.',resolved:'تمت معالجة البلاغ.',dismissed:'تم حفظ البلاغ دون إجراء.'})[r.new_status]||n05Status(r.new_status);
+   return {kind:'legacy',id:String(r.id),title,body,at:r.created_at,is_read:!!r.is_read,destination,image_path:''};
+  })
+ ].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
+ const unread=unreadCount==null?cards.filter(x=>!x.is_read).length:Math.max(0,Number(unreadCount)||0);
  const pushStatus=prefs?.push_status||'unsupported';
- const settings=prefs?'<section class="panel notice-settings13"><h2>إعدادات الإشعارات</h2><p class="muted">اختار أنواع التنبيهات اللي تحب توصلك على أجهزتك. الرسائل تظل محفوظة في مركز الإشعارات، حتى لو أوقفت تنبيهات الهاتف.</p><form id="notice-settings13"><div class="notice-pref-list13">'+labels.map(([key,label])=>'<label class="consent"><input type="checkbox" data-notice-category="'+key+'" '+(!muted.has(key)?'checked':'')+'><span>'+label+'</span></label>').join('')+'<label class="consent"><input type="checkbox" disabled checked><span>تنبيهات الحساب والأمان الأساسية لا يمكن كتمها حسب النوع</span></label></div><label class="consent"><input type="checkbox" name="push_enabled" '+(pushEnabled?'checked':'')+'><span>السماح بإرسال الإشعارات إلى أجهزتك</span></label><button class="btn" type="submit">حفظ التفضيلات</button><p id="notice-settings-status13" role="status" aria-live="polite"></p></form><div class="notice-device13"><strong>حالة إشعارات الجهاز:</strong> '+({on:'مفعّلة ومربوطة بحسابك',off:'غير مفعّلة على هذا الجهاز',paused:'موقوفة حسب تفضيلاتك',denied:'محظورة من إعدادات الهاتف أو المتصفح',unsupported:'هذا المتصفح لا يدعم إشعارات الويب'}[pushStatus]||'غير معروفة')+(pushStatus==='denied'?'<p class="muted">افتح إعدادات الموقع في المتصفح واسمح بالإشعارات، ثم ارجع إلى التطبيق.</p>':pushStatus==='paused'?'<p class="muted">فعّل خيار السماح بإرسال التنبيهات إلى هذا الجهاز ثم احفظ التفضيلات.</p>':pushStatus==='unsupported'?'':'<button class="btn secondary" type="button" id="notice-push-enable13" '+(pushStatus==='denied'?'disabled':'')+'>'+(pushStatus==='on'?'إعادة ربط هذا الجهاز':'تفعيل إشعارات الجهاز')+'</button>')+'</div></section>':'';
- if(!setView(v,'<a class="back" href="'+(role==='control'?'#admin-center':'#account')+'">‹ '+(role==='control'?'الإدارة':'حسابي')+'</a><h1>الإشعارات</h1><p class="muted">كل التحديثات اللي تهمك وتخص حسابك ونشاطك في النرجس، من مكان واحد.</p>'+settings+(smart.length?'<section class="panel"><h2>رسائل النرجس</h2>'+smart.map(x=>'<article tabindex="-1" data-smart-notice-id="'+esc(x.id)+'" class="notice13 '+(x.is_read?'':'unread13')+'"><span class="tag">'+(x.is_read?'مقروء':'غير مقروء')+'</span><h3>'+esc(window.nargisSafeUiText?.(x.title)||x.title)+'</h3><p>'+esc(window.nargisSafeUiText?.(x.body)||x.body)+'</p>'+(x.image_path&&window.nargisNoticeImageUrl(x.image_path)?'<img alt="صورة الإشعار" loading="lazy" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px" src="'+esc(window.nargisNoticeImageUrl(x.image_path))+'">':'')+'<small>'+esc(new Date(x.available_at).toLocaleString('ar-EG'))+'</small><div class="actions"><a class="btn secondary" data-smart-open="'+esc(x.id)+'" href="'+esc(window.nargisNoticeDestinationV3(x.destination))+'">عرض التفاصيل</a>'+(x.is_read?'':'<button class="btn secondary" data-smart-read="'+esc(x.id)+'">تمت القراءة</button>')+'</div></article>').join('')+(sp>0?'<button class="btn secondary" data-smart-newer>الإشعارات الأحدث</button>':'')+(smartHasMore?'<button class="btn secondary" data-smart-more>تحميل إشعارات أقدم</button>':'')+'</section>':'')+(tasks.length?'<section class="panel"><h2>تحتاج إجراءك</h2>'+tasks.map(x=>'<a class="btn secondary" href="'+esc(x.href)+'">'+esc(x.label)+'</a>').join('')+'</section>':'')+rows.slice(0,24).map((r,i)=>'<article class="panel notice13 '+(r.is_read?'':'unread13')+'"><div><span class="tag">'+(r.is_read?'مقروء':'غير مقروء')+'</span><h2>'+esc(noticeLabels13[r.entity_type]||'تحديث')+(titles[i]?' · '+esc(window.nargisSafeUiText?.(titles[i])||titles[i]):'')+'</h2><p>'+esc(r.entity_type==='reply_received'?'وصل رد تاجر على طلبك — افتح التفاصيل للاطلاع عليه':({approved:'تم اعتماد المحتوى وأصبح متاحًا بحسب حالته',rejected:'لم يتم اعتماد المحتوى — راجع القرار والتفاصيل',suspended:'تم إيقاف المحتوى — راجع سبب القرار',resolved:'تمت معالجة البلاغ',dismissed:'تم حفظ البلاغ دون إجراء'})[r.new_status]||n05Status(r.new_status))+'</p><small>'+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</small></div><div class="actions">'+(destinations[i]?'<a class="btn secondary" href="'+esc(destinations[i])+'">عرض التفاصيل</a>':'<span class="muted">'+esc(noticeLabels13[r.entity_type]||'المحتوى')+' غير متاح حاليًا</span>')+(r.is_read?'':'<button class="btn secondary" data-read13="'+esc(r.id)+'">تمت القراءة</button>')+'</div></article>').join('')||((tasks.length||smart.length)?'':'<div class="panel"><p>لا توجد إشعارات جديدة.</p></div>')+pager12('notices',p,rows.length>24)))return;
+ const statusCopy={on:'الإشعارات مفعّلة على هذا الجهاز',off:'الإشعارات غير مفعّلة على هذا الجهاز',denied:'الإشعارات محظورة من إعدادات الهاتف أو المتصفح',unsupported:'الإشعارات غير مدعومة على هذا الجهاز أو المتصفح'};
+ const permissionAction=pushStatus==='off'?'<button class="notice-enable13" type="button" data-notice-enable>تفعيل الإشعارات</button>':pushStatus==='denied'?'<p class="notice-permission-help13">افتح إعدادات الهاتف، ثم إعدادات إشعارات التطبيق أو المتصفح، واسمح بالإشعارات.</p>':'';
+ const permission='<section class="notice-permission13" aria-label="حالة إشعارات الجهاز"><span class="notice-permission-dot13 '+(pushStatus==='on'?'is-on':'')+'" aria-hidden="true"></span><span>'+esc(statusCopy[pushStatus]||'حالة الإشعارات غير معروفة')+'</span>'+permissionAction+'</section>';
+ const cardHtml=cards.map(x=>{
+  const icon=x.kind==='smart'?'✦':x.kind==='legacy'?'●':'•';
+  const elapsed=Math.max(0,Date.now()-(Date.parse(x.at)||Date.now())),minutes=Math.floor(elapsed/60000),hours=Math.floor(elapsed/3600000),days=Math.floor(elapsed/86400000);
+  const age=elapsed<60000?'الآن':minutes<60?'منذ '+minutes+' دقيقة':hours<24?'منذ '+hours+' ساعة':days<7?'منذ '+days+' يوم':new Date(x.at).toLocaleDateString('ar-EG');
+  const image=x.image_path&&window.nargisNoticeImageUrl(x.image_path)?'<img class="notice-card-image13" alt="" loading="lazy" src="'+esc(window.nargisNoticeImageUrl(x.image_path))+'">':'';
+  return '<button type="button" class="notice-card13 '+(x.is_read?'':'is-unread')+'" data-notice-kind="'+x.kind+'" data-notice-id="'+esc(x.id)+'" data-notice-destination="'+esc(x.destination)+'" aria-label="'+esc(x.title)+(x.destination?'، فتح التفاصيل':'، تحديد كمقروء')+'"><span class="notice-card-icon13" aria-hidden="true">'+icon+'</span><span class="notice-card-copy13"><strong>'+esc(x.title)+'</strong>'+(x.body?'<span class="notice-card-body13">'+esc(x.body)+'</span>':'')+'<small>'+esc(age)+'</small></span>'+(image?image:'')+(x.is_read?'':'<span class="notice-card-new13">جديد</span>')+'</button>';
+ }).join('');
+ const tasksHtml=tasks.length?'<section class="notice-tasks13"><h2>تحتاج إجراءك</h2>'+tasks.map(x=>'<a class="notice-task13" href="'+esc(x.href)+'">'+esc(x.label)+' <span aria-hidden="true">‹</span></a>').join('')+'</section>':'';
+ const pagination=(sp>0?'<button class="btn secondary" data-smart-newer>الإشعارات الأحدث</button>':'')+(smartHasMore?'<button class="btn secondary" data-smart-more>تحميل إشعارات أقدم</button>':'')+(legacyNoticeTypes.length?pager12('notices',p,rows.length>24):'');
+ if(!setView(v,'<div class="notice-center13"><header class="notice-center-head13"><h1>الإشعارات</h1><p class="muted">كل التحديثات اللي تهمك وتخص حسابك ونشاطك في النرجس، من مكان واحد.</p></header>'+permission+'<div class="notice-list-tools13"><span>غير المقروءة ('+unread+')</span>'+(unread?'<button type="button" data-notice-mark-all>تحديد الكل كمقروء</button>':'')+'</div><div class="notice-list13" aria-label="قائمة الإشعارات">'+(cardHtml||'<div class="notice-empty13"><span aria-hidden="true">✦</span><strong>لا توجد إشعارات حتى الآن</strong><small>كل شيء محدث. سنعرض هنا أي جديد يخصك.</small></div>')+'</div><p class="notice-feedback13" id="notice-center-status" role="status" aria-live="polite"></p>'+(pagination?'<div class="notice-pagination13">'+pagination+'</div>':'')+tasksHtml+'</div>'))return;
  window.dispatchEvent(new Event('nargis-notices-changed'));
  window.nargisFocusNoticeV2?.();
- const prefForm=main.querySelector('#notice-settings13');
- if(prefForm)prefForm.onsubmit=async e=>{
-  e.preventDefault();const button=prefForm.querySelector('button[type="submit"]'),status=main.querySelector('#notice-settings-status13');
-  const mutedNow=[...prefForm.querySelectorAll('[data-notice-category]')].filter(x=>!x.checked).map(x=>x.dataset.noticeCategory);
-  const pushNow=!!prefForm.elements.push_enabled.checked;
-  button.disabled=true;status.textContent='جاري حفظ الإعدادات…';
-  try{await window.nargisNoticePreferencesSave(mutedNow,pushNow);status.textContent='تم حفظ تفضيلاتك.';window.dispatchEvent(new Event('nargis-notices-changed'));setTimeout(()=>{if(current(v))route()},350);}
-  catch{status.textContent='تعذر الحفظ. تحقق من الاتصال وحاول مرة أخرى.';}
-  finally{button.disabled=false;}
+ main.querySelectorAll('[data-notice-kind]').forEach(card=>card.onclick=async()=>{
+  if(card.disabled)return;
+  const kind=card.dataset.noticeKind,id=card.dataset.noticeId,destination=card.dataset.noticeDestination||'';
+  card.disabled=true;
+  try{
+   if(kind==='smart'){if(!(await window.nargisSmartNoticeOpen(id)))throw Error('تعذر تحديث الإشعار.');}
+   else if(kind==='legacy'){const updated=await api.rest('account_notices',{id:'eq.'+id,recipient_id:'eq.'+u.id},{method:'PATCH',body:{is_read:true},prefer:'return=representation'});if(!Array.isArray(updated)||!updated.length)throw Error('read receipt missing');window.dispatchEvent(new Event('nargis-notices-changed'));}
+   else throw Error('إشعار غير صالح.');
+   if(destination&&destination!=='#notices')location.hash=destination;else if(current(v))route();
+  }catch{card.disabled=false;const status=main.querySelector('#notice-center-status');if(status)status.textContent='تعذر تحديث الإشعار. حاول مرة أخرى.';}
+ });
+ const markAll=main.querySelector('[data-notice-mark-all]');
+ if(markAll)markAll.onclick=async()=>{
+  markAll.disabled=true;
+  const status=main.querySelector('#notice-center-status');
+  if(status)status.textContent='جاري تحديث الإشعارات…';
+  try{
+   const result=await api.rpc('mark_all_smart_notices_read_v1',{p_role:role});
+   if(result===false||result==null)throw Error('bulk read failed');
+   if(current(v))route();
+  }catch{markAll.disabled=false;if(status)status.textContent='تعذر تحديث كل الإشعارات. حاول مرة أخرى.';}
  };
- const pushButton=main.querySelector('#notice-push-enable13');
- if(pushButton)pushButton.onclick=async()=>{
-  pushButton.disabled=true;const status=main.querySelector('#notice-settings-status13');
-  try{await window.nargisEnablePush();status.textContent='تم تفعيل الإشعارات وربط الجهاز بحسابك.';if(current(v))route();}
-  catch(error){status.textContent=window.nargisSafeUiErrorMessage?.(error,'تعذر تفعيل إشعارات الجهاز. راجع إذن المتصفح وحاول مرة أخرى.')||'تعذر تفعيل إشعارات الجهاز.';pushButton.disabled=false;}
- };
- main.querySelector('[data-smart-more]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.set('sp',String(sp+1));location.hash='#notices?'+next.toString();});
- main.querySelector('[data-smart-newer]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.delete('sp');location.hash='#notices?'+next.toString();});
- main.querySelectorAll('[data-smart-open]').forEach(link=>link.addEventListener('click',()=>window.nargisSmartNoticeOpen(link.dataset.smartOpen).catch(()=>{})));
- main.querySelectorAll('[data-smart-read]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await window.nargisSmartNoticeRead(btn.dataset.smartRead);if(current(v))route()}catch{btn.disabled=false;btn.textContent='تعذر التحديث'}});
- main.querySelectorAll('[data-read13]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.read13;if(!/^\\d+$/.test(id))return;btn.disabled=true;try{await write05('account_notices',{is_read:true},{id:'eq.'+id,recipient_id:'eq.'+u.id},'PATCH');window.dispatchEvent(new Event('nargis-notices-changed'));if(current(v))route()}catch{btn.disabled=false;btn.textContent='تعذر التحديث'}});
+ main.querySelector('[data-notice-enable]')?.addEventListener('click',async event=>{
+  const button=event.currentTarget;button.disabled=true;
+  try{await window.nargisEnablePush();if(current(v))route();}
+  catch(error){button.disabled=false;const status=main.querySelector('#notice-center-status');if(status)status.textContent=window.nargisSafeUiErrorMessage?.(error,'تعذر تفعيل الإشعارات. راجع إعدادات الهاتف وحاول مرة أخرى.')||'تعذر تفعيل الإشعارات. راجع إعدادات الهاتف وحاول مرة أخرى.';}
+ });
+ main.querySelector('[data-smart-more]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.set('sp',String(sp+1));location.hash='#notices/'+page12(raw)+'?'+next.toString();});
+ main.querySelector('[data-smart-newer]')?.addEventListener('click',()=>{const next=new URLSearchParams(location.hash.split('?')[1]||'');next.delete('sp');location.hash='#notices/'+page12(raw)+(next.toString()?'?'+next.toString():'');});
 }async function taxonomy13(v,rawCat){if(!await needAdmin(v))return;const cat=businessCategories.has(rawCat)?rawCat:'services';const rows=await api.rest('business_subcategories',{select:'id,name,enabled,category_id',category_id:'eq.'+cat,order:'name.asc,id.asc',limit:'1000'});if(!setView(v,`<a class="back" href="#admin-center">‹ الإدارة</a><h1>التصنيفات الفرعية</h1><label class="field">القسم<select id="tax-cat13">${categories.filter(c=>businessCategories.has(c[0])).map(c=>`<option value="${c[0]}" ${cat===c[0]?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label><form id="tax-add13" class="panel"><label class="field">تخصص جديد<input name="name" minlength="2" maxlength="60" required></label><button class="btn">إضافة</button><p role="status" id="tax-status13"></p></form><p class="muted">إيقاف تخصص يمنع اختياره في الأنشطة الجديدة دون حذف الأنشطة القديمة.</p>${rows.map(r=>`<form class="panel tax-row13" data-tax13="${r.id}"><label class="field">الاسم<input name="name" minlength="2" maxlength="60" required value="${esc(r.name)}"></label><label class="consent"><input name="enabled" type="checkbox" ${r.enabled?'checked':''}> متاح للاختيار</label><button class="btn secondary">حفظ</button><p role="status"></p></form>`).join('')}`))return;main.querySelector('#tax-cat13').onchange=e=>{location.hash='taxonomy/'+e.target.value;};const add=main.querySelector('#tax-add13');add.onsubmit=async e=>{e.preventDefault();const b=add.querySelector('button');b.disabled=true;try{await write05('business_subcategories',{category_id:cat,name:add.elements.name.value.trim()});if(current(v))route();}catch{status('tax-status13','تعذر الإضافة. تأكد من عدم تكرار الاسم.');b.disabled=false;}};main.querySelectorAll('[data-tax13]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!validId(f.dataset.tax13))return;const b=f.querySelector('button');b.disabled=true;try{await write05('business_subcategories',{name:f.elements.name.value.trim(),enabled:f.elements.enabled.checked},{id:'eq.'+f.dataset.tax13},'PATCH');if(current(v))route();}catch{f.querySelector('[role=status]').textContent='تعذر الحفظ.';b.disabled=false;}});}
 async function specialty13(v,cat,id,raw){if(!businessCategories.has(cat)||!validId(id))return fail(v);const [s]=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,id:'eq.'+id,enabled:'eq.true'});if(!s)return setView(v,empty('التخصص غير متاح','ارجع إلى القسم.'));const p=page12(raw),params=queryParams('businesses',{cat,area:region.value,offset:p*24});params.subcategory_id='eq.'+id;params.limit='25';const rows=await api.rest('businesses',params);if(!setView(v,`<a class="back" href="#category/${cat}">‹ ${esc(catName(cat))}</a><h1>${esc(s.name)}</h1><p class="muted">${esc(regionName())}</p>${cardsBusinesses(rows.slice(0,24))}${pager12('specialty/'+cat+'/'+id,p,rows.length>24)}`))return;wireStores();wireFavorites();}
 const directoryBefore13=directory12;directory12=async function(v,cat,raw){await directoryBefore13(v,cat,raw);if(demoOn()||!current(v)||!businessCategories.has(cat))return;try{const rows=await api.rest('business_subcategories',{select:'id,name',category_id:'eq.'+cat,enabled:'eq.true',order:'name.asc,id.asc',limit:'1000'});if(!current(v)||!rows.length)return;const box=document.createElement('div');box.className='chips specialty13';box.setAttribute('aria-label','التخصصات');box.innerHTML=rows.map(s=>`<a class="chip" href="#specialty/${cat}/${esc(s.id)}/0">${esc(s.name)}</a>`).join('');main.querySelector('h1')?.after(box);}catch{/* Directory remains usable if specialty data fails. */}};
