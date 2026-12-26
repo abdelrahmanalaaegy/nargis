@@ -10,7 +10,7 @@ assert.ok(start>=0&&end>start,'real notifications route exists');
 const route=source.slice(start,end);
 
 test('notification inbox exposes real device and category preference controls',()=>{
- for(const required of ['notice-settings13','data-notice-category','notice-push-enable13','nargisNoticePreferencesSave','nargisEnablePush','push_enabled']){
+ for(const required of ['notice-settings13','data-notice-category','notice-push-enable13','nargisNoticePreferencesSave','nargisEnablePush','push_enabled','reviews','التقييمات والردود']){
   assert.ok(route.includes(required),required);
  }
 });
