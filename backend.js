@@ -146,7 +146,7 @@ function nargisWaitWithTimeoutV1(promise,timeoutMs){
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=new Error('انتهت مهلة انتظار جلسة الدخول.');e.code='NARGIS_TIMEOUT';reject(e);},timeoutMs);})]).finally(()=>clearTimeout(timer));
 }
 const api=(()=>{
- const url='https://bgvexegmjzzwjnovikqx.supabase.co',key='sb_publishable_BSDwTgInsTY6Y4vLm6Cm_g_h4esrJkh',sessionKey='nargis-session-v2';
+ const url='https://tvjghotcgsdzafnkeudn.supabase.co',key='sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0,userCache=null,userLookup=null,sessionUserVerified=false;
  const userCacheTtlMs=10000;
  // Recovery credentials are kept only in memory; never adopt them as a login session.
@@ -383,8 +383,23 @@ session=nargisLoadSession();
  clearRequestCaches();
  try{sessionStorage.removeItem(googleKey)}catch{}
  if(typeof window!=='undefined'&&typeof window.nargisDisablePush==='function'){
-  let timer;
-  try{await Promise.race([window.nargisDisablePush(stillCurrent),new Promise(resolve=>{timer=setTimeout(resolve,4000)})])}catch{}finally{clearTimeout(timer)}
+  let shutdown=false;
+  try{shutdown=await window.nargisDisablePush(stillCurrent);}
+  catch(error){
+   // A server cleanup failure is safe only after the browser confirms that
+   // the old local subscription is detached. Never log out on an unknown state.
+   if(error?.localDetached!==true){
+    if(!stillCurrent())return;
+    const blocked=new Error('تعذر فصل إشعارات الحساب عن هذا الجهاز. لم يتم تسجيل الخروج لحماية خصوصية الحساب. حاول مرة أخرى.');
+    blocked.code='NARGIS_PUSH_DETACH_REQUIRED';
+    throw blocked;
+   }
+  }
+  if(shutdown===false&&stillCurrent()){
+   const blocked=new Error('لم نتأكد من فصل إشعارات الحساب عن هذا الجهاز، لذلك لم يتم تسجيل الخروج.');
+   blocked.code='NARGIS_PUSH_DETACH_REQUIRED';
+   throw blocked;
+  }
  }
  // A slow push shutdown must never clear or revoke a newer login.
  if(!stillCurrent())return;
