@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
 
+-- Runs after the active-session guard migration in isolated PostgreSQL 17.
+
 -- Public visitors see active rows only.
 RESET ROLE;
 SET ROLE anon;
