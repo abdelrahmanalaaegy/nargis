@@ -15,7 +15,9 @@ const migration=fs.readFileSync('supabase/migrations/20261226170000_nargis_notif
 
 test('notification center removes category preferences and keeps only device permission state',()=>{
  assert.doesNotMatch(route,/data-notice-category|notice-pref-list13|حفظ التفضيلات|اختار أنواع التنبيهات/);
- assert.match(route,/حالة إشعارات الجهاز|الإشعارات مفعّلة على هذا الجهاز/);\n assert.match(route,/notification_unread_count_v3/);\n assert.match(route,/منذ '\+minutes\+' دقيقة/);
+ assert.match(route,/حالة إشعارات الجهاز|الإشعارات مفعّلة على هذا الجهاز/);
+ assert.match(route,/notification_unread_count_v3/);
+ assert.match(route,/منذ '\+minutes\+' دقيقة/);
  assert.match(shell,/return \{role,push_status:deviceStatus\}/);
  assert.doesNotMatch(shell,/deliveryPrefs\)\&\&deliveryPrefs\[0\]\?\.push_enabled===false/);
  const reconcile=shell.slice(shell.indexOf('async function reconcilePushOwnerV1'),shell.indexOf("window.addEventListener('nargis-auth-changed'"));
