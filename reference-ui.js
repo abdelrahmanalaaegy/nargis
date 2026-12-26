@@ -1200,7 +1200,7 @@ async function pushIdentityWriteV1(userId,role,pushEnabled=true,areaIds=[]){
   tx.onabort=()=>reject(tx.error||Error('Push identity write aborted'));
  }).finally(()=>db.close());
  if(identityChanged||areaChanged||pushDisabled){
-  const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+  const reg=await navigator.serviceWorker?.getRegistration?.().catch(()=>null);
   if(!await pushCloseNotificationsV1(reg)){
    try{await pushIdentityClearV1()}catch{}
    throw Error('تعذر إغلاق إشعارات المنطقة أو الإعداد السابق على الجهاز.');
@@ -1401,7 +1401,7 @@ async function reconcilePushOwnerV1(){
   const saved=pushOwnerV1(),u=await api.user();
   if(u?.id&&!api.isCurrentSession?.(u.id))return false;
   let orphanReg=null,orphanSub=null;
-  if(!saved&&u?.id){
+  if(!saved&&u?.id&&pushSupportedV1()){
    orphanReg=await navigator.serviceWorker.getRegistration();
    orphanSub=await orphanReg?.pushManager?.getSubscription();
    if(orphanSub&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
