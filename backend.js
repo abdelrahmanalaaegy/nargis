@@ -390,6 +390,18 @@ session=nargisLoadSession();
   }catch{/* The local subscription and Service Worker identity are already cleared. */}
   return true;
  }
+ async function nargisAcceptIncomingSessionV1(incoming,attempt,epoch){
+  if(!incoming?.access_token||!incoming?.refresh_token||!incoming?.user?.id)return false;
+  const commit=async()=>{
+   if(attempt!==authAttempt||epoch!==sessionEpoch)return false;
+   await nargisDetachPriorPushForIncomingAccountV1(incoming.user.id);
+   if(attempt!==authAttempt||epoch!==sessionEpoch)return false;
+   return accept(incoming);
+  };
+  if(typeof navigator!=='undefined'&&navigator.locks?.request)
+   return navigator.locks.request('nargis-push-identity-v1',{mode:'exclusive'},commit);
+  return commit();
+ }
  // Google OAuth uses a single-use PKCE verifier bound to this tab and origin.
  const googleKey=sessionKey+':google-pkce:'+url;
  function googleRedirect(){if(typeof location==='undefined')return null;if(nargisNamedHost(location.hostname)&&location.protocol==='https:')return location.origin+'/';return null;}
@@ -454,9 +466,24 @@ session=nargisLoadSession();
  }
  // Never send a deferred request using an earlier account's credentials after a session switch.
  function assertCurrentToken(hadSession,token,required=false){if((token&&token!==session?.access_token)||(hadSession&&!token)||(required&&!token))throw Error('تغيرت جلسة الدخول. أعد المحاولة.');}
- async function signIn(email,password){const attempt=++authAttempt;const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة الدخول');if(!accept(s))throw Error('لم يتم تسجيل الدخول');return s.user}
+ async function signIn(email,password){
+  const attempt=++authAttempt,epoch=sessionEpoch;
+  const s=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  if(attempt!==authAttempt||epoch!==sessionEpoch)throw Error('تم إلغاء محاولة الدخول');
+  if(!await nargisAcceptIncomingSessionV1(s,attempt,epoch))throw Error('لم يتم تسجيل الدخول أو تعذر فصل إشعارات الحساب السابق.');
+  return s.user;
+ }
  function confirmationURL(){if(typeof location==='undefined'||location.protocol!=='https:')return null;if(nargisNamedHost(location.hostname))return location.origin+'/';return /^(?:[a-z0-9-]+\.)?nargis-dev-preview\.pages\.dev$/.test(location.hostname)?'https://nargis-dev-preview.pages.dev/':location.origin+location.pathname;}
- async function signUp(email,password){const attempt=++authAttempt;const redirect=confirmationURL();const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});if(attempt!==authAttempt)throw Error('تم إلغاء محاولة التسجيل');return accept(s)}
+ async function signUp(email,password){
+  const attempt=++authAttempt,epoch=sessionEpoch,redirect=confirmationURL();
+  const s=await request('/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{email,password}});
+  if(attempt!==authAttempt||epoch!==sessionEpoch)throw Error('تم إلغاء محاولة التسجيل');
+  if(s?.access_token&&s?.user?.id){
+   if(!await nargisAcceptIncomingSessionV1(s,attempt,epoch))throw Error('تعذر فصل إشعارات الحساب السابق.');
+   return true;
+  }
+  return accept(s);
+ }
  async function resendConfirmation(email){const redirect=confirmationURL();return request('/auth/v1/resend'+(redirect?'?redirect_to='+encodeURIComponent(redirect):''),{method:'POST',body:{type:'signup',email}})}
  async function recover(email){const redirect=confirmationURL();if(!redirect)throw Error('يلزم فتح التطبيق عبر HTTPS لاستعادة الحساب.');return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:{email}})}
  async function recoveryUser(){if(!recoveryToken)throw Error('رابط الاستعادة غير متاح');return request('/auth/v1/user',{token:recoveryToken})}
