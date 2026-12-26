@@ -57,6 +57,7 @@ as $function$
     and b.status='approved'
     and b.paused=false
     and b.deleted_at is null
+    and b.mall_place_id is null
   limit 1
  ), candidates as (
   select target.id,target.name,target.category_id,target.subcategory_id,
