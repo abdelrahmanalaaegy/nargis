@@ -43,10 +43,10 @@ test('notification delivery keeps area and recipient guards without category pre
  assert.match(migration,/notification_delivery_preferences_v3/);
  assert.match(deliveryMigration,/s\.user_id=new\.recipient_id and s\.app_role=target_role/);
  assert.match(deliveryMigration,/s\.user_id=new\.recipient_id and s\.app_role=new\.app_role/);
- assert.match(deliveryMigration,/recipient_user_id',new\\.recipient_id/);
- assert.match(deliveryMigration,/recipient_role',new\\.app_role/);
- assert.match(deliveryMigration,/recipient_user_id',s\\.user_id/);
- assert.match(deliveryMigration,/recipient_role',s\\.app_role/);
+ assert.match(deliveryMigration,/recipient_user_id',new\.recipient_id/);
+ assert.match(deliveryMigration,/recipient_role',new\.app_role/);
+ assert.match(deliveryMigration,/recipient_user_id',s\.user_id/);
+ assert.match(deliveryMigration,/recipient_role',s\.app_role/);
  assert.doesNotMatch(deliveryMigration,/coalesce\(p\.push_enabled,true\)|target_category=any\(coalesce\(p\.muted_categories/);
 });
 
