@@ -44,6 +44,32 @@ begin
  if not has_function_privilege('anon','public.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users need read-only recommendation RPC access'; end if;
  if not has_function_privilege('anon','public.mall_directory_options_v1()','EXECUTE') then raise exception 'anonymous users need public mall directory RPC access'; end if;
  if not has_column_privilege('authenticated','public.businesses','mall_place_id','UPDATE') then raise exception 'authenticated merchants need mall association update permission'; end if;
+ if not has_function_privilege('authenticated','public.business_recommendation_admin_feed_v1()','EXECUTE') then raise exception 'authenticated admins need relation feed RPC'; end if;
+ if not has_function_privilege('authenticated','public.business_recommendation_admin_save_v1(uuid,uuid,uuid,text,integer,boolean)','EXECUTE') then raise exception 'authenticated admins need relation save RPC'; end if;
+ if has_function_privilege('anon','public.business_recommendation_admin_feed_v1()','EXECUTE') then raise exception 'anonymous users must not read admin relation feed'; end if;
+ if has_function_privilege('anon','public.business_recommendation_admin_save_v1(uuid,uuid,uuid,text,integer,boolean)','EXECUTE') then raise exception 'anonymous users must not write recommendation relations'; end if;
+ if has_table_privilege('authenticated','public.business_recommendation_relations','SELECT') then raise exception 'authenticated users must not read relation table directly'; end if;
+ declare
+  v_admin_feed jsonb;
+  v_admin_saved jsonb;
+  v_dairy uuid;
+  v_bakery uuid;
+ begin
+  v_admin_feed:=public.business_recommendation_admin_feed_v1();
+  if jsonb_array_length(v_admin_feed->'subcategories')<8 then raise exception 'admin feed must expose enabled subcategories'; end if;
+  select id into v_dairy from public.business_subcategories where name='ألبان وجبن';
+  select id into v_bakery from public.business_subcategories where name='مخابز ومخبوزات';
+  v_admin_saved:=public.business_recommendation_admin_save_v1(null,v_dairy,v_bakery,'complementary',15,true);
+  if v_admin_saved->>'state'<>'saved' then raise exception 'admin must be able to create an explicit relation'; end if;
+  if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and is_active and relationship_type='complementary' and priority=15) then
+   raise exception 'admin-created relation must persist with configured type and priority';
+  end if;
+  v_admin_saved:=public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,false);
+  if not exists(select 1 from public.business_recommendation_relations where id=(v_admin_saved->>'id')::uuid and not is_active and relationship_type='similar' and priority=5) then
+   raise exception 'admin must be able to update and disable a relation';
+  end if;
+ end;
+
 end $$;
 set role anon;
 select count(*) from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
