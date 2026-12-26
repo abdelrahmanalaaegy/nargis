@@ -56,6 +56,10 @@ begin
  if v_ids[2]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area complement must rank before farther complement'; end if;
  if v_ids[3]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
+ update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>2 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
+ update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000003';
  if '00000000-0000-0000-0000-000000000001'=any(v_ids) then raise exception 'source activity must not recommend itself'; end if;
  update public.business_subcategories set enabled=false where name='خضار وفاكهة';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
