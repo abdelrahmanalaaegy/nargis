@@ -73,7 +73,21 @@ async function waitForServer() {
 
     const openStore = async () => {
       await page.goto(origin + '/index.html#store/' + storeId, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => typeof window.nargisResidentRelatedBusinesses === 'function', null, { timeout: 15000 });
+      await page.waitForFunction(() => typeof window.nargisResidentRelatedBusinesses === 'function' && typeof window.nargisResidentStoreData === 'function', null, { timeout: 15000 });
+      await page.evaluate(() => {
+        window.__recommendationTestTrace = { calls: [], storeResults: [] };
+        const related = window.nargisResidentRelatedBusinesses;
+        window.nargisResidentRelatedBusinesses = async (...args) => {
+          window.__recommendationTestTrace.calls.push({ id: args[0], mallPlaceId: null });
+          return related(...args);
+        };
+        const storeData = window.nargisResidentStoreData;
+        window.nargisResidentStoreData = async (...args) => {
+          const result = await storeData(...args);
+          window.__recommendationTestTrace.storeResults.push({ state: result?.state, businessId: result?.business?.id, mallPlaceId: result?.business?.mall_place_id });
+          return result;
+        };
+      });
       await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'), null, { timeout: 15000 });
     };
 
@@ -81,7 +95,7 @@ async function waitForServer() {
     const section = page.locator('.resident-related-section');
     await page.waitForTimeout(1200);
     if (!(await section.isVisible().catch(() => false))) {
-      throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('main').innerText().catch(() => '')).slice(0, 1600), errors }));
+      throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
     assert.equal(await section.locator('.resident-related-card').count(), 2, 'only the two other eligible businesses should be shown; the source business must be removed');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
