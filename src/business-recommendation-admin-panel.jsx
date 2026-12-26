@@ -34,7 +34,7 @@ export default function BusinessRecommendationAdminPanel({ready}){
   <header><div><h2>علاقات الأنشطة والترشيحات الذكية</h2><p>حدد يدويًا التخصصات المتشابهة أو الخدمات المكملة. القرب الجغرافي وحده لا ينشئ علاقة.</p></div><button type="button" className="btn" onClick={()=>{setNotice('');setForm(blank())}}>إضافة علاقة</button></header>
   {notice?<p className="business-form-status" role="status">{notice}</p>:null}
   {state==='loading'?<p role="status">جاري تحميل التصنيفات والعلاقات…</p>:state==='signed-out'?<p>سجّل الدخول بحساب الإدارة.</p>:state==='unauthorized'?<p>هذه الإدارة متاحة للمسؤولين المعتمدين فقط.</p>:state==='error'?<button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة تحميل العلاقات</button>:<>
-   <div className="business-recommendation-stats"><b>{data.relations.length} علاقة مسجلة</b><span>{data.relations.filter(x=>x.is_active).length} مفعلة</span><span>{options.length} تخصص متاح</span></div>
+   <div className="business-recommendation-stats"><b>{data.relations.length} علاقة مسجلة</b><span>{data.relations.filter(x=>x.is_active).length} مفعلة</span><span>{options.filter(row=>row.enabled).length} تخصص متاح</span></div>
    {form?<form className="important-place-form" onSubmit={save}>
     <h3>{form.id?'تعديل علاقة':'إضافة علاقة جديدة'}</h3>
     <label className="field">النشاط الأساسي<select required value={form.source_subcategory_id} onChange={e=>patch('source_subcategory_id',e.target.value)}><option value="">اختار التخصص الأساسي</option>{options.map(row=><option key={row.id} value={row.id} disabled={!row.enabled&&row.id!==form.source_subcategory_id}>{row.name}{row.enabled?'':' (موقوف)'}</option>)}</select></label>
