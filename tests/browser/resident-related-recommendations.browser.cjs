@@ -120,6 +120,8 @@ async function waitForServer() {
     assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth), 'the related rail must overflow horizontally');
     assert.equal(await rail.evaluate(el => getComputedStyle(el).scrollSnapType.includes('mandatory')), true, 'the rail must use mandatory scroll snap');
     assert.equal(await firstCard.locator('.resident-related-photo').count(), 1, 'each card must have one square photo or logo');
+    const photoBounds = await firstCard.locator('.resident-related-photo').evaluate(el => { const rect = el.getBoundingClientRect(); return { width: rect.width, height: rect.height }; });
+    assert.ok(Math.abs(photoBounds.width - photoBounds.height) <= 2, 'recommendation photo must be square, got '+JSON.stringify(photoBounds));
     assert.equal(await firstCard.locator('.resident-related-favorite').count(), 1, 'each card must have a small favorite control on the photo');
     assert.equal(await firstCard.locator('.resident-related-card-copy>b').evaluate(el => getComputedStyle(el).whiteSpace), 'nowrap', 'activity name must stay on one line');
     assert.equal(await firstCard.getByText('جاري التحميل', { exact: true }).count(), 0, 'rating placeholder must be a rating or جديد, never a loading message');
