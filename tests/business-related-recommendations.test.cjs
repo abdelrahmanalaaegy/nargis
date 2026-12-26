@@ -13,8 +13,8 @@ test('business detail page loads related activities and hides empty or failed re
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
  assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedRows\.length>0/);
  assert.match(workspace,/<h2>قد تهمك<\/h2>/);
- assert.match(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
- assert.match(workspace,/match_reason/);
+ assert.doesNotMatch(workspace,/أنشطة مشابهة أو خدمات مكملة لهذا النشاط/);
+ assert.doesNotMatch(workspace,/match_reason/);
  assert.match(workspace,/AbortController/);
  assert.match(workspace,/encodeURIComponent\(id\)/);
  assert.match(css,/resident-related-grid/);
