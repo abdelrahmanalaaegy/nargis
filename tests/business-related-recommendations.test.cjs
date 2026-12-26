@@ -7,6 +7,7 @@ const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011710_business_related_recommendations.sql','utf8');
+const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
 
 test('business detail page loads related activities and hides empty or failed recommendations',()=>{
  assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
@@ -53,4 +54,12 @@ test('only published, available activities can be recommended and source is excl
  assert.match(migration,/b\.status='approved'/);
  assert.match(migration,/b\.paused=false/);
  assert.match(migration,/b\.deleted_at is null/);
+});
+
+test('overlapping relationship rules return each business once and prefer the strongest reason',()=>{
+ assert.match(dedupeMigration,/select distinct on \(candidate\.id\)/);
+ assert.match(dedupeMigration,/order by deduplicated\.recommendation_tier/);
+ assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
+ assert.match(dedupeMigration,/least\(source_subcategory_id,target_subcategory_id\)/);
+ assert.match(dedupeMigration,/greatest\(source_subcategory_id,target_subcategory_id\)/);
 });
