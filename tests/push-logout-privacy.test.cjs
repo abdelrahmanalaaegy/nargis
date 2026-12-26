@@ -163,3 +163,9 @@ test('account switch fails closed without Web Locks when a previous Push binding
  assert.equal(unsubscribeCalls,0);
  assert.equal(state.get('nargis-push-owner-v1'),'old-user');
 });
+
+test('cross-tab auth changes invalidate stale sessions before they can rebind Push',()=>{
+ assert.match(backend,/addEventListener\\('storage'/);
+ assert.match(backend,/isCurrentSession:userId=>/);
+ assert.match(backend,/identityEpoch\\+\\+;authAttempt\\+\\+/);
+});
