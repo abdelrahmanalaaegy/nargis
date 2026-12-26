@@ -70,7 +70,8 @@ async function waitForServer() {
         return respond([
           { id: selfId, name: 'النشاط نفسه', category_id: 'shops', area_id: 'n1', match_reason: 'نشاط مشابه' },
           { id: '00000000-0000-4000-8000-000000000102', name: 'نشاط مشابه للاختبار', category_id: 'shops', subcategory_name: 'بقالة', area_id: 'n1', match_reason: 'نشاط مشابه' },
-          { id: '00000000-0000-4000-8000-000000000103', name: 'خدمة مكملة للاختبار', category_id: 'services', subcategory_name: 'صيانة', area_id: 'n2', match_reason: 'خدمة مكملة' }
+          { id: '00000000-0000-4000-8000-000000000103', name: 'خدمة مكملة للاختبار', category_id: 'services', subcategory_name: 'صيانة', area_id: 'n2', match_reason: 'خدمة مكملة' },
+          { id: '00000000-0000-4000-8000-000000000104', name: 'نشاط ثالث للاختبار', category_id: 'shops', subcategory_name: 'متجر', area_id: 'n1', match_reason: 'نشاط مشابه' }
         ]);
       }
       if (path.startsWith('/rest/v1/')) return respond([]);
@@ -110,7 +111,7 @@ async function waitForServer() {
     if (!(await section.isVisible().catch(() => false))) {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
-    assert.equal(await section.locator('.resident-related-card').count(), 2, 'only the two other eligible businesses should be shown; the source business must be removed');
+    assert.equal(await section.locator('.resident-related-card').count(), 3, 'all three other eligible businesses should be shown; the source business must be removed');
     const rail = section.locator('.resident-related-grid');
     const firstCard = section.locator('.resident-related-card').first();
     assert.equal(await firstCard.evaluate(el => Math.round(el.getBoundingClientRect().width)), 128, 'related card must be 128px wide at 360px viewport');
@@ -153,6 +154,7 @@ async function waitForServer() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'product detail must not overflow horizontally at 360px');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
     assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
+    assert.equal(await section.getByText('نشاط ثالث للاختبار').count(), 1, 'third recommendation must render once');
     assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 1, 'similar match reason must render');
     assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 1, 'complementary match reason must render');
     assert.equal(rpcRequests.length, 1, 'resident detail should request recommendations once');
