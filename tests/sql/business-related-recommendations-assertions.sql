@@ -23,6 +23,13 @@ begin
   raise exception 'system-seeded malls should not claim a user creator';
  end if;
  select id into v_mall_id from public.commercial_venues where name='الحياة';
+ perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+ begin
+  perform public.business_recommendation_admin_feed_v1();
+  raise exception 'non-admin authenticated users must not read recommendation management data';
+ exception when sqlstate '42501' then
+  null;
+ end;
  perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
  v_suggestion:=public.mall_suggestion_submit_v1('مول اختبار',null,'اقتراح اختباري');
  v_suggestion_id:=(v_suggestion->>'id')::uuid;
