@@ -463,7 +463,7 @@ async function residentColdHomeBudget(browser) {
   }
 }
 
-async function residentGuestAds(browser) {
+async function residentGuestAds(browser, withActiveAd = true) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const observed = { deliveryRequests: [], catalogueRequests: [], businessRequests: [], pageErrors: [], consoleErrors: [], forbiddenHosts: [] };
@@ -485,6 +485,7 @@ async function residentGuestAds(browser) {
     }
     if (path === '/rest/v1/ad_campaigns_v1') {
       observed.catalogueRequests.push({ method: request.method(), authorization: request.headers().authorization || null });
+      if (!withActiveAd) return reply(route, 200, []);
       return reply(route, 200, [{
         id: campaignId, business_id: '22222222-2222-4222-8222-222222222222',
         title: 'إعلان اختبار للزوار', target_kind: 'business',
@@ -518,14 +519,21 @@ async function residentGuestAds(browser) {
       process.stderr.write('GUEST ADS HOME DEBUG ' + JSON.stringify({ ...observed, bodyText: bodyText.slice(0, 1400) }) + '\\n');
       throw error;
     }
-    await page.waitForSelector('.smart-ad-placement', { timeout: 15000 });
-    await page.waitForFunction(() => document.querySelector('.smart-ad-placement img'), null, { timeout: 10000 });
-    assert.equal(await page.locator('.smart-ad-placement').count() > 0, true, 'guest resident home must render a smart ad');
+    if (withActiveAd) {
+      await page.waitForSelector('.smart-ad-placement', { timeout: 15000 });
+      await page.waitForFunction(() => document.querySelector('.smart-ad-placement img'), null, { timeout: 10000 });
+      assert.equal(await page.locator('.smart-ad-placement').count() > 0, true, 'guest resident home must render an eligible smart ad');
+    } else {
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('.smart-ad-placement').count(), 0, 'resident home must not render an ad card when the catalogue is empty');
+      assert.equal(await page.locator('.smart-ad-reserved').count(), 0, 'resident home must not reserve an empty ad slot');
+      assert.equal(await page.locator('.home-ad-section').count(), 0, 'no empty ad space may remain in the homepage layout');
+    }
     assert.ok(observed.catalogueRequests.some(x => x.method === 'GET' && !x.authorization), 'guest must load the ad catalogue through an unauthenticated GET');
     assert.ok(observed.deliveryRequests.some(x => x.method === 'GET' && !x.authorization), 'guest must send an unauthenticated GET to ad_delivery_load_v2');
     assert.deepEqual(observed.forbiddenHosts, [], 'guest test must never contact production or another Supabase host');
     process.stdout.write('GUEST SMART ADS ' + JSON.stringify({
-      scenario: 'resident-home-without-session',
+      scenario: withActiveAd ? 'resident-home-with-active-ad' : 'resident-home-with-empty-catalogue',
       catalogueRequests: observed.catalogueRequests,
       deliveryRequests: observed.deliveryRequests,
       renderedAds: await page.locator('.smart-ad-placement').count()
@@ -863,7 +871,8 @@ async function browserHttpCacheProbe(browser) {
     browser = await makeBrowser();
     await residentRecovery(browser);
     await residentColdHomeBudget(browser);
-    await residentGuestAds(browser);
+    await residentGuestAds(browser, true);
+    await residentGuestAds(browser, false);
     await businessStartup(browser);
     await cacheInvalidationImpact(browser);
     await browserHttpCacheProbe(browser);
