@@ -228,6 +228,52 @@ alter policy smart_notice_mark_v1 on public.smart_notice_inbox_v1
     )
   );
 
+-- Legacy account notices keep their existing inbox records but now obey the
+-- same category and per-device opt-out settings as smart notices.
+create or replace function nargis_growth_private.legacy_notice_push_v1()
+returns trigger language plpgsql security definer set search_path='' as $
+declare target_role text; target_category text;
+begin
+  target_role:=case
+    when new.entity_type in ('businesses','business_verifications') then 'business'
+    when new.entity_type in ('catalog_items','entity_photos') then 'business'
+    when new.entity_type='offers' then 'business'
+    when new.entity_type='loyalty_programs' then 'business'
+    when new.entity_type='group_campaigns' then 'business'
+    when new.entity_type='request_replies' then 'business'
+    when new.entity_type='reply_received' then 'resident'
+    when new.entity_type in ('community_posts','reports') then 'resident'
+    else null end;
+  target_category:=case
+    when new.entity_type in ('businesses','business_verifications') then 'business_status'
+    when new.entity_type in ('catalog_items','entity_photos') then 'catalog'
+    when new.entity_type='offers' then 'offers'
+    when new.entity_type='loyalty_programs' then 'loyalty'
+    when new.entity_type='group_campaigns' then 'group_buying'
+    when new.entity_type='request_replies' then 'replies'
+    when new.entity_type='reply_received' then 'replies'
+    when new.entity_type='community_posts' then 'requests'
+    when new.entity_type='reports' then 'reports'
+    else 'system' end;
+  if target_role is null then return new; end if;
+
+  insert into nargis_growth_private.push_jobs_v1(subscription_id,source_key,payload,available_at)
+  select s.id,'legacy:'||new.id,
+    jsonb_build_object(
+      'id','legacy:'||new.id,
+      'title',case when new.entity_type='reply_received' then 'رد جديد على طلبك' else 'تحديث من النرجس' end,
+      'body','افتح الإشعارات لمراجعة التفاصيل.','destination','#notices','sound',true
+    ),now()
+  from nargis_growth_private.push_subscriptions_v1 s
+  left join public.notification_delivery_preferences_v3 p
+    on p.user_id=s.user_id and p.app_role=s.app_role
+  where s.user_id=new.recipient_id and s.app_role=target_role
+    and coalesce(p.push_enabled,true)
+    and (target_category='system' or not(target_category=any(coalesce(p.muted_categories,'{}'::text[]))))
+  on conflict(subscription_id,source_key) do nothing;
+  return new;
+end $;
+
 -- The existing automatic events now receive explicit categories and area scope.
 create or replace function nargis_growth_private.auto_notice_v1(
   p_user uuid,p_role text,p_key text,p_title text,p_body text,p_dest text,p_at timestamptz default now()
@@ -678,6 +724,12 @@ begin
     when 'ad_merchant_requests_v2' then
       v_title:='طلب إعلان جديد من تاجر';
       v_destination:='#ads-admin';
+    when 'loyalty_programs' then
+      v_title:='برنامج ولاء جديد يحتاج المراجعة';
+      v_destination:='#moderate/loyalty_programs/pending/0';
+    when 'group_campaigns' then
+      v_title:='حملة شراء جماعي جديدة تحتاج المراجعة';
+      v_destination:='#moderate/group_campaigns/pending/0';
     else return new;
   end case;
 
@@ -718,6 +770,12 @@ create trigger nargis_admin_queue_notice_v3 after insert or update of status on 
   for each row execute function nargis_growth_private.admin_queue_notice_v3();
 drop trigger if exists nargis_admin_queue_notice_v3 on public.ad_merchant_requests_v2;
 create trigger nargis_admin_queue_notice_v3 after insert or update of status on public.ad_merchant_requests_v2
+  for each row execute function nargis_growth_private.admin_queue_notice_v3();
+drop trigger if exists nargis_admin_queue_notice_v3 on public.loyalty_programs;
+create trigger nargis_admin_queue_notice_v3 after insert or update of status on public.loyalty_programs
+  for each row execute function nargis_growth_private.admin_queue_notice_v3();
+drop trigger if exists nargis_admin_queue_notice_v3 on public.group_campaigns;
+create trigger nargis_admin_queue_notice_v3 after insert or update of status on public.group_campaigns
   for each row execute function nargis_growth_private.admin_queue_notice_v3();
 
 -- Cancel queued device deliveries as soon as a resident changes area or all of
@@ -785,6 +843,200 @@ create trigger nargis_revoke_role_push_subscription_v3 after delete on public.ad
 drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.businesses;
 create trigger nargis_revoke_role_push_subscription_v3 after delete or update of deleted_at on public.businesses
   for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
+
+-- Personalized business/offer alerts become canonical inbox notices too,
+-- so they are deduplicated and read-state syncs across devices.
+insert into public.smart_notice_inbox_v1(
+  recipient_id,app_role,event_key,title,body,destination,available_at,
+  purpose,category,target_area_id
+)
+select p.recipient_id,'resident','interest:'||p.event_key,p.title,p.body,p.destination,
+       p.created_at,'general',
+       case when p.source_kind='offer' then 'offers' else 'catalog' end,
+       case when pr.area_id in ('n1','n2') then pr.area_id else null end
+from public.personal_interest_notifications_v1 p
+left join public.profiles pr on pr.id=p.recipient_id
+where p.app_role='resident'
+on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+
+create function nargis_growth_private.personal_interest_notice_v3()
+returns trigger language plpgsql security definer set search_path='' as $
+declare v_area text; v_category text;
+begin
+  if new.app_role<>'resident' then return new; end if;
+  select area_id into v_area from public.profiles where id=new.recipient_id;
+  v_category:=case when new.source_kind='offer' then 'offers' else 'catalog' end;
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,
+    purpose,category,target_area_id
+  ) values(
+    new.recipient_id,'resident','interest:'||new.event_key,new.title,new.body,
+    new.destination,new.created_at,'general',v_category,
+    case when v_area in ('n1','n2') then v_area else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+  return new;
+end $;
+revoke all on function nargis_growth_private.personal_interest_notice_v3() from public,anon,authenticated;
+drop trigger if exists nargis_personal_interest_notice_v3 on public.personal_interest_notifications_v1;
+create trigger nargis_personal_interest_notice_v3 after insert on public.personal_interest_notifications_v1
+  for each row execute function nargis_growth_private.personal_interest_notice_v3();
+
+-- Loyalty stamps/redemptions are visible to the member and the owning merchant.
+create function nargis_growth_private.loyalty_event_notice_v3()
+returns trigger language plpgsql security definer set search_path='' as $
+declare
+  v_member public.loyalty_members%rowtype;
+  v_program public.loyalty_programs%rowtype;
+  v_business public.businesses%rowtype;
+  v_resident_area text;
+  v_title text;
+  v_body text;
+begin
+  select m.*,p.id,p.business_id,p.reward,p.target,p.status,b.id,b.owner_id,b.area_id
+    into v_member,v_program,v_business
+  from public.loyalty_members m
+  join public.loyalty_programs p on p.id=m.program_id
+  join public.businesses b on b.id=p.business_id
+  where m.id=new.member_id;
+  if v_member.id is null or v_business.id is null then return new; end if;
+  select area_id into v_resident_area from public.profiles where id=v_member.resident_id;
+  if new.action='stamp' then
+    v_title:='تم إضافة ختم إلى كارت الولاء';
+    v_body:='تم تحديث رصيدك في كارت الولاء. رصيدك الحالي: '||v_member.balance::text||'.';
+  else
+    v_title:='تم استبدال مكافأة الولاء';
+    v_body:='تم تسجيل استبدال المكافأة وتحديث رصيدك في كارت الولاء.';
+  end if;
+
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+  ) values(
+    v_member.resident_id,'resident','loyalty-event:'||new.id||':resident',
+    v_title,v_body,'#loyalty',new.created_at,'loyalty',
+    case when v_resident_area in ('n1','n2') then v_resident_area else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+  ) values(
+    v_business.owner_id,'business','loyalty-event:'||new.id||':business',
+    'تحديث في كارت الولاء',
+    case when new.action='stamp' then 'تم تسجيل ختم جديد لأحد العملاء.'
+         else 'تم تسجيل استبدال مكافأة من أحد العملاء.' end,
+    '#merchant05/'||v_business.id,new.created_at,'loyalty',
+    case when v_business.area_id in ('n1','n2') then v_business.area_id else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+  return new;
+end $;
+revoke all on function nargis_growth_private.loyalty_event_notice_v3() from public,anon,authenticated;
+drop trigger if exists nargis_loyalty_event_notice_v3 on public.loyalty_events;
+create trigger nargis_loyalty_event_notice_v3 after insert on public.loyalty_events
+  for each row execute function nargis_growth_private.loyalty_event_notice_v3();
+
+-- A new group member is notified, the merchant is informed, and all members
+-- receive one completion event when the group reaches its target.
+create function nargis_growth_private.group_member_notice_v3()
+returns trigger language plpgsql security definer set search_path='' as $
+declare
+  v_campaign public.group_campaigns%rowtype;
+  v_business public.businesses%rowtype;
+  v_resident_area text;
+begin
+  select g.* into v_campaign from public.group_campaigns g where g.id=new.campaign_id;
+  if v_campaign.id is null then return new; end if;
+  select b.* into v_business from public.businesses b where b.id=v_campaign.business_id;
+  if v_business.id is null then return new; end if;
+  select area_id into v_resident_area from public.profiles where id=new.resident_id;
+
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+  ) values(
+    new.resident_id,'resident','group-join:'||new.campaign_id||':'||new.resident_id,
+    'تم تسجيل انضمامك للشراء الجماعي',
+    'تم تسجيل مشاركتك في المجموعة. تابع تقدم العدد من صفحة الشراء الجماعي.',
+    '#my-groups',now(),'group_buying',
+    case when v_resident_area in ('n1','n2') then v_resident_area else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+  ) values(
+    v_business.owner_id,'business','group-join-merchant:'||new.campaign_id||':'||new.resident_id,
+    'انضمام عميل جديد إلى مجموعة الشراء',
+    'تم تسجيل مشاركة جديدة في إحدى حملات الشراء الجماعي.',
+    '#merchant05/'||v_business.id,now(),'group_buying',
+    case when v_business.area_id in ('n1','n2') then v_business.area_id else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+
+  select g.* into v_campaign from public.group_campaigns g where g.id=new.campaign_id;
+  if v_campaign.joined_count>=v_campaign.target then
+    insert into public.smart_notice_inbox_v1(
+      recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+    )
+    select gm.resident_id,'resident','group-complete:'||new.campaign_id||':'||gm.resident_id,
+      'اكتمل العدد المطلوب لمجموعة الشراء',
+      'اكتمل العدد المستهدف للمجموعة. راجع تفاصيل مشاركتك.',
+      '#my-groups',now(),'group_buying',
+      case when pr.area_id in ('n1','n2') then pr.area_id else null end
+    from public.group_members gm
+    left join public.profiles pr on pr.id=gm.resident_id
+    where gm.campaign_id=new.campaign_id
+    on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+
+    insert into public.smart_notice_inbox_v1(
+      recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+    ) values(
+      v_business.owner_id,'business','group-complete:'||new.campaign_id||':business',
+      'اكتمل العدد المستهدف لحملة الشراء الجماعي',
+      'وصلت إحدى حملاتك إلى العدد المطلوب للمشاركين.',
+      '#merchant05/'||v_business.id,now(),'group_buying',
+      case when v_business.area_id in ('n1','n2') then v_business.area_id else null end
+    )
+    on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+  end if;
+  return new;
+end $;
+revoke all on function nargis_growth_private.group_member_notice_v3() from public,anon,authenticated;
+drop trigger if exists zz_nargis_group_member_notice_v3 on public.group_members;
+create trigger zz_nargis_group_member_notice_v3 after insert on public.group_members
+  for each row execute function nargis_growth_private.group_member_notice_v3();
+
+-- Merchant-facing advertising request decisions.
+create function nargis_growth_private.merchant_ad_request_notice_v3()
+returns trigger language plpgsql security definer set search_path='' as $
+declare v_area text; v_title text; v_body text;
+begin
+  if old.status is not distinct from new.status then return new; end if;
+  if new.status='approved' then
+    v_title:='تمت الموافقة على طلب إعلانك'; v_body:='طلب إعلانك جاهز للمتابعة.';
+  elsif new.status='rejected' then
+    v_title:='لم تتم الموافقة على طلب الإعلان'; v_body:='راجع سبب القرار من صفحة الإعلانات.';
+  elsif new.status in ('cancelled','expired') then
+    v_title:='تم إغلاق طلب الإعلان'; v_body:='تم تحديث حالة طلب الإعلان.';
+  else
+    v_title:='تم تحديث طلب الإعلان'; v_body:='راجع آخر حالة لطلب الإعلان.';
+  end if;
+  select area_id into v_area from public.businesses where id=new.business_id;
+  insert into public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at,category,target_area_id
+  ) values(
+    new.requester_id,'business','ad-request:'||new.id||':'||new.status,
+    v_title,v_body,'#growth',now(),'ads',
+    case when v_area in ('n1','n2') then v_area else null end
+  )
+  on conflict(recipient_id,app_role,event_key) where event_key is not null do nothing;
+  return new;
+end $;
+revoke all on function nargis_growth_private.merchant_ad_request_notice_v3() from public,anon,authenticated;
+drop trigger if exists nargis_merchant_ad_request_notice_v3 on public.ad_merchant_requests_v2;
+create trigger nargis_merchant_ad_request_notice_v3 after update of status on public.ad_merchant_requests_v2
+  for each row execute function nargis_growth_private.merchant_ad_request_notice_v3();
+
 
 -- Exact unread count for the active app role; the same RLS area rules apply.
 create function public.notification_unread_count_v3(p_role text)
