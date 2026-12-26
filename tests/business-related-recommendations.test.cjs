@@ -38,6 +38,7 @@ test('recommendations use exact subcategory and explicitly curated complements, 
  assert.match(migration,/relationship_type text not null default 'complementary'/);
  assert.match(migration,/target\.area_id=source\.area_id/);
  assert.match(migration,/relation\.relationship_type='similar'/);
+ assert.match(migration,/case when target\.subcategory_id=source\.subcategory_id then 0 when relation\.relationship_type='similar' then 1 else 2 end/);
  assert.match(migration,/relation\.source_subcategory_id=target\.subcategory_id/);
  assert.match(migration,/order by candidates\.recommendation_tier,candidates\.area_priority,candidates\.recommendation_priority/);
  assert.doesNotMatch(migration,/earthdistance|st_dwithin|similarity\(/i);
