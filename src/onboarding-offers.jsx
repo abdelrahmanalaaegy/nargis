@@ -30,6 +30,11 @@ export function InstallOffer({role,ready,routeHash,installSlot,applications,Icon
   const d=dialog.current;if(!d)return;
   if(open&&!d.open)d.showModal();else if(!open&&d.open)d.close();
  },[open,installed]);
+ useEffect(()=>{
+  // A modal opened on the home screen must not keep blocking navigation to
+  // account, profile, notices, or another deep-linked task.
+  if(!home&&open){setOpen(false);setInstructions(false);}
+ },[home,open]);
 
  const install=async()=>{
   if(busy)return;const event=nativePromptRef.current;
