@@ -165,7 +165,7 @@ test('account switch fails closed without Web Locks when a previous Push binding
 });
 
 test('cross-tab auth changes invalidate stale sessions before they can rebind Push',()=>{
- assert.match(backend,/addEventListener\\('storage'/);
- assert.match(backend,/isCurrentSession:userId=>/);
- assert.match(backend,/identityEpoch\\+\\+;authAttempt\\+\\+/);
+ assert.ok(backend.includes("addEventListener('storage'"));
+ assert.ok(backend.includes("isCurrentSession:userId=>"));
+ assert.ok(backend.includes("identityEpoch++;authAttempt++;"));
 });
