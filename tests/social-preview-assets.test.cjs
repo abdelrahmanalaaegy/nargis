@@ -7,7 +7,7 @@ let onRequest;
 
 before(async () => {
   const [assets, handler] = await Promise.all([
-    import('../functions/share/preview/assets.js'),
+    import('../functions/share/preview/_assets.js'),
     import('../functions/share/preview/[key].js')
   ]);
   PREVIEW_IMAGES = assets.PREVIEW_IMAGES;
