@@ -303,6 +303,29 @@ end $notify1$;
 
 revoke all on function nargis_growth_private.legacy_notice_push_v1() from public,anon,authenticated;
 
+-- Tag legacy jobs already waiting in the durable queue so newly saved category
+-- preferences can cancel them before they are delivered.
+update nargis_growth_private.push_jobs_v1 j
+set payload=j.payload||jsonb_build_object('category',
+  case n.entity_type
+    when 'businesses' then 'business_status'
+    when 'business_verifications' then 'business_status'
+    when 'catalog_items' then 'catalog'
+    when 'entity_photos' then 'catalog'
+    when 'offers' then 'offers'
+    when 'loyalty_programs' then 'loyalty'
+    when 'group_campaigns' then 'group_buying'
+    when 'request_replies' then 'replies'
+    when 'reply_received' then 'replies'
+    when 'community_posts' then 'requests'
+    when 'reports' then 'reports'
+    else 'system' end
+)
+from public.account_notices n
+where j.source_key='legacy:'||n.id and j.notice_id is null
+  and j.payload->>'category' is null;
+
+
 -- The existing automatic events now receive explicit categories and area scope.
 create or replace function nargis_growth_private.auto_notice_v1(
   p_user uuid,p_role text,p_key text,p_title text,p_body text,p_dest text,p_at timestamptz default now()
