@@ -731,6 +731,39 @@ begin
   return new;
 end $$;
 
+create function nargis_growth_private.push_job_area_current_v3(
+  p_subscription_id uuid,p_notice_id uuid,p_payload jsonb
+) returns boolean language sql stable security definer set search_path='' as $area$
+  select not exists(
+    select 1
+    from nargis_growth_private.push_subscriptions_v1 s
+    left join public.smart_notice_inbox_v1 n on n.id=p_notice_id
+    where s.id=p_subscription_id
+      and (
+        (n.id is not null and n.target_area_id is not null and (
+          (n.app_role='resident' and not exists(
+            select 1 from public.profiles p where p.id=n.recipient_id and p.area_id=n.target_area_id
+          ))
+          or (n.app_role='business' and not exists(
+            select 1 from public.businesses b where b.owner_id=n.recipient_id
+              and b.area_id=n.target_area_id and b.deleted_at is null
+          ))
+        ))
+        or (p_notice_id is null and p_payload->>'target_area_id' in ('n1','n2') and (
+          (s.app_role='resident' and not exists(
+            select 1 from public.profiles p where p.id=s.user_id and p.area_id=p_payload->>'target_area_id'
+          ))
+          or (s.app_role='business' and not exists(
+            select 1 from public.businesses b where b.owner_id=s.user_id
+              and b.area_id=p_payload->>'target_area_id' and b.deleted_at is null
+          ))
+        ))
+      )
+  )
+$area$;
+revoke all on function nargis_growth_private.push_job_area_current_v3(uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function nargis_growth_private.push_job_area_current_v3(uuid,uuid,jsonb) to service_role;
+
 create or replace function public.push_worker_claim_v1(p_limit integer default 30)
 returns table(job_id uuid,lease_token uuid,endpoint text,p256dh text,auth_key text,payload jsonb)
 language plpgsql security invoker set search_path='' as $$
@@ -742,19 +775,7 @@ begin
     and (
       j.available_at<now()-interval '7 days'
       or (j.attempts>=8 and coalesce(j.lease_until,now())<=now())
-      or exists(
-        select 1 from public.smart_notice_inbox_v1 n
-        where n.id=j.notice_id and n.target_area_id is not null
-          and (
-            (n.app_role='resident' and not exists(
-              select 1 from public.profiles p where p.id=n.recipient_id and p.area_id=n.target_area_id
-            ))
-            or (n.app_role='business' and not exists(
-              select 1 from public.businesses b where b.owner_id=n.recipient_id
-                and b.area_id=n.target_area_id and b.deleted_at is null
-            ))
-          )
-      )
+      or not nargis_growth_private.push_job_area_current_v3(j.subscription_id,j.notice_id,j.payload)
     );
 
   return query
@@ -763,19 +784,7 @@ begin
     join nargis_growth_private.push_subscriptions_v1 s on s.id=j.subscription_id
     where j.available_at<=now() and j.next_attempt<=now() and j.attempts<8
       and (j.state='pending' or (j.state='leased' and j.lease_until<=now()))
-      and not exists(
-        select 1 from public.smart_notice_inbox_v1 n
-        where n.id=j.notice_id and n.target_area_id is not null
-          and (
-            (n.app_role='resident' and not exists(
-              select 1 from public.profiles p where p.id=n.recipient_id and p.area_id=n.target_area_id
-            ))
-            or (n.app_role='business' and not exists(
-              select 1 from public.businesses b where b.owner_id=n.recipient_id
-                and b.area_id=n.target_area_id and b.deleted_at is null
-            ))
-          )
-      )
+      and nargis_growth_private.push_job_area_current_v3(j.subscription_id,j.notice_id,j.payload)
     order by j.available_at,j.id
     for update of j skip locked
     limit greatest(1,least(coalesce(p_limit,30),30))
@@ -966,23 +975,19 @@ begin
   if tg_table_name='profiles' and old.area_id is distinct from new.area_id then
     update nargis_growth_private.push_jobs_v1 j
       set state='dead',finished_at=now(),lease_token=null,lease_until=null
-    from public.smart_notice_inbox_v1 n
-    where j.notice_id=n.id and n.recipient_id=new.id and n.app_role='resident'
-      and n.target_area_id is not null and n.target_area_id is distinct from new.area_id
-      and j.state in ('pending','leased');
+    where j.state in ('pending','leased')
+      and exists(select 1 from nargis_growth_private.push_subscriptions_v1 s
+        where s.id=j.subscription_id and s.user_id=new.id and s.app_role='resident')
+      and not nargis_growth_private.push_job_area_current_v3(j.subscription_id,j.notice_id,j.payload);
   elsif tg_table_name='businesses' and (
     old.area_id is distinct from new.area_id or old.deleted_at is distinct from new.deleted_at
   ) then
     update nargis_growth_private.push_jobs_v1 j
       set state='dead',finished_at=now(),lease_token=null,lease_until=null
-    from public.smart_notice_inbox_v1 n
-    where j.notice_id=n.id and n.recipient_id=new.owner_id and n.app_role='business'
-      and n.target_area_id is not null
-      and not exists(
-        select 1 from public.businesses b where b.owner_id=new.owner_id
-          and b.area_id=n.target_area_id and b.deleted_at is null
-      )
-      and j.state in ('pending','leased');
+    where j.state in ('pending','leased')
+      and exists(select 1 from nargis_growth_private.push_subscriptions_v1 s
+        where s.id=j.subscription_id and s.user_id=new.owner_id and s.app_role='business')
+      and not nargis_growth_private.push_job_area_current_v3(j.subscription_id,j.notice_id,j.payload);
   end if;
   return new;
 end $$;
