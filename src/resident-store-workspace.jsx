@@ -99,7 +99,7 @@ export function createResidentStore(shared) {
         <RatingPanel business={result.business} ready={ready}/>
         {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
           <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
-          <div className="resident-related-grid" role="list" aria-label="أنشطة مقترحة">{relatedRows.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved} key={row.id}/>)}</div>
+          <div className="resident-related-grid">{relatedRows.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved} key={row.id}/>)}</div>
         </section>:null}
       </>:null}
     </main>;
