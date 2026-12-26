@@ -109,7 +109,7 @@ test('resident mall directory is independent from legacy important-place mall ro
  const places=fs.readFileSync('src/important-places.jsx','utf8');
  assert.match(runtime,/category:'neq\.mall'/);
  assert.match(places,/r\.category!=='mall'/);
- assert.match(places,/selectedCategory==='mall'\?null:/,'the mall directory must remain separate from ordinary category results');
+ assert.match(places,/rows\.filter\(r=>r\.category!=='mall'&&\(selectedCategory==='all'\|\|r\.category===selectedCategory\)/,'ordinary category results must exclude legacy mall rows and match the selected category');
  assert.match(places,/selectedCategory==='mall'\?<MallRecommendations/,'mall results must load through the dedicated mall component');
 });
 
