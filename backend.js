@@ -92,7 +92,7 @@ function nargisSafeUiText(value,fallback=''){
 }
 function nargisClearRequestMaps(cache,inflight,rpcInflight,rpcMemo){cache.clear();inflight.clear();if(rpcInflight)rpcInflight.clear();if(rpcMemo)rpcMemo.clear();}
 function nargisCanStoreRequestCache(identity,currentIdentity,requestEpoch,currentEpoch){return identity===currentIdentity&&requestEpoch===currentEpoch;}
-function nargisShouldInvalidateRequestCaches(path){const target=String(path||'').split('?')[0];return !['/rest/v1/smart_notice_inbox_v1','/rest/v1/rpc/record_smart_ad_v1','/rest/v1/rpc/record_search_interest_v2','/rest/v1/rpc/submit_business_rating','/rest/v1/rpc/reply_business_rating','/rest/v1/rpc/moderate_business_rating'].includes(target);}
+function nargisShouldInvalidateRequestCaches(path){const target=String(path||'').split('?')[0];return !['/rest/v1/smart_notice_inbox_v1','/rest/v1/rpc/open_smart_notice_v2','/rest/v1/rpc/record_smart_ad_v1','/rest/v1/rpc/record_search_interest_v2','/rest/v1/rpc/submit_business_rating','/rest/v1/rpc/reply_business_rating','/rest/v1/rpc/moderate_business_rating'].includes(target);}
 function nargisStoreRequestCache(cache,key,value,maxSize=100){cache.set(key,value);while(cache.size>maxSize)cache.delete(cache.keys().next().value);}
 function nargisInFlightRequest(map,key,factory){if(map.has(key))return map.get(key);const promise=Promise.resolve().then(factory);map.set(key,promise);return promise;}
 function nargisCreateRequestGate(limit=3){
