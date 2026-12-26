@@ -442,8 +442,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(p_endpoint,0));
 
   if not p_enable then
-    delete from nargis_growth_private.push_subscriptions_v1
-      where endpoint=p_endpoint and user_id=uid and app_role=p_role;
+    -- The endpoint is a browser-held capability. Revoke it even if auth changed
+    -- between the old session and the current account switch.
+    delete from nargis_growth_private.push_subscriptions_v1 where endpoint=p_endpoint;
     return true;
   end if;
 
@@ -492,6 +493,33 @@ $$;
 revoke all on function public.push_register_v1(text,text,text,text,boolean)
   from public,anon,authenticated;
 grant execute on function public.push_register_v1(text,text,text,text,boolean)
+  to authenticated;
+
+create function nargis_growth_private.push_registration_status_v1(p_role text,p_endpoint text)
+returns boolean language plpgsql security definer set search_path='' as $status$
+begin
+  perform nargis_private.require_active_session();
+  if auth.uid() is null or p_role not in ('resident','business','control')
+     or p_endpoint is null then return false; end if;
+  if p_role='resident' and not exists(select 1 from public.profiles where id=auth.uid()) then return false; end if;
+  if p_role='business' and not exists(select 1 from public.businesses where owner_id=auth.uid() and deleted_at is null) then return false; end if;
+  if p_role='control' and not exists(select 1 from public.admin_members where user_id=auth.uid()) then return false; end if;
+  return exists(
+    select 1 from nargis_growth_private.push_subscriptions_v1
+    where user_id=auth.uid() and app_role=p_role and endpoint=p_endpoint
+  );
+end $status$;
+revoke all on function nargis_growth_private.push_registration_status_v1(text,text)
+  from public,anon,authenticated;
+grant execute on function nargis_growth_private.push_registration_status_v1(text,text)
+  to authenticated;
+create function public.push_registration_status_v1(p_role text,p_endpoint text)
+returns boolean language sql security invoker set search_path='' as $status$
+  select nargis_growth_private.push_registration_status_v1(p_role,p_endpoint)
+$status$;
+revoke all on function public.push_registration_status_v1(text,text)
+  from public,anon,authenticated;
+grant execute on function public.push_registration_status_v1(text,text)
   to authenticated;
 
 create or replace function nargis_growth_private.open_smart_notice_v2(p_id uuid,p_role text)
