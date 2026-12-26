@@ -113,11 +113,8 @@ async function notices13(v,raw){
   const status=main.querySelector('#notice-center-status');
   if(status)status.textContent='جاري تحديث الإشعارات…';
   try{
-   const [smartResult]=await Promise.all([
-    api.rpc('mark_all_smart_notices_read_v1',{p_role:role}),
-    legacyNoticeTypes.length?write05('account_notices',{is_read:true},{recipient_id:'eq.'+u.id,is_read:'eq.false',entity_type:'in.('+legacyNoticeTypes.join(',')+')'},'PATCH'):Promise.resolve(true)
-   ]);
-   if(smartResult===false)throw Error('bulk read failed');
+   const result=await api.rpc('mark_all_smart_notices_read_v1',{p_role:role});
+   if(result===false||result==null)throw Error('bulk read failed');
    if(current(v))route();
   }catch{markAll.disabled=false;if(status)status.textContent='تعذر تحديث كل الإشعارات. حاول مرة أخرى.';}
  };
