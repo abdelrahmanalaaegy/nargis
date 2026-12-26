@@ -15,9 +15,9 @@ test('Pages Functions are invoked only for dynamic store share paths', () => {
 
 test('all three app entry points expose absolute Open Graph and Twitter image metadata', () => {
   const entries = [
-    ['index.html', 'resident-share.webp'],
-    ['business.html', 'business-share.webp'],
-    ['control.html', 'admin-share.webp']
+    ['index.html', 'resident'],
+    ['business.html', 'business'],
+    ['control.html', 'admin']
   ];
   for (const [file, image] of entries) {
     const html = fs.readFileSync(file, 'utf8');
@@ -25,7 +25,7 @@ test('all three app entry points expose absolute Open Graph and Twitter image me
     assert.match(html, /property="og:description"/, file);
     assert.match(html, /property="og:image" content="https:\/\//, file);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, file);
-    assert.ok(html.includes(image), file + ' must use its own app artwork');
+    assert.ok(html.includes('/share/preview/' + image + '?image=1&amp;v=20261226-1'), file + ' must use its own app artwork');
     assert.match(html, /property="og:image:type" content="image\/webp"/, file);
     assert.match(html, /property="og:image:width" content="1200"/, file);
     assert.match(html, /property="og:image:height" content="1200"/, file);
@@ -115,7 +115,7 @@ test('WhatsApp crawler receives server-rendered metadata for a published store o
   const html = await response.text();
   assert.match(html, /زور متجر تجريبي \| النرجس/);
   assert.match(html, /زور متجر تجريبي واكتشف خدماته وتفاصيل التواصل معه من خلال النرجس\./);
-  assert.match(html, /assets\/og\/activity-fallback\.webp/);
+  assert.match(html, /share\/preview\/activity\?image=1&amp;v=20261226-1/);
   assert.match(html, /property="og:image:type" content="image\/webp"/);
   assert.match(html, /property="og:image:width" content="1200"/);
   assert.match(html, /property="og:image:height" content="1200"/);
@@ -146,7 +146,7 @@ test('store without an approved photo redirects preview image requests to the br
     env: { NARGIS_PHONE_STAGING: '1', NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co', NARGIS_PHONE_STAGING_KEY: 'sb_publishable_test_key_1234567890' }
   });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/assets/og/activity-fallback.webp');
+  assert.equal(response.headers.get('location'), 'https://elnargis.pages.dev/share/preview/activity?image=1&v=20261226-1');
 });
 
 test('approved store image endpoint serves the actual public image bytes', async t => {
