@@ -512,7 +512,7 @@ begin
   if not p_enable then
     -- The endpoint is a browser-held capability. Revoke it even if auth changed
     -- between the old session and the current account switch.
-    delete from nargis_growth_private.push_subscriptions_v1 where endpoint=p_endpoint;
+    delete from nargis_growth_private.push_subscriptions_v1 where endpoint=p_endpoint and user_id=uid and app_role=p_role;
     return true;
   end if;
 
@@ -793,6 +793,7 @@ declare
   v_destination text;
   v_category text:='moderation';
   v_event text;
+  v_record_id text;
   admin record;
 begin
   if coalesce(new.status,'') not in ('pending','submitted','new') then return new; end if;
@@ -836,7 +837,9 @@ begin
     else return new;
   end case;
 
-  v_event:='admin:'||tg_table_name||':'||new.id::text||':'||new.status;
+  if tg_table_name='business_verifications' then v_record_id:=new.business_id::text;
+  else v_record_id:=new.id::text; end if;
+  v_event:='admin:'||tg_table_name||':'||v_record_id||':'||new.status;
   v_body:='يوجد عنصر جديد في قائمة الإدارة. افتح الإشعارات لمراجعته.';
   for admin in select user_id from public.admin_members loop
     insert into public.smart_notice_inbox_v1(
