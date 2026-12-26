@@ -22,7 +22,7 @@ function MallRecommendations({malls,Icon}){
  const labels={unknown:'الحالة غير محددة',operating:'يعمل حاليًا',under_construction:'تحت الإنشاء',opening_soon:'قريب الافتتاح',temporarily_closed:'متوقف مؤقتًا',closed:'مغلق',cancelled:'ملغي'};
  return <section className="mall-recommendations"><header><h2>المولات والأنشطة بداخلها</h2><p>المولات المعتمدة، وترشيحات من الأنشطة التي أكد أصحابها وجودها بداخلها.</p></header>
   {malls.map(mall=><article className="mall-recommendation-group" key={mall.id}><div className="mall-recommendation-heading"><Icon name="building-2" size={20}/><div><b>{mall.name}</b><small>{labels[mall.operational_status]||labels.unknown}</small></div></div>
-   {Array.isArray(mall.businesses)&&mall.businesses.length?<><h3>قد تهمك</h3><div className="mall-recommendation-businesses">{mall.businesses.map(business=><a href={'#store/'+business.id} key={business.id}><b>{business.name}</b><small>{business.description||'نشاط تجاري داخل المول'}</small></a>)}</div></>:<small>لا توجد أنشطة مرتبطة بالمول حتى الآن.</small>}
+   {mall.operational_status==='operating'?(Array.isArray(mall.businesses)&&mall.businesses.length?<><h3>قد تهمك</h3><div className="mall-recommendation-businesses">{mall.businesses.map(business=><a href={'#store/'+business.id} key={business.id}><b>{business.name}</b><small>{business.description||'نشاط تجاري داخل المول'}</small></a>)}</div></>:<small>لا توجد أنشطة مرتبطة بالمول حتى الآن.</small>):<p className="mall-not-visit-ready" role="note">{['under_construction','opening_soon'].includes(mall.operational_status)?'المول غير مفتوح للزيارة حاليًا. ستظهر أنشطته بعد تأكيد بدء التشغيل.':'لن نعرض أنشطة المول كأماكن متاحة للزيارة حتى تؤكد الإدارة أنه يعمل.'}</p>}
   </article>)}
  </section>;
 }
