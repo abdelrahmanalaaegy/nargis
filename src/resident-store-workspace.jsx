@@ -3,7 +3,7 @@ import {BackLink} from './smart-navigation.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
-import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
+import {useResidentFavoriteState,ResidentApprovedBusinessCard} from './resident-catalog-shared.jsx';
 
 const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني',whatsapp_group:'جروب واتساب'};
 const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
@@ -18,7 +18,8 @@ function visibleBusinessSocialLinks(value){
  });
 }
 export function createResidentStore(shared) {
-  const {Icon,ReferenceCategoryArt,catName,areaName}=shared;
+  const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
+  const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   function StoreLoyalty({id,ready}) {
    const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
    const mounted=useRef(false);
@@ -42,6 +43,9 @@ export function createResidentStore(shared) {
     const [catalogKind,setCatalogKind]=useState('all');
     const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
     const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
+    const relatedRatings=useRatingSummaries(relatedBusinesses.items,active&&ready&&relatedBusinesses.state==='ready');
+    const relatedFavoriteState=useResidentFavoriteState(relatedBusinesses.items,active&&ready,relatedBusinesses.state==='ready',false);
+    const relatedRows=relatedBusinesses.items.map(item=>({...item,area:areaName(item.area_id),category:item.subcategory_name||catName(item.category_id),publicPhone:null,demo:false}));
     const saved=favoriteState.ids.has(String(id));
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
@@ -95,11 +99,7 @@ export function createResidentStore(shared) {
         <RatingPanel business={result.business} ready={ready}/>
         {!result.business.mall_place_id&&relatedBusinesses.state==='ready'&&relatedBusinesses.items.length>0?<section className="resident-section resident-related-section" aria-label="أنشطة مشابهة ومكملة">
           <div className="resident-section-head"><div><small>اختيارات مرتبطة بالنشاط</small><h2>قد تهمك</h2><p>أنشطة مشابهة أو خدمات مكملة لهذا النشاط.</p></div></div>
-          <div className="resident-related-grid">{relatedBusinesses.items.map(item=><a className="resident-related-card" href={`#store/${encodeURIComponent(item.id)}`} key={item.id}>
-            <span className="resident-related-card-icon"><Icon name="store" size={21}/></span>
-            <span className="resident-related-card-copy"><b>{item.name}</b><small>{item.subcategory_name||catName(item.category_id)} · {areaName(item.area_id)}</small><em>{item.match_reason}</em></span>
-            <Icon name="chevron-left" size={18}/>
-          </a>)}</div>
+          <div className="resident-related-grid" role="list" aria-label="أنشطة مقترحة">{relatedRows.map((row,index)=><ApprovedBusinessCard row={row} index={index} rating={relatedRatings.values[row.id]} ratingState={relatedRatings.loading?'loading':relatedRatings.error?'error':'ready'} saved={relatedFavoriteState.ids.has(row.id)} favoriteState={relatedFavoriteState.status} onFavoriteSaved={relatedFavoriteState.markSaved} key={row.id}/>)}</div>
         </section>:null}
       </>:null}
     </main>;
