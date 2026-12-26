@@ -7,6 +7,10 @@ declare
  v_suggestion jsonb;
  v_suggestion_id uuid;
  v_saved public.commercial_venues;
+ v_admin_feed jsonb;
+ v_admin_saved jsonb;
+ v_dairy uuid;
+ v_bakery uuid;
 begin
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>5 then raise exception 'expected five initial approved malls, got %',v_count; end if;
@@ -49,13 +53,7 @@ begin
  if has_function_privilege('anon','public.business_recommendation_admin_feed_v1()','EXECUTE') then raise exception 'anonymous users must not read admin relation feed'; end if;
  if has_function_privilege('anon','public.business_recommendation_admin_save_v1(uuid,uuid,uuid,text,integer,boolean)','EXECUTE') then raise exception 'anonymous users must not write recommendation relations'; end if;
  if has_table_privilege('authenticated','public.business_recommendation_relations','SELECT') then raise exception 'authenticated users must not read relation table directly'; end if;
- declare
-  v_admin_feed jsonb;
-  v_admin_saved jsonb;
-  v_dairy uuid;
-  v_bakery uuid;
- begin
-  v_admin_feed:=public.business_recommendation_admin_feed_v1();
+   v_admin_feed:=public.business_recommendation_admin_feed_v1();
   if jsonb_array_length(v_admin_feed->'subcategories')<8 then raise exception 'admin feed must expose enabled subcategories'; end if;
   select id into v_dairy from public.business_subcategories where name='ألبان وجبن';
   select id into v_bakery from public.business_subcategories where name='مخابز ومخبوزات';
