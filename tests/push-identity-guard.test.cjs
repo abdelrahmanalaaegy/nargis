@@ -169,6 +169,10 @@ test('Push registration, logout and account replacement share the same Web Lock'
  assert.ok(uiSource.includes("api.isCurrentSession?.(u.id)"));
 });
 
+test('a granted system permission registers the first signed-in account without a saved subscription',()=>{
+ assert.match(uiSource,/if\(!saved&&u\?\.id&&typeof Notification!=='undefined'&&Notification\.permission==='granted'\)pushRememberPendingV1\(true\)/);
+ assert.match(uiSource,/pushRememberPendingV1\(typeof Notification!=='undefined'&&Notification\.permission==='granted'\)/);
+});
 test('area reconciliation and system permission serialize with Push identity changes',()=>{
  assert.match(uiSource,/pushReconcilePromiseV1=pushIdentityLockV1\(async\(\)=>\{/);
  assert.match(uiSource,/window\.nargisNoticePreferencesSave=async function\(\)\{\s*if\(typeof Notification!=='undefined'&&Notification\.permission==='granted'\)return window\.nargisSyncPushRegistration\(\)/);
