@@ -342,7 +342,7 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
  if(!businessIds.length)return {ids:[],signedOut:false};
  const user=await api.user();ensureActive();
  if(!user)return {ids:[],signedOut:true};
- const rows=await api.rest('favorites',{select:'business_id,businesses!inner(id)',user_id:'eq.'+user.id,business_id:'in.('+businessIds.join(',')+')','businesses.status':'eq.approved','businesses.paused':'eq.false',limit:String(businessIds.length)},{signal});
+ const rows=await api.rest('favorites',{select:'business_id,businesses!inner(id)',user_id:'eq.'+user.id,business_id:'in.('+businessIds.join(',')+')','businesses.status':'eq.approved','businesses.paused':'eq.false','businesses.deleted_at':'is.null',limit:String(businessIds.length)},{signal});
  ensureActive();
  return {ids:rows.map(row=>String(row.business_id)),signedOut:false};
 };
