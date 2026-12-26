@@ -22,6 +22,6 @@ test('notification inbox keeps personalized and account notifications visible',(
 });
 
 test('notification inbox copy describes relevant updates, not preference selection',()=>{
- assert.match(route,/كل التحديثات اللي تهمك وتخص تفاعلاتك في النرجس/);
+ assert.match(route,/كل التحديثات اللي تهمك وتخص حسابك ونشاطك في النرجس/);
  assert.doesNotMatch(route,/اختر تنبيهات العروض|التخصصات \(بدون اختيار/);
 });
