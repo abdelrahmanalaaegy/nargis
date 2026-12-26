@@ -85,6 +85,10 @@ begin
    where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
   ) then raise exception 'similar relationships must work in both directions'; end if;
   update public.business_subcategories set enabled=false where id=v_bakery;
+  v_admin_feed:=public.business_recommendation_admin_feed_v1();
+  if not exists(select 1 from jsonb_array_elements(v_admin_feed->'subcategories') s where s->>'id'=v_bakery::text and s->>'enabled'='false') then
+   raise exception 'admin feed must retain disabled specialties for relation cleanup';
+  end if;
   begin
    perform public.business_recommendation_admin_save_v1((v_admin_saved->>'id')::uuid,v_dairy,v_bakery,'similar',5,true);
    raise exception 'admin must not activate a relation to a disabled specialty';
