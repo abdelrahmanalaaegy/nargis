@@ -60,4 +60,4 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check push delivery Edge Function
-        run: deno check supabase/functions/nargis-smart-push-v1/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/nargis-smart-push-v1/index.ts
