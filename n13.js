@@ -102,7 +102,7 @@ async function notices13(v,raw){
   card.disabled=true;
   try{
    if(kind==='smart'){if(!(await window.nargisSmartNoticeOpen(id)))throw Error('تعذر تحديث الإشعار.');}
-   else if(kind==='legacy'){await write05('account_notices',{is_read:true},{id:'eq.'+id,recipient_id:'eq.'+u.id},'PATCH');window.dispatchEvent(new Event('nargis-notices-changed'));}
+   else if(kind==='legacy'){const updated=await api.rest('account_notices',{id:'eq.'+id,recipient_id:'eq.'+u.id},{method:'PATCH',body:{is_read:true},prefer:'return=representation'});if(!Array.isArray(updated)||!updated.length)throw Error('read receipt missing');window.dispatchEvent(new Event('nargis-notices-changed'));}
    else throw Error('إشعار غير صالح.');
    if(destination&&destination!=='#notices')location.hash=destination;else if(current(v))route();
   }catch{card.disabled=false;const status=main.querySelector('#notice-center-status');if(status)status.textContent='تعذر تحديث الإشعار. حاول مرة أخرى.';}
