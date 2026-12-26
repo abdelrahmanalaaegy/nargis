@@ -73,9 +73,15 @@ async function waitForServer() {
     await page.locator('#boot-splash').waitFor({ state: 'hidden', timeout: 15000 });
     const installOffer = page.locator('dialog.install-offer:not(.push-offer)');
     await installOffer.waitFor({ state: 'visible', timeout: 7000 });
-    await page.evaluate(() => { location.hash = '#account'; });
+    await page.evaluate(() => {
+      window.nargisPushOfferState = async () => ({ offer: true });
+      window.dispatchEvent(new Event('nargis-auth-changed'));
+      location.hash = '#account';
+    });
     await installOffer.waitFor({ state: 'hidden', timeout: 5000 });
     await page.waitForFunction(() => location.hash === '#account');
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator('dialog.push-offer[open]').count(), 0, 'push offer must not open after leaving home');
 
     for (const target of [
       { href: '#account', heading: 'متابعة النشاط' },
