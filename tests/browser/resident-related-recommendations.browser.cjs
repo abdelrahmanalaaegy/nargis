@@ -88,6 +88,11 @@ async function waitForServer() {
           return result;
         };
       });
+      // The application may begin loading the store as soon as its globals are registered.
+      // Re-enter the route after wrapping them so this test observes the complete request chain.
+      await page.evaluate(() => { location.hash = '#directory-ui'; });
+      await page.waitForTimeout(150);
+      await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
       await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'), null, { timeout: 15000 });
     };
 
