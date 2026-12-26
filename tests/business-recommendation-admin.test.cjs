@@ -16,6 +16,7 @@ test('admin relationship manager is mounted in the control app and exports its r
  assert.match(panel,/relationship_type/);
  assert.match(panel,/is_active/);
  assert.match(panel,/priority/);
+ assert.match(panel,/nargis-auth-changed/);
  assert.match(splitter,/nargisBusinessRecommendationAdminFeed/);
  assert.match(splitter,/nargisBusinessRecommendationAdminSave/);
  assert.match(css,/business-recommendation-admin/);
