@@ -147,13 +147,14 @@ begin
     update public.account_notices set is_read=true
     where recipient_id=auth.uid() and is_read=false
       and entity_type in ('reply_received','community_posts','reports');
+    get diagnostics account_affected=row_count;
   elsif p_role='business' then
     update public.account_notices set is_read=true
     where recipient_id=auth.uid() and is_read=false
       and entity_type in ('businesses','catalog_items','offers','business_verifications',
         'loyalty_programs','group_campaigns','request_replies','entity_photos');
+    get diagnostics account_affected=row_count;
   end if;
-  get diagnostics account_affected=row_count;
   return coalesce(smart_affected,0)+coalesce(account_affected,0);
 end $;
 revoke all on function nargis_growth_private.mark_all_smart_notices_read_v1(text)
