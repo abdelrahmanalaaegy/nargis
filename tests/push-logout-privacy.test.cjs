@@ -196,3 +196,22 @@ test('password login and signup detach a previous account Push binding before ac
  assert.match(incomingSessionSource,/nargisDetachPriorPushForIncomingAccountV1\(incoming\.user\.id\)/);
  assert.match(incomingSessionSource,/navigator\.locks\.request\('nargis-push-identity-v1'/);
 });
+
+test('incoming password session is accepted only after the old Push binding is detached',async()=>{
+ const events=[];
+ const helper=new Function('deps',`
+  const navigator=deps.navigator,authAttempt=deps.authAttempt,sessionEpoch=deps.sessionEpoch;
+  const nargisDetachPriorPushForIncomingAccountV1=deps.detach;
+  const accept=deps.accept;
+  ${incomingSessionSource}
+  return nargisAcceptIncomingSessionV1;
+ `)({
+  navigator:{locks:{request:async(_name,_options,callback)=>callback()}},
+  authAttempt:5,sessionEpoch:7,
+  detach:async userId=>{events.push('detach:'+userId);return true;},
+  accept:incoming=>{events.push('accept:'+incoming.user.id);return true;}
+ });
+ const incoming={access_token:'access',refresh_token:'refresh',user:{id:'new-user'}};
+ assert.equal(await helper(incoming,5,7),true);
+ assert.deepEqual(events,['detach:new-user','accept:new-user']);
+});
