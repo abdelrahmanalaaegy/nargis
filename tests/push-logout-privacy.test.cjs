@@ -20,6 +20,10 @@ const incomingSessionEnd=backend.indexOf('\n // Google OAuth',incomingSessionSta
 assert.ok(signInStart>=0&&signInEnd>signInStart,'password sign-in implementation must exist');
 assert.ok(incomingSessionStart>=0&&incomingSessionEnd>incomingSessionStart,'incoming session handoff must exist');
 const signInSource=backend.slice(signInStart,signInEnd);
+const signUpStart=backend.indexOf(' async function signUp(email,password){');
+const signUpEnd=backend.indexOf('\n async function resendConfirmation',signUpStart);
+assert.ok(signUpStart>=0&&signUpEnd>signUpStart,'password signup implementation must exist');
+const signUpSource=backend.slice(signUpStart,signUpEnd);
 const incomingSessionSource=backend.slice(incomingSessionStart,incomingSessionEnd);
 
 function makeSignOut(disable){
@@ -185,7 +189,7 @@ test('logout does not deadlock waiting on a registration promise queued behind i
 
 test('password login and signup detach a previous account Push binding before accepting a new session',()=>{
  assert.match(signInSource,/nargisAcceptIncomingSessionV1\(s,attempt,epoch\)/);
- assert.match(backend,/nargisAcceptIncomingSessionV1\(s,attempt,epoch\)/);
+ assert.match(signUpSource,/nargisAcceptIncomingSessionV1\(s,attempt,epoch\)/);
  assert.match(incomingSessionSource,/nargisDetachPriorPushForIncomingAccountV1\(incoming\.user\.id\)/);
  assert.match(incomingSessionSource,/navigator\.locks\.request\('nargis-push-identity-v1'/);
 });
