@@ -3,6 +3,8 @@ declare
  v_ids uuid[];
  v_reasons text[];
  v_count integer;
+ v_unique integer;
+ v_has_self boolean;
  v_mall_id uuid;
  v_suggestion jsonb;
  v_suggestion_id uuid;
@@ -157,7 +159,19 @@ begin
    raise exception 'admin must be able to disable a relation even if a specialty is disabled';
   end if;
   update public.business_subcategories set enabled=true where id=v_bakery;
-end $$;
+
+  insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
+   select ('00000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid,
+          'نشاط حد '||n,'grocery',v_dairy,'n1','approved',false,null
+   from generate_series(11,21) n;
+  select count(*),count(distinct id),coalesce(bool_or(id='00000000-0000-0000-0000-000000000010'),false)
+   into v_count,v_unique,v_has_self
+   from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000010');
+  if v_count<>10 or v_unique<>10 then
+   raise exception 'recommendation RPC must return at most ten distinct eligible activities; got %, distinct %',v_count,v_unique;
+  end if;
+  if v_has_self then raise exception 'ten-result recommendations must still exclude the source activity'; end if;
+end $;
 set role anon;
 select count(*) from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
 select count(*) from public.mall_directory_options_v1();
