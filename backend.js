@@ -292,7 +292,7 @@ session=nargisLoadSession();
     if(!r.ok){
      const responseCode=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';
      if(!noRetry&&nargisShouldRetryRequest({method,path,idempotent,attempt,status:r.status,errorCode:responseCode})&&Date.now()<requestDeadline){attempt++;await nargisRetryDelay(attempt-1);continue;}
-     const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
+     const e=new Error('تعذر إتمام العملية ('+r.status+')');e.status=r.status;e.code=typeof data?.error_code==='string'?data.error_code:typeof data?.code==='string'?data.code:'';if(e.code==='23505'&&typeof data?.message==='string'){const match=data.message.match(/unique constraint \"([^\"]+)\"/i);if(match)e.constraint=match[1];}if(data?.message==='daily write limit exceeded')e.message='تم بلوغ الحد اليومي للنشر. حاول مرة أخرى غدًا.';throw e;
     }
     if(cacheTtl&&nargisCanStoreRequestCache(identity,requestIdentity(),requestEpoch,requestCacheEpoch))nargisStoreRequestCache(requestCache,cacheKey,{at:Date.now(),value:data});
     if(method!=='GET'&&!idempotent&&nargisShouldInvalidateRequestCaches(path)){nargisClearRequestMaps(requestCache,requestInflight,rpcInflight,rpcMemo);requestCacheEpoch++;rpcMemoEpoch++;nargisDispatchDataCacheInvalidatedV1(path);}
