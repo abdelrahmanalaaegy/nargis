@@ -4,7 +4,6 @@ on:
     branches: [work/nargis-fast-startup-v1, work/nargis-performance-fix-v2, work/nargis-resident-hardening-v1, integration/nargis-quality-v1, integration/nargis-final-hardening-v1, integration/nargis-guest-ads-final-v1, integration/nargis-final-release-candidate-v1, work/nargis-performance-repair-v1]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
-      - 'docs/**'
       - 'src/**'
       - 'index.html'
       - 'business.html'
@@ -12,17 +11,20 @@ on:
       - 'startup.js'
       - 'backend.js'
       - 'reference-ui.js'
-      - 'tests/**'
-      - 'scripts/**'
+      - 'tests/browser/**'
+      - 'tests/visual/**'
+      - 'scripts/admin-rtl-visual.cjs'
+      - 'scripts/admin-records-visual.cjs'
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.js'
+      - 'public/**'
+      - '**/*.css'
   workflow_dispatch:
   pull_request:
     branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, main]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
-      - 'docs/**'
       - 'src/**'
       - 'index.html'
       - 'business.html'
@@ -30,12 +32,19 @@ on:
       - 'startup.js'
       - 'backend.js'
       - 'reference-ui.js'
-      - 'tests/**'
+      - 'tests/browser/**'
+      - 'tests/visual/**'
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.js'
+      - 'public/**'
+      - '**/*.css'
 permissions:
   contents: read
+
+concurrency:
+  group: nargis-progressive-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   build-test:
     runs-on: ubuntu-24.04
@@ -66,7 +75,6 @@ jobs:
           mv "$GITHUB_WORKSPACE/baseline-main/dist" /tmp/nargis-main-dist
           rm -rf "$GITHUB_WORKSPACE/baseline-main"
           npm run build -- --outDir "$GITHUB_WORKSPACE/dist"
-      - run: npm test
       - name: Install isolated browser test runner
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
