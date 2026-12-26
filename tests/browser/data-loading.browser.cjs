@@ -384,6 +384,21 @@ async function residentColdHomeBudget(browser) {
     }));
   }, testAccessToken('resident-test-user'));
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__nargisHomeTrace = [];
+    for (const eventName of ['nargis-auth-changed','nargis-auth-session-updated','nargis-data-cache-invalidated','hashchange','focus']) {
+      window.addEventListener(eventName, event => window.__nargisHomeTrace.push({ type:'event', name:eventName, detail:event?.detail||null, hash:location.hash }));
+    }
+    for (const name of ['nargisHomeFeed','nargisVisibleSectionIds']) {
+      let current;
+      Object.defineProperty(window,name,{configurable:true,get(){return current;},set(fn){
+        current=typeof fn==='function'?function(...args){
+          window.__nargisHomeTrace.push({type:'call',name,args,stack:new Error().stack});
+          return fn.apply(this,args);
+        }:fn;
+      }});
+    }
+  });
   const requests = [];
   const requestDetails = [];
   const businessRequests = [];
@@ -436,7 +451,7 @@ async function residentColdHomeBudget(browser) {
     const coldHomeRequests = requests.slice();
     const coreHomeRequests = coldHomeRequests.filter(path => path !== '/rest/v1/entity_photos');
     const coldPhotoRequests = coldHomeRequests.filter(path => path === '/rest/v1/entity_photos');
-    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
+    assert.ok(coreHomeRequests.length <= 6, 'authenticated cold home must stay within six core home-data requests: ' + JSON.stringify({ coreHomeRequests, requestDetails, trace: await page.evaluate(() => window.__nargisHomeTrace || []) }));
     assert.equal(new Set(coreHomeRequests).size, coreHomeRequests.length, 'authenticated cold home must request each core data endpoint once: ' + JSON.stringify({ coreHomeRequests, requestDetails }));
     assert.ok(coldPhotoRequests.length <= 1, 'visible business photos must be fetched in at most one cold-home batch: ' + coldPhotoRequests.join(','));
     assert.ok(coreHomeRequests.includes('/rest/v1/app_sections'), 'sections are part of the cold home request budget');
