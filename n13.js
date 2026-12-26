@@ -101,7 +101,7 @@ async function notices13(v,raw){
   const kind=card.dataset.noticeKind,id=card.dataset.noticeId,destination=card.dataset.noticeDestination||'';
   card.disabled=true;
   try{
-   if(kind==='smart'){if(await window.nargisSmartNoticeOpen(id)!==true)throw Error('تعذر تحديث الإشعار.');}
+   if(kind==='smart'){if(!(await window.nargisSmartNoticeOpen(id)))throw Error('تعذر تحديث الإشعار.');}
    else if(kind==='legacy'){await write05('account_notices',{is_read:true},{id:'eq.'+id,recipient_id:'eq.'+u.id},'PATCH');window.dispatchEvent(new Event('nargis-notices-changed'));}
    else throw Error('إشعار غير صالح.');
    if(destination&&destination!=='#notices')location.hash=destination;else if(current(v))route();
