@@ -399,7 +399,9 @@ session=nargisLoadSession();
   const abortableRead=nargisIsReadOnlyRpc(name)&&!!options.signal;
   if(options.signal&&!nargisIsReadOnlyRpc(name))throw Error('Cancellation is supported only for read-only RPC requests.');
   if(options.signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
-  const hadSession=!!session,token=await access({timeoutMs:options.timeoutMs,diagnosticScope:options.diagnosticScope});assertCurrentToken(hadSession,token,true);
+  const publicRead=options.public===true&&nargisIsReadOnlyRpc(name);
+  if(options.public===true&&!nargisIsReadOnlyRpc(name))throw Error('Anonymous access is limited to read-only RPCs.');
+  const hadSession=!!session,token=await access({timeoutMs:options.timeoutMs,diagnosticScope:options.diagnosticScope});assertCurrentToken(hadSession,token,!publicRead);
   if(options.signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
   const identity=requestIdentity(),memoTtl=nargisRpcMemoTtl(name),memoKey=identity+'|'+name+'|'+JSON.stringify(body??{}),memoEpoch=rpcMemoEpoch;
   if(memoTtl){const cached=rpcMemo.get(memoKey);if(cached&&Date.now()-cached.at<memoTtl){nargisRecordRequestDiagnosticV1({endpoint:'/rest/v1/rpc/'+name,method:'POST',durationMs:0,status:200,attempt:0,scope:options.diagnosticScope||null,cache:true});return cached.value;}}
