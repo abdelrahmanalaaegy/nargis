@@ -81,9 +81,9 @@ async function notices13(v,raw){
  ].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
  const unread=unreadCount==null?cards.filter(x=>!x.is_read).length:Math.max(0,Number(unreadCount)||0);
  const pushStatus=prefs?.push_status||'unsupported';
- const statusCopy={on:'الإشعارات مفعّلة على هذا الجهاز',off:'الإشعارات غير مفعّلة على هذا الجهاز',denied:'الإشعارات محظورة من إعدادات الهاتف أو المتصفح',unsupported:'الإشعارات غير مدعومة على هذا الجهاز أو المتصفح'};
+ const statusCopy={off:'الإشعارات غير مفعّلة على هذا الجهاز',denied:'الإشعارات محظورة من إعدادات الهاتف أو المتصفح',unsupported:'الإشعارات غير مدعومة على هذا الجهاز أو المتصفح'};
  const permissionAction=pushStatus==='off'?'<button class="notice-enable13" type="button" data-notice-enable>تفعيل الإشعارات</button>':pushStatus==='denied'?'<p class="notice-permission-help13">افتح إعدادات الهاتف، ثم إعدادات إشعارات التطبيق أو المتصفح، واسمح بالإشعارات.</p>':'';
- const permission='<section class="notice-permission13" aria-label="حالة إشعارات الجهاز"><span class="notice-permission-dot13 '+(pushStatus==='on'?'is-on':'')+'" aria-hidden="true"></span><span>'+esc(statusCopy[pushStatus]||'حالة الإشعارات غير معروفة')+'</span>'+permissionAction+'</section>';
+ const permission=pushStatus==='on'?'':'<section class="notice-permission13" aria-label="حالة إشعارات الجهاز"><span class="notice-permission-dot13" aria-hidden="true"></span><span>'+esc(statusCopy[pushStatus]||'حالة الإشعارات غير معروفة')+'</span>'+permissionAction+'</section>';
  const cardHtml=cards.map(x=>{
   const icon=x.kind==='smart'?'✦':x.kind==='legacy'?'●':'•';
   const elapsed=Math.max(0,Date.now()-(Date.parse(x.at)||Date.now())),minutes=Math.floor(elapsed/60000),hours=Math.floor(elapsed/3600000),days=Math.floor(elapsed/86400000);
@@ -93,7 +93,7 @@ async function notices13(v,raw){
  }).join('');
  const tasksHtml=tasks.length?'<section class="notice-tasks13"><h2>تحتاج إجراءك</h2>'+tasks.map(x=>'<a class="notice-task13" href="'+esc(x.href)+'">'+esc(x.label)+' <span aria-hidden="true">‹</span></a>').join('')+'</section>':'';
  const pagination=(sp>0?'<button class="btn secondary" data-smart-newer>الإشعارات الأحدث</button>':'')+(smartHasMore?'<button class="btn secondary" data-smart-more>تحميل إشعارات أقدم</button>':'')+(legacyNoticeTypes.length?pager12('notices',p,rows.length>24):'');
- if(!setView(v,'<div class="notice-center13"><header class="notice-center-head13"><h1>الإشعارات</h1><p class="muted">كل التحديثات اللي تهمك وتخص حسابك ونشاطك في النرجس، من مكان واحد.</p></header>'+permission+'<div class="notice-list-tools13"><span>غير المقروءة ('+unread+')</span>'+(unread?'<button type="button" data-notice-mark-all>تحديد الكل كمقروء</button>':'')+'</div><div class="notice-list13" aria-label="قائمة الإشعارات">'+(cardHtml||'<div class="notice-empty13"><span aria-hidden="true">✦</span><strong>لا توجد إشعارات حتى الآن</strong><small>كل شيء محدث. سنعرض هنا أي جديد يخصك.</small></div>')+'</div><p class="notice-feedback13" id="notice-center-status" role="status" aria-live="polite"></p>'+(pagination?'<div class="notice-pagination13">'+pagination+'</div>':'')+tasksHtml+'</div>'))return;
+ if(!setView(v,'<div class="notice-center13"><header class="notice-center-head13"><h1>الإشعارات</h1></header>'+permission+'<div class="notice-list-tools13"><span>غير المقروءة ('+unread+')</span>'+(unread?'<button type="button" data-notice-mark-all>تحديد الكل كمقروء</button>':'')+'</div><div class="notice-list13" aria-label="قائمة الإشعارات">'+(cardHtml||'<div class="notice-empty13"><span aria-hidden="true">✦</span><strong>لا توجد إشعارات حتى الآن</strong><small>كل شيء محدث. سنعرض هنا أي جديد يخصك.</small></div>')+'</div><p class="notice-feedback13" id="notice-center-status" role="status" aria-live="polite"></p>'+(pagination?'<div class="notice-pagination13">'+pagination+'</div>':'')+tasksHtml+'</div>'))return;
  window.dispatchEvent(new Event('nargis-notices-changed'));
  window.nargisFocusNoticeV2?.();
  main.querySelectorAll('[data-notice-kind]').forEach(card=>card.onclick=async()=>{
