@@ -1381,7 +1381,7 @@ window.nargisDisablePush=async function(stillCurrent=()=>true){
  // Local detachment is the privacy boundary. Clear the old owner before any
  // network cleanup so a later account can never inherit this device binding.
  pushRememberV1('');pushRememberEndpointV1('');
- pushRememberPendingV1(Notification.permission==='granted');
+ pushRememberPendingV1(typeof Notification!=='undefined'&&Notification.permission==='granted');
  let serverRemoved=!endpoint;
  if(endpoint&&api.hasSession()&&stillCurrent()){
   try{serverRemoved=await api.rpc('push_register_v1',{p_role:role,p_endpoint:endpoint,p_enable:false})===true;}
@@ -1400,8 +1400,10 @@ async function reconcilePushOwnerV1(){
   if(!saved&&u?.id&&pushSupportedV1()){
    orphanReg=await navigator.serviceWorker.getRegistration();
    orphanSub=await orphanReg?.pushManager?.getSubscription();
-   if(orphanSub&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
   }
+  // A previously granted browser permission should automatically register
+  // the signed-in account even when this browser has no saved subscription yet.
+  if(!saved&&u?.id&&typeof Notification!=='undefined'&&Notification.permission==='granted')pushRememberPendingV1(true);
   if(saved&&u?.id!==saved){
    const reg=await navigator.serviceWorker.getRegistration();
    const sub=await reg?.pushManager?.getSubscription();
