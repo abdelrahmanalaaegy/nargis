@@ -60,6 +60,6 @@ test('overlapping relationship rules return each business once and prefer the st
  assert.match(dedupeMigration,/select distinct on \(candidate\.id\)/);
  assert.match(dedupeMigration,/order by deduplicated\.recommendation_tier/);
  assert.match(dedupeMigration,/business_recommendation_similar_active_pair_uidx/);
- assert.match(dedupeMigration,/least\(source_subcategory_id,target_subcategory_id\)/);
- assert.match(dedupeMigration,/greatest\(source_subcategory_id,target_subcategory_id\)/);
+ assert.match(dedupeMigration,/least\(source_subcategory_id,\s*target_subcategory_id\)/);
+ assert.match(dedupeMigration,/greatest\(source_subcategory_id,\s*target_subcategory_id\)/);
 });
