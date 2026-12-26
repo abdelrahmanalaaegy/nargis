@@ -35,7 +35,7 @@ export function createResidentStore(shared) {
       finally{setBusy(false);}
     };
     return <article className="resident-related-card">
-      <a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();const scrollTop=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;};if(window.location.hash!==href){window.addEventListener('hashchange',()=>{scrollTop();requestAnimationFrame(()=>{scrollTop();requestAnimationFrame(scrollTop);});},{once:true});window.location.hash=href.slice(1);}scrollTop();setTimeout(scrollTop,0);}} aria-label={'عرض '+row.name}>
+      <a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();const scrollTop=()=>{if(document.scrollingElement)document.scrollingElement.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});};if(window.location.hash!==href){window.addEventListener('hashchange',()=>{scrollTop();requestAnimationFrame(()=>{scrollTop();requestAnimationFrame(scrollTop);});},{once:true});window.location.hash=href.slice(1);}scrollTop();setTimeout(scrollTop,0);}} aria-label={'عرض '+row.name}>
         <ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/>
         <span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span>
       </a>
