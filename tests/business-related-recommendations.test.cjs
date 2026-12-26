@@ -1,0 +1,56 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const backend=fs.readFileSync('backend.js','utf8');
+const workspace=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+const css=fs.readFileSync('src/resident-discovery-v2.css','utf8');
+const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226020000_business_related_recommendations.sql','utf8');
+
+test('business detail page loads related activities and hides empty or failed recommendations',()=>{
+ assert.match(workspace,/nargisResidentRelatedBusinesses\(result\.business\.id/);
+ assert.match(workspace,/relatedBusinesses\.state==='ready'&&relatedBusinesses\.items\.length>0/);
+ assert.match(workspace,/قد تهمك أنشطة مشابهة/);
+ assert.match(workspace,/match_reason/);
+ assert.match(workspace,/AbortController/);
+ assert.match(workspace,/encodeURIComponent\(item\.id\)/);
+ assert.match(css,/resident-related-grid/);
+ assert.match(css,/@media\(max-width:420px\)/);
+});
+
+test('recommendation feed is a resident-owned read-only RPC with bounded output',()=>{
+ assert.match(runtime,/window\.nargisResidentRelatedBusinesses=async function/);
+ assert.match(runtime,/api\.rpc\('business_related_recommendations_v1'/);
+ assert.match(runtime,/slice\(0,8\)/);
+ assert.match(backend,/business_related_recommendations_v1/);
+ assert.match(splitter,/nargisResidentRelatedBusinesses/);
+ assert.match(migration,/returns table/);
+ assert.match(migration,/security definer/);
+ assert.match(migration,/grant execute on function public\.business_related_recommendations_v1\(uuid\) to anon,authenticated/);
+});
+
+test('recommendations use exact subcategory and explicitly curated complements, never proximity alone',()=>{
+ assert.match(migration,/target\.subcategory_id=source\.subcategory_id/);
+ assert.match(migration,/business_recommendation_relations/);
+ assert.match(migration,/source_sub\.enabled=true/);
+ assert.match(migration,/sub\.category_id=target\.category_id and sub\.enabled=true/);
+ assert.match(migration,/relationship_type text not null default 'complementary'/);
+ assert.match(migration,/target\.area_id=source\.area_id/);
+ assert.match(migration,/relation\.relationship_type='similar'/);
+ assert.match(migration,/case when target\.subcategory_id=source\.subcategory_id then 0 when relation\.relationship_type='similar' then 1 else 2 end/);
+ assert.match(migration,/relation\.source_subcategory_id=target\.subcategory_id/);
+ assert.match(migration,/order by candidates\.recommendation_tier,candidates\.area_priority,candidates\.recommendation_priority/);
+ assert.doesNotMatch(migration,/earthdistance|st_dwithin|similarity\(/i);
+ for(const name of ['سوبر ماركت وبقالة','ألبان وجبن','خضار وفاكهة','جزارة ولحوم','فراخ ودواجن','عطارة وتوابل','مخابز ومخبوزات','مطاعم','كافيهات','عيادات طبية','معامل تحاليل','مراكز صيانة عربيات','ميكانيكا عربيات','كوافير حريمي','تنظيف بيوت ومكاتب','حضانة أطفال','أكاديميات رياضية','موبايلات وإكسسوارات'])assert.ok(migration.includes(name));
+});
+
+test('only published, available activities can be recommended and source is excluded',()=>{
+ assert.match(migration,/target\.status='approved'/);
+ assert.match(migration,/target\.paused=false/);
+ assert.match(migration,/target\.deleted_at is null/);
+ assert.match(migration,/target\.id<>source\.id/);
+ assert.match(migration,/b\.status='approved'/);
+ assert.match(migration,/b\.paused=false/);
+ assert.match(migration,/b\.deleted_at is null/);
+});

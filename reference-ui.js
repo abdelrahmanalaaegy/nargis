@@ -427,6 +427,29 @@ window.nargisMallSuggestionDecision=async function(id,decision,status='unknown')
  const result=await api.rpc('mall_suggestion_decide_v1',{p_id:id,p_decision:decision,p_operational_status:status},{timeoutMs:12000,diagnosticScope:'mall-admin'});
  const data=Array.isArray(result)?result[0]:result;if(!data||!['saved','stale'].includes(data.state))throw Error('لم يؤكد الخادم قرار المراجعة.');return data;
 };
+window.nargisBusinessRecommendationAdminFeed=async function({signal}={}){
+ if(!api.hasSession())return {state:'signed-out'};
+ try{
+  const result=await api.rpc('business_recommendation_admin_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'business-recommendations-admin'});
+  const data=Array.isArray(result)?result[0]:result;
+  if(!data||!Array.isArray(data.subcategories)||!Array.isArray(data.relations))throw Error('تعذر قراءة علاقات الأنشطة.');
+  return {state:'ready',...data};
+ }catch(error){if(String(error?.code||'')==='42501'||Number(error?.status)===403)return {state:'unauthorized'};throw error;}
+};
+window.nargisBusinessRecommendationAdminSave=async function(relation){
+ if(!relation||!validId(relation.source_subcategory_id)||!validId(relation.target_subcategory_id)||relation.source_subcategory_id===relation.target_subcategory_id)throw Error('اختار تخصصين مختلفين.');
+ if(!['similar','complementary'].includes(relation.relationship_type))throw Error('نوع العلاقة غير صالح.');
+ const priority=Number(relation.priority);
+ if(!Number.isInteger(priority)||priority<1||priority>1000)throw Error('الأولوية لازم تكون رقمًا من 1 إلى 1000.');
+ const result=await api.rpc('business_recommendation_admin_save_v1',{
+  p_id:relation.id||null,p_source_subcategory_id:relation.source_subcategory_id,
+  p_target_subcategory_id:relation.target_subcategory_id,p_relationship_type:relation.relationship_type,
+  p_priority:priority,p_is_active:relation.is_active!==false
+ },{timeoutMs:12000,diagnosticScope:'business-recommendations-admin'});
+ const data=Array.isArray(result)?result[0]:result;
+ if(!data||data.state!=='saved'||!data.id)throw Error('لم يؤكد الخادم حفظ العلاقة.');
+ return data;
+};
 window.nargisSetSectionVisibility=async function(id,enabled,revision){
  if(!/^[a-z][a-z0-9_]{1,39}$/.test(String(id||''))||typeof enabled!=='boolean'||!Number.isSafeInteger(Number(revision)))throw Error('بيانات القسم غير صالحة.');
  const rows=await api.rpc('admin_set_app_section_visibility',{p_section_id:id,p_enabled:enabled,p_expected_revision:Number(revision)});
@@ -562,6 +585,13 @@ window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){
  return {demo,hasMore:rows.length>24,offers:rows.slice(0,24).map(row=>demo?{id:String(row.id),title:String(row.item||''),description:String(row.description||''),business:String(row.name||''),area:areaName(row.area_id),price:row.price,oldPrice:null,url:'#demo-store/'+encodeURIComponent(row.id),report:null}:{id:String(row.id),businessId:String(row.business_id||''),title:String(row.title||''),description:String(row.description||''),business:String(row.businesses?.name||'نشاط محلي'),area:areaName(row.businesses?.area_id),price:row.price,oldPrice:row.old_price,endsAt:row.ends_at,url:'#listing/offer/'+encodeURIComponent(row.id),report:'#report/offer_id/'+encodeURIComponent(row.id)})};
 };
 window.nargisOfferCategories=async({signal}={})=>{const rows=await api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'},{signal});if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}const active=new Set(rows.map(x=>x.id));return categories.filter(row=>businessCategories.has(row[0])&&active.has(row[0])).map(([id,label])=>({id,label}));};
+window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
+ if(!id||typeof id!=='string'||id.length>80)return [];
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ const rows=await api.rpc('business_related_recommendations_v1',{p_business_id:id},{signal});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ return Array.isArray(rows)?rows.filter(row=>row&&row.id&&row.id!==id).slice(0,8):[];
+};
 window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}={}){
  if(!validId(id))return {state:'unavailable'};
  const page=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=10000?Number(value):0;

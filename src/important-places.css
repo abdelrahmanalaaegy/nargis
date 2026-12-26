@@ -35,3 +35,22 @@
 .mall-recommendations{margin:24px 0;display:grid;gap:14px}.mall-recommendations>header h2{margin:0 0 5px;font-size:18px}.mall-recommendations>header p{margin:0;color:#687084;font-size:13px}.mall-recommendation-group{padding:15px;border:1px solid #e8e4f0;border-radius:18px;background:#fff;display:grid;gap:12px}.mall-recommendation-heading{display:flex;align-items:center;gap:12px}.mall-recommendation-heading>div{display:grid;gap:4px}.mall-recommendation-heading b{font-size:15px}.mall-recommendation-heading small{color:#6b6680;font-size:12px}.mall-recommendation-group h3{margin:0;font-size:14px;color:#43218f}.mall-recommendation-businesses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mall-recommendation-businesses a{min-width:0;display:grid;gap:5px;padding:12px;border:1px solid #eeeaf5;border-radius:13px;color:inherit;text-decoration:none;background:#faf9fd}.mall-recommendation-businesses a b{font-size:13px}.mall-recommendation-businesses a small{font-size:11px;color:#697084;line-height:1.5;overflow-wrap:anywhere}
 .mall-admin-panel{margin:20px 0;padding:16px;display:grid;gap:14px}.mall-admin-panel>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.mall-admin-panel>header h2{margin:0 0 6px;font-size:18px}.mall-admin-panel>header p{margin:0;color:#647084;font-size:13px;line-height:1.6}.mall-admin-panel h3{margin:8px 0 0;font-size:15px}
 @media(max-width:420px){.mall-recommendation-businesses{grid-template-columns:1fr}.mall-admin-panel>header{flex-direction:column}.mall-admin-panel>header .btn{width:100%}}
+
+
+.business-recommendation-admin{display:grid;gap:16px;margin:18px 0;padding:18px;min-width:0}
+.business-recommendation-admin>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.business-recommendation-admin>header h2{margin:0 0 6px}
+.business-recommendation-admin>header p{margin:0;color:var(--muted,#64748b);line-height:1.7}
+.business-recommendation-stats,.business-recommendation-meta{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;color:var(--muted,#64748b);font-size:.9rem}
+.business-recommendation-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,.4fr);gap:12px}
+.business-recommendation-toolbar input,.business-recommendation-toolbar select{width:100%;min-width:0}
+.business-recommendation-list{display:grid;gap:10px}
+.business-recommendation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:14px}
+.business-recommendation-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.business-recommendation-pair b{overflow-wrap:anywhere}
+.business-recommendation-pair span{color:var(--muted,#64748b)}
+.business-recommendation-row .business-recommendation-meta{grid-column:1;grid-row:2}
+.business-recommendation-row>.btn{grid-column:2;grid-row:1 / span 2;white-space:nowrap}
+@media(max-width:520px){.business-recommendation-admin{padding:14px}.business-recommendation-toolbar{grid-template-columns:1fr}.business-recommendation-row{grid-template-columns:minmax(0,1fr)}.business-recommendation-row .business-recommendation-meta{grid-column:1;grid-row:auto}.business-recommendation-row>.btn{grid-column:1;grid-row:auto;width:100%}}
+
+.business-recommendation-admin .field-hint{margin:-8px 0 4px;color:#687084;font-size:12px;line-height:1.7}

@@ -1,0 +1,60 @@
+name: NARGIS smart related recommendations — isolated PostgreSQL 17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261226020000_business_related_recommendations.sql'
+      - 'supabase/migrations/20261226030000_business_recommendation_admin.sql'
+      - 'src/business-recommendation-admin-panel.jsx'
+      - 'src/important-places.jsx'
+      - 'src/important-places.css'
+      - 'reference-ui.js'
+      - 'backend.js'
+      - 'scripts/legacy-role-split.mjs'
+      - 'tests/business-recommendation-admin.test.cjs'
+      - 'tests/sql/business-related-recommendations-fixture.sql'
+      - 'tests/sql/business-related-recommendations-assertions.sql'
+      - '.github/workflows/nargis-smart-related-recommendations.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres-17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_recommendations
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_recommendations"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_recommendations
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated taxonomy and activity fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-fixture.sql
+      - name: Apply dynamic mall directory migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226010000_dynamic_commercial_venues_and_mall_link.sql
+      - name: Apply recommendation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226020000_business_related_recommendations.sql
+      - name: Apply admin-managed recommendation relations migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226030000_business_recommendation_admin.sql
+      - name: Verify matching, ranking, privacy, and anonymous RPC access
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql

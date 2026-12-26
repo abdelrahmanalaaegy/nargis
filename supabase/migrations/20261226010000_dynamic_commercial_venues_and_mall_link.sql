@@ -10,8 +10,8 @@ create table if not exists public.commercial_venues (
  is_approved boolean not null default false,
  is_active boolean not null default true,
  sort_order integer not null default 100,
- created_by uuid not null default auth.uid(),
- updated_by uuid not null default auth.uid(),
+ created_by uuid null default auth.uid(),
+ updated_by uuid null default auth.uid(),
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  unique(venue_type,name)
