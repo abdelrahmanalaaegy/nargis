@@ -26,12 +26,12 @@ test('home feeds and role dashboards retain their previous visible data during r
 
 test('resident ad slots exist only for active campaigns with preloaded creatives',()=>{
  const ads=read('src/smart-ads-ui.jsx'),home=read('src/resident-home-workspace.jsx');
- assert.doesNotMatch(ads,/smart-ad-reserved/);
- assert.match(ads,/await Promise\\.all\\(Object\\.values\\(next\\)/);
- assert.match(ads,/await image\\.decode\\(\\)/);
- assert.doesNotMatch(home,/reserve=\\{homeAds\\.state==='loading'\\}/);
- assert.match(ads,/if\\(!match\\?\\.campaign\\)return null/);
- assert.match(ads,/if\\(failed\\|\\|!href\\|\\|!media\\?\\.source\\)return null/);
+ assert.ok(!ads.includes('smart-ad-reserved'));
+ assert.ok(ads.includes('await Promise.all(Object.values(next)'));
+ assert.ok(ads.includes('await image.decode()'));
+ assert.ok(!home.includes("reserve={homeAds.state==='loading'}"));
+ assert.ok(ads.includes('if(!match?.campaign)return null;'));
+ assert.ok(ads.includes('if(failed||!href||!media?.source)return null;'));
 });
 test('directory and offers refresh paths report completion and retain existing offers on failure',()=>{
  assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshTaskDone/);
