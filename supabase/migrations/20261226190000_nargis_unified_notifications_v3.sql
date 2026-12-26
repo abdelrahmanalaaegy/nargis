@@ -155,8 +155,19 @@ begin
     set muted_categories=excluded.muted_categories,
         push_enabled=excluded.push_enabled,
         updated_at=now();
+
+  update nargis_growth_private.push_jobs_v1 j
+    set state='dead',finished_at=now(),lease_token=null,lease_until=null
+  from nargis_growth_private.push_subscriptions_v1 s
+  left join public.smart_notice_inbox_v1 n on n.id=j.notice_id
+  where j.subscription_id=s.id and s.user_id=auth.uid() and s.app_role=p_role
+    and j.state in ('pending','leased')
+    and (
+      not p_push_enabled
+      or (n.id is not null and n.category<>'system' and n.category=any(p_muted_categories))
+    );
   return true;
-end $$;
+end $;
 revoke all on function public.save_notification_delivery_preferences_v3(text,text[],boolean)
   from public,anon,authenticated;
 grant execute on function public.save_notification_delivery_preferences_v3(text,text[],boolean)
@@ -716,7 +727,9 @@ begin
     where j.notice_id=n.id and n.recipient_id=new.id and n.app_role='resident'
       and n.target_area_id is not null and n.target_area_id is distinct from new.area_id
       and j.state in ('pending','leased');
-  elsif tg_table_name='businesses' and old.area_id is distinct from new.area_id then
+  elsif tg_table_name='businesses' and (
+    old.area_id is distinct from new.area_id or old.deleted_at is distinct from new.deleted_at
+  ) then
     update nargis_growth_private.push_jobs_v1 j
       set state='dead',finished_at=now(),lease_token=null,lease_until=null
     from public.smart_notice_inbox_v1 n
@@ -735,8 +748,38 @@ drop trigger if exists nargis_cancel_stale_area_push_v3 on public.profiles;
 create trigger nargis_cancel_stale_area_push_v3 after update of area_id on public.profiles
   for each row execute function nargis_growth_private.cancel_stale_area_push_v3();
 drop trigger if exists nargis_cancel_stale_area_push_v3 on public.businesses;
-create trigger nargis_cancel_stale_area_push_v3 after update of area_id on public.businesses
+create trigger nargis_cancel_stale_area_push_v3 after update of area_id,deleted_at on public.businesses
   for each row execute function nargis_growth_private.cancel_stale_area_push_v3();
+
+-- Removing the last eligible profile or admin membership revokes its app role
+-- subscription immediately; FK cascade removes every queued device job.
+create function nargis_growth_private.revoke_role_push_subscription_v3()
+returns trigger language plpgsql security definer set search_path='' as $
+begin
+  if tg_table_name='profiles' then
+    delete from nargis_growth_private.push_subscriptions_v1
+      where user_id=old.id and app_role='resident';
+  elsif tg_table_name='admin_members' then
+    delete from nargis_growth_private.push_subscriptions_v1
+      where user_id=old.user_id and app_role='control';
+  elsif tg_table_name='businesses' and not exists(
+    select 1 from public.businesses b where b.owner_id=old.owner_id and b.deleted_at is null
+  ) then
+    delete from nargis_growth_private.push_subscriptions_v1
+      where user_id=old.owner_id and app_role='business';
+  end if;
+  return old;
+end $;
+revoke all on function nargis_growth_private.revoke_role_push_subscription_v3() from public,anon,authenticated;
+drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.profiles;
+create trigger nargis_revoke_role_push_subscription_v3 after delete on public.profiles
+  for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
+drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.admin_members;
+create trigger nargis_revoke_role_push_subscription_v3 after delete on public.admin_members
+  for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
+drop trigger if exists nargis_revoke_role_push_subscription_v3 on public.businesses;
+create trigger nargis_revoke_role_push_subscription_v3 after delete on public.businesses
+  for each row execute function nargis_growth_private.revoke_role_push_subscription_v3();
 
 -- Exact unread count for the active app role; the same RLS area rules apply.
 create function public.notification_unread_count_v3(p_role text)
