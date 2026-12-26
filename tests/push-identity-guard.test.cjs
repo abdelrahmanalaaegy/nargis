@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 const workerSource=fs.readFileSync('sw.js','utf8');
-const migration=fs.readFileSync('supabase/migrations/20261226190000_nargis_push_recipient_identity_guard_v1.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261226172313_nargis_push_recipient_identity_guard_v1.sql','utf8');
 const edge=fs.readFileSync('supabase/functions/nargis-smart-push-v1/index.ts','utf8');
 const uiSource=fs.readFileSync('reference-ui.js','utf8');
 const userA='10000000-0000-4000-8000-000000000001';
