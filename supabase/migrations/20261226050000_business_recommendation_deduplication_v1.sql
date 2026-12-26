@@ -75,6 +75,7 @@ as $function$
    and target.status='approved'
    and target.paused=false
    and target.deleted_at is null
+   and target.mall_place_id is null
   left join public.business_subcategories sub
     on sub.id=target.subcategory_id
    and sub.category_id=target.category_id
