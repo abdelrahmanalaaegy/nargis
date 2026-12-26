@@ -1,4 +1,6 @@
 -- Curated, taxonomy-driven recommendations for public business detail pages.
+create schema if not exists nargis_private;
+grant usage on schema nargis_private to anon,authenticated;
 create table if not exists public.business_recommendation_relations (
   source_subcategory_id uuid not null references public.business_subcategories(id) on delete cascade,
   target_subcategory_id uuid not null references public.business_subcategories(id) on delete cascade,
@@ -100,7 +102,7 @@ join public.business_subcategories target on target.name=mapping.target_name and
 on conflict(source_subcategory_id,target_subcategory_id) do update
 set relationship_type=excluded.relationship_type,priority=excluded.priority,is_active=true,updated_at=now();
 
-create or replace function public.business_related_recommendations_v1(p_business_id uuid)
+create or replace function nargis_private.business_related_recommendations_v1(p_business_id uuid)
 returns table (
  id uuid,
  name text,
@@ -157,6 +159,21 @@ as $function$
  from candidates
  order by candidates.recommendation_tier,candidates.area_priority,candidates.recommendation_priority,candidates.name
  limit 8;
+$function$;
+revoke all on function nargis_private.business_related_recommendations_v1(uuid) from public;
+grant execute on function nargis_private.business_related_recommendations_v1(uuid) to anon,authenticated;
+
+create or replace function public.business_related_recommendations_v1(p_business_id uuid)
+returns table (
+ id uuid,name text,category_id text,subcategory_id uuid,subcategory_name text,
+ area_id text,description text,public_location text,match_reason text
+)
+language sql
+stable
+security invoker
+set search_path=''
+as $function$
+ select * from nargis_private.business_related_recommendations_v1(p_business_id)
 $function$;
 revoke all on function public.business_related_recommendations_v1(uuid) from public;
 grant execute on function public.business_related_recommendations_v1(uuid) to anon,authenticated;
