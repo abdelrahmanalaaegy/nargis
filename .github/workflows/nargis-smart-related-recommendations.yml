@@ -26,7 +26,7 @@ permissions:
 jobs:
   isolated-postgres-17:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -58,6 +58,18 @@ jobs:
         run: |
           npm ci
           npm test
+      - name: Build isolated resident browser preview
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: npm run build
+      - name: Install isolated browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Verify resident recommendations and mall exclusion on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
