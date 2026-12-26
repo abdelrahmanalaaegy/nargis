@@ -63,6 +63,6 @@ test('resident important-place search and category filters stay inside the admin
  assert.doesNotMatch(ui,/nargisOpenDirectory|openSmartSearch/,'important places must never navigate into the merchant directory');
  assert.match(ui,/setCategory\(id\)/,'category cards must filter the important_places feed');
  assert.match(ui,/setSubmittedQuery\(query\.trim\(\)\)/,'search must apply against the local approved places feed');
- assert.match(ui,/rows\.filter\(r=>\(category==='all'\|\|r\.category===category\)/,'results must be filtered from important-place rows only');
+ assert.match(ui,/rows\.filter\(r=>r\.category!=='mall'&&\(category==='all'\|\|r\.category===category\)/,'results must be filtered from ordinary important-place rows only; malls use their dedicated directory');
  assert.match(ui,/إدارة النرجس فقط/,'resident copy must clarify the admin-published source');
 });
