@@ -325,3 +325,22 @@ BEGIN
   END IF;
 END
 $assert$;
+-- A revoked session must fail closed for the private acceptance lookup.
+RESET ROLE;
+DELETE FROM auth.sessions
+WHERE id='92000000-0000-4000-8000-000000000001';
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
+SET ROLE authenticated;
+DO $assert$
+BEGIN
+  BEGIN
+    PERFORM nargis_private.merchant_terms_accepted_v1(auth.uid());
+    RAISE EXCEPTION 'revoked session unexpectedly passed merchant terms acceptance lookup';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$assert$;
+RESET ROLE;
+
