@@ -49,23 +49,20 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Verify isolated PostgreSQL 17
         run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17\.'
-      - name: Build isolated offer-photo and lifecycle RLS fixture
-        run: |
-          if [ -f tests/sql/merchant-offer-controls-v1-fixture.sql ]; then
-            psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-fixture.sql
-          else
-            psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-fixture.sql
-          fi
+      - name: Build isolated offer-photo RLS fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-fixture.sql
       - name: Apply existing owner predicate and new offer-photo migration
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql
-          if [ -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql ]; then
-            psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
-          fi
       - name: Verify owner access and public moderation boundary
-        run: |
-          psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
-          if [ -f tests/sql/merchant-offer-controls-v1-assertions.sql ]; then
-            psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
-          fi
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
+      - name: Seed lifecycle-specific offer and photo
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-seed.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-seed.sql
+      - name: Apply merchant offer lifecycle migration
+        if: hashFiles('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
+      - name: Verify merchant offer lifecycle and resident visibility
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-assertions.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
