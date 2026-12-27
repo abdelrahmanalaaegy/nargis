@@ -52,6 +52,7 @@ CREATE TABLE public.listing_photos_v5 (
   CHECK (num_nonnulls(catalog_id,offer_id)=1)
 );
 
+ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_photos_v5 ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.businesses, public.catalog_items, public.offers TO anon, authenticated;
 GRANT SELECT ON public.admin_members TO authenticated;
