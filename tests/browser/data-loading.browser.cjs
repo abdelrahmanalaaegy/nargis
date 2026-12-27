@@ -600,6 +600,9 @@ async function businessStartup(browser) {
 
     const path = url.pathname;
     requestTrace.push(request.method() + ' ' + path + (url.searchParams.has('limit') ? ' limit=' + url.searchParams.get('limit') : ''));
+    if (request.method() === 'POST' && path === '/rest/v1/rpc/merchant_terms_status_v1') {
+      return reply(route, 200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+    }
     if (path === '/auth/v1/user') {
       timing.userStartedAt ||= Date.now();
       await sleep(50);
