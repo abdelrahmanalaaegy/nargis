@@ -76,6 +76,30 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
   btn.disabled=true;btn.setAttribute('aria-busy','true');try{const reason=reviewReason14(article,next);await write05(table,{status:next,review_reason:reason},{[meta.key]:'eq.'+id,status:'eq.'+row.status,review_revision:'eq.'+row.review_revision},'PATCH');window.nargisSuccessV51?.('تم حفظ قرار المراجعة');if(current(v))route();}catch(err){btn.disabled=false;btn.removeAttribute('aria-busy');const note=article.querySelector('.mod-note');note.textContent=err.message?.startsWith('اذكر')?err.message:'تعذر تحديث الحالة. راجع الصلاحية أو حدّث القائمة.';}
  });
 }
+
+async function adminGlobalSearch07(v,rawQuery=''){
+ if(!await needAdmin(v))return;
+ let query='';try{query=decodeURIComponent(String(rawQuery||''))}catch{query=String(rawQuery||'')}
+ query=query.replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,80);
+ const labels={businesses:'الأنشطة',catalog_items:'المنتجات والخدمات',offers:'العروض',community_posts:'المنشورات',request_replies:'الردود',business_verifications:'طلبات التوثيق',reports:'البلاغات',loyalty_programs:'برامج الولاء',group_campaigns:'الشراء الجماعي',entity_photos:'الصور',moderation_appeals:'الاعتراضات',account_requests:'طلبات الحسابات',accounts:'الحسابات'};
+ const states={pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف',resolved:'تمت المعالجة',dismissed:'تم الحفظ',account:'حساب'};
+ const rows=query.length>=2?await api.rpc('admin_global_search_v1',{p_query:query}):[];
+ if(!Array.isArray(rows))throw Error('تعذر تنفيذ البحث');
+ const html='<a class="back" href="#admin-center">‹ لوحة الإدارة</a><h1>نتائج البحث</h1>'+
+  '<form id="admin-global-search07" class="panel"><label class="field">ابحث في كل الإدارة<input name="q" type="search" maxlength="80" minlength="2" required value="'+esc(query)+'" placeholder="اسم نشاط، منتج، عرض، حساب أو بلاغ"></label><button class="btn">بحث</button></form>'+
+  (query.length<2?empty('اكتب حرفين على الأقل',''):rows.length?'<p class="muted">عدد النتائج: '+new Intl.NumberFormat('ar-EG').format(rows.length)+'</p><div class="admin-global-search-results07">'+rows.map(row=>{
+   const href=typeof row.target_hash==='string'&&row.target_hash.startsWith('#')?row.target_hash:'#admin-center';
+   const title=String(row.title||labels[row.entity_type]||'نتيجة');
+   const subtitle=String(row.subtitle||'');
+   const date=row.created_at?new Date(row.created_at).toLocaleDateString('ar-EG'):'';
+   return '<article class="panel admin-global-search-result07"><div><small>'+esc(labels[row.entity_type]||'نتيجة')+'</small><h2>'+esc(title)+'</h2>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'<span class="tag">'+esc(states[row.status]||row.status||'')+'</span>'+(date?'<time>'+esc(date)+'</time>':'')+'</div><a class="btn secondary" href="'+esc(href)+'">فتح النتيجة</a></article>';
+  }).join('')+'</div>':empty('لا توجد نتائج مطابقة','جرّب كلمة أقصر أو جزءًا من الاسم.'))+
+  '<p role="status" class="muted" aria-live="polite"></p>';
+ if(!setView(v,html))return;
+ const form=main.querySelector('#admin-global-search07');
+ if(form)form.onsubmit=event=>{event.preventDefault();const value=form.elements.q.value.trim();if(value.length>=2)location.hash='#admin-search/'+encodeURIComponent(value);};
+}
+
 async function admin07(v){
  if(!await needAdmin(v))return;
  setView(v,`<h1>إدارة النرجس</h1><p class="muted">راجع المحتوى المنشور والمعلق والمرفوض والموقوف.</p><div class="feature-grid">${Object.entries(moderationTables).map(([t,m])=>`<a class="panel" href="#moderate/${t}/pending/0"><h2>${esc(m.label)}</h2><span class="tag">مراجعة وإدارة</span></a>`).join('')}<a class="panel" href="#moderate/community_posts/pending/0/news"><h2>أخبار المنطقة</h2><span class="tag">مراجعة اقتراحات الأخبار قبل النشر</span></a><a class="panel" href="#photo-review"><h2>مراجعة الصور</h2></a><a class="panel" href="#audit-log"><h2>سجل المراجعات</h2></a><a class="panel" href="#taxonomy"><h2>التصنيفات الفرعية</h2></a></div>`);
@@ -85,6 +109,7 @@ const route06=route;
 route=function(){
  const [page,kind,state='pending',offset='0',searchQuery='']=(location.hash.slice(1)||'home').split('/');
  if(['admin','review-items','review-community','review05'].includes(page)){location.hash='admin-center';return;}
+ if(page==='admin-search'){const v=++viewVersion;main.textContent='جاري التحميل…';adminGlobalSearch07(v,kind).catch(()=>fail(v));return;}
  if(page==='admin-news-create'){const v=++viewVersion;main.textContent='جاري التحميل…';(async()=>{if(!await needAdmin(v)||!current(v))return;await postForm(v,'news')})().catch(()=>fail(v));return;}
  if(page==='moderate'||page==='admin-center'){const v=++viewVersion;main.textContent='جاري التحميل…';(page==='moderate'?moderate07(v,kind,state,offset,searchQuery):admin07(v)).catch(()=>fail(v));return;}
  return route06();
