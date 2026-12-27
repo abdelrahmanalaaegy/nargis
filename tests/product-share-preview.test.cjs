@@ -25,7 +25,7 @@ test('share version endpoint returns the latest approved photo revision without 
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?version=1'),params:{id},env});
  assert.equal(response.status,200); assert.deepEqual(await response.json(),{revision:2});
  assert.match(response.headers.get('cache-control'),/no-store/);
- assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===60&&item.init.cf.cacheEverything===true));
+ assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===0&&item.init.cf.cacheEverything===false));
 });
 
 test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
