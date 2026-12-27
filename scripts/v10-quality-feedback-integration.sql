@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 \ir ../supabase/v5/007_v10_remaining_integration.sql
 \ir ../supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql
+\ir ../supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql
 begin;
 do $$begin
  if (select provolatile from pg_proc where oid='public.business_rating_feedback(uuid,integer)'::regprocedure)<>'s' then raise exception 'feedback RPC must be STABLE'; end if;
@@ -51,15 +52,38 @@ do $$begin
  if not exists(select 1 from public.business_rating_quality_metrics(null) where business_id='20000000-0000-4000-8000-000000000010' and total_reviews=2 and average_stars=4.5 and low_reviews=0 and pending_comments=1 and approved_comments=0) then raise exception 'admin quality metrics are incorrect'; end if;
 end$$;
 select public.moderate_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','approved');
-do $$begin
- if (select count(*) from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20))<>1 then raise exception 'approved comment not public'; end if;
- if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20) where comment ilike '%quality-resident%') then raise exception 'reviewer identity leaked'; end if;
+do $begin
+ if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'approved comments must remain private'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating')<>1 then raise exception 'moderation audit missing or duplicated'; end if;
-end$$;
+end$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','التقييم لا يعكس تجربة العميل الفعلية');
+select public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','التعليق يتضمن ادعاء غير صحيح عن الخدمة');
+do $begin
+ begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','بلاغ مكرر'); raise exception 'duplicate rating report accepted';
+ exception when unique_violation then null; end;
+end$;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+do $declare v_hide uuid; v_delete uuid; begin
+ if (select count(*) from public.admin_business_rating_reports(null,0))<>2 then raise exception 'admin cannot read rating reports'; end if;
+ select report_id into v_hide from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000003';
+ select report_id into v_delete from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000005';
+ perform public.resolve_business_rating_report(v_hide,'hide');
+ perform public.resolve_business_rating_report(v_delete,'delete');
+ if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments must never be public'; end if;
+ if not exists(select 1 from nargis_private.business_ratings where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='rejected') then raise exception 'admin hide action did not hide rating'; end if;
+ if exists(select 1 from nargis_private.business_ratings where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
+ if (select count(*) from nargis_private.business_rating_reports where status='resolved')<>2 then raise exception 'report resolution history missing'; end if;
+ if (select count(*) from public.moderation_audit where entity_type='business_rating_report')<>2 then raise exception 'rating report audit missing'; end if;
+end$;
 reset role;
 set role anon;
 do $$begin
- if (select count(*) from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20))<>1 then raise exception 'approved public comment not visible to anon'; end if;
+ if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments leaked to anon'; end if;
+ begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','anonymous report'); raise exception 'anonymous rating report was allowed';
+ exception when insufficient_privilege then null; end;
+ begin perform * from public.admin_business_rating_reports(null,0); raise exception 'anonymous report queue was allowed';
+ exception when insufficient_privilege then null; end;
  begin perform * from public.business_rating_quality_metrics('20000000-0000-4000-8000-000000000010'); raise exception 'anonymous quality metrics were allowed';
  exception when insufficient_privilege then null; end;
  begin perform public.reply_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','anonymous reply'); raise exception 'anonymous reply was allowed';
