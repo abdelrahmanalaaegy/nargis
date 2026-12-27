@@ -24,6 +24,12 @@ function validBuilding02(area,value){const s=buildingDigits02(value);return /^[1
 function validName02(value){const s=String(value??'').trim().normalize('NFKC'),letters=s.replace(/[^\p{L}]/gu,'').toLowerCase();if(s.length<2||s.length>60||!/^\p{L}[\p{L}\p{M} .'-]*$/u.test(s)||letters.length<2)return false;const words=s.toLowerCase().split(/[\s.'-]+/).map(x=>x.replace(/[^\p{L}]/gu,'')).filter(Boolean);return words.every(w=>w.length>=2&&w.length<=24&&!/(\p{L})\1{2,}/u.test(w)&&!/(\p{L}{2,4})\1{2,}/u.test(w)&&(w.length<8||Math.max(...[...new Set(w)].map(c=>[...w].filter(x=>x===c).length))<=w.length/2));}
 function profileComplete02(profile,role){return role==='control'||!!(validName02(profile?.display_name)&&/^01[0125][0-9]{8}$/.test(profile?.contact_phone||'')&&(role==='resident'?validBuilding02(profile.area_id,profile.building_number):(!profile.building_number||validBuilding02(profile.area_id,profile.building_number))));}
 if(typeof window!=='undefined')window.nargisAdminBusinessComplianceFeed=async function({signal}={}){return api.rpc('admin_business_compliance_feed_v1',{}, {signal,timeoutMs:15000,diagnosticScope:'admin-business-compliance'});};
+if(typeof window!=='undefined')window.nargisAdminMerchantTermsFeed=async function({signal}={}){
+ const raw=await api.rpc('admin_merchant_terms_feed_v1',{}, {signal,timeoutMs:15000,diagnosticScope:'admin-merchant-terms'});
+ const value=Array.isArray(raw)?raw[0]:raw;
+ if(!value||!Array.isArray(value.items))throw Error('تعذر تحميل قائمة موافقات التجار.');
+ return value;
+};
 function continueAccount02(){if(document.body.dataset.appRole==='business'&&storage.get('nargis-preview-intent',false)){storage.set('nargis-preview-intent',false);if(typeof consumeIntent13==='function')consumeIntent13();location.hash='business/new';return true;}const next=typeof consumeIntent13==='function'?consumeIntent13():'';if(next){location.hash=next;return true;}return false;}
 function wireGoogleSignIn02(v,button){
  button.onclick=async()=>{
