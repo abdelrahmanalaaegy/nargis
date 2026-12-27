@@ -65,6 +65,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run authenticated merchant browser tests with mocked Supabase
         run: node tests/e2e/merchant-authenticated.cjs
+      - name: Verify merchant terms consent gate and admin acceptance lists with mocked Supabase
+        run: node tests/browser/merchant-terms-acceptance.browser.cjs
+      - name: Verify authenticated merchant legacy routes on mobile
+        run: node tests/browser/business-legacy-routes.browser.cjs
       - name: Verify three role entries and static safety
         run: |
           node --check dist/legacy-runtime.js
