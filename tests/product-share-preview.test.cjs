@@ -11,7 +11,7 @@ test('product preview metadata is escaped and includes crawler image metadata',a
 });
 test('product share redirects browser users to the real in-app detail route',async()=>{
  const {onRequest}=await load(); const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'Mozilla/5.0 Chrome/130 Safari/537.36'}}),params:{id}});
- assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id);
+ assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id); assert.match(response.headers.get('cache-control'),/no-store/);
 });
 test('share version endpoint returns the latest approved photo revision without caching',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch,requests=[];
@@ -39,9 +39,10 @@ test('WhatsApp receives approved product metadata and the approved product photo
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1&amp;v=2-[0-9]+/);
+ assert.match(html,/share\/product\/.+\?image=1&amp;v=2-[0-9]+/); assert.match(response.headers.get('cache-control'),/no-store/); assert.match(response.headers.get('vary'),/User-Agent/);
+ seen.length=0;
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
- assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.equal(image.status,200); assert.ok(seen.length>0&&seen.every(u=>u.pathname.endsWith('/listing_photos_v5'))); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.match(image.headers.get('cache-control'),/public/);
  assert.ok((await image.arrayBuffer()).byteLength>0);
  assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id&&u.searchParams.get('order')==='review_revision.desc,id.desc'));
