@@ -242,14 +242,18 @@ test('pending offer photo owner policy does not change public offer-photo visibi
 });
 
 
-test('offer copy limits are enforced by a legacy-safe database migration',()=>{
+test('offer copy limits are enforced without blocking legacy offer maintenance',()=>{
  const migration=fs.readFileSync('supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql','utf8');
  const assertions=fs.readFileSync('tests/sql/merchant-offer-photo-v1-assertions.sql','utf8');
- assert.match(migration,/offers_title_compact_v1[\s\S]*?char_length\(trim\(title\)\) between 2 and 50\) not valid/i);
- assert.match(migration,/offers_description_compact_v1[\s\S]*?char_length\(description\) between 5 and 140\) not valid/i);
- assert.match(assertions,/offers_title_compact_v1[\s\S]*?not convalidated/i);
- assert.match(assertions,/repeat\('x',51\)/);
- assert.match(assertions,/repeat\('x',141\)/);
+ const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
+ assert.match(migration,/enforce_merchant_offer_copy_limits_v1/);
+ assert.match(migration,/char_length\\(trim\\(new.title\\)\\) not between 2 and 50/);
+ assert.match(migration,/char_length\\(new.description\\) not between 5 and 140/);
+ assert.match(assertions,/repeat\\('x',51\\)/);
+ assert.match(assertions,/repeat\\('x',141\\)/);
+ assert.match(assertions,/UPDATE public\\.offers SET starts_at/);
+ assert.match(fixture,/repeat\\('L',60\\)/);
+ assert.match(fixture,/repeat\\('D',150\\)/);
 });
 
 test('merchant offer title and description have compact character limits and card clamps',()=>{
