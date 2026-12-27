@@ -116,7 +116,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
 SET ROLE authenticated;
-DO $
+DO $$
 DECLARE v_count integer; v_status jsonb;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
@@ -129,9 +129,9 @@ BEGIN
     RAISE EXCEPTION 'owner must be able to load the current terms even while business data is hidden: %',v_status;
   END IF;
 END
-$;
+$$;
 SELECT public.accept_business_terms_v1('2026-12-27-v1');
-DO $
+DO $$
 DECLARE v_status jsonb; v_count integer;
 BEGIN
   v_status := public.merchant_terms_status_v1();
@@ -143,13 +143,13 @@ BEGIN
     RAISE EXCEPTION 'owner data must return immediately after acceptance';
   END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SET ROLE anon;
-DO $
+DO $$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
@@ -160,7 +160,7 @@ BEGIN
     RAISE EXCEPTION 'accepted activity did not return to public directory';
   END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
