@@ -102,7 +102,48 @@ async function waitForServer() {
     await page.waitForFunction(() => document.querySelector('.business-compliance-row')?.innerText.includes('مخبز تجريبي'), null, { timeout: 10000 });
     assert.equal(feedCalls, 2, 'refresh must request a new background scan result');
     assert.deepEqual(errors, [], 'admin compliance route must not produce browser runtime errors: ' + errors.join('; '));
-    process.stdout.write('PASS: admin compliance monitor renders scan results, issue details, and refreshes on mobile.\n');
+    const headerScreens = [
+      ['#important-places-admin', '.important-places-admin > header'],
+      ['#admin-sections', '.admin-sections-page > header'],
+      ['#taxonomy', '.taxonomy-review-heading'],
+      ['#business-quality', '.business-compliance-heading'],
+      ['#catalog-archive', '.admin-catalog-archive-heading'],
+      ['#ads-admin', '.admin-merchant-ads-head'],
+      ['#ratings-admin', '.rating-feedback-heading']
+    ];
+    for (const [hash, selector] of headerScreens) {
+      await page.goto(origin + '/control.html' + hash, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('body[data-app-role="control"]', { timeout: 10000 });
+      await page.locator('#ref-header').waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator(selector).waitFor({ state: 'visible', timeout: 15000 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const layout = await page.evaluate(selector => {
+        const app = document.querySelector('#ref-header');
+        const inner = document.querySelector(selector);
+        const appRect = app.getBoundingClientRect();
+        const innerRect = inner.getBoundingClientRect();
+        return {
+          appPosition: getComputedStyle(app).position,
+          innerPosition: getComputedStyle(inner).position,
+          appBottom: appRect.bottom,
+          innerTop: innerRect.top,
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+          innerHeaders: [...document.querySelectorAll('#main header')].map(header => ({
+            className: String(header.className || ''),
+            position: getComputedStyle(header).position
+          }))
+        };
+      }, selector);
+      assert.equal(layout.appPosition, 'sticky', 'application header must remain sticky on ' + hash);
+      assert.notEqual(layout.innerPosition, 'sticky', 'page header must stay in document flow on ' + hash);
+      assert.ok(layout.innerTop >= layout.appBottom - 1,
+        'page header must not overlap the application header on ' + hash + ': ' + JSON.stringify(layout));
+      assert.ok(layout.innerHeaders.every(header => header.position !== 'sticky'),
+        'no inner header may be sticky on ' + hash + ': ' + JSON.stringify(layout.innerHeaders));
+      assert.equal(layout.documentWidth, layout.viewportWidth, 'admin page must not overflow horizontally on ' + hash);
+    }
+    process.stdout.write('PASS: all 7 admin screens with internal headers stay below the sticky app header on mobile.\\n');
     await context.close();
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
