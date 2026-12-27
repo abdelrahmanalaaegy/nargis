@@ -412,43 +412,5 @@ AS $function$
   HAVING count(b.id) > 0
 $function$;
 
--- Do not leave comments reachable for an activity that has been hidden from the directory.
-CREATE OR REPLACE FUNCTION nargis_rating_internal.business_rating_public_comments(
-  p_business_id uuid,
-  p_limit integer DEFAULT 20
-)
-RETURNS TABLE(
-  business_id uuid,
-  business_name text,
-  stars smallint,
-  comment text,
-  owner_reply text,
-  updated_at timestamptz
-)
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-  SELECT r.business_id,b.name,r.stars,r.reason,r.owner_reply,r.updated_at
-  FROM nargis_private.business_ratings r
-  JOIN public.businesses b ON b.id = r.business_id
-  WHERE r.business_id = p_business_id
-    AND r.public_status = 'approved'
-    AND b.status = 'approved'
-    AND NOT b.paused
-    AND nargis_private.merchant_terms_public_visible_v1(b.owner_id)
-    -- Written comments are private: only the activity owner and admins may read them.
-    AND (
-      b.owner_id = (SELECT auth.uid())
-      OR EXISTS (
-        SELECT 1 FROM public.admin_members a
-        WHERE a.user_id = (SELECT auth.uid())
-      )
-    )
-    AND nullif(btrim(r.reason), '') IS NOT NULL
-  ORDER BY r.updated_at DESC
-  LIMIT greatest(0, least(coalesce(p_limit,20),50))
-$function$;
 
 COMMIT;
