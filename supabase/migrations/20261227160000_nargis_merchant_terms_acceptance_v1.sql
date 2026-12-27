@@ -223,11 +223,13 @@ BEGIN
   INTO v_items
   FROM (
     SELECT b.owner_id,
-      count(*)::integer AS business_count,
-      array_agg(DISTINCT b.name ORDER BY b.name) AS business_names,
+      count(*) FILTER (WHERE b.deleted_at IS NULL)::integer AS business_count,
+      coalesce(
+        array_agg(DISTINCT b.name ORDER BY b.name) FILTER (WHERE b.deleted_at IS NULL),
+        ARRAY[]::text[]
+      ) AS business_names,
       max(b.created_at) AS last_activity_at
     FROM public.businesses b
-    WHERE b.deleted_at IS NULL
     GROUP BY b.owner_id
   ) owners
   LEFT JOIN auth.users u ON u.id = owners.owner_id
