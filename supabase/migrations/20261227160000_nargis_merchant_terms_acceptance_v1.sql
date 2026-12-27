@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS nargis_private.merchant_terms_versions (
   version text PRIMARY KEY,
-  terms text[] NOT NULL CHECK (cardinality(terms) = 8),
+  terms text[] NOT NULL CHECK (cardinality(terms) BETWEEN 1 AND 20),
   effective_at timestamptz NOT NULL DEFAULT now(),
   grace_period_days integer NOT NULL DEFAULT 14 CHECK (grace_period_days BETWEEN 1 AND 30),
   is_current boolean NOT NULL DEFAULT false,
