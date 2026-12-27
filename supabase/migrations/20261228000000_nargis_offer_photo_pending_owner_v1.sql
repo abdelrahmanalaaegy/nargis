@@ -1,11 +1,31 @@
 -- Allow the owner to attach a listing photo while an offer is awaiting moderation.
--- Enforce compact offer copy for all new writes without blocking legacy rows.
--- NOT VALID checks still protect INSERT/UPDATE while avoiding a risky rewrite of existing data.
-alter table public.offers
-  add constraint offers_title_compact_v1
-    check (char_length(trim(title)) between 2 and 50) not valid,
-  add constraint offers_description_compact_v1
-    check (char_length(description) between 5 and 140) not valid;
+-- Enforce compact copy on new offers and edited copy fields only.
+-- Legacy offers with longer text remain manageable until their text is edited.
+create or replace function nargis_private.enforce_merchant_offer_copy_limits_v1()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public, nargis_private
+as $
+begin
+  if tg_op = 'INSERT' or new.title is distinct from old.title then
+    if char_length(trim(new.title)) not between 2 and 50 then
+      raise exception 'offer title must contain between 2 and 50 characters' using errcode='23514';
+    end if;
+  end if;
+  if tg_op = 'INSERT' or new.description is distinct from old.description then
+    if char_length(new.description) not between 5 and 140 then
+      raise exception 'offer description must contain between 5 and 140 characters' using errcode='23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists enforce_merchant_offer_copy_limits_v1 on public.offers;
+create trigger enforce_merchant_offer_copy_limits_v1
+before insert or update of title, description on public.offers
+for each row execute function nargis_private.enforce_merchant_offer_copy_limits_v1();
 
 -- Public visibility remains controlled exclusively by listing_photo_public_v5 and offers_public.
 -- Catalog photo writes also honor the administrator archive lock.
