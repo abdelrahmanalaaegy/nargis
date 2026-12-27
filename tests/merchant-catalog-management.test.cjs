@@ -254,7 +254,7 @@ test('offer copy limits are enforced without blocking legacy offer maintenance',
  assert.match(assertions,/UPDATE public\.offers SET starts_at/);
   assert.match(assertions,/updated_rows <> 1/);
   assert.match(assertions,/20000000-0000-0000-0000-000000000006/);
-  assert.match(fixture,/offers_ends_at_check CHECK \\(ends_at > starts_at\\)/);
+  assert.match(fixture,/offers_ends_at_check CHECK \(ends_at > starts_at\)/);
   assert.match(fixture,/20000000-0000-0000-0000-000000000006/);
  assert.match(fixture,/repeat\('L',60\)/);
  assert.match(fixture,/repeat\('D',150\)/);
