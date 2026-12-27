@@ -179,6 +179,8 @@ async function waitForServer() {
         afterSection:[...section.parentElement.children].slice([...section.parentElement.children].indexOf(section)+1).map(style)
       };
     });
+    fs.writeFileSync('artifacts/resident-360/related-bottom-layout.json', JSON.stringify(relatedBottomLayout, null, 2));
+    await page.screenshot({ path: 'artifacts/resident-360/related-bottom.png' });
     process.stdout.write('RESIDENT RELATED BOTTOM LAYOUT ' + JSON.stringify(relatedBottomLayout) + '\\n');
     assert.ok(relatedBottomLayout && relatedBottomLayout.gap >= 0 && relatedBottomLayout.gap <= 28,
       'related rail must be the final visible content immediately above fixed navigation; layout=' + JSON.stringify(relatedBottomLayout));
