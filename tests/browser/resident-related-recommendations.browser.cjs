@@ -127,7 +127,7 @@ async function waitForServer() {
     const railLayout = await rail.evaluate(el => {
       const card = el.querySelector('.resident-related-card');
       const rect = node => { const r=node.getBoundingClientRect(); return {left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}; };
-      return {viewport:{innerWidth,clientWidth:document.documentElement.clientWidth,screenWidth:screen.width,devicePixelRatio},display:getComputedStyle(el).display,flexDirection:getComputedStyle(el).flexDirection,flexWrap:getComputedStyle(el).flexWrap,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,rail:rect(el),firstCard:card?rect(card):null,parent:el.parentElement?{className:el.parentElement.className,display:getComputedStyle(el.parentElement).display,width:el.parentElement.clientWidth,scrollWidth:el.parentElement.scrollWidth}:null};
+      return {viewport:{innerWidth,clientWidth:document.documentElement.clientWidth,screenWidth:screen.width,devicePixelRatio},display:getComputedStyle(el).display,flexDirection:getComputedStyle(el).flexDirection,flexWrap:getComputedStyle(el).flexWrap,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,rail:rect(el),firstCard:card?rect(card):null,parent:el.parentElement?{className:el.parentElement.className,display:getComputedStyle(el.parentElement).display,width:el.parentElement.clientWidth,scrollWidth:el.parentElement.scrollWidth}:null,viewportOverflow:[...document.querySelectorAll('body *')].map(node=>({tag:node.tagName,id:node.id,className:typeof node.className==='string'?node.className:'',rect:(()=>{const r=node.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}})(),width:getComputedStyle(node).width,minWidth:getComputedStyle(node).minWidth,overflowX:getComputedStyle(node).overflowX})).filter(item=>item.rect.right>document.documentElement.clientWidth+1||item.rect.left< -1).slice(0,20)};
     });
     process.stdout.write('RESIDENT RELATED RAIL DIAGNOSTIC ' + JSON.stringify(railLayout) + '\\n');
     assert.ok(railLayout.scrollWidth > railLayout.clientWidth, 'related suggestions must be a horizontal scroll rail; layout=' + JSON.stringify(railLayout));
@@ -161,7 +161,7 @@ async function waitForServer() {
         scrollHeight: document.documentElement.scrollHeight,
         scrollY: Math.round(scrollY),
         root:style(root),shell:style(shell),stage:style(stage),store:style(store),ancestors,
-        shellChildren:[...(shell?.children||[])].map(style),
+        shellChildren:[...(shell?.children||[])].map(style),selectorCheck:{hasSupport:CSS.supports('selector(:has(.resident-store))'),shellMatches:shell?.matches('#root .shell:has(.resident-store)')},
         afterSection:[...section.parentElement.children].slice([...section.parentElement.children].indexOf(section)+1).map(style)
       };
     });
