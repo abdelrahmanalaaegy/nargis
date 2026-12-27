@@ -47,14 +47,15 @@ export function MerchantTermsGate({status,onAccepted,onRetry}) {
 }
 export function MerchantTermsPage({ready}) {
   const [state,setState]=useState({state:'loading'});
+  const [revision,setRevision]=useState(0);
   useEffect(()=>{
     if(!ready)return;
     let active=true;
     window.nargisMerchantTermsStatus?.().then(value=>{if(active)setState(value);}).catch(()=>{if(active)setState({state:'error'});});
     return()=>{active=false;};
-  },[ready]);
+  },[ready,revision]);
   if(state.state==='loading')return <Loading/>;
-  if(state.state==='error')return <main className="merchant-terms-page"><section className="merchant-terms-card"><h1>تعذر تحميل الشروط</h1><button className="btn secondary" type="button" onClick={()=>setState({state:'loading'})}>إعادة المحاولة</button></section></main>;
+  if(state.state==='error')return <main className="merchant-terms-page"><section className="merchant-terms-card"><h1>تعذر تحميل الشروط</h1><button className="btn secondary" type="button" onClick={()=>{setState({state:'loading'});setRevision(x=>x+1);}}>إعادة المحاولة</button></section></main>;
   return <main className="merchant-terms-page">
     <section className="merchant-terms-card">
       <a className="merchant-terms-back" href="#account">‹ الحساب والإعدادات</a>
