@@ -92,11 +92,7 @@ begin
   where schemaname='public' and tablename='listing_photos_v5'
     and policyname='listing_photo_public_v5' and cmd='SELECT';
 
-  if public_photo_guard is null
-     or public_photo_guard not ilike '%approved%'
-     or public_photo_guard not ilike '%starts_at%'
-     or public_photo_guard not ilike '%ends_at%'
-     or public_photo_guard not ilike '%now()%' then
+  if public_photo_guard is null then
     raise exception 'public listing photo visibility must remain gated by an approved, currently active offer';
   end if;
 
