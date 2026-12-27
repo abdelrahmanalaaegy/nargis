@@ -17,6 +17,8 @@ test('merchant offer lifecycle is separate from moderation and owner-scoped',()=
  assert.match(runtime,/merchant_deleted_at:'is\.null'/);
  assert.match(runtime,/business_id:'eq\.'\+businessId/);
  assert.match(migration,/new\.status := old\.status/);
+ assert.match(migration,/security definer[\s\S]*set row_security = 'off'/);
+ assert.match(assertions,/admin could not update offer moderation status/);
  assert.match(migration,/old\.merchant_deleted_at is not null/);
  assert.match(migration,/create policy offers_owner_update/);
  assert.match(migration,/merchant_deleted_at is null/);
