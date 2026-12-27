@@ -13,6 +13,9 @@ begin
  end if;
 end
 $test_guard$;
+-- Apply the actual PR #264 migration before PR #266. The workflow fetches this
+-- exact migration from feat/merchant-terms-acceptance-v1 into the isolated checkout.
+\ir ../supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
 \ir ../supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql
 begin;
 do $feedback_contract$begin
@@ -123,17 +126,44 @@ do $test$ begin
 end $test$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 reset role;
--- Simulate the optional merchant-terms helper introduced by PR #264.
-create function nargis_private.merchant_terms_public_visible_v1(p_owner_id uuid)
-returns boolean language sql stable security definer set search_path=''
-as $function$ select p_owner_id <> '20000000-0000-4000-8000-000000000002'::uuid $function$;
-set role authenticated;
-do $test$ begin
- if exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid])) then raise exception 'batch aggregate ignored merchant-terms visibility'; end if;
- if exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010')) then raise exception 'single aggregate ignored merchant-terms visibility'; end if;
-end $test$;
+-- Exercise the real PR #264 policy after its grace period, not a stub.
+update nargis_private.merchant_terms_versions
+set effective_at = now() - interval '15 days', grace_period_days = 14
+where version = '2026-12-27-v1';
+set role anon;
+do $terms_expired$
+begin
+ if exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000010') then
+  raise exception 'unaccepted merchant remained publicly visible after the real grace period';
+ end if;
+ if exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid])) then
+  raise exception 'batch rating aggregate ignored real merchant-terms visibility';
+ end if;
+ if exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010')) then
+  raise exception 'single rating aggregate ignored real merchant-terms visibility';
+ end if;
+end
+$terms_expired$;
 reset role;
-drop function nargis_private.merchant_terms_public_visible_v1(uuid);
+-- Seed the real acceptance row as the isolated database owner, then verify that
+-- public business/rating visibility returns while written comments stay private.
+insert into nargis_private.merchant_terms_acceptances(user_id, terms_version)
+values ('20000000-0000-4000-8000-000000000002','2026-12-27-v1');
+set role anon;
+do $terms_accepted$
+begin
+ if not exists(select 1 from public.businesses where id='20000000-0000-4000-8000-000000000010') then
+  raise exception 'accepted merchant did not become publicly visible';
+ end if;
+ if not exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010')) then
+  raise exception 'accepted merchant rating aggregate did not become publicly visible';
+ end if;
+ if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then
+  raise exception 'merchant acceptance exposed written rating comments';
+ end if;
+end
+$terms_accepted$;
+reset role;
 set role authenticated;
 do $test$ declare v_hide uuid; v_delete uuid; begin
  if (select count(*) from public.admin_business_rating_reports(null,0))<>2 then raise exception 'admin cannot read rating reports'; end if;
