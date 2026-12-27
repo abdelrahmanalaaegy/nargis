@@ -56,6 +56,48 @@ ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_photos_v5 ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.businesses, public.catalog_items, public.offers TO anon, authenticated;
 GRANT SELECT ON public.admin_members TO authenticated;
+GRANT INSERT(business_id,title,description,price,old_price,starts_at,ends_at),
+      UPDATE(title,description,price,old_price,starts_at,ends_at,status)
+ON public.offers TO authenticated;
+
+CREATE POLICY offers_public ON public.offers
+FOR SELECT TO anon, authenticated
+USING (
+  status='approved' AND starts_at<=now() AND ends_at>now()
+  AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id=business_id AND b.status='approved')
+);
+CREATE POLICY offers_owner_read ON public.offers
+FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.businesses b WHERE b.id=business_id AND b.owner_id=(SELECT auth.uid())));
+CREATE POLICY offers_admin_read ON public.offers
+FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid())));
+CREATE POLICY offers_owner_insert ON public.offers
+FOR INSERT TO authenticated
+WITH CHECK (
+  status='pending' AND EXISTS (
+    SELECT 1 FROM public.businesses b
+    WHERE b.id=business_id AND b.owner_id=(SELECT auth.uid()) AND b.status='approved'
+  )
+);
+CREATE POLICY offers_owner_update ON public.offers
+FOR UPDATE TO authenticated
+USING (
+  status<>'suspended' AND EXISTS (
+    SELECT 1 FROM public.businesses b
+    WHERE b.id=business_id AND b.owner_id=(SELECT auth.uid()) AND b.status='approved'
+  )
+)
+WITH CHECK (
+  status='pending' AND EXISTS (
+    SELECT 1 FROM public.businesses b
+    WHERE b.id=business_id AND b.owner_id=(SELECT auth.uid()) AND b.status='approved'
+  )
+);
+CREATE POLICY offers_admin_update ON public.offers
+FOR UPDATE TO authenticated
+USING (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid())))
+WITH CHECK (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid())));
 GRANT SELECT ON public.listing_photos_v5 TO anon, authenticated;
 GRANT INSERT, UPDATE ON public.listing_photos_v5 TO authenticated;
 
