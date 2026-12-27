@@ -1,0 +1,62 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const runtime=fs.readFileSync('reference-ui.js','utf8');
+const legacy=fs.readFileSync('n03.js','utf8');
+const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
+const resident=fs.readFileSync('src/resident-offers.jsx','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql','utf8');
+const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
+const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
+
+test('merchant offer lifecycle is separate from moderation and owner-scoped',()=>{
+ assert.match(fixture,/ALTER TABLE public\.offers ENABLE ROW LEVEL SECURITY/);
+ assert.match(fixture,/CREATE POLICY offers_owner_read/);
+ assert.match(runtime,/window\.nargisSetBusinessOfferState=async function/);
+ assert.match(runtime,/merchant_deleted_at:'is\.null'/);
+ assert.match(runtime,/business_id:'eq\.'\+businessId/);
+ assert.match(migration,/new\.status := old\.status/);
+ assert.match(migration,/security definer[\s\S]*set row_security = 'off'/);
+ assert.match(assertions,/admin could not update offer moderation status/);
+ assert.match(migration,/old\.merchant_deleted_at is not null/);
+ assert.match(migration,/create policy offers_owner_update/);
+ assert.match(migration,/merchant_deleted_at is null/);
+ assert.match(assertions,/merchant changed the moderation decision/);
+});
+
+test('until-sold-out offers have no expiry and remain discoverable until paused or deleted',()=>{
+ assert.match(runtime,/untilSoldOut=form\.until_sold_out===true/);
+ assert.match(runtime,/ends_at:untilSoldOut\?null:end\.toISOString\(\)/);
+ assert.match(legacy,/lifecycleFilter='or\(until_sold_out\.eq\.true,ends_at\.gt\.'\+offerNow\+'\)'/);
+ assert.match(runtime,/params.merchant_enabled='eq.true'/);
+ assert.match(runtime,/params.merchant_deleted_at='is.null'/);
+ assert.doesNotMatch(legacy,/p\.ends_at='gt\.'/);
+ assert.match(migration,/alter column ends_at drop not null/);
+ assert.match(migration,/until_sold_out or ends_at > now\(\)/);
+ assert.match(workspace,/العرض مستمر حتى نفاد الكمية/);
+ assert.match(workspace,/disabled=\{item\.until_sold_out\}/);
+ assert.match(resident,/حتى نفاد الكمية/);
+ assert.match(assertions,/enabled until-sold-out offer is not publicly visible/);
+});
+
+test('merchant pause and soft delete also hide the public offer photo',()=>{
+ assert.match(migration,/merchant_enabled\s+and merchant_deleted_at is null/);
+ assert.match(migration,/drop policy if exists listing_photo_public_v5/);
+ assert.match(migration,/o\.merchant_deleted_at is null/);
+ assert.match(workspace,/إيقاف العرض/);
+ assert.match(workspace,/تشغيل العرض/);
+ assert.match(workspace,/حذف العرض/);
+ assert.match(workspace,/disabled=\{Boolean\(offerActionId\)\}/);
+ assert.match(runtime,/businessManageFeedCache\.delete\(user\.id\+'\|'\+businessId\)/);
+ assert.match(assertions,/paused offer photo is publicly visible/);
+ assert.match(assertions,/deleted offer photo is publicly visible/);
+});
+
+test('merchant offer lifecycle CI applies the migrations in sequence on isolated PostgreSQL',()=>{
+ const workflow=fs.readFileSync('.github/workflows/merchant-offer-photo-v1.yml','utf8');
+ assert.match(workflow,/supabase\/postgres:17/);
+ assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
+ assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
+ assert.match(workflow,/merchant-offer-controls-v1-assertions\.sql/);
+});
