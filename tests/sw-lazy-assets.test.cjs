@@ -24,7 +24,7 @@ test('optional images are cached only after an actual successful request',()=>{
  assert.match(handler,/await c\.match\(request\)/);
  assert.match(handler,/await fetch\(request\)/);
  assert.match(handler,/response\.ok/);
- assert.match(handler,/image\//);
+ assert.ok(handler.includes('image\\/'),'image content type is checked');
  assert.match(handler,/await c\.put\(request,response\.clone\(\)\)/);
  assert.match(sw,/u\.pathname\.includes\('\/assets\/'\)/);
 });
