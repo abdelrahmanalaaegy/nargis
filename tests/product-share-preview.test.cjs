@@ -11,7 +11,7 @@ test('product preview metadata is escaped and includes crawler image metadata',a
 });
 test('product share redirects browser users to the real in-app detail route',async()=>{
  const {onRequest}=await load(); const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'Mozilla/5.0 Chrome/130 Safari/537.36'}}),params:{id}});
- assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id);
+ assert.equal(response.status,302); assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/#listing/product/'+id); assert.match(response.headers.get('cache-control'),/no-store/);
 });
 test('share version endpoint returns the latest approved photo revision without caching',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch,requests=[];
@@ -39,9 +39,10 @@ test('WhatsApp receives approved product metadata and the approved product photo
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(response.status,200); const html=await response.text(); assert.match(html,/شوف منتج تجريبي \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1&amp;v=2-[0-9]+/);
+ assert.match(html,/share\/product\/.+\?image=1&amp;v=2-[0-9]+/); assert.match(response.headers.get('cache-control'),/no-store/); assert.match(response.headers.get('vary'),/User-Agent/);
+ seen.length=0;
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
- assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
+ assert.equal(image.status,200); assert.ok(seen.some(u=>u.pathname.endsWith('/catalog_items'))); assert.ok(seen.some(u=>u.pathname.endsWith('/businesses'))); assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5'))); assert.equal(image.headers.get('content-type'),'image/webp');
  assert.match(image.headers.get('cache-control'),/public/);
  assert.ok((await image.arrayBuffer()).byteLength>0);
  assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id&&u.searchParams.get('order')==='review_revision.desc,id.desc'));
@@ -98,7 +99,7 @@ test('WhatsApp product HTML survives an unavailable photo lookup and uses the br
  const html=await response.text();
  assert.match(html,/شوف منتج بدون تحميل الصورة \| النرجس/);
  assert.match(html,/share\/preview\/product\?image=1&amp;v=20261226-1/);
- assert.match(response.headers.get('cache-control'),/public/);
+ assert.match(response.headers.get('cache-control'),/no-store/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=stable-1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
 });
@@ -114,4 +115,18 @@ test('product version endpoint falls back to revision zero when photo lookup is 
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?version=1'),params:{id},env});
  assert.equal(response.status,200); assert.deepEqual(await response.json(),{revision:0});
+});
+
+
+test('product image endpoint does not expose a photo after its parent product is no longer public',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch;
+ globalThis.fetch=async input=>{const u=new URL(input);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',review_revision:2,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
+ assert.equal(response.status,404);
 });
