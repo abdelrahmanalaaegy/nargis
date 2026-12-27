@@ -57,6 +57,9 @@ test('existing businesses remain visible during grace, then hide from public rea
  assert.match(migration,/nargis_rating_internal\.business_rating_summary/);
  assert.doesNotMatch(migration,/CREATE OR REPLACE FUNCTION nargis_rating_internal\.business_rating_public_comments/); // Written-comment privacy belongs to PR2.
  assert.match(migration,/merchant_terms_public_visible_v1\(b\.owner_id\)/);
+ assert.match(migration,/Fail closed: no configured current version means no public visibility/);
+ assert.match(migration,/SELECT EXISTS \([\s\S]*?FROM nargis_private\.merchant_terms_versions v[\s\S]*?WHERE v\.is_current[\s\S]*?now\(\) < v\.effective_at/);
+ assert.doesNotMatch(migration,/SELECT NOT EXISTS \([\s\S]*?merchant_terms_versions WHERE is_current/);
  assert.match(migration,/nargis_merchant_terms_insert_guard_v1/);
  assert.match(migration,/nargis_merchant_terms_update_guard_v1/);
  assert.match(migration,/nargis_business_not_deleted_anon_v1 ON public\.ad_campaigns_v1/);
