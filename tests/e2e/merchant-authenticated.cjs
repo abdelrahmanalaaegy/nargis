@@ -229,7 +229,6 @@ async function main() {
     await page.getByRole('button', { name: 'التالي: بيانات التواصل' }).click();
     await page.locator('input[name="public_phone"]').fill('01012345678');
     await page.locator('details.business-social-fields > summary').click();
-    await page.locator('input[type="checkbox"]').last().check();
     await page.locator('input[placeholder="https://facebook.com/..."]').fill('https://facebook.com/test-shop');
     await page.locator('input[placeholder="https://instagram.com/..."]').fill('https://instagram.com/test-shop');
     await page.locator('input[placeholder="https://tiktok.com/@..."]').fill('https://tiktok.com/@test-shop');
