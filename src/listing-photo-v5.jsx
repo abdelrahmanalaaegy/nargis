@@ -26,7 +26,7 @@ export function ListingPhoto({kind,id,className='',fallback=null,alt='',onOpen})
  },[kind,id,key]);
  const open=()=>{if(!onOpen)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?`فتح ${alt||'الصورة'}`:undefined} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key?<img src={photo.src} alt={alt} loading="lazy" decoding="async"/>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
+ return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?`فتح ${alt||'الصورة'}`:undefined} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key?<img src={photo.src} alt={alt} loading="lazy" decoding="async" onError={()=>setPhoto(null)}/>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
