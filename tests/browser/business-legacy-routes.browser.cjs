@@ -64,7 +64,7 @@ async function waitForServer() {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: '00000000-0000-4000-8000-000000000093', display_name: 'تاجر تجريبي', area_id: 'n1', contact_phone: '01012345678', building_number: '12' }]) });
         }
         if (path === '/rest/v1/rpc/merchant_terms_status_v1') {
-          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
         }
         if (path === '/rest/v1/rpc/v5_admin_access_status') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify('none') });
