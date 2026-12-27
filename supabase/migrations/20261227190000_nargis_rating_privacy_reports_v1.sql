@@ -70,6 +70,7 @@ declare
   v_actor uuid := auth.uid();
   v_report_id uuid;
 begin
+  PERFORM nargis_private.require_active_session();
   if v_actor is null then
     raise exception 'authentication required' using errcode='42501';
   end if;
@@ -147,6 +148,7 @@ as $function$
 declare
   v_actor uuid := auth.uid();
 begin
+  PERFORM nargis_private.require_active_session();
   if v_actor is null or not exists (
     select 1 from public.admin_members a where a.user_id=v_actor
   ) then
@@ -207,6 +209,7 @@ declare
   v_report nargis_private.business_rating_reports%rowtype;
   v_old_status text;
 begin
+  PERFORM nargis_private.require_active_session();
   if v_actor is null or not exists (
     select 1 from public.admin_members a where a.user_id=v_actor
   ) then
@@ -323,5 +326,28 @@ as $function$
 $function$;
 revoke all on function nargis_rating_internal.business_rating_summaries(uuid[]) from public;
 grant execute on function nargis_rating_internal.business_rating_summaries(uuid[]) to anon,authenticated;
+
+
+-- Fail closed if any authenticated rating-report SECURITY DEFINER RPC is missing
+-- the same active-session guard required by the project-wide V2 policy.
+DO $rating_report_session_guards$
+DECLARE
+  v_signature text;
+BEGIN
+  FOREACH v_signature IN ARRAY ARRAY[
+    'nargis_private.report_business_rating(uuid,uuid,text)',
+    'nargis_private.admin_business_rating_reports(uuid,integer)',
+    'nargis_private.resolve_business_rating_report(uuid,text)'
+  ]
+  LOOP
+    IF position(
+      'PERFORM nargis_private.require_active_session();'
+      IN pg_get_functiondef(to_regprocedure(v_signature))
+    ) = 0 THEN
+      RAISE EXCEPTION 'Rating-report SECURITY DEFINER function is missing active-session guard: %', v_signature;
+    END IF;
+  END LOOP;
+END
+$rating_report_session_guards$;
 
 commit;
