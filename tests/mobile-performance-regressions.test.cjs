@@ -38,10 +38,7 @@ test('written rating comments stay private without triggering public comment rea
  assert.doesNotMatch(ratings,/IntersectionObserver/);
  assert.doesNotMatch(ratings,/window\.nargisPublicRatingComments/);
  assert.match(ratings,/values:enabled&&result\.key===ids\?result\.values:\{\}/);
- const commentsStart=backend.indexOf('window.nargisPublicRatingComments=');
- const commentsEnd=backend.indexOf('window.nargisRatingQualityMetrics=',commentsStart);
- assert.ok(commentsStart>=0&&commentsEnd>commentsStart);
- assert.doesNotMatch(backend.slice(commentsStart,commentsEnd),/timeoutMs/);
+ assert.match(backend,/window\.nargisPublicRatingComments=async \(businessId,\{signal\}=\{\}\)/);
  assert.match(backend,/business_rating_public_comments/);
  assert.match(backend,/business_rating_public_comments','business_rating_feedback','business_rating_quality_metrics','merchant_metrics','admin_queue_counts/);
 });
