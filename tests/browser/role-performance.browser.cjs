@@ -94,7 +94,12 @@ async function inspectRole(browser, role, path) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
-    if (url.hostname.endsWith('.supabase.co')) return route.abort();
+    if (url.hostname.endsWith('.supabase.co')) {
+      if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1' && route.request().method() === 'POST') {
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }, body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
+      }
+      return route.abort();
+    }
     return route.continue();
   });
 

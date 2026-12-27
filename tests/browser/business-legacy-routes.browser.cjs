@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4176';
+const origin = 'http://localhost:4176';
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4176', '--strictPort'], {
   stdio: 'ignore',
   env: process.env
@@ -39,11 +39,18 @@ async function waitForServer() {
     await page.addInitScript(() => {
       window.__nargisHashTrail = [];
       window.addEventListener('hashchange', () => window.__nargisHashTrail.push(location.hash));
-      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-        access_token: 'synthetic-legacy-route-access',
+      const userId = '00000000-0000-4000-8000-000000000093';
+      const claims = btoa(JSON.stringify({
+        iss: 'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1',
+        ref: 'tvjghotcgsdzafnkeudn',
+        sub: userId,
+        session_id: '92000000-0000-4000-8000-000000000001'
+      }));
+      localStorage.setItem('nargis-session-v2', JSON.stringify({
+        access_token: 'e30.' + claims + '.synthetic-signature',
         refresh_token: 'synthetic-legacy-route-refresh',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
-        user: { id: '00000000-0000-4000-8000-000000000093', email: 'merchant-test@example.invalid' }
+        user: { id: userId, email: 'merchant-test@example.invalid' }
       }));
     });
     await page.route('**/*', async route => {
@@ -55,6 +62,9 @@ async function waitForServer() {
         }
         if (path === '/rest/v1/profiles') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: '00000000-0000-4000-8000-000000000093', display_name: 'تاجر تجريبي', area_id: 'n1', contact_phone: '01012345678', building_number: '12' }]) });
+        }
+        if (path === '/rest/v1/rpc/merchant_terms_status_v1') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
         }
         if (path === '/rest/v1/rpc/v5_admin_access_status') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify('none') });

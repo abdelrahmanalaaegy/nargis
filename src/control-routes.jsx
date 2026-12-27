@@ -31,6 +31,7 @@ const controlLinks=[
   const BroadcastAdmin=React.lazy(()=>import('./broadcast-admin.jsx').then(m=>({default:m.BroadcastAdmin})));
   const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
   const AdminCatalogArchive=React.lazy(()=>import('./admin-catalog-archive.jsx'));
+  const MerchantTermsAdmin=React.lazy(()=>import('./merchant-terms-admin.jsx'));
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
@@ -42,6 +43,7 @@ const controlLinks=[
       {(routeHash==='#ads-admin'||routeHash==='#growth-admin')&&<LazyRoute key={routeHash}><UnifiedAds ready={legacyReady}/></LazyRoute>}
       {routeHash==='#broadcast-admin'&&<LazyRoute key={routeHash}><BroadcastAdmin ready={legacyReady}/></LazyRoute>}
       {routeHash.startsWith('#ratings-admin')&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role="control" ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
+      {routeHash==='#merchant-terms-admin'&&<LazyRoute key={routeHash}><MerchantTermsAdmin ready={legacyReady}/></LazyRoute>}
       {routeHash==='#admin-center'&&<LazyRoute key={routeHash}><ControlHome active ready={legacyReady}/></LazyRoute>}
     </>;
   };

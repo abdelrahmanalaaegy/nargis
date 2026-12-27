@@ -1,7 +1,7 @@
 name: Nargis V2 React build and role-entry checks
 on:
   push:
-    branches: [work/nargis-reference-ui, work/nargis-merchant-premium-redesign-v1, work/nargis-business-home-photo-resilience-v1, work/nargis-merchant-operations-v1]
+    branches: [work/nargis-reference-ui, work/nargis-merchant-premium-redesign-v1, work/nargis-business-home-photo-resilience-v1, work/nargis-merchant-operations-v1, feat/merchant-terms-acceptance-v1]
     paths:
       - '.github/workflows/n29-roles.yml'
       - 'src/**'
@@ -40,12 +40,12 @@ permissions:
   contents: read
 jobs:
   build-and-check:
-    if: github.repository == 'abdelrahmanalaaegy/nargis' && (github.ref == 'refs/heads/work/nargis-reference-ui' || github.ref == 'refs/heads/work/nargis-merchant-premium-redesign-v1' || github.ref == 'refs/heads/work/nargis-business-home-photo-resilience-v1' || github.ref == 'refs/heads/work/nargis-merchant-operations-v1')
+    if: github.repository == 'abdelrahmanalaaegy/nargis' && (github.ref == 'refs/heads/work/nargis-reference-ui' || github.ref == 'refs/heads/work/nargis-merchant-premium-redesign-v1' || github.ref == 'refs/heads/work/nargis-business-home-photo-resilience-v1' || github.ref == 'refs/heads/work/nargis-merchant-operations-v1' || github.ref == 'refs/heads/feat/merchant-terms-acceptance-v1')
     runs-on: ubuntu-24.04
     env:
       # Build-only placeholder: this workflow never connects to Supabase.
       NARGIS_PHONE_STAGING: '1'
-      NARGIS_PHONE_STAGING_URL: 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co'
+      NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
       NARGIS_PHONE_STAGING_KEY: 'sb_publishable_ci_placeholder_key_000000'
     timeout-minutes: 20
     steps:
@@ -65,6 +65,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run authenticated merchant browser tests with mocked Supabase
         run: node tests/e2e/merchant-authenticated.cjs
+      - name: Verify merchant terms consent gate and admin acceptance lists with mocked Supabase
+        run: node tests/browser/merchant-terms-acceptance.browser.cjs
+      - name: Verify authenticated merchant legacy routes on mobile
+        run: node tests/browser/business-legacy-routes.browser.cjs
       - name: Verify three role entries and static safety
         run: |
           node --check dist/legacy-runtime.js

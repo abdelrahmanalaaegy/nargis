@@ -735,6 +735,20 @@ window.nargisSaveBusiness=async function(id,form){
  if(selected.length){try{await api.rpc('save_business_directory_sections',{p_business_id:savedBusiness.id,p_section_ids:selected});}catch(cause){const error=new Error('تم حفظ بيانات النشاط بالفعل، لكن تعذر تحديث الأدلة التي يظهر فيها. لا تعِد إرسال النشاط؛ راجع أنشطتي وتواصل مع الدعم لتصحيح الأدلة.');error.code='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED';error.businessId=savedBusiness.id;error.savedBusiness=savedBusiness;error.cause=cause;throw error;}}
  return savedBusiness;
 };
+window.nargisMerchantTermsStatus=async function({signal}={}){
+ const raw=await api.rpc('merchant_terms_status_v1',{}, {signal,timeoutMs:10000,diagnosticScope:'merchant-terms-status'});
+ const value=Array.isArray(raw)?raw[0]:raw;
+ if(!value||!['required','accepted'].includes(value.state)||typeof value.version!=='string'||!Array.isArray(value.terms)||value.terms.length<1)throw Error('تعذر التحقق من موافقة شروط التجار.');
+ return value;
+};
+window.nargisAcceptMerchantTerms=async function(version){
+ if(typeof version!=='string'||!version.trim())throw Error('نسخة الشروط غير صالحة.');
+ const raw=await api.rpc('accept_business_terms_v1',{p_version:version},{timeoutMs:12000,diagnosticScope:'merchant-terms-acceptance'});
+ const value=Array.isArray(raw)?raw[0]:raw;
+ if(value?.state!=='accepted'||value.version!==version||!value.accepted_at)throw Error('لم يؤكد الخادم تسجيل الموافقة.');
+ window.dispatchEvent(new Event('nargis-merchant-terms-updated'));
+ return value;
+};
 window.nargisMallSuggestionSubmit=async function(name,address='',details=''){
  const value=String(name||'').trim();if(value.length<2||value.length>120)throw Error('اكتب اسم المول بشكل صحيح.');
  const result=await api.rpc('mall_suggestion_submit_v1',{p_name:value,p_address:String(address||'').trim()||null,p_details:String(details||'').slice(0,600)},{timeoutMs:12000,diagnosticScope:'mall-suggestion'});

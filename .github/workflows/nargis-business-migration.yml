@@ -1,14 +1,14 @@
 name: NARGIS business schema migration — isolated PostgreSQL 17
 on:
   push:
-    branches: [work/nargis-merchant-operations-v1]
+    branches: [work/nargis-merchant-operations-v1, feat/merchant-terms-acceptance-v1]
     paths:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
       - 'tests/merchant-redesign-contract.test.cjs'
       - '.github/workflows/nargis-business-migration.yml'
   pull_request:
-    branches: [work/nargis-performance-repair-v1]
+    branches: [work/nargis-performance-repair-v1, main]
     paths:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
@@ -206,6 +206,33 @@ jobs:
           echo "Applying ${#migrations[@]} tracked migration files to isolated Supabase PostgreSQL 17."
           for migration in "${migrations[@]}"; do
             migration_name="$(basename "$migration")"
+            if [[ "$migration_name" == "20261210070400_nargis_listing_photos_v5_baseline.sql" ]]; then
+              # The isolated clean DB does not replay the historical manual catalog soft-delete column.
+              # Production already has this column; seed it only in this disposable migration-test database.
+              docker exec "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "ALTER TABLE public.catalog_items ADD COLUMN IF NOT EXISTS merchant_deleted_at timestamptz"
+            fi
+            if [[ "$migration_name" == "20261224150325_nargis_rawnaq_superadmin_control_allowlist_v1.sql" ]]; then
+              # Seed the canonical activity referenced by this data migration in the disposable CI database only.
+              docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+              INSERT INTO auth.users(id,email,created_at,updated_at)
+              VALUES ('690b7849-de04-476a-b608-a85b610df24e','ci-rawnaq-owner@example.invalid',now(),now())
+              ON CONFLICT (id) DO NOTHING;
+              DO $$
+              DECLARE v_category text; v_area text;
+              BEGIN
+                SELECT id INTO v_category FROM public.categories WHERE business_enabled ORDER BY id LIMIT 1;
+                SELECT id INTO v_area FROM public.areas ORDER BY id LIMIT 1;
+                IF v_category IS NULL OR v_area IS NULL THEN
+                  RAISE EXCEPTION 'isolated migration fixture is missing a category or area for the canonical allowlist activity';
+                END IF;
+                INSERT INTO public.businesses(id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status)
+                VALUES ('690b7849-de04-476a-b608-a85b610df24e','690b7849-de04-476a-b608-a85b610df24e',
+                  'CI Rawnaq allowlist target','Isolated migration-chain fixture.',v_category,v_area,'01012345678',true,'approved')
+                ON CONFLICT (id) DO NOTHING;
+              END
+              $$;
+          SQL
+            fi
             if [[ "$migration_name" == "20261210070710_nargis_cleanup_v2_foreign_key_indexes.sql" ]]; then
               relation_exists="$(docker exec "$container" psql -U supabase_admin -d postgres -Atc "SELECT to_regclass('nargis_private.admin_access_requests_v5') IS NOT NULL")"
               if [[ "$relation_exists" != "t" ]]; then
@@ -222,3 +249,8 @@ jobs:
           container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
           test -n "$container"
           docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/business-social-delete-full-chain-assertions.sql
+      - name: Assert merchant terms acceptance, 14-day visibility, and unchanged account deletion behavior
+        run: |
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-terms-acceptance-assertions.sql

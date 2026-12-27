@@ -91,12 +91,14 @@ async function waitForServer(origin) {
             });
             if (request.method() === 'OPTIONS') return reply(204, null);
             const mockedReadOnlyPosts = new Set([
+              '/rest/v1/rpc/merchant_terms_status_v1',
               '/rest/v1/rpc/business_rating_feedback',
               '/rest/v1/rpc/get_my_business_compliance_v1',
               '/rest/v1/rpc/notification_unread_count_v3',
               '/functions/v1/nargis-startup-diagnostics-v1'
             ]);
             if (request.method() === 'POST' && mockedReadOnlyPosts.has(url.pathname)) {
+              if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1') return reply(200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
               if (url.pathname === '/rest/v1/rpc/notification_unread_count_v3') return reply(200, 0);
               return reply(200, url.pathname.endsWith('nargis-startup-diagnostics-v1') ? { ok: true, isolated: true } : []);
             }

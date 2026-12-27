@@ -14,10 +14,12 @@ const businessState={pending:'قيد المراجعة',approved:'منشور',rej
   const MerchantGrowth=React.lazy(()=>import('./merchant-ads-v2.jsx'));
   const RatingFeedback=React.lazy(()=>import('./rating-feedback.jsx').then(m=>({default:m.RatingFeedback})));
   const BusinessPhotoWorkspace=React.lazy(()=>import('./business-photo-workspace.jsx').then(m=>({default:m.BusinessPhotoWorkspace})));
+  const MerchantTermsPage=React.lazy(()=>import('./merchant-terms.jsx').then(m=>({default:m.MerchantTermsPage})));
 
   return function BusinessRoutes({routeHash,legacyReady}) {
     return <>
       {routeHash==='#growth'&&<LazyRoute key={routeHash}><MerchantGrowth ready={legacyReady}/></LazyRoute>}
+      {routeHash==='#merchant-terms'&&<LazyRoute key={routeHash}><MerchantTermsPage ready={legacyReady}/></LazyRoute>}
       {routeHash.startsWith('#rating-feedback/')&&<LazyRoute key={routeHash}><RatingFeedback key={routeHash} role="business" ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {routeHash==='#mine'&&<LazyRoute key={routeHash}><BusinessHome active ready={legacyReady}/></LazyRoute>}
       {(routeHash==='#business/new'||routeHash.startsWith('#edit/'))&&<LazyRoute key={routeHash}><BusinessForm key={'business-form:'+routeHash} active ready={legacyReady} routeHash={routeHash} shared={{Icon}}/></LazyRoute>}
