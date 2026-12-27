@@ -56,7 +56,7 @@ async function interceptSupabase(page){
   if(!url.hostname.endsWith('.supabase.co'))return route.continue();
   if(url.hostname!==supabaseHost)return route.abort();
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'}});
-  if(request.method()==='POST'&&url.pathname==='/rest/v1/rpc/merchant_terms_status_v1')return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' })});
+  if(request.method()==='POST'&&url.pathname==='/rest/v1/rpc/merchant_terms_status_v1')return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' })});
   if(request.method()!=='GET')return route.fulfill({status:405,contentType:'application/json',body:JSON.stringify({message:'All writes are blocked in this local preview test.'})});
   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,OPTIONS','access-control-allow-headers':'*'};
   if(url.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({id:userId})});
