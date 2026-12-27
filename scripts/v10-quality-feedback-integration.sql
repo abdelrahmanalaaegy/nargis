@@ -34,6 +34,14 @@ create table if not exists public.listing_photos_v5 (
   catalog_id uuid,
   offer_id uuid
 );
+create table if not exists public.app_sections (
+  id uuid primary key default gen_random_uuid(),
+  is_enabled boolean not null default true
+);
+create table if not exists public.business_directory_sections (
+  business_id uuid not null,
+  section_id uuid not null
+);
 -- Apply the actual PR #264 migration before PR #266. The workflow fetches this
 -- exact migration from feat/merchant-terms-acceptance-v1 into the isolated checkout.
 \ir ../supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
