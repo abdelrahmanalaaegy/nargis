@@ -284,3 +284,29 @@ BEGIN
   END IF;
 END
 $assert$;
+
+DO $assert$
+DECLARE
+  v_owner_not_null boolean;
+  v_owner_fk text;
+BEGIN
+  SELECT is_nullable='NO' INTO v_owner_not_null
+  FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='businesses' AND column_name='owner_id';
+
+  SELECT pg_get_constraintdef(c.oid) INTO v_owner_fk
+  FROM pg_constraint c
+  WHERE c.conrelid='public.businesses'::regclass
+    AND c.confrelid='auth.users'::regclass
+    AND c.contype='f'
+    AND c.conkey=ARRAY[
+      (SELECT attnum FROM pg_attribute
+       WHERE attrelid='public.businesses'::regclass AND attname='owner_id')
+    ]::smallint[];
+
+  IF v_owner_not_null IS DISTINCT FROM true OR v_owner_fk NOT LIKE '%ON DELETE CASCADE%' THEN
+    RAISE EXCEPTION 'merchant terms must preserve required owner_id and ON DELETE CASCADE; not_null=%, fk=%',
+      v_owner_not_null,v_owner_fk;
+  END IF;
+END
+$assert$;
