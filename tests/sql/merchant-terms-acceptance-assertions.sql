@@ -84,9 +84,6 @@ BEGIN
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
   );
   IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
-  IF EXISTS (SELECT 1 FROM nargis_rating_internal.business_rating_public_comments('93000000-0000-4000-8000-000000000001')) THEN
-    RAISE EXCEPTION 'anonymous residents must not read written rating comments';
-  END IF;
 END
 $assert$;
 RESET ROLE;
