@@ -10,9 +10,9 @@ RETURNS integer
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path=''
-AS $
+AS $$
   SELECT 0;
-$;
+$$;
 REVOKE ALL ON FUNCTION nargis_private.refresh_business_compliance_findings_v1() FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION nargis_private.normalize_business_name_v1(p_name text)
