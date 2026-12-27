@@ -3,12 +3,12 @@
 \ir ../supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql
 \ir ../supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql
 begin;
-do $$begin
+do $feedback_contract$begin
  if (select provolatile from pg_proc where oid='public.business_rating_feedback(uuid,integer)'::regprocedure)<>'s' then raise exception 'feedback RPC must be STABLE'; end if;
  if (select prosecdef from pg_proc where oid='public.business_rating_feedback(uuid,integer)'::regprocedure) then raise exception 'feedback RPC wrapper must remain SECURITY INVOKER'; end if;
  if (select provolatile from pg_proc where oid='public.business_rating_quality_metrics(uuid)'::regprocedure)<>'s' then raise exception 'quality metrics RPC must be STABLE'; end if;
  if (select prosecdef from pg_proc where oid='public.business_rating_quality_metrics(uuid)'::regprocedure) then raise exception 'quality metrics RPC wrapper must remain SECURITY INVOKER'; end if;
-end$;
+end $feedback_contract$;
 do $session_guard_tests$
 declare
  v_signature text;
