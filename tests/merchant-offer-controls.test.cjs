@@ -120,6 +120,7 @@ test('new authenticated merchants can insert both offer end modes and legacy off
  assert.match(assertions,/assert_owner_offer_insert_modes/);
  assert.match(assertions,/finite-duration offer/);
  assert.match(assertions,/until-sold-out offer/);
+ assert.match(fixture,/id uuid PRIMARY KEY DEFAULT gen_random_uuid\(\)/);
  assert.match(legacy,/maxlength="\$\{offer\?50:100\}"/);
  assert.match(legacy,/maxlength="\$\{offer\?140:500\}"/);
  assert.match(legacy,/length>50[\s\S]*length<5[\s\S]*length>140/);
