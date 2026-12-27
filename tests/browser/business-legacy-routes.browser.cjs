@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4176';
+const origin = 'http://localhost:4176';
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4176', '--strictPort'], {
   stdio: 'ignore',
   env: process.env
