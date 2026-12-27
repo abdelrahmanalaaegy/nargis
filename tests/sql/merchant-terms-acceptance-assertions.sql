@@ -303,6 +303,36 @@ BEGIN
 END
 $assert$;
 
+-- No configured current terms version must fail closed for every public surface.
+UPDATE nargis_private.merchant_terms_versions SET is_current=false WHERE is_current;
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
+SET ROLE anon;
+DO $assert$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'no current terms version must hide all public business rows; found %',v_count;
+  END IF;
+  IF nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'no current terms version must fail closed in related-content lookup';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM nargis_public_lookup.visible_business_ids
+    WHERE business_id IN ('93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002')
+  ) THEN
+    RAISE EXCEPTION 'no current terms version must fail closed in visible_business_ids';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.business_rating_summary('93000000-0000-4000-8000-000000000001')) THEN
+    RAISE EXCEPTION 'no current terms version must fail closed in public rating summaries';
+  END IF;
+END
+$assert$;
+RESET ROLE;
+
 DO $assert$
 DECLARE
   v_owner_not_null boolean;
