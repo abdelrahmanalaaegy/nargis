@@ -98,7 +98,7 @@ async function waitForServer(origin) {
               '/functions/v1/nargis-startup-diagnostics-v1'
             ]);
             if (request.method() === 'POST' && mockedReadOnlyPosts.has(url.pathname)) {
-              if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1') return reply(200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+              if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1') return reply(200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
               if (url.pathname === '/rest/v1/rpc/notification_unread_count_v3') return reply(200, 0);
               return reply(200, url.pathname.endsWith('nargis-startup-diagnostics-v1') ? { ok: true, isolated: true } : []);
             }
