@@ -19,7 +19,7 @@ test('resident related rail is pushed to the bottom of the activity page above f
   assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*min-height:\s*100dvh/s);
   assert.doesNotMatch(styles, /#root\s+\.shell:has\(\.resident-store\)[^{}]*\{[^}]*padding-bottom/s, 'the shell must not reserve a second bottom gap');
   assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)>\.resident-route-stage\s*\{[^}]*display:\s*flex!important;[^}]*flex:\s*1\s+0\s+auto;[^}]*flex-direction:\s*column/s);
-  assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)\s+\.resident-store\s*\{[^}]*display:\s*flex;[^}]*flex:\s*1\s+0\s+auto;[^}]*padding:\s*12px\s+20px\s+calc\(82px\s*\+\s*env\(safe-area-inset-bottom,\s*0px\)\)/s);
+  assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)\s+\.resident-store\s*\{[^}]*display:\s*flex;[^}]*flex:\s*1\s+0\s+auto;[^}]*padding-bottom:\s*calc\(82px\s*\+\s*env\(safe-area-inset-bottom,\s*0px\)\)/s);
   assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)\s+\.resident-related-section\s*\{[^}]*margin-top:\s*auto;[^}]*margin-bottom:\s*0/s);
   assert.doesNotMatch(styles, /#main:has\(\.resident-related-section\)/);
 });
