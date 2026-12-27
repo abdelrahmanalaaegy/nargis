@@ -223,7 +223,7 @@ async function inspectRole(browser, role, path) {
         openActionWhiteSpace: getComputedStyle(document.querySelector('.control-queue-open')).whiteSpace
       }));
       assert.equal(adminData.visibleTotal, '٤', 'admin summary should render the returned queue total');
-      assert.equal(adminData.visibleQueueCards, 10, 'all counted admin moderation queues should render');
+      assert.equal(adminData.visibleQueueCards, 3, 'only the three admin moderation queues with positive pending counts should render; zero-count queues must stay hidden');
        assert.equal(adminData.openAction, 'فتح القائمة', 'each queue card must expose its open action');
        assert.equal(adminData.openActionWhiteSpace, 'nowrap', 'the open action must not wrap on mobile');
       assert.ok(adminData.feedStartedAt > 0 && adminData.feedResolvedAt >= adminData.feedStartedAt, 'admin feed timing should be captured');
