@@ -26,7 +26,7 @@ async function waitForServer() {
     await waitForServer();
     fs.mkdirSync('artifacts/resident-360', { recursive: true });
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     await context.addInitScript(() => localStorage.setItem('nargis-demo', 'false'));
     const page = await context.newPage();
     const errors = [];
@@ -71,7 +71,8 @@ async function waitForServer() {
           { id: selfId, name: 'النشاط نفسه', category_id: 'shops', area_id: 'n1', match_reason: 'نشاط مشابه' },
           { id: '00000000-0000-4000-8000-000000000102', name: 'نشاط مشابه للاختبار', category_id: 'shops', subcategory_name: 'بقالة', area_id: 'n1', match_reason: 'نشاط مشابه' },
           { id: '00000000-0000-4000-8000-000000000103', name: 'خدمة مكملة للاختبار', category_id: 'services', subcategory_name: 'صيانة', area_id: 'n2', match_reason: 'خدمة مكملة' },
-          { id: '00000000-0000-4000-8000-000000000104', name: 'نشاط ثالث للاختبار', category_id: 'shops', subcategory_name: 'متجر', area_id: 'n1', match_reason: 'نشاط مشابه' }
+          { id: '00000000-0000-4000-8000-000000000104', name: 'نشاط ثالث للاختبار', category_id: 'shops', subcategory_name: 'متجر', area_id: 'n1', match_reason: 'نشاط مشابه' },
+          { id: '00000000-0000-4000-8000-000000000105', name: 'نشاط رابع للاختبار', category_id: 'shops', subcategory_name: 'سوبر ماركت', area_id: 'n1', match_reason: 'نشاط مشابه' }
         ]);
       }
       if (path.startsWith('/rest/v1/')) return respond([]);
@@ -113,10 +114,11 @@ async function waitForServer() {
     if (!(await section.isVisible().catch(() => false))) {
       throw new Error('Recommendation section did not render: ' + JSON.stringify({ rpcRequests, businessRequests, supabaseRequests, pageText: (await page.locator('body').innerText().catch(() => '')).slice(0, 2200), trace: await page.evaluate(() => window.__recommendationTestTrace || null), errors }));
     }
-    assert.equal(await section.locator('.resident-related-card').count(), 3, 'all three other eligible businesses should be shown; the source business must be removed');
+    assert.equal(await section.locator('.resident-related-card').count(), 4, 'all four other eligible businesses should be shown; the source business must be removed');
     assert.equal(await section.getByText('نشاط مشابه للاختبار').count(), 1, 'similar recommendation must render once');
     assert.equal(await section.getByText('خدمة مكملة للاختبار').count(), 1, 'complementary recommendation must render once');
     assert.equal(await section.getByText('نشاط ثالث للاختبار').count(), 1, 'third recommendation must render once');
+    assert.equal(await section.getByText('نشاط رابع للاختبار').count(), 1, 'fourth recommendation must render once');
     assert.equal(await section.getByText('نشاط مشابه', { exact: true }).count(), 0, 'repeated match reasons must not render');
     assert.equal(await section.getByText('خدمة مكملة', { exact: true }).count(), 0, 'repeated match reasons must not render');
     const rail = section.locator('.resident-related-grid');
@@ -125,7 +127,7 @@ async function waitForServer() {
     const railLayout = await rail.evaluate(el => {
       const card = el.querySelector('.resident-related-card');
       const rect = node => { const r=node.getBoundingClientRect(); return {left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}; };
-      return {display:getComputedStyle(el).display,flexDirection:getComputedStyle(el).flexDirection,flexWrap:getComputedStyle(el).flexWrap,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,rail:rect(el),firstCard:card?rect(card):null,parent:el.parentElement?{className:el.parentElement.className,display:getComputedStyle(el.parentElement).display,width:el.parentElement.clientWidth,scrollWidth:el.parentElement.scrollWidth}:null};
+      return {viewport:{innerWidth,clientWidth:document.documentElement.clientWidth,screenWidth:screen.width,devicePixelRatio},display:getComputedStyle(el).display,flexDirection:getComputedStyle(el).flexDirection,flexWrap:getComputedStyle(el).flexWrap,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,rail:rect(el),firstCard:card?rect(card):null,parent:el.parentElement?{className:el.parentElement.className,display:getComputedStyle(el.parentElement).display,width:el.parentElement.clientWidth,scrollWidth:el.parentElement.scrollWidth}:null};
     });
     process.stdout.write('RESIDENT RELATED RAIL DIAGNOSTIC ' + JSON.stringify(railLayout) + '\\n');
     assert.ok(railLayout.scrollWidth > railLayout.clientWidth, 'related suggestions must be a horizontal scroll rail; layout=' + JSON.stringify(railLayout));
