@@ -206,6 +206,11 @@ jobs:
           echo "Applying ${#migrations[@]} tracked migration files to isolated Supabase PostgreSQL 17."
           for migration in "${migrations[@]}"; do
             migration_name="$(basename "$migration")"
+            if [[ "$migration_name" == "20261210070400_nargis_listing_photos_v5_baseline.sql" ]]; then
+              # The isolated clean DB does not replay the historical manual catalog soft-delete column.
+              # Production already has this column; seed it only in this disposable migration-test database.
+              docker exec "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "ALTER TABLE public.catalog_items ADD COLUMN IF NOT EXISTS merchant_deleted_at timestamptz"
+            fi
             if [[ "$migration_name" == "20261210070710_nargis_cleanup_v2_foreign_key_indexes.sql" ]]; then
               relation_exists="$(docker exec "$container" psql -U supabase_admin -d postgres -Atc "SELECT to_regclass('nargis_private.admin_access_requests_v5') IS NOT NULL")"
               if [[ "$relation_exists" != "t" ]]; then
