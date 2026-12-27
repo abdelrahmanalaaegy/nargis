@@ -1,4 +1,4 @@
-/* Loaded with the resident activity route, never deferred to the directory screen. */
+/* Resident activity detail: keep the related rail as the final content above fixed navigation. */
 .resident-related-section{width:100%;max-width:100%;min-width:0;overflow:hidden;margin-top:22px}
 .resident-related-section .resident-section-head{margin-bottom:10px}
 .resident-related-section .resident-section-head h2{margin:0}
@@ -20,5 +20,9 @@
 .resident-related-card .resident-business-photo-fallback .category-art{width:72px;height:72px}
 @media(max-width:420px){.resident-related-card{flex-basis:128px;width:128px;min-width:128px;max-width:128px}}
 
-/* Keep only the real fixed bottom-nav clearance on activity pages. */
-#main:has(.resident-related-section){padding-bottom:calc(69px + env(safe-area-inset-bottom))!important}
+/* One layout owner: cancel the generic shell gap and leave only a small safe-area-aware gap below related cards. */
+#root .shell:has(.resident-store){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0!important}
+#root .shell:has(.resident-store)>.resident-route-stage{display:flex!important;flex:1 0 auto;flex-direction:column;width:100%;min-width:0;min-height:0}
+#root .shell:has(.resident-store) .resident-store{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;min-width:0;min-height:calc(100dvh - 68px);box-sizing:border-box;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#root .shell:has(.resident-store) .resident-store>*{min-width:0;max-width:100%;box-sizing:border-box}
+#root .shell:has(.resident-store) .resident-related-section{margin-top:auto;margin-bottom:0}
