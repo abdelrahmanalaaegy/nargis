@@ -257,9 +257,12 @@ DROP POLICY IF EXISTS nargis_merchant_terms_public_read_authenticated_v1 ON publ
 CREATE POLICY nargis_merchant_terms_public_read_authenticated_v1 ON public.businesses
   AS RESTRICTIVE FOR SELECT TO authenticated
   USING (
-    owner_id = (SELECT auth.uid())
+    (owner_id = (SELECT auth.uid()) AND nargis_private.merchant_terms_accepted_v1((SELECT auth.uid())))
     OR EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id = (SELECT auth.uid()))
-    OR nargis_private.merchant_terms_public_visible_v1(owner_id)
+    OR (
+      ((SELECT auth.uid()) IS NULL OR owner_id <> (SELECT auth.uid()))
+      AND nargis_private.merchant_terms_public_visible_v1(owner_id)
+    )
   );
 
 DROP POLICY IF EXISTS nargis_merchant_terms_insert_guard_v1 ON public.businesses;
@@ -297,9 +300,15 @@ AS $function$
     WHERE b.id = p
       AND b.deleted_at IS NULL
       AND (
-        nargis_private.merchant_terms_public_visible_v1(b.owner_id)
-        OR b.owner_id = (SELECT auth.uid())
-        OR EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id = (SELECT auth.uid()))
+        EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id = (SELECT auth.uid()))
+        OR (
+          b.owner_id = (SELECT auth.uid())
+          AND nargis_private.merchant_terms_accepted_v1((SELECT auth.uid()))
+        )
+        OR (
+          ((SELECT auth.uid()) IS NULL OR b.owner_id <> (SELECT auth.uid()))
+          AND nargis_private.merchant_terms_public_visible_v1(b.owner_id)
+        )
       )
   )
 $function$;
