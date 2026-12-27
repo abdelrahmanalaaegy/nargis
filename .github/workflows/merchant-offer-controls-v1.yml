@@ -2,7 +2,7 @@ name: Merchant offer lifecycle controls — isolated PostgreSQL 17
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/merchant-offer-inline-photo-v1]
     paths:
       - 'supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql'
       - 'supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql'
