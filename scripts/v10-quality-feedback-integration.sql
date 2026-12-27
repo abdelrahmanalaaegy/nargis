@@ -19,6 +19,16 @@ create schema if not exists nargis_public_lookup;
 -- The compact V10 fixture predates this production column; model it explicitly
 -- so PR #264's real deleted-business lookup compiles against the same contract.
 alter table public.businesses add column if not exists deleted_at timestamptz;
+-- The compact fixture also omits two related production tables guarded by PR #264.
+create table if not exists public.ad_campaigns_v1 (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid
+);
+create table if not exists public.listing_photos_v5 (
+  id uuid primary key default gen_random_uuid(),
+  catalog_id uuid,
+  offer_id uuid
+);
 -- Apply the actual PR #264 migration before PR #266. The workflow fetches this
 -- exact migration from feat/merchant-terms-acceptance-v1 into the isolated checkout.
 \ir ../supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
