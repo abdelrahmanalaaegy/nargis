@@ -86,10 +86,11 @@ async function waitForServer(){
   const retry=page.getByRole('button',{name:'إعادة حفظ الصورة فقط'});
   assert.equal(await retry.count(),1,'photo-only retry action must be visible after upload failure');
   await retry.click();
-  await page.getByText('تم حفظ صورة العرض بنجاح.',{exact:true}).waitFor({state:'visible',timeout:20000});
-  const final=await page.evaluate(()=>({offerSaves:window.__offerSaveCalls,photoAttempts:window.__offerPhotoAttempts,retryButtons:document.querySelectorAll('.business-form-card button').length}));
+  await page.waitForFunction(expected=>location.hash==='#manage/'+expected,businessId,{timeout:20000});
+  const final=await page.evaluate(()=>({offerSaves:window.__offerSaveCalls,photoAttempts:window.__offerPhotoAttempts,hash:location.hash}));
   assert.equal(final.offerSaves,1,'retry must never submit the offer a second time');
   assert.equal(final.photoAttempts,2,'retry must attempt the photo upload exactly once more');
+  assert.equal(final.hash,'#manage/'+businessId,'successful photo retry must return to the business offer list');
   assert.equal(await retry.count(),0,'successful photo retry must clear the retry action');
   assert.deepEqual(errors,[],'offer photo retry must not produce browser runtime errors: '+errors.join('; '));
   process.stdout.write('PASS: offer save occurs once; failed photo upload retries independently and succeeds without duplicate offer submission.\\n');
