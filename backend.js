@@ -797,6 +797,29 @@ if(typeof window!=='undefined'){
   if(typeof window.dispatchEvent==='function'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('nargis-public-rating-comments-invalidated',{detail:{businessId}}));
   return 'saved';
  };
+ window.nargisReportRating=async (businessId,reviewerId,reason)=>{
+  if(!validRatingId(businessId)||!validRatingId(reviewerId)||typeof reason!=='string'||reason.trim().length<3||reason.trim().length>500)throw Error('اكتب سبب البلاغ من 3 إلى 500 حرف.');
+  if(!api.hasSession())return 'signed-out';
+  const saved=await api.rpc('report_business_rating',{p_business_id:businessId,p_reviewer_id:reviewerId,p_reason:reason.trim()});
+  if(!saved)throw Error('تعذر إرسال البلاغ.');
+  return 'saved';
+ };
+ window.nargisRatingReports=async (businessId=null,offset=0,{signal}={})=>{
+  if(businessId!==null&&!validRatingId(businessId))throw Error('نشاط غير صالح');
+  if(!api.hasSession())return {state:'signed-out',rows:[]};
+  const rows=await api.rpc('admin_business_rating_reports',{p_business_id:businessId,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))},{...(signal?{signal}:{})});
+  return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+ };
+ window.nargisResolveRatingReport=async (reportId,action)=>{
+  if(!validRatingId(reportId)||!['dismiss','hide','delete'].includes(action))throw Error('قرار البلاغ غير صالح');
+  if(!api.hasSession())return 'signed-out';
+  if(await api.rpc('resolve_business_rating_report',{p_report_id:reportId,p_action:action})!==true)throw Error('تعذر حفظ قرار البلاغ');
+  ratingSummaryEpoch++;ratingSummaryCache.clear();
+  for(const entry of ratingSummaryInflight.values())entry.controller.abort();
+  ratingSummaryInflight.clear();
+  if(typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('nargis-rating-summaries-invalidated'));
+  return 'saved';
+ };
  window.nargisRatingQualityMetrics=async (businessId,{signal}={})=>{
   if(businessId!==null&&!validRatingId(businessId))throw Error('نشاط غير صالح');
   if(!api.hasSession())return {state:'signed-out',rows:[]};
