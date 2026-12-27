@@ -40,10 +40,10 @@ test('WhatsApp receives a stable canonical URL without the incoming cache-buster
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?v=1798377983142',{headers:{'user-agent':'WhatsApp/2.22.20.72 A'}}),params:{id},env});
  assert.equal(response.status,200);
  const html=await response.text();
- assert.match(html,new RegExp('property="og:url" content="https://elnargis\\\\.pages\\\\.dev/share/product/'+id+'"'));
- assert.match(html,new RegExp('<link rel="canonical" href="https://elnargis\\\\.pages\\\\.dev/share/product/'+id+'">'));
- assert.match(html,/share\\/product\\/.+\\?image=1&amp;v=7-1798377983142/);
- assert.doesNotMatch(html,/og:url" content="[^"]+\\?v=/);
+ assert.ok(html.includes('<meta property="og:url" content="https://elnargis.pages.dev/share/product/'+id+'">'));
+ assert.ok(html.includes('<link rel="canonical" href="https://elnargis.pages.dev/share/product/'+id+'">'));
+ assert.ok(html.includes('/share/product/'+id+'?image=1&amp;v=7-1798377983142'));
+ assert.equal(html.includes('og:url" content="https://elnargis.pages.dev/share/product/'+id+'?v='),false);
 });
 
 test('WhatsApp crawler is never redirected to the app when it sends browser fetch metadata',async t=>{
@@ -59,8 +59,8 @@ test('WhatsApp crawler is never redirected to the app when it sends browser fetc
   'user-agent':'WhatsApp/2.22.19.78 I','sec-fetch-dest':'document','sec-fetch-mode':'navigate'
  }}),params:{id},env});
  assert.equal(response.status,200);
- assert.match(response.headers.get('content-type'),/text\\/html/);
- assert.match(await response.text(),/og:title/);
+ assert.ok(response.headers.get('content-type').includes('text/html'));
+ assert.ok((await response.text()).includes('og:title'));
 });
 
 test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
