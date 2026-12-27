@@ -64,7 +64,7 @@ test('rating report SECURITY DEFINER callees enforce active sessions before auth
   assert.ok(end>start,name+' grant section exists');
   const definition=migration.slice(start,end);
   assert.match(definition,/security definer/i,name+' remains SECURITY DEFINER');
-  assert.match(definition,/begin\\s+PERFORM nargis_private\\.require_active_session\\(\\);/i,name+' guards the session as its first statement');
+  assert.match(definition,/begin\s+PERFORM nargis_private\.require_active_session\(\);/i,name+' guards the session as its first statement');
  }
  assert.match(migration,/Rating-report SECURITY DEFINER function is missing active-session guard/);
 });
