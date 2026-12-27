@@ -30,6 +30,23 @@ test('permanent deletion retains its existing server-side guard inputs and RPC',
   assert.match(admin,/reason\.length<5/);
 });
 
+test('all React admin screens with internal headers are covered by the scoped application-header rule',()=>{
+  const screens=[
+    'src/important-places.jsx',
+    'src/admin-sections.jsx',
+    'src/mall-admin-panel.jsx',
+    'src/business-recommendation-admin-panel.jsx',
+    'src/taxonomy-review.jsx',
+    'src/business-compliance-review.jsx',
+    'src/admin-catalog-archive.jsx',
+    'src/admin-merchant-ads-v2.jsx',
+    'src/rating-feedback.jsx'
+  ];
+  for(const file of screens)assert.match(fs.readFileSync(file,'utf8'),/<header\\b/,file+' must retain its internal header');
+  assert.doesNotMatch(css,/body\\[data-app-role="control"\\]\\s+header\\s*\\{/,
+    'the admin CSS must never apply sticky positioning to every internal header');
+});
+
 test('archive and permanent deletion are described as different actions',()=>{
   assert.match(admin,/«أرشفة النشاط» تخفيه مع الاحتفاظ ببياناته وتسمح باستعادته/);
   assert.match(admin,/«حذف النشاط نهائيًا» إجراء منفصل يمسح النشاط ومحتواه المرتبط ولا يمكن التراجع عنه/);
