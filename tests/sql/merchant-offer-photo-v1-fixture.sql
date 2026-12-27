@@ -33,6 +33,10 @@ CREATE TABLE public.offers (
   id uuid PRIMARY KEY,
   business_id uuid NOT NULL,
   status text NOT NULL,
+  title text NOT NULL DEFAULT 'عرض تجريبي',
+  description text NOT NULL DEFAULT 'وصف تجريبي مناسب',
+  price numeric(12,2) NOT NULL DEFAULT 10,
+  old_price numeric(12,2),
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL
 );
@@ -102,3 +106,7 @@ INSERT INTO public.offers (id,business_id,status,starts_at,ends_at) VALUES
 ('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','rejected',now()-interval '1 day',now()+interval '2 days'),
 ('20000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','approved',now()-interval '3 days',now()-interval '1 day'),
 ('20000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000002','pending',now()-interval '1 day',now()+interval '2 days');
+
+-- A legacy offer with copy longer than the new limits must remain manageable.
+UPDATE public.offers SET title=repeat('L',60),description=repeat('D',150)
+WHERE id='20000000-0000-0000-0000-000000000004';
