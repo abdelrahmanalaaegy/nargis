@@ -18,6 +18,7 @@ const personalInterestAliasesV1={
  salonWomen:['كوافير حريمي','صالون تجميل','women salon'],salonMen:['كوافير رجالي','حلاق','men salon'],
  cosmetics:['مستحضرات تجميل','ميكب'],pharmacy:['صيدليه','صيدليات','pharmacy','دواء','ادوية'],
  services:['خدمات منزليه','صنايعيه','services','خدمات ومهن','فني','صيانة','تصليح'],
+ products:['منتجات','منتج','بضاعة','بضائع','سلع','product','products','catalog'],
  delivery:['دليفري','توصيل','مندوب','طلبات'],transport:['مواصلات','موقف','ميكروباص','تاكسي']
 };
 function personalInterestNormalizeV1(value){
@@ -62,23 +63,39 @@ function smartSearchV51(q,fields=['name','description']){
  if(!words.length)return {or:'('+fields[0]+'.eq.__nargis_no_match__)'};
  const variants=w=>{
   const base=personalInterestNormalizeV1(w),set=new Set([w,base]);
-  for(const v of [w,base]){
-   if(v.startsWith('ا')&&v.length>3)for(const c of ['أ','إ','آ'])set.add(c+v.slice(1));
-   if(v.endsWith('ه'))set.add(v.slice(0,-1)+'ة');
-   if(v.endsWith('ة'))set.add(v.slice(0,-1)+'ه');
-   if(v.endsWith('ي'))set.add(v.slice(0,-1)+'ى');
-   if(v.endsWith('ى'))set.add(v.slice(0,-1)+'ي');
-   if(v.startsWith('ال')&&v.length>3)set.add(v.slice(2));
+  const substitutions={
+   ا:['أ','إ','آ'],أ:['ا','إ','آ'],إ:['ا','أ','آ'],آ:['ا','أ','إ'],
+   ه:['ة'],ة:['ه'],ي:['ى'],ى:['ي'],
+   ج:['ح','خ'],ح:['ج','خ'],خ:['ج','ح'],س:['ش'],ش:['س'],
+   ص:['ض'],ض:['ص'],ت:['ث','ط','ب'],ث:['ت'],ط:['ت'],ب:['ت'],
+   د:['ذ'],ذ:['د'],ز:['ر'],ر:['ز'],ق:['ك','ف'],ك:['ق','ل'],ف:['ق'],
+   م:['ن'],ن:['م'],ل:['ك']
+  };
+  const maxVariants=Math.max(8,Math.floor(48/fields.length));
+  const add=value=>{if(value.length>=3&&set.size<maxVariants)set.add(value);};
+  for(const v of [base,w]){
+   if(v.startsWith('ا')&&v.length>3)for(const c of ['أ','إ','آ'])add(c+v.slice(1));
+   if(v.endsWith('ه'))add(v.slice(0,-1)+'ة');
+   if(v.endsWith('ة'))add(v.slice(0,-1)+'ه');
+   if(v.endsWith('ي'))add(v.slice(0,-1)+'ى');
+   if(v.endsWith('ى'))add(v.slice(0,-1)+'ي');
+   if(v.startsWith('ال')&&v.length>3)add(v.slice(2));
+   for(let i=0;i<v.length&&set.size<maxVariants;i++){
+    for(const replacement of substitutions[v[i]]||[]){
+     add(v.slice(0,i)+replacement+v.slice(i+1));
+     if(set.size>=maxVariants)break;
+    }
+   }
    if(v.length>=5){
-    for(let i=1;i<v.length&&set.size<9;i++)set.add(v.slice(0,i)+v.slice(i+1));
-    for(let i=0;i<v.length-1&&set.size<11;i++)set.add(v.slice(0,i)+v[i+1]+v[i]+v.slice(i+2));
+    for(let i=1;i<v.length&&set.size<maxVariants;i++)add(v.slice(0,i)+v.slice(i+1));
+    for(let i=0;i<v.length-1&&set.size<maxVariants;i++)add(v.slice(0,i)+v[i+1]+v[i]+v.slice(i+2));
    }
   }
-  return [...set].filter(x=>x.length>=3).slice(0,12);
+  return [...set].filter(x=>x.length>=3);
  };
  const groups=words.map(w=>new Set(variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*'))));
  const topics=personalInterestSearchTopicsV1(q);
- const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,18);
+ const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,Math.min(18,Math.max(8,Math.floor(40/fields.length))));
  if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
  const clauses=groups.map(group=>'or('+[...group].slice(0,96).join(',')+')');
  return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
@@ -93,7 +110,11 @@ function smartSearchRankV51(rows,q,fields=['name','description']){
   if(query&&values.some(value=>value===query))score+=120;
   else if(query&&values.some(value=>value.startsWith(query)))score+=90;
   else if(query&&joined.includes(query))score+=65;
-  for(const token of tokens)if(joined.includes(token))score+=18;
+  const rowTokens=joined.split(' ').filter(Boolean);
+  for(const token of tokens){
+   if(joined.includes(token))score+=18;
+   else if(token.length>=4&&rowTokens.some(candidate=>candidate.length>=4&&personalInterestWithinOneEditV1(token,candidate)))score+=14;
+  }
   for(const alias of aliases)if(values.some(value=>value===alias||value.includes(alias)))score+=12;
   return {row,index,score};
  }).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.row);
