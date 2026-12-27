@@ -37,7 +37,7 @@ export function MerchantTermsGate({status,onAccepted,onRetry}) {
       <h1 id="merchant-terms-title">شروط وأحكام التجار</h1>
       <p className="merchant-terms-intro">راجع الشروط التالية. يلزم تسجيل موافقتك على النسخة الحالية لمواصلة استخدام مساحة التاجر.</p>
       <TermsList terms={status?.terms}/>
-      <p className="merchant-terms-grace">ستظل أنشطتك الحالية ظاهرة لمدة 14 يومًا من تاريخ بدء تطبيق الشروط. بعد انتهاء المهلة، قد تختفي مؤقتًا من دليل السكان إذا لم تسجل الموافقة، وتعود فور موافقتك.</p>
+      <p className="merchant-terms-grace">ستظل أنشطتك الحالية ظاهرة لمدة {Number.isInteger(status?.grace_period_days)&&status.grace_period_days>0?status.grace_period_days:14} يومًا من تاريخ بدء تطبيق الشروط. بعد انتهاء المهلة، قد تختفي مؤقتًا من دليل السكان إذا لم تسجل الموافقة، وتعود فور موافقتك.</p>
       <label className="merchant-terms-consent"><input type="checkbox" checked={checked} onChange={event=>setChecked(event.target.checked)}/><span>قرأت الشروط والأحكام وأوافق عليها.</span></label>
       {error&&<p className="merchant-terms-error" role="alert">{error}</p>}
       <button className="btn merchant-terms-submit" type="button" disabled={!checked||busy} onClick={accept}>{busy?'جاري تسجيل الموافقة…':'موافق ومتابعة'}</button>
