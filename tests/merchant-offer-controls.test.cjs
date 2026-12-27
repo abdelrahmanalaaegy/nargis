@@ -114,3 +114,14 @@ test('legacy until-sold-out offer edits preserve a null end date without changin
  assert.match(legacy,/end\.disabled=until\.checked/);
  assert.match(legacy,/Object\.assign\(d,schedule\)/);
 });
+
+test('new authenticated merchants can insert both offer end modes and legacy offer copy limits match the database',()=>{
+ assert.match(migration,/grant insert \(business_id, title, description, price, old_price, starts_at, ends_at, until_sold_out\)\s+on public\.offers to authenticated/i);
+ assert.match(assertions,/assert_owner_offer_insert_modes/);
+ assert.match(assertions,/finite-duration offer/);
+ assert.match(assertions,/until-sold-out offer/);
+ assert.match(legacy,/maxlength="\$\{offer\?50:100\}"/);
+ assert.match(legacy,/maxlength="\$\{offer\?140:500\}"/);
+ assert.match(legacy,/length>50[\s\S]*length<5[\s\S]*length>140/);
+ assert.match(runtime,/title\.length>50\|\|description\.length<5\|\|description\.length>140/);
+});
