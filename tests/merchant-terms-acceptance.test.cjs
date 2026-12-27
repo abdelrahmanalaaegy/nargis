@@ -5,6 +5,7 @@ const path=require('node:path');
 
 const read=file=>fs.readFileSync(path.join(process.cwd(),file),'utf8');
 const migration=read('supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql');
+const sqlAssertions=read('tests/sql/merchant-terms-acceptance-assertions.sql');
 const businessUi=read('src/merchant-terms.jsx');
 const adminUi=read('src/merchant-terms-admin.jsx');
 const main=read('src/main.jsx');
@@ -66,6 +67,21 @@ test('existing businesses remain visible during grace, then hide from public rea
  assert.match(migration,/nargis_business_not_deleted_auth_v1 ON public\.ad_campaigns_v1/);
  assert.match(migration,/nargis_listing_photo_deleted_business_guard_anon_v1 ON public\.listing_photos_v5/);
  assert.match(migration,/nargis_listing_photo_deleted_business_guard_auth_v1 ON public\.listing_photos_v5/);
+});
+
+test('public visibility fails closed when no current terms version is configured',()=>{
+ assert.match(migration,/Fail closed: no configured current version means no public visibility/);
+ assert.match(sqlAssertions,/No configured current terms version must fail closed for every public surface/);
+ assert.match(sqlAssertions,/UPDATE nargis_private\.merchant_terms_versions SET is_current=false WHERE is_current/);
+ assert.match(sqlAssertions,/no current terms version must hide all public business rows/);
+ assert.match(sqlAssertions,/no current terms version must fail closed in related-content lookup/);
+ assert.match(sqlAssertions,/no current terms version must fail closed in visible_business_ids/);
+ assert.match(sqlAssertions,/no current terms version must fail closed in public rating summaries/);
+});
+
+test('merchant grace-period copy uses the server-configured duration',()=>{
+ assert.match(businessUi,/status\?\.grace_period_days/);
+ assert.doesNotMatch(businessUi,/ظاهرة لمدة 14 يومًا/);
 });
 
 test('merchant app blocks entry until a checked acceptance is confirmed by the server',()=>{
