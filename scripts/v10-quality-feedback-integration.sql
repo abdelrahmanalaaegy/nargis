@@ -63,6 +63,12 @@ do $test$ begin
  begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','بلاغ مكرر'); raise exception 'duplicate rating report accepted';
  exception when unique_violation then null; end;
 end $test$;
+do $test$ begin
+ begin perform * from public.admin_business_rating_reports(null,0); raise exception 'business owner read admin report queue';
+ exception when insufficient_privilege then null; end;
+ begin perform 1 from nargis_private.business_rating_reports; raise exception 'business owner read private report table directly';
+ exception when insufficient_privilege then null; end;
+end $test$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
 do $test$ declare v_hide uuid; v_delete uuid; begin
  if (select count(*) from public.admin_business_rating_reports(null,0))<>2 then raise exception 'admin cannot read rating reports'; end if;
@@ -99,7 +105,11 @@ do $$begin
  exception when insufficient_privilege then null; end;
  begin perform * from public.business_rating_quality_metrics('20000000-0000-4000-8000-000000000010'); raise exception 'outsider read private quality metrics';
  exception when insufficient_privilege then null; end;
-end$$;
+ begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','outsider report'); raise exception 'outsider reported a rating';
+ exception when insufficient_privilege then null; end;
+ begin perform * from public.admin_business_rating_reports(null,0); raise exception 'outsider read admin report queue';
+ exception when insufficient_privilege then null; end;
+end$;
 reset role;
 rollback;
-\echo 'PASS quality feedback: optional rating, duplicate denial, private-by-default comment, owner immutable reply, admin-only publication, outsider isolation'
+\echo 'PASS quality feedback: optional rating, duplicate denial, private-by-default comment, owner immutable reply, private comments, merchant-only reports, admin moderation, outsider isolation'
