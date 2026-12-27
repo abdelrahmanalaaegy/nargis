@@ -5,7 +5,7 @@ BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 UPDATE public.offers SET status='approved'
-WHERE id='20000000-0000-0000-0000-000000000001';
+WHERE id='20000000-0000-0000-0000-000000000002';
 
 -- "Until sold out" is a separate lifecycle mode and clears the expiry timestamp.
 UPDATE public.offers SET until_sold_out=true
@@ -16,7 +16,7 @@ RESET ROLE;
 
 DO $assert_owner_state$
 BEGIN
-  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000001') <> 'pending' THEN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'rejected' THEN
     RAISE EXCEPTION 'merchant changed the moderation decision';
   END IF;
   IF NOT (SELECT until_sold_out AND ends_at IS NULL FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
