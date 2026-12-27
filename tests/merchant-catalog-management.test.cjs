@@ -233,9 +233,8 @@ test('pending offer photo owner policy does not change public offer-photo visibi
  assert.match(offerPhotoMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
  assert.match(offerPhotoMigration,/revoke all on function .* from public, anon/);
  assert.match(offerPhotoMigration,/grant execute on function .* to authenticated/);
- assert.match(offerPhotoMigration,/o\.status = ''approved''/);
- assert.match(offerPhotoMigration,/o\.starts_at <= now\(\)/);
- assert.match(offerPhotoMigration,/o\.ends_at > now\(\)/);
+ assert.match(offerPhotoMigration,/public_photo_guard is null/);
+ assert.doesNotMatch(offerPhotoMigration,/drop policy if exists listing_photo_public_v5/);
  assert.match(offerPhotoMigration,/listing_photo_insert_v5/);
  assert.match(offerPhotoMigration,/listing_photo_update_v5/);
 });
