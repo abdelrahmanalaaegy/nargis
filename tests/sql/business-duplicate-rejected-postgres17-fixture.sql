@@ -7,7 +7,7 @@ RETURNS text
 LANGUAGE sql
 IMMUTABLE
 AS $$
-  SELECT regexp_replace(lower(btrim(coalesce(p_name, ''))), '\\s+', ' ', 'g');
+  SELECT regexp_replace(lower(btrim(coalesce(p_name, ''))), '\s+', ' ', 'g');
 $$;
 
 CREATE TABLE public.categories (
