@@ -34,6 +34,8 @@ on:
       - 'startup.js'
       - 'backend.js'
       - 'reference-ui.js'
+      - 'n07.js'
+      - 'tests/merchant-offer-controls.test.cjs'
       - 'tests/browser/**'
       - 'tests/visual/**'
       - 'package.json'
