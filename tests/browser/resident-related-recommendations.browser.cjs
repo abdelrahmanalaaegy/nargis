@@ -5,19 +5,33 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4178';
+const net = require('node:net');
+let origin = '';
+let server;
 const projectHost = 'tvjghotcgsdzafnkeudn.supabase.co';
 const storeId = '00000000-0000-4000-8000-000000000101';
 const selfId = storeId;
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4178', '--strictPort'], { stdio: 'ignore', env: process.env });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function waitForServer() {
+  // Reserve an OS-assigned port instead of assuming 4178 is unused. Earlier
+  // browser suites may leave a preview process behind; probing a fixed port can
+  // silently test that stale build rather than this workflow's exact dist.
+  const reservation = net.createServer();
+  await new Promise((resolve, reject) => {
+    reservation.once('error', reject);
+    reservation.listen(0, '127.0.0.1', resolve);
+  });
+  const port = reservation.address().port;
+  await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
+  origin = 'http://127.0.0.1:' + port;
+  server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore', env: process.env });
   for (let attempt = 0; attempt < 80; attempt++) {
+    if (server.exitCode !== null) throw new Error('Resident preview exited before becoming ready (code ' + server.exitCode + ')');
     try { const response = await fetch(origin + '/index.html'); if (response.ok) return; } catch {}
     await sleep(250);
   }
-  throw new Error('Resident preview did not become ready');
+  throw new Error('Resident preview did not become ready on its reserved port ' + port);
 }
 
 (async () => {
