@@ -32,6 +32,9 @@ as $function$
 $function$;
 revoke all on function public.business_rating_public_comments(uuid,integer) from public,anon,authenticated;
 grant execute on function public.business_rating_public_comments(uuid,integer) to anon,authenticated;
+-- The legacy internal implementation still contains the old approved-comment query.
+-- Prevent direct calls through the internal schema; only the empty public compatibility RPC remains callable.
+revoke all on function nargis_rating_internal.business_rating_public_comments(uuid,integer) from public,anon,authenticated;
 
 create table if not exists nargis_private.business_rating_reports (
   id uuid primary key default gen_random_uuid(),
