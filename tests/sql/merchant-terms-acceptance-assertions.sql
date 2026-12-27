@@ -80,6 +80,9 @@ BEGIN
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
   );
   IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
+  IF NOT nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'anonymous related-content lookup must work during the grace period without an authenticated session';
+  END IF;
   IF has_function_privilege('anon','nargis_private.merchant_terms_accepted_v1(uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'anonymous users must not execute the private merchant acceptance lookup';
   END IF;
