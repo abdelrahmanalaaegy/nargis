@@ -24,6 +24,7 @@ const controlLinks=[
   const ControlHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
   const AdminImportantPlaces=React.lazy(()=>import('./important-places.jsx').then(m=>({default:m.AdminImportantPlaces})));
+  const BusinessRecommendationsAdmin=React.lazy(()=>import('./business-recommendations-admin.jsx'));
   const TaxonomyReview=React.lazy(()=>import('./taxonomy-review.jsx'));
   const BusinessComplianceReview=React.lazy(()=>import('./business-compliance-review.jsx'));
   const UnifiedAds=React.lazy(()=>import('./admin-merchant-ads-v2.jsx'));
@@ -34,6 +35,7 @@ const controlLinks=[
     return <>
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {routeHash==='#important-places-admin'&&<LazyRoute key={routeHash}><AdminImportantPlaces ready={legacyReady} Icon={Icon}/></LazyRoute>}
+      {routeHash==='#business-recommendations-admin'&&<LazyRoute key={routeHash}><BusinessRecommendationsAdmin ready={legacyReady}/></LazyRoute>}
       {(routeHash==='#taxonomy'||routeHash.startsWith('#taxonomy/'))&&<LazyRoute key={routeHash}><TaxonomyReview ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
       {routeHash==='#business-quality'&&<LazyRoute key={routeHash}><BusinessComplianceReview active ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {(routeHash==='#catalog-archive'||routeHash.startsWith('#catalog-archive/'))&&<LazyRoute key={routeHash}><AdminCatalogArchive ready={legacyReady} routeHash={routeHash}/></LazyRoute>}
