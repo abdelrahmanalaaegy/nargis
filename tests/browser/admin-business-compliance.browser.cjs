@@ -145,7 +145,6 @@ async function waitForServer() {
       assert.ok(layout.innerTop >= layout.appBottom - 1,
         'page header must not overlap the application header on ' + hash + ': ' + JSON.stringify(layout));
       assert.ok(layout.innerHeaders.every(header => header.position !== 'sticky'),
-      process.stdout.write('PASS inner header layout: ' + hash + ' ' + JSON.stringify(layout) + '\n');
         'no inner header may be sticky on ' + hash + ': ' + JSON.stringify(layout.innerHeaders));
     }
     process.stdout.write('PASS: all 7 admin screens with internal headers stay below the sticky app header on mobile.\n');
