@@ -1,6 +1,18 @@
 \set ON_ERROR_STOP on
 \ir ../supabase/v5/007_v10_remaining_integration.sql
 \ir ../supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql
+-- Isolated harness stub for the project-wide session guard. Production provides
+-- the real implementation in the earlier session-guard migration.
+create or replace function nargis_private.require_active_session()
+returns void language plpgsql security definer set search_path=''
+as $test_guard$
+begin
+ if auth.uid() is null
+    or coalesce(current_setting('nargis.test_session_active',true),'true') <> 'true' then
+  raise exception 'active session required' using errcode='42501';
+ end if;
+end
+$test_guard$;
 \ir ../supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql
 begin;
 do $feedback_contract$begin
@@ -38,6 +50,27 @@ insert into public.admin_members(user_id) values('20000000-0000-4000-8000-000000
 insert into public.businesses(id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status)
 values('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000002','نشاط جودة اختباري','وصف نشاط اختباري','shops','n1','01012345678',true,'approved');
 set role authenticated;
+-- Simulate revoked/no-active sessions. All three private callees must stop at
+-- the shared guard before ownership/admin checks or any private data access.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('nargis.test_session_active','false',false);
+do $revoked_session_tests$
+begin
+ begin
+  perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','بلاغ اختباري');
+  raise exception 'report RPC accepted a revoked session';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform * from public.admin_business_rating_reports(null,0);
+  raise exception 'admin queue accepted a revoked session';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform public.resolve_business_rating_report('20000000-0000-4000-8000-000000000099','dismiss');
+  raise exception 'report resolution accepted a revoked session';
+ exception when insufficient_privilege then null; end;
+end
+$revoked_session_tests$;
+select set_config('nargis.test_session_active','true',false);
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000003',false);
 select public.submit_business_rating('20000000-0000-4000-8000-000000000010',5,'');
 do $$begin
