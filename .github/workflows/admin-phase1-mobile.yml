@@ -20,7 +20,13 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Build candidate
+      - name: Run application regression tests
+        run: npm test
+      - name: Build candidate with the approved isolated staging target
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_test_dummy_key_000000
         run: npm run build
       - name: Install isolated mobile browser
         run: |
