@@ -80,7 +80,7 @@ async function moderate07(v,table,state='pending',page='0',rawQuery=''){
 async function adminGlobalSearch07(v,rawQuery=''){
  if(!await needAdmin(v))return;
  let query='';try{query=decodeURIComponent(String(rawQuery||''))}catch{query=String(rawQuery||'')}
- query=query.replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim().slice(0,80);
+ query=query.replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
  const labels={businesses:'الأنشطة',catalog_items:'المنتجات والخدمات',offers:'العروض',community_posts:'المنشورات',request_replies:'الردود',business_verifications:'طلبات التوثيق',reports:'البلاغات',loyalty_programs:'برامج الولاء',group_campaigns:'الشراء الجماعي',entity_photos:'الصور',moderation_appeals:'الاعتراضات',account_requests:'طلبات الحسابات',accounts:'الحسابات'};
  const states={pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف',resolved:'تمت المعالجة',dismissed:'تم الحفظ',account:'حساب'};
  const rows=query.length>=2?await api.rpc('admin_global_search_v1',{p_query:query}):[];
