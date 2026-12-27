@@ -38,6 +38,7 @@ export function RatingFeedback({role,ready,routeHash}){
  useEffect(()=>{
   if(!ready||role!=='control')return;
   const controller=new AbortController();
+  setReports({state:'loading',rows:[]});
   settle(window.nargisRatingReports(id,reportPage*25,{signal:controller.signal})).then(value=>{
    if(controller.signal.aborted)return;
    if(value.error){setReports({state:'error',rows:[]});return;}
