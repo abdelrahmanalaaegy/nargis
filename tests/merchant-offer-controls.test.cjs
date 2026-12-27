@@ -7,8 +7,11 @@ const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const resident=fs.readFileSync('src/resident-offers.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql','utf8');
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
+const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
 
 test('merchant offer lifecycle is separate from moderation and owner-scoped',()=>{
+ assert.match(fixture,/ALTER TABLE public\.offers ENABLE ROW LEVEL SECURITY/);
+ assert.match(fixture,/CREATE POLICY offers_owner_read/);
  assert.match(runtime,/window\.nargisSetBusinessOfferState=async function/);
  assert.match(runtime,/merchant_deleted_at:'is\.null'/);
  assert.match(runtime,/business_id:'eq\.'\+businessId/);
