@@ -154,4 +154,67 @@ BEGIN
 END
 $assert_deleted_public_visibility$;
 
+
+-- Listing-photo ownership follows the offer's soft-delete lifecycle.
+-- Offer 6 is an existing pending offer owned by the authenticated merchant.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_offer_photo_owner_lifecycle$
+DECLARE
+  photo_id uuid;
+  changed_rows integer := 0;
+  insert_rejected boolean := false;
+BEGIN
+  IF NOT nargis_private.can_manage_listing_photo_parent_v1(
+    NULL,'20000000-0000-0000-0000-000000000006'
+  ) THEN
+    RAISE EXCEPTION 'owner cannot manage a photo for an active, non-deleted offer';
+  END IF;
+
+  -- Positive control: before deletion, the owner can add and update the photo.
+  INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
+  VALUES ('20000000-0000-0000-0000-000000000006','UklGRlIAAABXRUJQVlA4','approved')
+  RETURNING id INTO photo_id;
+
+  UPDATE public.listing_photos_v5
+  SET image_b64='UklGRlIAAABXRUJQVlA5'
+  WHERE id=photo_id;
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN
+    RAISE EXCEPTION 'owner could not update an offer photo before soft deletion';
+  END IF;
+
+  UPDATE public.offers
+  SET merchant_deleted_at=now()
+  WHERE id='20000000-0000-0000-0000-000000000006';
+
+  IF nargis_private.can_manage_listing_photo_parent_v1(
+    NULL,'20000000-0000-0000-0000-000000000006'
+  ) THEN
+    RAISE EXCEPTION 'owner photo predicate still allows a soft-deleted offer';
+  END IF;
+
+  -- Negative control: INSERT must be rejected by the photo RLS WITH CHECK.
+  BEGIN
+    INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
+    VALUES ('20000000-0000-0000-0000-000000000006','UklGRlIAAABXRUJQVlA6','approved');
+  EXCEPTION WHEN insufficient_privilege THEN
+    insert_rejected := true;
+  END;
+  IF NOT insert_rejected THEN
+    RAISE EXCEPTION 'owner could insert a photo after soft-deleting its offer';
+  END IF;
+
+  -- UPDATE's RLS USING clause must hide the existing photo from the owner.
+  UPDATE public.listing_photos_v5
+  SET image_b64='UklGRlIAAABXRUJQVlA7'
+  WHERE id=photo_id;
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN
+    RAISE EXCEPTION 'owner could update an offer photo after soft deletion';
+  END IF;
+END
+$assert_offer_photo_owner_lifecycle$;
+RESET ROLE;
+
 ROLLBACK;
