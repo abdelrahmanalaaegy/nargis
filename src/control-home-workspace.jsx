@@ -9,6 +9,7 @@ export function createControlHome(shared) {
       {title:'إدارة الحسابات والأنشطة',items:[
         ['#admin-accounts/0','إدارة الحسابات','user'],
         ['#admin-businesses-control/0','التحكم في الأنشطة','briefcase'],
+        ['#merchant-terms-admin','موافقات التجار','shield-check'],
         ['#taxonomy','التصنيفات والتخصصات','list'],
         ['#business-quality','فحص سلامة بيانات الأنشطة','shield-check'],
         ['#admin-sections','إدارة أقسام التطبيق','settings'],
