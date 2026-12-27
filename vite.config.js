@@ -82,7 +82,7 @@ function legacyShell() {
       if(!entryChunks.size)throw Error('Missing entry chunks');
       roleInitialCss={};
       for(const [,chunk] of Object.entries(bundle))if(chunk.type==='chunk'&&chunk.isEntry){
-        roleInitialCss[chunk.name]=collectStaticCssAssets(bundle,chunk.fileName);
+        roleInitialCss[chunk.name]=collectStaticCssAssets(bundle,chunk.fileName,chunk.name);
       }
 
       // Start fetching the resident home route's lazy module graph from HTML parse,

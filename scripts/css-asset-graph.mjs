@@ -1,6 +1,7 @@
-// Resolve CSS attached to an entry's eagerly imported Rollup chunk graph.
-// Dynamic imports are intentionally excluded: their CSS is not needed for first paint.
-export function collectStaticCssAssets(bundle, entryFileName) {
+// Resolve CSS attached to an entry's eagerly imported Rollup/Vite chunk graph.
+// Dynamic imports are excluded except the business redesign stylesheet, which
+// main.jsx requests immediately when the business app role boots.
+export function collectStaticCssAssets(bundle, entryFileName, role) {
   const visited = new Set();
   const css = new Set();
   const visit = fileName => {
@@ -12,5 +13,10 @@ export function collectStaticCssAssets(bundle, entryFileName) {
     for (const dependency of chunk.imports || []) visit(dependency);
   };
   visit(entryFileName);
+  if (role === 'business') {
+    for (const [fileName, asset] of Object.entries(bundle)) {
+      if (asset.type === 'asset' && /merchant-redesign/i.test(fileName + ' ' + (asset.name || '')) && /\.css$/i.test(fileName)) css.add(fileName);
+    }
+  }
   return [...css].sort();
 }
