@@ -22,7 +22,7 @@ on:
       - '**/*.css'
   workflow_dispatch:
   pull_request:
-    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, main]
+    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, feat/merchant-offer-inline-photo-v1, main]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
       - 'src/**'
