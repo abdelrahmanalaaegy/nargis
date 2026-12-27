@@ -134,6 +134,26 @@ async function waitForServer() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'store page must not overflow horizontally at 360px');
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'artifacts/resident-360/related-rail.png' });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(100);
+    const relatedBottomLayout = await page.evaluate(() => {
+      const section = document.querySelector('.resident-related-section');
+      const nav = document.querySelector('#nav');
+      if (!section || !nav) return null;
+      const sectionBox = section.getBoundingClientRect();
+      const navBox = nav.getBoundingClientRect();
+      return {
+        sectionBottom: Math.round(sectionBox.bottom),
+        navTop: Math.round(navBox.top),
+        gap: Math.round(navBox.top - sectionBox.bottom),
+        viewportHeight: innerHeight,
+        scrollHeight: document.documentElement.scrollHeight,
+        scrollY: Math.round(scrollY)
+      };
+    });
+    process.stdout.write('RESIDENT RELATED BOTTOM LAYOUT ' + JSON.stringify(relatedBottomLayout) + '\\n');
+    assert.ok(relatedBottomLayout && relatedBottomLayout.gap >= 0 && relatedBottomLayout.gap <= 28,
+      'related rail must be the final visible content immediately above fixed navigation; layout=' + JSON.stringify(relatedBottomLayout));
     const navBefore = await page.locator('#nav').evaluate(el => ({position:getComputedStyle(el).position}));
     await page.locator('.commerce-store-cover .resident-store-photo[role="button"]').click();
     await page.waitForSelector('.resident-image-viewer');
