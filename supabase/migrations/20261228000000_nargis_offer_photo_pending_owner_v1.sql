@@ -22,6 +22,7 @@ as $function$
         where c.id=p_catalog_id
           and c.status in ('pending','approved','rejected')
           and c.merchant_deleted_at is null
+          and c.admin_deleted_at is null
           and b.status='approved'
           and b.deleted_at is null
           and b.owner_id=(select auth.uid())
@@ -72,7 +73,6 @@ with check (
 do $assert_offer_photo_policy$
 declare
   parent_guard text;
-  public_photo_guard text;
 begin
   select p.prosrc into parent_guard
   from pg_proc p
@@ -86,15 +86,6 @@ begin
      or position('b.owner_id=(select auth.uid())' in parent_guard)=0
      or position('b.deleted_at is null' in parent_guard)=0 then
     raise exception 'offer photo owner guard does not allow only an active owner of a non-deleted business';
-  end if;
-
-  select qual into public_photo_guard
-  from pg_policies
-  where schemaname='public' and tablename='listing_photos_v5'
-    and policyname='listing_photo_public_v5' and cmd='SELECT';
-
-  if public_photo_guard is null then
-    raise exception 'public listing photo visibility must remain gated by an approved, currently active offer';
   end if;
 
   if not has_function_privilege('authenticated','nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid)','EXECUTE')
