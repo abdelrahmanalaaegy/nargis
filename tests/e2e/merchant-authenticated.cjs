@@ -252,16 +252,19 @@ async function main() {
     });
 
     await page.goto(BASE_URL + '/business.html#manage/' + BUSINESS_ID, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'حذف النشاط من الدليل' }).waitFor({ state: 'visible', timeout: 20000 });
-    page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: 'حذف النشاط من الدليل' }).click();
+    await page.getByRole('button', { name: 'الإعدادات' }).click();
+    await page.getByRole('button', { name: 'ظهور النشاط' }).click();
+    await page.getByRole('button', { name: 'إخفاء النشاط' }).click();
+    await page.getByRole('button', { name: 'تأكيد الإخفاء' }).click();
     await page.waitForFunction(() => location.hash === '#mine', null, { timeout: 20000 });
     assert.ok(businessDeleted, 'soft delete RPC should be called by the merchant');
 
     await page.goto(BASE_URL + '/business.html#manage/' + BUSINESS_ID, { waitUntil: 'domcontentloaded' });
     await page.getByText('النشاط مخفي عن السكان').waitFor({ state: 'visible', timeout: 20000 });
-    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'الإعدادات' }).click();
+    await page.getByRole('button', { name: 'ظهور النشاط' }).click();
     await page.getByRole('button', { name: 'استعادة النشاط' }).click();
+    await page.getByRole('button', { name: 'تأكيد الاستعادة' }).click();
     await page.waitForFunction(() => location.hash === '#mine', null, { timeout: 20000 });
     assert.equal(businessDeleted, false, 'restore RPC should clear the soft-delete state');
     assert.ok(interceptedWrites.some(item => item.path === '/rest/v1/rpc/merchant_soft_delete_business'));
