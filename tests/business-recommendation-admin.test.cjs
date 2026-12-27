@@ -6,12 +6,20 @@ const backend=fs.readFileSync('backend.js','utf8');
 const splitter=fs.readFileSync('scripts/legacy-role-split.mjs','utf8');
 const panel=fs.readFileSync('src/business-recommendation-admin-panel.jsx','utf8');
 const places=fs.readFileSync('src/important-places.jsx','utf8');
+const adminPage=fs.readFileSync('src/business-recommendations-admin.jsx','utf8');
+const adminRoutes=fs.readFileSync('src/control-routes.jsx','utf8');
+const adminHome=fs.readFileSync('src/control-home-workspace.jsx','utf8');
+const roleGuard=fs.readFileSync('scripts/n29-roles.js','utf8');
 const css=fs.readFileSync('src/important-places.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261226011717_business_recommendation_admin.sql','utf8');
 const dedupeMigration=fs.readFileSync('supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql','utf8');
 
 test('admin relationship manager is mounted in the control app and exports its runtime actions',()=>{
- assert.match(places,/BusinessRecommendationAdminPanel ready=\{ready\}/);
+ assert.doesNotMatch(places,/BusinessRecommendationAdminPanel|business-recommendation-admin-panel/);
+ assert.match(adminPage,/BusinessRecommendationAdminPanel ready=\{ready\}/);
+ assert.match(adminRoutes,/routeHash==='#business-recommendations-admin'/);
+ assert.match(adminHome,/#business-recommendations-admin/);
+ assert.match(roleGuard,/'business-recommendations-admin'/);
  assert.match(panel,/nargisBusinessRecommendationAdminFeed/);
  assert.match(panel,/nargisBusinessRecommendationAdminSave/);
  assert.match(panel,/relationship_type/);
