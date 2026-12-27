@@ -13,6 +13,9 @@ begin
  end if;
 end
 $test_guard$;
+-- The base V10 fixture omits this namespace; production creates it in an earlier
+-- tracked migration. Create only the empty schema required by PR #264's functions.
+create schema if not exists nargis_public_lookup;
 -- Apply the actual PR #264 migration before PR #266. The workflow fetches this
 -- exact migration from feat/merchant-terms-acceptance-v1 into the isolated checkout.
 \ir ../supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
