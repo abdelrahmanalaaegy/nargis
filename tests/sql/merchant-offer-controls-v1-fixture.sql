@@ -38,7 +38,8 @@ CREATE TABLE public.offers (
   price numeric(12,2) NOT NULL DEFAULT 10,
   old_price numeric(12,2),
   starts_at timestamptz NOT NULL,
-  ends_at timestamptz NOT NULL
+  ends_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.admin_members (user_id uuid PRIMARY KEY);
 CREATE TABLE public.listing_photos_v5 (
