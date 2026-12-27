@@ -479,7 +479,7 @@ async function residentGuestAds(browser, withActiveAd = true) {
     if (url.hostname !== stagingHost) { observed.forbiddenHosts.push(url.hostname); return route.abort(); }
     if (request.method() === 'OPTIONS') return reply(route, 204, null);
     const path = url.pathname;
-    if (request.method() === 'POST' && path === '/rest/v1/rpc/merchant_terms_status_v1') return reply(route, 200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+    if (request.method() === 'POST' && path === '/rest/v1/rpc/merchant_terms_status_v1') return reply(route, 200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
     if (path === '/rest/v1/rpc/ad_delivery_load_v2') {
       observed.deliveryRequests.push({ method: request.method(), authorization: request.headers().authorization || null });
       return reply(route, 200, []);
