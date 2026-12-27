@@ -8,11 +8,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const styles = fs.readFileSync(path.join(root, 'src/resident-related-cards.css'), 'utf8');
 const store = fs.readFileSync(path.join(root, 'src/resident-store-workspace.jsx'), 'utf8');
-const navigation = fs.readFileSync(path.join(root, 'reference-ui.css'), 'utf8');
+const navigation = fs.readFileSync(path.join(root, 'src/vibrant-v2.css'), 'utf8');
 
-test('resident related rail reserves only the fixed bottom-nav height on its rendered shell', () => {
+test('resident related rail is pushed to the bottom of the activity page above fixed navigation', () => {
   assert.match(store, /import\s+['"]\.\/resident-related-cards\.css['"]/);
-  assert.match(navigation, /#nav\s+a\s*\{[^}]*min-height:\s*69px/s);
-  assert.match(styles, /body:has\(#main:not\(\[hidden\]\)\)\s+#root\s+\.shell:has\(\.resident-store\)\s*\{[^}]*padding-bottom:\s*calc\(70px\s*\+\s*env\(safe-area-inset-bottom,\s*0px\)\)/s);
+  assert.match(store, /className="resident-section resident-related-section"/);
+  assert.match(navigation, /#nav\s*\{[^}]*position:\s*fixed/s);
+  assert.match(styles, /#root\s+\.shell:has\(\.resident-store\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*min-height:\s*100dvh/s);
+  assert.match(styles, /\.shell:has\(\.resident-store\)>.resident-store\s*\{[^}]*display:\s*flex;[^}]*flex:\s*1\s+0\s+auto;[^}]*padding-bottom:\s*calc\(82px\s*\+\s*env\(safe-area-inset-bottom,\s*0px\)\)/s);
+  assert.match(styles, /\.resident-related-section\s*\{[^}]*margin-top:\s*auto/s);
   assert.doesNotMatch(styles, /#main:has\(\.resident-related-section\)/);
 });
