@@ -52,12 +52,14 @@ WHERE version = '2026-12-27-v1';
 
 CREATE OR REPLACE FUNCTION nargis_private.merchant_terms_accepted_v1(p_user_id uuid)
 RETURNS boolean
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT p_user_id IS NOT NULL
+BEGIN
+  PERFORM nargis_private.require_active_session();
+  RETURN p_user_id IS NOT NULL
     AND p_user_id = (SELECT auth.uid())
     AND EXISTS (
       SELECT 1
@@ -65,8 +67,22 @@ AS $function$
       JOIN nargis_private.merchant_terms_acceptances a
         ON a.terms_version = v.version
       WHERE v.is_current AND a.user_id = (SELECT auth.uid())
-    )
+    );
+END
 $function$;
+-- Fail closed if the private acceptance lookup ever loses its active-session guard.
+DO $assert$
+DECLARE v_definition text;
+BEGIN
+  SELECT pg_get_functiondef('nargis_private.merchant_terms_accepted_v1(uuid)'::regprocedure)
+  INTO v_definition;
+  IF position('PERFORM nargis_private.require_active_session()' IN v_definition)=0
+     OR position('LANGUAGE plpgsql' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'merchant_terms_accepted_v1 must be PL/pgSQL and require an active session';
+  END IF;
+END
+$assert$;
+
 REVOKE ALL ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) TO authenticated;
 
