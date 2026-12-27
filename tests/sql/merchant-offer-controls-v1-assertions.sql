@@ -25,14 +25,16 @@ SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $assert_owner_offer_insert_modes$
 DECLARE
-  finite_offer_id uuid := '20000000-0000-0000-0000-000000000007';
-  sold_out_offer_id uuid := '20000000-0000-0000-0000-000000000008';
+  finite_offer_id uuid;
+  sold_out_offer_id uuid;
 BEGIN
-  INSERT INTO public.offers (id,business_id,title,description,price,starts_at,ends_at,until_sold_out)
-  VALUES (finite_offer_id,'10000000-0000-0000-0000-000000000001','عرض بمدة','وصف عرض بمدة',25,now(),now()+interval '2 days',false);
+  INSERT INTO public.offers (business_id,title,description,price,starts_at,ends_at,until_sold_out)
+  VALUES ('10000000-0000-0000-0000-000000000001','عرض اختبار بمدة','وصف عرض اختبار بمدة',25,now(),now()+interval '2 days',false)
+  RETURNING id INTO finite_offer_id;
 
-  INSERT INTO public.offers (id,business_id,title,description,price,starts_at,ends_at,until_sold_out)
-  VALUES (sold_out_offer_id,'10000000-0000-0000-0000-000000000001','عرض حتى النفاد','وصف عرض حتى النفاد',20,now(),NULL,true);
+  INSERT INTO public.offers (business_id,title,description,price,starts_at,ends_at,until_sold_out)
+  VALUES ('10000000-0000-0000-0000-000000000001','عرض اختبار حتى النفاد','وصف عرض اختبار حتى النفاد',20,now(),NULL,true)
+  RETURNING id INTO sold_out_offer_id;
 END
 $assert_owner_offer_insert_modes$;
 RESET ROLE;
@@ -41,14 +43,14 @@ DO $assert_owner_offer_insert_results$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.offers
-    WHERE id='20000000-0000-0000-0000-000000000007'
+    WHERE title='عرض اختبار بمدة'
       AND status='pending' AND until_sold_out=false AND ends_at>starts_at
   ) THEN
     RAISE EXCEPTION 'authenticated merchant could not create a finite-duration offer';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.offers
-    WHERE id='20000000-0000-0000-0000-000000000008'
+    WHERE title='عرض اختبار حتى النفاد'
       AND status='pending' AND until_sold_out=true AND ends_at IS NULL
   ) THEN
     RAISE EXCEPTION 'authenticated merchant could not create an until-sold-out offer';
