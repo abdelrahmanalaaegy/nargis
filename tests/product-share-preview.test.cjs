@@ -57,7 +57,7 @@ test('product without approved photo uses the shared branded preview fallback',a
  };
  t.after(()=>globalThis.fetch=original);
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(page.status,200); assert.match(await page.text(),/share\/preview\/product\?image=1&amp;v=20261226-1/);
+ assert.equal(page.status,200); assert.match(await page.text(),/assets\/og\/product-fallback\.webp/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/assets/og/product-fallback.webp');
 });
@@ -98,7 +98,7 @@ test('WhatsApp product HTML survives an unavailable photo lookup and uses the br
  assert.equal(response.status,200); assert.match(response.headers.get('content-type'),/text\/html/);
  const html=await response.text();
  assert.match(html,/شوف منتج بدون تحميل الصورة \| النرجس/);
- assert.match(html,/share\/preview\/product\?image=1&amp;v=20261226-1/);
+ assert.match(html,/assets\/og\/product-fallback\.webp/);
  assert.match(response.headers.get('cache-control'),/no-store/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=stable-1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/assets/og/product-fallback.webp');
