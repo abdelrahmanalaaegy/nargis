@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const legacy=fs.readFileSync('n03.js','utf8');
@@ -60,6 +61,22 @@ test('merchant offer lifecycle CI applies the migrations in sequence on isolated
  assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
  assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
  assert.match(workflow,/merchant-offer-controls-v1-assertions\.sql/);
+});
+
+test('admin offer merchant state helper returns the correct lifecycle label for each real state',()=>{
+ const match=adminModeration.match(/function offerMerchantState07\\(row\\)\\{[\\s\\S]*?\\n\\}/);
+ assert.ok(match,'offerMerchantState07 implementation must be present');
+ const evaluate= require('node:vm').runInNewContext(match[0]+'; offerMerchantState07');
+ const now=Date.now();
+ const cases=[
+  [{merchant_deleted_at:new Date(now).toISOString(),merchant_enabled:false,until_sold_out:true},'حذفه التاجر'],
+  [{merchant_enabled:false,until_sold_out:true},'أوقفه التاجر'],
+  [{merchant_enabled:true,until_sold_out:true,ends_at:new Date(now-86400000).toISOString()},'حتى نفاد الكمية'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:new Date(now-86400000).toISOString()},'انتهى تاريخ العرض'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:new Date(now+86400000).toISOString()},'مفعّل لدى التاجر'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:null},'مفعّل لدى التاجر']
+ ];
+ for(const [row,expected] of cases)assert.equal(evaluate(row),expected);
 });
 
 test('admin offer moderation shows merchant lifecycle state separately from moderation',()=>{
