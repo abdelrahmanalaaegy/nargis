@@ -1,7 +1,7 @@
 name: NARGIS Progressive App Shell
 on:
   push:
-    branches: [work/nargis-fast-startup-v1, work/nargis-performance-fix-v2, work/nargis-resident-hardening-v1, integration/nargis-quality-v1, integration/nargis-final-hardening-v1, integration/nargis-guest-ads-final-v1, integration/nargis-final-release-candidate-v1, work/nargis-performance-repair-v1]
+    branches: [work/nargis-fast-startup-v1, work/nargis-performance-fix-v2, work/nargis-resident-hardening-v1, integration/nargis-quality-v1, integration/nargis-final-hardening-v1, integration/nargis-guest-ads-final-v1, integration/nargis-final-release-candidate-v1, work/nargis-performance-repair-v1, feat/admin-offer-merchant-state-v1]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
       - 'src/**'
@@ -11,6 +11,8 @@ on:
       - 'startup.js'
       - 'backend.js'
       - 'reference-ui.js'
+      - 'n07.js'
+      - 'tests/merchant-offer-controls.test.cjs'
       - 'tests/browser/**'
       - 'tests/visual/**'
       - 'scripts/admin-rtl-visual.cjs'
@@ -22,7 +24,7 @@ on:
       - '**/*.css'
   workflow_dispatch:
   pull_request:
-    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, feat/merchant-offer-inline-photo-v1, main]
+    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, feat/merchant-offer-inline-photo-v1, feat/merchant-offer-controls-v1, feat/admin-offer-merchant-state-v1, main]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
       - 'src/**'
@@ -32,6 +34,8 @@ on:
       - 'startup.js'
       - 'backend.js'
       - 'reference-ui.js'
+      - 'n07.js'
+      - 'tests/merchant-offer-controls.test.cjs'
       - 'tests/browser/**'
       - 'tests/visual/**'
       - 'package.json'
