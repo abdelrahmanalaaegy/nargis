@@ -1,6 +1,25 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
+DO $assert_end_date_schema$
+DECLARE
+  ends_at_not_null boolean;
+BEGIN
+  SELECT attnotnull INTO ends_at_not_null
+  FROM pg_attribute
+  WHERE attrelid='public.offers'::regclass AND attname='ends_at' AND NOT attisdropped;
+  IF ends_at_not_null IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'offers.ends_at must be nullable after the lifecycle migration';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.offers'::regclass AND conname='offers_ends_at_check') THEN
+    RAISE EXCEPTION 'the original finite-end constraint was not replaced';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.offers'::regclass AND conname='offers_end_mode_v1_check' AND contype='c') THEN
+    RAISE EXCEPTION 'the lifecycle end-mode constraint is missing';
+  END IF;
+END
+$assert_end_date_schema$;
+
 -- The owner cannot change moderation status, even when the update is otherwise valid.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -16,13 +35,13 @@ RESET ROLE;
 
 DO $assert_owner_state$
 BEGIN
-  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'rejected' THEN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') IS DISTINCT FROM 'rejected' THEN
     RAISE EXCEPTION 'merchant changed the moderation decision';
   END IF;
-  IF NOT (SELECT until_sold_out AND ends_at IS NULL FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+  IF (SELECT (until_sold_out AND ends_at IS NULL) FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'until-sold-out mode did not clear the expiry';
   END IF;
-  IF (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+  IF (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'merchant pause action did not persist';
   END IF;
 END
@@ -36,7 +55,7 @@ WHERE id='20000000-0000-0000-0000-000000000002';
 RESET ROLE;
 DO $assert_copy_requires_review$
 BEGIN
-  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'pending' THEN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') IS DISTINCT FROM 'pending' THEN
     RAISE EXCEPTION 'merchant content edit did not return offer to moderation';
   END IF;
 END
@@ -51,7 +70,7 @@ RESET ROLE;
 
 DO $assert_admin_moderation$
 BEGIN
-  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'approved' THEN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') IS DISTINCT FROM 'approved' THEN
     RAISE EXCEPTION 'admin could not update offer moderation status';
   END IF;
 END
@@ -100,7 +119,7 @@ RESET ROLE;
 
 DO $assert_non_owner$
 BEGIN
-  IF NOT (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+  IF (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'a different merchant changed another business offer';
   END IF;
 END
@@ -117,7 +136,7 @@ RESET ROLE;
 
 DO $assert_deleted_owner_state$
 BEGIN
-  IF (SELECT merchant_deleted_at IS NULL FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+  IF (SELECT (merchant_deleted_at IS NULL) FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'merchant was able to restore a soft-deleted offer';
   END IF;
 END
