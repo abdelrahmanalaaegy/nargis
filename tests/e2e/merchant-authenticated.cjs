@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const { chromium } = require('playwright');
 
-const BASE_URL = 'http://127.0.0.1:4173';
+const BASE_URL = 'http://localhost:4173';
 const USER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const BUSINESS_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const CREATED_BUSINESS_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
