@@ -1,0 +1,198 @@
+\\set ON_ERROR_STOP on
+
+-- This script runs only in the isolated PostgreSQL migration-chain CI database.
+INSERT INTO auth.users(id,email,created_at,updated_at)
+VALUES
+ ('91000000-0000-4000-8000-000000000001','terms-owner-one@example.invalid',now(),now()),
+ ('91000000-0000-4000-8000-000000000002','terms-owner-two@example.invalid',now(),now()),
+ ('91000000-0000-4000-8000-000000000003','terms-admin@example.invalid',now(),now())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO auth.sessions(id,user_id,created_at,updated_at,not_after)
+VALUES
+ ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001',now(),now(),now()+interval '1 hour'),
+ ('92000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000002',now(),now(),now()+interval '1 hour'),
+ ('92000000-0000-4000-8000-000000000003','91000000-0000-4000-8000-000000000003',now(),now(),now()+interval '1 hour')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.admin_members(user_id)
+VALUES ('91000000-0000-4000-8000-000000000003')
+ON CONFLICT DO NOTHING;
+
+DO $$
+DECLARE
+  v_category text;
+  v_area text;
+  v_section text;
+BEGIN
+  SELECT id INTO v_category FROM public.categories WHERE business_enabled ORDER BY id LIMIT 1;
+  SELECT id INTO v_area FROM public.areas ORDER BY id LIMIT 1;
+  SELECT id INTO v_section FROM public.app_sections WHERE is_enabled ORDER BY sort_order,id LIMIT 1;
+  IF v_category IS NULL OR v_area IS NULL OR v_section IS NULL THEN
+    RAISE EXCEPTION 'isolated migration fixture is missing an enabled category, area, or section';
+  END IF;
+
+  INSERT INTO public.businesses(
+    id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status,created_at
+  ) VALUES
+    ('93000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001','نشاط شروط واحد','نشاط اختبار عزل شروط التجار.',v_category,v_area,'01012345678',true,'approved',now()),
+    ('93000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000002','نشاط شروط اثنين','نشاط اختبار عزل شروط التجار.',v_category,v_area,'01012345678',true,'approved',now())
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.business_directory_sections(business_id,section_id)
+  VALUES
+    ('93000000-0000-4000-8000-000000000001',v_section),
+    ('93000000-0000-4000-8000-000000000002',v_section)
+  ON CONFLICT DO NOTHING;
+END
+$$;
+
+DO $$
+DECLARE
+  v_owner_not_null boolean;
+  v_fk_delete_action "char";
+BEGIN
+  SELECT a.attnotnull INTO v_owner_not_null
+  FROM pg_attribute a
+  WHERE a.attrelid='public.businesses'::regclass AND a.attname='owner_id' AND NOT a.attisdropped;
+  SELECT c.confdeltype INTO v_fk_delete_action
+  FROM pg_constraint c
+  WHERE c.conrelid='public.businesses'::regclass AND c.conname='businesses_owner_id_fkey';
+  IF v_owner_not_null IS DISTINCT FROM true OR v_fk_delete_action IS DISTINCT FROM 'c' THEN
+    RAISE EXCEPTION 'merchant terms migration changed owner_id nullability or account-delete cascade behavior';
+  END IF;
+  IF (SELECT count(*) FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  )) <> 2 THEN
+    RAISE EXCEPTION 'fixture businesses were not preserved';
+  END IF;
+END
+$$;
+
+-- Existing activities remain public during the full 14-day grace period.
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
+SET ROLE anon;
+DO $$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  );
+  IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
+END
+$$;
+RESET ROLE;
+
+-- Simulate the end of the 14-day period only in this isolated test database.
+UPDATE nargis_private.merchant_terms_versions
+SET effective_at=now()-interval '15 days'
+WHERE is_current;
+
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
+SET ROLE anon;
+DO $$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  );
+  IF v_count <> 0 THEN RAISE EXCEPTION 'unaccepted activities must be hidden from public after grace; found %',v_count; END IF;
+  IF nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'related public content helper must hide the unaccepted owner activity';
+  END IF;
+  IF EXISTS(SELECT 1 FROM nargis_public_lookup.visible_business_ids WHERE business_id='93000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'public visible_business_ids view exposed an unaccepted activity';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.business_rating_summary('93000000-0000-4000-8000-000000000002')) THEN
+    RAISE EXCEPTION 'public rating summary exposed an activity hidden for terms non-acceptance';
+  END IF;
+END
+$$;
+RESET ROLE;
+
+-- The owner still sees their own hidden activity and can restore public visibility by accepting.
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
+SET ROLE authenticated;
+DO $$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'owner must retain access to their own activity while it is hidden publicly'; END IF;
+  IF NOT nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'owner must retain access to their related activity records';
+  END IF;
+END
+$$;
+SELECT public.accept_business_terms_v1('2026-12-27-v1');
+DO $$
+DECLARE v_status jsonb;
+BEGIN
+  v_status := public.merchant_terms_status_v1();
+  IF v_status->>'state' <> 'accepted' OR v_status->>'version' <> '2026-12-27-v1' OR v_status->>'accepted_at' IS NULL THEN
+    RAISE EXCEPTION 'merchant acceptance must be versioned and timestamped: %',v_status;
+  END IF;
+END
+$$;
+-- The accepted owner can create a new activity; the unaccepted owner cannot.
+INSERT INTO public.businesses(
+  id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status
+)
+SELECT '93000000-0000-4000-8000-000000000003',auth.uid(),'نشاط جديد بعد الموافقة','نشاط اختبار.',c.id,a.id,'01012345678',true,'pending'
+FROM public.categories c CROSS JOIN LATERAL (SELECT id FROM public.areas ORDER BY id LIMIT 1) a
+WHERE c.id=(SELECT category_id FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002","session_id":"92000000-0000-4000-8000-000000000002"}',false);
+SET ROLE authenticated;
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.businesses(
+      id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status
+    )
+    SELECT '93000000-0000-4000-8000-000000000004',auth.uid(),'نشاط بدون موافقة','نشاط اختبار.',c.id,a.id,'01012345678',true,'pending'
+    FROM public.categories c CROSS JOIN LATERAL (SELECT id FROM public.areas ORDER BY id LIMIT 1) a
+    WHERE c.business_enabled
+    ORDER BY c.id LIMIT 1;
+    RAISE EXCEPTION 'unaccepted owner unexpectedly inserted a new activity';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$$;
+RESET ROLE;
+
+-- Admins can see the two distinct lists; no orphan-owner workflow is introduced.
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000003',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000003","session_id":"92000000-0000-4000-8000-000000000003"}',false);
+SET ROLE authenticated;
+DO $$
+DECLARE v_feed jsonb;
+BEGIN
+  v_feed := public.admin_merchant_terms_feed_v1();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_feed->'items') item
+    WHERE item->>'owner_id'='91000000-0000-4000-8000-000000000001' AND item->>'accepted'='true'
+  ) THEN RAISE EXCEPTION 'admin feed must include accepted merchants'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_feed->'items') item
+    WHERE item->>'owner_id'='91000000-0000-4000-8000-000000000002' AND item->>'accepted'='false'
+  ) THEN RAISE EXCEPTION 'admin feed must include merchants who have not accepted'; END IF;
+END
+$$;
+RESET ROLE;
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  )) <> 2 THEN
+    RAISE EXCEPTION 'terms enforcement must hide activities, never delete them';
+  END IF;
+END
+$$;
