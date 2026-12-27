@@ -11,5 +11,5 @@ export async function onRequest({ request }) {
   if (url.hostname.toLowerCase() !== ALLOWED_HOST || url.searchParams.get('image') !== '1') {
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
-  return Response.redirect(new URL(FALLBACK_PATH, url.origin), 302);
+  return Response.redirect(new URL(FALLBACK_PATH, url.origin), 302, { 'Cache-Control': 'public, max-age=86400, s-maxage=86400', 'X-Content-Type-Options': 'nosniff' });
 }
