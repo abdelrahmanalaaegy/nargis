@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const {setTimeout:delay}=require('node:timers/promises');
 const {chromium}=require('playwright');
 
-const origin='http://127.0.0.1:4177';
+const origin='http://localhost:4177';
 const host='tvjghotcgsdzafnkeudn.supabase.co';
 const version='2026-12-27-v1';
 const terms=[
