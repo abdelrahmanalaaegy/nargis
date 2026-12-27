@@ -304,7 +304,7 @@ BEGIN
        WHERE attrelid='public.businesses'::regclass AND attname='owner_id')
     ]::smallint[];
 
-  IF v_owner_not_null IS DISTINCT FROM true OR v_owner_fk NOT LIKE '%ON DELETE CASCADE%' THEN
+  IF v_owner_not_null IS DISTINCT FROM true OR coalesce(v_owner_fk,'') NOT LIKE '%ON DELETE CASCADE%' THEN
     RAISE EXCEPTION 'merchant terms must preserve required owner_id and ON DELETE CASCADE; not_null=%, fk=%',
       v_owner_not_null,v_owner_fk;
   END IF;
