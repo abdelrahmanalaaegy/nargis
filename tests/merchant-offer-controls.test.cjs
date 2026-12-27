@@ -10,6 +10,18 @@ const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merch
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
 const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
 
+test('merchant expiry reminders exclude paused, deleted, until-sold-out, and deleted-business offers',()=>{
+ const start=runtime.indexOf("const offers=await api.rest('offers'");
+ const end=runtime.indexOf('return offers.filter',start);
+ assert.ok(start>=0&&end>start,'merchant expiry reminder query must exist');
+ const query=runtime.slice(start,end);
+ assert.match(query,/merchant_enabled:'eq.true'/);
+ assert.match(query,/merchant_deleted_at:'is.null'/);
+ assert.match(query,/until_sold_out:'eq.false'/);
+ assert.match(query,/businesses\\.deleted_at/);
+ assert.match(query,/merchant_enabled,merchant_deleted_at,until_sold_out/);
+});
+
 test('merchant offer lifecycle is separate from moderation and owner-scoped',()=>{
  assert.match(fixture,/ALTER TABLE public\.offers ENABLE ROW LEVEL SECURITY/);
  assert.match(fixture,/CREATE POLICY offers_owner_read/);
