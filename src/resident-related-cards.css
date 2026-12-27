@@ -1,4 +1,4 @@
-/* Loaded with the resident activity route, never deferred to the directory screen. */
+/* Resident activity detail: keep the related rail as the final content above fixed navigation. */
 .resident-related-section{width:100%;max-width:100%;min-width:0;overflow:hidden;margin-top:22px}
 .resident-related-section .resident-section-head{margin-bottom:10px}
 .resident-related-section .resident-section-head h2{margin:0}
@@ -20,5 +20,5 @@
 .resident-related-card .resident-business-photo-fallback .category-art{width:72px;height:72px}
 @media(max-width:420px){.resident-related-card{flex-basis:128px;width:128px;min-width:128px;max-width:128px}}
 
-/* Keep only the real fixed bottom-nav clearance on activity pages. */
-#main:has(.resident-related-section){padding-bottom:calc(69px + env(safe-area-inset-bottom))!important}
+/* The shell, not the legacy #main placeholder, owns the React resident route and its scroll clearance. */
+body:has(#main:not([hidden])) #root .shell:has(.resident-store){padding-bottom:calc(73px + env(safe-area-inset-bottom,0px))}
