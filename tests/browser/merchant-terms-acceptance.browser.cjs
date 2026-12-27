@@ -96,22 +96,8 @@ async function makePage(browser,role,userId){
    assert.equal(await accept.isEnabled(),true,'accept button should enable only after explicit consent');
    await accept.click();
    assert.equal(merchant.state.acceptCalls,1,'the acceptance RPC must be called exactly once');
-   try {
-    await merchant.page.locator('.merchant-sidebar').waitFor({state:'visible',timeout:10000});
-    assert.ok(merchant.state.statusCalls>=2,'the app must re-read server acceptance before opening the workspace');
-   } catch {
-    const diagnostic=await merchant.page.evaluate(()=>({
-     merchantAuth:document.body.dataset.merchantAuth||null,
-     merchantAuthView:document.body.dataset.merchantAuthView||null,
-     rootVisibility:getComputedStyle(document.querySelector('#root')).visibility,
-     shellVisibility:getComputedStyle(document.querySelector('.shell')).visibility,
-     sidebarDisplay:getComputedStyle(document.querySelector('.merchant-sidebar')).display,
-     sidebarVisibility:getComputedStyle(document.querySelector('.merchant-sidebar')).visibility,
-     termsHeading:document.querySelector('.merchant-terms-page h1')?.textContent||null,
-     rootText:(document.querySelector('#root')?.innerText||'').slice(0,900)
-    }));
-    throw new Error('Merchant workspace stayed hidden after confirmed acceptance: '+JSON.stringify({diagnostic,state:merchant.state,errors:merchant.state.errors}));
-   }
+   await merchant.page.getByRole('heading',{name:'أنشطتك'}).waitFor({state:'visible',timeout:10000});
+   assert.ok(merchant.state.statusCalls>=2,'the app must re-read server acceptance before opening the workspace');
    await merchant.page.evaluate(()=>{location.hash='#merchant-terms';});
    await merchant.page.locator('.merchant-terms-meta').waitFor({timeout:15000});
    assert.equal(await merchant.page.locator('.merchant-terms-list li').count(),8,'the full terms must remain available after acceptance');
