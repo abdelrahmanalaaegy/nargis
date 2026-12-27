@@ -217,7 +217,7 @@ jobs:
               INSERT INTO auth.users(id,email,created_at,updated_at)
               VALUES ('690b7849-de04-476a-b608-a85b610df24e','ci-rawnaq-owner@example.invalid',now(),now())
               ON CONFLICT (id) DO NOTHING;
-              DO $
+              DO $$
               DECLARE v_category text; v_area text;
               BEGIN
                 SELECT id INTO v_category FROM public.categories WHERE business_enabled ORDER BY id LIMIT 1;
@@ -230,8 +230,8 @@ jobs:
                   'CI Rawnaq allowlist target','Isolated migration-chain fixture.',v_category,v_area,'01012345678',true,'approved')
                 ON CONFLICT (id) DO NOTHING;
               END
-              $;
-SQL
+              $$;
+          SQL
             fi
             if [[ "$migration_name" == "20261210070710_nargis_cleanup_v2_foreign_key_indexes.sql" ]]; then
               relation_exists="$(docker exec "$container" psql -U supabase_admin -d postgres -Atc "SELECT to_regclass('nargis_private.admin_access_requests_v5') IS NOT NULL")"
