@@ -1,14 +1,14 @@
 name: NARGIS business schema migration — isolated PostgreSQL 17
 on:
   push:
-    branches: [work/nargis-merchant-operations-v1]
+    branches: [work/nargis-merchant-operations-v1, feat/merchant-terms-acceptance-v1]
     paths:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
       - 'tests/merchant-redesign-contract.test.cjs'
       - '.github/workflows/nargis-business-migration.yml'
   pull_request:
-    branches: [work/nargis-performance-repair-v1]
+    branches: [work/nargis-performance-repair-v1, main]
     paths:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
@@ -222,3 +222,8 @@ jobs:
           container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
           test -n "$container"
           docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/business-social-delete-full-chain-assertions.sql
+      - name: Assert merchant terms acceptance, 14-day visibility, and unchanged account deletion behavior
+        run: |
+          container="$(docker ps --filter ancestor=supabase/postgres:17.6.1.136 --format '{{.ID}}' | head -n 1)"
+          test -n "$container"
+          docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/merchant-terms-acceptance-assertions.sql
