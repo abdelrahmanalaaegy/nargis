@@ -111,7 +111,7 @@ test('install and push onboarding are deferred until the role shell is ready',()
   assert.ok(main.indexOf("window.addEventListener('beforeinstallprompt'")<main.indexOf("React.lazy(()=>import('./onboarding-offers.jsx')"),'PWA prompt must be captured before lazy UI loads');
   assert.match(main,/nativePromptRef=\{deferredInstallPrompt\}/);
   assert.match(onboarding,/nativePromptRef\.current/);
-  assert.match(main,/\(!merchantGuest\|\|role!=='business'\)&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
+  assert.match(main,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(onboarding,/export function InstallOffer/);
   assert.match(onboarding,/export function PushOffer/);
 });
