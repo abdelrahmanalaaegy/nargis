@@ -99,6 +99,8 @@ test('WhatsApp product HTML survives an unavailable photo lookup and uses the br
  assert.match(html,/شوف منتج بدون تحميل الصورة \| النرجس/);
  assert.match(html,/share\/preview\/product\?image=1&amp;v=20261226-1/);
  assert.match(response.headers.get('cache-control'),/public/);
+ const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=stable-1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
+ assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
 });
 
 test('product version endpoint falls back to revision zero when photo lookup is unavailable',async t=>{
