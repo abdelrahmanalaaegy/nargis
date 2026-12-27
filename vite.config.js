@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveNargisBuildTarget, assertNargisBuildTarget } from './scripts/deploy-environment.mjs';
+import { collectStaticCssAssets } from './scripts/css-asset-graph.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtimeSourceFiles = [
@@ -57,6 +58,7 @@ function legacyShell() {
   let outputDirectory = path.join(root, 'dist'), building=false;
   const entryChunks=new Set();
   let residentPreloadFiles=[];
+  let roleInitialCss={};
   return {
     name: 'nargis-safe-static-shell',
     configResolved(config) { outputDirectory = config.build.outDir; building=config.command==='build'; if(building)buildTarget(); },
@@ -78,6 +80,10 @@ function legacyShell() {
       const visit=name=>{if(entryChunks.has(name))return;const chunk=bundle[name];if(!chunk||chunk.type!=='chunk')throw Error('Missing static dependency '+name);entryChunks.add(name);for(const dep of chunk.imports)visit(dep);};
       for(const [name,chunk] of Object.entries(bundle))if(chunk.type==='chunk'&&chunk.isEntry)visit(name);
       if(!entryChunks.size)throw Error('Missing entry chunks');
+      roleInitialCss={};
+      for(const [,chunk] of Object.entries(bundle))if(chunk.type==='chunk'&&chunk.isEntry){
+        roleInitialCss[chunk.name]=collectStaticCssAssets(bundle,chunk.fileName);
+      }
 
       // Start fetching the resident home route's lazy module graph from HTML parse,
       // instead of waiting for the React shell effect after the legacy runtime boots.
@@ -161,8 +167,9 @@ function legacyShell() {
       const roleInitialFiles={};
       for(const [role,page] of entryPages){
         const html=readFileSync(path.join(out,page),'utf8');
-        const initialNames=[...html.matchAll(/(?:src|href)="\.\/build\/([^"]+\.(?:js|css))"/g)].map(match=>match[1]);
-        roleInitialFiles[role]=[...new Set(initialNames)].map(name=>'./build/'+name);
+        const htmlNames=[...html.matchAll(/(?:src|href)="\.\/build\/([^"]+\.(?:js|css))"/g)].map(match=>match[1]);
+        const initialNames=[...new Set([...htmlNames,...(roleInitialCss[role]||[])])];
+        roleInitialFiles[role]=initialNames.map(name=>'./build/'+name);
         const initial=[...new Set(initialNames)].map(name=>({name,bytes:statSync(path.join(buildDir,name)).size}));
         const js=initial.filter(x=>x.name.endsWith('.js')),css=initial.filter(x=>x.name.endsWith('.css'));
         const sum=items=>items.reduce((total,item)=>total+item.bytes,0);
