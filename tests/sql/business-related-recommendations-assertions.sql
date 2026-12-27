@@ -185,6 +185,9 @@ begin
   insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
    select '00000000-0000-0000-0000-000000000009','مخبز اختبار','food',id,'n1','approved',false,null
    from public.business_subcategories where id=v_bakery;
+  insert into public.business_directory_sections(business_id,section_id)
+  values('00000000-0000-0000-0000-000000000009','businesses'),
+        ('00000000-0000-0000-0000-000000000010','businesses');
   if not exists(
    select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
    where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'
