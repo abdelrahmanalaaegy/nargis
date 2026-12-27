@@ -58,10 +58,11 @@ export async function onRequest({request,params,env}) {
     } catch { return new Response('تعذر تحميل إصدار الصورة.',{status:503,headers:{'Cache-Control':'no-store'}}); }
   }
   if(url.searchParams.get('image')==='1') {
-    // The public RLS policy already verifies the product, business, availability,
-    // and photo approval. Avoid serial product/business reads on the image request.
+    // Keep the full public-product check (including soft-delete state), while
+    // loading the approved image concurrently to reduce preview latency.
     try {
-      const photo=await approvedProductPhoto(id,env,0);
+      const [product,photo]=await Promise.all([publishedProduct(id,env),approvedProductPhoto(id,env,0)]);
+      if(!product)return new Response('Not found',{status:404});
       if(!photo)return Response.redirect(fallbackImage,302);
       return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{
         'Content-Type':photo.type,
