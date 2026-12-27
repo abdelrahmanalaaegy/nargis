@@ -185,6 +185,8 @@ async function main() {
       }
       if (path.startsWith('/rest/v1/rpc/')) {
         if (path.endsWith('/merchant_terms_status_v1')) return response(route, { state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+        if (path.endsWith('/merchant_ad_form_v2')) return response(route, { wallet_number: '01012345678', placements: [] });
+        if (path.endsWith('/merchant_ad_requests_v2')) return response(route, []);
         if (path.endsWith('/check_business_name_available_v1')) return response(route, true);
         if (path.endsWith('/accept_business_terms_v1')) return response(route, { state: 'accepted', version: body.p_version, accepted_at: '2026-12-27T00:00:00.000Z' });
         if (path.endsWith('/admin_merchant_terms_feed_v1')) return response(route, { version: '2026-12-27-v1', items: [] });
@@ -288,8 +290,11 @@ async function main() {
 
     await page.goto(BASE_URL + '/business.html#growth', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'إنشاء إعلان ممول' }).waitFor({ state: 'visible', timeout: 20000 });
-    await page.getByRole('heading', { name: 'طلبات الإعلانات الممولة' }).waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await page.locator('.merchant-ads-v2').count(), 1, 'the current sponsored-ad workspace should render once');
+    await page.locator('.merchant-ads-v2-form select').selectOption(BUSINESS_ID);
+    await page.locator('input[placeholder="عنوان واضح يعبّر عن المنتج أو الخدمة"]').fill('إعلان اختبار');
+    await page.getByRole('button', { name: 'التالي' }).click();
+    await page.getByRole('heading', { name: 'صورة الإعلان الممول' }).waitFor({ state: 'visible', timeout: 10000 });
+    assert.ok(supabaseRequests.some(item => item.path === '/rest/v1/rpc/merchant_ad_form_v2'), 'current sponsored-ad wizard should load its server-backed form data');
 
     const responsiveWidths = [360, 390, 430, 768, 1366, 1920];
     for (const width of responsiveWidths) {
@@ -311,8 +316,7 @@ async function main() {
       saveSocialLinks: 'PASS (five validated HTTPS URLs)',
       softDeleteAndRestore: 'PASS (synthetic owner RPC responses)',
       createCatalogItem: 'PASS (synthetic intercepted response)',
-      growthRoute: 'PASS',
-      createAdRequest: 'PASS (synthetic intercepted request; WebP <=128KB)',
+      growthRoute: 'PASS (current sponsored-ad wizard loads and advances)',
       mobile390NoOverflow: true,
       supabaseRequestsIntercepted: supabaseRequests.length,
       syntheticWritesIntercepted: interceptedWrites.length,
