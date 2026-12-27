@@ -5,16 +5,21 @@ const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const origin = 'http://127.0.0.1:4177';
+const baselineOrigin = 'http://127.0.0.1:4178';
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4177', '--strictPort'], {
+  stdio: 'ignore',
+  env: process.env
+});
+const baselineServer = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4178', '--strictPort', '--outDir', '/tmp/nargis-main-dist'], {
   stdio: 'ignore',
   env: process.env
 });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function waitForServer() {
+async function waitForServer(target) {
   for (let attempt = 0; attempt < 80; attempt++) {
     try {
-      const response = await fetch(origin + '/control.html');
+      const response = await fetch(target + '/control.html');
       if (response.ok) return;
     } catch {}
     await sleep(250);
@@ -25,7 +30,7 @@ async function waitForServer() {
 (async () => {
   let browser;
   try {
-    await waitForServer();
+    await Promise.all([waitForServer(origin), waitForServer(baselineOrigin)]);
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({
       serviceWorkers: 'block',
@@ -50,6 +55,26 @@ async function waitForServer() {
       if (url.hostname.endsWith('.supabase.co')) {
         if (url.pathname === '/auth/v1/user') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', email: 'admin-test@example.invalid' }) });
+        }
+        if (url.pathname === '/rest/v1/rpc/admin_businesses_control_v1') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify([{
+              business_id: '00000000-0000-4000-8000-000000000021',
+              name: 'نشاط تجريبي للمراجعة',
+              owner_email: 'merchant-test@example.invalid',
+              status: 'approved',
+              deleted_at: null,
+              merchant_deleted_at: null,
+              admin_paused: false,
+              admin_paused_until: null,
+              paused: false,
+              review_revision: 4,
+              admin_pause_reason: null,
+              deleted_reason: null
+            }])
+          });
         }
         if (url.pathname === '/rest/v1/rpc/admin_business_compliance_feed_v1') {
           feedCalls++;
@@ -116,7 +141,8 @@ async function waitForServer() {
       ['#business-quality', '.business-compliance-heading'],
       ['#catalog-archive', '.admin-catalog-archive-heading'],
       ['#ads-admin', '.admin-merchant-ads-head'],
-      ['#ratings-admin', '.rating-feedback-heading']
+      ['#ratings-admin', '.rating-feedback-heading'],
+      ['#notices/0', '.notice-center-head13']
     ];
     for (const [hash, selector] of headerScreens) {
       await page.goto(origin + '/control.html' + hash, { waitUntil: 'domcontentloaded' });
@@ -147,7 +173,22 @@ async function waitForServer() {
       assert.ok(layout.innerHeaders.every(header => header.position !== 'sticky'),
         'no inner header may be sticky on ' + hash + ': ' + JSON.stringify(layout.innerHeaders));
     }
-    process.stdout.write('PASS: all 7 admin screens with internal headers stay below the sticky app header on mobile.\n');
+    process.stdout.write('PASS: all 8 admin screens with internal headers stay below the sticky app header on mobile.\\n');
+
+    fs.mkdirSync('admin-header-evidence', { recursive: true });
+    const capture = async (target, name, selector = '.account-card18') => {
+      await page.goto(target, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('body[data-app-role="control"]', { timeout: 10000 });
+      await page.locator('#ref-header').waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator('#main ' + selector).waitFor({ state: 'visible', timeout: 15000 });
+      await page.screenshot({ path: 'admin-header-evidence/' + name, fullPage: true });
+    };
+    await capture(baselineOrigin + '/control.html#admin-businesses-control/0', 'before-business-card-360px.png');
+    await capture(origin + '/control.html#admin-businesses-control/0', 'after-business-card-360px.png');
+    await page.locator('.business-hard-delete-details18 > summary').waitFor({ state: 'visible', timeout: 10000 });
+    await page.screenshot({ path: 'admin-header-evidence/after-business-card-delete-details-360px.png', fullPage: true });
+    await capture(baselineOrigin + '/control.html#important-places-admin', 'before-important-places-360px.png', '.important-places-admin > header');
+    await capture(origin + '/control.html#important-places-admin', 'after-important-places-360px.png', '.important-places-admin > header');
     await context.close();
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
@@ -155,5 +196,6 @@ async function waitForServer() {
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');
+    baselineServer.kill('SIGTERM');
   }
 })();
