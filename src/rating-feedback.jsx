@@ -12,10 +12,10 @@ function reviewDate(value){if(!value)return '—';const date=new Date(value);ret
 export function RatingFeedback({role,ready,routeHash}){
  const id=decodeURIComponent(routeHash.split('/')[1]||'')||null;
  const [page,setPage]=useState(0),[retry,setRetry]=useState(0),[result,setResult]=useState({state:'loading',rows:[]});
- const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[signIn,setSignIn]=useState(false);
+ const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[reportDrafts,setReportDrafts]=useState({}),[reports,setReports]=useState({state:'loading',rows:[]}),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[signIn,setSignIn]=useState(false);
  const feedbackCacheKey=role+'|'+(id||'all')+'|'+page,metricsCacheKey=role+'|'+(id||'all');
  const load=()=>{ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);setRetry(v=>v+1)};
- useEffect(()=>{setPage(0);setDrafts({});setNotice('');setSignIn(false)},[id]);
+ useEffect(()=>{setPage(0);setDrafts({});setReportDrafts({});setNotice('');setSignIn(false);setReports({state:'loading',rows:[]})},[id]);
  useEffect(()=>{
   if(!ready)return;
   const controller=new AbortController();
@@ -33,6 +33,11 @@ export function RatingFeedback({role,ready,routeHash}){
    if(quality.error){if(!cachedMetrics)setMetrics({state:'error',rows:[]});return;}
    saveRatingRead(ratingMetricsCache,metricsCacheKey,quality.value);setMetrics(quality.value);
   });
+  if(role==='control')settle(window.nargisRatingReports(id,page*25,{signal:controller.signal})).then(value=>{
+   if(controller.signal.aborted)return;
+   if(value.error){setReports({state:'error',rows:[]});return;}
+   setReports(value.value||{state:'ready',rows:[]});
+  });
   return()=>controller.abort();
  },[id,page,retry,ready,feedbackCacheKey,metricsCacheKey]);
  const act=async(key,fn)=>{
@@ -41,8 +46,9 @@ export function RatingFeedback({role,ready,routeHash}){
    const response=await fn();
    if(response==='signed-out'){setSignIn(true);setNotice('انتهت جلسة الدخول أو لم تعد مسجلًا. سجّل الدخول ثم أعد المحاولة.');return}
    if(response!=='saved')throw Error('لم نتلقَّ تأكيدًا بحفظ الإجراء. لم نعرضه كإجراء ناجح. حاول مرة أخرى.');
-   setNotice(key.startsWith('reply-')?'تم حفظ ردك بنجاح.':'تم حفظ قرار المراجعة بنجاح.');
+   setNotice(key.startsWith('reply-')?'تم حفظ ردك بنجاح.':key.startsWith('report-')?'تم إرسال البلاغ للإدارة بنجاح.':'تم حفظ قرار البلاغ بنجاح.');
    if(key.startsWith('reply-'))setDrafts(value=>({...value,[key.slice(6)]:''}));
+   if(key.startsWith('report-'))setReportDrafts(value=>({...value,[key.slice(7)]:''}));
    ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);
    setRetry(value=>value+1);
   }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ الإجراء. حاول مرة أخرى.')||'تعذر تنفيذ الإجراء. حاول مرة أخرى.')}
@@ -52,7 +58,7 @@ export function RatingFeedback({role,ready,routeHash}){
  const totals=metricRows.reduce((a,r)=>({reviews:a.reviews+Number(r.total_reviews||0),low:a.low+Number(r.low_reviews||0),pending:a.pending+Number(r.pending_comments||0),approved:a.approved+Number(r.approved_comments||0)}),{reviews:0,low:0,pending:0,approved:0});
  return <main className="rating-feedback-page">
   <a className="form-back" href={role==='control'?'#ratings-admin':'#manage/'+encodeURIComponent(id||'')}>‹ رجوع</a>
-  <header className="rating-feedback-heading"><h1>{role==='control'?'متابعة جودة الأنشطة':'تحسين جودة نشاطك'}</h1><p>{role==='control'?'راجع التقييمات والتعليقات قبل إظهارها للجمهور.':'كل تقييم فرصة لتحسين الخدمة. التقييمات خاصة بك وبإدارة النرجس.'}</p></header>
+  <header className="rating-feedback-heading"><h1>{role==='control'?'متابعة جودة الأنشطة':'تحسين جودة نشاطك'}</h1><p>{role==='control'?'راجع التقييمات الخاصة وبلاغات أصحاب الأنشطة.':'التقييمات والتعليقات خاصة بك وبإدارة النرجس. السكان يرون التقييم العددي فقط.'}</p></header>
   {metrics.state==='loading'&&<div className="quality-loading-skeleton" role="status" aria-label="جاري تحميل مؤشرات الجودة"><i/><i/><i/></div>}
   {metrics.state==='signed-out'&&<section className="panel"><p>سجّل الدخول لعرض مؤشرات الجودة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>}
   {metrics.state==='error'&&<section className="panel"><p className="quality-note">تعذر تحميل مؤشرات الجودة أو لا تملك الصلاحية.</p><button className="btn secondary" type="button" onClick={load}>إعادة المحاولة</button></section>}
@@ -60,8 +66,7 @@ export function RatingFeedback({role,ready,routeHash}){
    <Metric label="إجمالي التقييمات" value={role==='control'&&!id?totals.reviews:metricRows[0]?.total_reviews??0}/>
    <Metric label="متوسط النجوم" value={role==='control'&&!id?(metricRows.length?(metricRows.reduce((n,r)=>n+Number(r.average_stars||0)*Number(r.total_reviews||0),0)/(totals.reviews||1)).toFixed(1):'—'):(metricRows[0]?.average_stars??'—')}/>
    <Metric label="تقييمات منخفضة (1–2)" value={role==='control'&&!id?totals.low:metricRows[0]?.low_reviews??0}/>
-   <Metric label="تعليقات بانتظار المراجعة" value={role==='control'&&!id?totals.pending:metricRows[0]?.pending_comments??0}/>
-   {role==='control'&&!id&&<Metric label="تعليقات منشورة" value={totals.approved}/>}
+   <Metric label="تعليقات مكتوبة خاصة" value={role==='control'&&!id?totals.pending+totals.approved:(Number(metricRows[0]?.pending_comments||0)+Number(metricRows[0]?.approved_comments||0))}/>
   </section>}
   {metrics.state==='ready'&&!metricRows.length&&<section className="panel">{role==='control'&&!id?'لا توجد مؤشرات تقييمات متاحة حاليًا.':'لا توجد تقييمات مسجلة لهذا النشاط حتى الآن.'}</section>}
   {role==='control'&&!id&&metrics.state==='ready'&&!!metricRows.length&&<section className="quality-business-list"><h2>مؤشرات الأنشطة</h2>{metricRows.map(r=><a key={r.business_id} href={'#ratings-admin/'+r.business_id}><b>{r.business_name}</b><span>{r.total_reviews} تقييم · {r.average_stars??'—'} ★ · {r.low_reviews} منخفض</span></a>)}</section>}
