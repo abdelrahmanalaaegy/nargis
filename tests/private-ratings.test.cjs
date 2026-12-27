@@ -43,7 +43,28 @@ test('rating UI collects reason but displays aggregate only in public cards',()=
  assert.match(backend,/function nargisRequestCacheKey/);
  assert.match(backend,/function nargisShouldRetryRequest/);
  assert.match(backend,/function nargisInFlightRequest/);
- assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/اعتماد التعليق للنشر/);
+ assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/window\.nargisReportRating/);
+ assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/بلاغات التقييمات/);
+ assert.doesNotMatch(fs.readFileSync('src/rating-feedback.jsx','utf8'),/اعتماد التعليق للنشر/);
+ assert.match(fs.readFileSync('src/ratings.jsx','utf8'),/function PublicRatingComments\(\)\{return null;\}/);
  assert.match(businessWorkspace,/التقييمات والجودة/);
  assert.doesNotMatch(businessHome,/التقييمات والجودة/);
+});
+
+test('rating report SECURITY DEFINER callees enforce active sessions before authorization or data access',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql','utf8');
+ for (const [name,next] of [
+  ['report_business_rating','revoke all on function nargis_private.report_business_rating'],
+  ['admin_business_rating_reports','revoke all on function nargis_private.admin_business_rating_reports'],
+  ['resolve_business_rating_report','revoke all on function nargis_private.resolve_business_rating_report']
+ ]) {
+  const start=migration.indexOf('create or replace function nargis_private.'+name+'(');
+  const end=migration.indexOf(next,start);
+  assert.notEqual(start,-1,name+' definition exists');
+  assert.ok(end>start,name+' grant section exists');
+  const definition=migration.slice(start,end);
+  assert.match(definition,/security definer/i,name+' remains SECURITY DEFINER');
+  assert.match(definition,/begin\s+PERFORM nargis_private\.require_active_session\(\);/i,name+' guards the session as its first statement');
+ }
+ assert.match(migration,/Rating-report SECURITY DEFINER function is missing active-session guard/);
 });

@@ -37,11 +37,23 @@ test('rating submissions keep comments optional and refresh shared summaries',()
  assert.match(backend,/سبق لك تقييم هذا النشاط/);
 });
 
-test('rating replies and moderation invalidate only the affected public comments',()=>{
+test('written rating comments are never rendered in resident business pages',()=>{
+ assert.match(ratings,/function PublicRatingComments\(\)\{return null;\}/);
+ assert.doesNotMatch(ratings,/window\.nargisPublicRatingComments\(businessId/);
+ assert.match(ratings,/السكان يرون التقييم العددي فقط/);
  assert.match(backend,/nargis-public-rating-comments-invalidated/);
- assert.match(ratings,/publicRatingCommentsBusinessEpoch/);
- assert.match(ratings,/event\?\.detail\?\.businessId&&event\.detail\.businessId!==businessId/);
- assert.match(ratings,/globalEpoch!==publicRatingCommentsCacheEpoch/);
+});
+
+test('merchant rating reports and admin moderation are wired to dedicated RPCs',()=>{
+ assert.match(backend,/api\.rpc\('report_business_rating'/);
+ assert.match(backend,/api\.rpc\('admin_business_rating_reports'/);
+ assert.match(backend,/api\.rpc\('resolve_business_rating_report'/);
+ assert.match(feedback,/window\.nargisReportRating/);
+ assert.match(feedback,/window\.nargisResolveRatingReport/);
+ assert.match(feedback,/إخفاء التقييم/);
+ assert.match(feedback,/حذف التقييم/);
+ assert.match(feedback,/reportPage\*25/);
+ assert.match(feedback,/بلاغات أقدم/);
 });
 
 test('rating feedback and quality metrics load in parallel with independent errors and route cancellation',()=>{

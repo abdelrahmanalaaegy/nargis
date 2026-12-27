@@ -12,14 +12,10 @@ test('rating summary hooks abort obsolete requests and ignore abort errors', () 
   assert.match(ratings, /!controller\.signal\.aborted/);
 });
 
-test('public rating comments abort obsolete reads and refresh after invalidation', () => {
-  assert.match(ratings, /window\.nargisPublicRatingComments\(businessId,\{signal:controller\.signal\}\)/);
-  assert.match(ratings, /\[businessId,nearBusinessId,state\]/);
-  assert.match(ratings, /globalEpoch!==publicRatingCommentsCacheEpoch/);
-  assert.match(ratings, /businessEpoch!==\(publicRatingCommentsBusinessEpoch\.get\(businessId\)\|\|0\)/);
-  assert.match(ratings, /\[businessId,nearBusinessId,retry\]/);
-  assert.match(ratings, /nargis-auth-changed/);
-  assert.match(ratings, /nargis-data-cache-invalidated/);
+test('written rating comments are not fetched or rendered in resident UI', () => {
+  assert.match(ratings, /function PublicRatingComments\(\)\{return null;\}/);
+  assert.doesNotMatch(ratings, /window\.nargisPublicRatingComments/);
+  assert.match(ratings, /السكان يرون التقييم العددي فقط/);
 });
 
 test('public rating comment RPC receives the AbortSignal', () => {
