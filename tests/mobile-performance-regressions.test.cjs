@@ -31,21 +31,20 @@ test('approved shop photos are loaded in small batches and cached',()=>{
  assert.match(main,/fetchPriority=\{index<3\?'high':'low'\}/);
 });
 
-test('public rating comments are deferred and rating reads can retry',()=>{
+test('written rating comments stay private without triggering public comment reads',()=>{
  const ratings=read('src/ratings.jsx');
  const backend=read('backend.js');
- assert.match(ratings,/IntersectionObserver/);
- assert.match(ratings,/loading:true/);
+ assert.match(ratings,/function PublicRatingComments\(\)\{return null;\}/);
+ assert.doesNotMatch(ratings,/IntersectionObserver/);
+ assert.doesNotMatch(ratings,/window\.nargisPublicRatingComments/);
  assert.match(ratings,/values:enabled&&result\.key===ids\?result\.values:\{\}/);
- assert.match(ratings,/\[businessId,nearBusinessId,retry\]/);
  const commentsStart=backend.indexOf('window.nargisPublicRatingComments=');
- const commentsEnd=backend.indexOf('\n }',commentsStart);
+ const commentsEnd=backend.indexOf('\\n }',commentsStart);
  assert.ok(commentsStart>=0&&commentsEnd>commentsStart);
  assert.doesNotMatch(backend.slice(commentsStart,commentsEnd),/timeoutMs/);
  assert.match(backend,/business_rating_public_comments/);
  assert.match(backend,/business_rating_public_comments','business_rating_feedback','business_rating_quality_metrics','merchant_metrics','admin_queue_counts/);
 });
-
 test('smart ad reads avoid the nested campaign-to-creative RLS join',()=>{
  const reference=read('reference-ui.js');
  assert.doesNotMatch(reference,/ad_creatives_v1!inner\(campaign_id\)/);
