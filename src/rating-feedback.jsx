@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {RatingStars} from './ratings.jsx';
 
 const ratingFeedbackCache=new Map(),ratingMetricsCache=new Map();
+const settle=promise=>Promise.resolve(promise).then(value=>({value}),error=>({error}));
 const RATING_FEEDBACK_CACHE_TTL_MS=20000,RATING_METRICS_CACHE_TTL_MS=60000;
 function cachedRatingRead(cache,key,ttl){const entry=cache.get(key);return entry&&Date.now()-entry.at<ttl?entry.value:null;}
 function saveRatingRead(cache,key,value){cache.set(key,{at:Date.now(),value});}
@@ -22,7 +23,6 @@ export function RatingFeedback({role,ready,routeHash}){
   const cachedFeedback=cachedRatingRead(ratingFeedbackCache,feedbackCacheKey,RATING_FEEDBACK_CACHE_TTL_MS);
   const cachedMetrics=cachedRatingRead(ratingMetricsCache,metricsCacheKey,RATING_METRICS_CACHE_TTL_MS);
   setResult(cachedFeedback||{state:'loading',rows:[]});setMetrics(cachedMetrics||{state:'loading',rows:[]});
-  const settle=promise=>Promise.resolve(promise).then(value=>({value}),error=>({error}));
   settle(window.nargisRatingFeedback(id,page*25,{signal:controller.signal})).then(feedback=>{
    if(controller.signal.aborted)return;
    if(feedback.error){if(!cachedFeedback)setResult({state:'error',rows:[]});return;}
