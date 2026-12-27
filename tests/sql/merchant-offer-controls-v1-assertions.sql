@@ -28,6 +28,20 @@ BEGIN
 END
 $assert_owner_state$;
 
+-- Editing customer-facing offer content sends the offer back to moderation.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers SET title='عرض معدل'
+WHERE id='20000000-0000-0000-0000-000000000002';
+RESET ROLE;
+DO $assert_copy_requires_review$
+BEGIN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'pending' THEN
+    RAISE EXCEPTION 'merchant content edit did not return offer to moderation';
+  END IF;
+END
+$assert_copy_requires_review$;
+
 -- Admin moderation remains functional while merchant status changes are blocked.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
