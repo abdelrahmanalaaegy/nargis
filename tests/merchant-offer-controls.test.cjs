@@ -64,9 +64,10 @@ test('merchant offer lifecycle CI applies the migrations in sequence on isolated
 });
 
 test('admin offer merchant state helper returns the correct lifecycle label for each real state',()=>{
- const match=adminModeration.match(/function offerMerchantState07\(row\)\{[\s\S]*?\n\}/);
- assert.ok(match,'offerMerchantState07 implementation must be present');
- const evaluate= vm.runInNewContext(match[0]+'; offerMerchantState07');
+ const start=adminModeration.indexOf('function offerMerchantState07(row){');
+ const end=adminModeration.indexOf('\nfunction moderationSpec',start);
+ assert.ok(start>=0&&end>start,'offerMerchantState07 implementation must be present');
+ const evaluate= vm.runInNewContext(adminModeration.slice(start,end)+'; offerMerchantState07');
  const now=Date.now();
  const cases=[
   [{merchant_deleted_at:new Date(now).toISOString(),merchant_enabled:false,until_sold_out:true},'حذفه التاجر'],
