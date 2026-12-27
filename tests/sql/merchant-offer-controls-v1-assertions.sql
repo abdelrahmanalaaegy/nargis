@@ -28,6 +28,21 @@ BEGIN
 END
 $assert_owner_state$;
 
+-- Admin moderation remains functional while merchant status changes are blocked.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000002';
+RESET ROLE;
+
+DO $assert_admin_moderation$
+BEGIN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000002') <> 'approved' THEN
+    RAISE EXCEPTION 'admin could not update offer moderation status';
+  END IF;
+END
+$assert_admin_moderation$;
+
 -- Paused offers and their photos are hidden from residents.
 SET LOCAL ROLE anon;
 DO $assert_paused_public_visibility$
