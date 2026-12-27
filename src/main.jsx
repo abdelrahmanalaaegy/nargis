@@ -126,7 +126,8 @@ function ContentSkeleton({kind='card'}) {
 
 const ResidentRoutes=React.lazy(()=>import('./resident-routes.jsx').then(m=>({default:m.createResidentRoutes({Icon,ApprovedBusinessPhoto,ContentSkeleton,ReferenceCategoryArt,catName,areaName,LazyRoute})})));
 const BusinessRoutes=React.lazy(()=>import('./business-routes.jsx').then(m=>({default:m.createBusinessRoutes({applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,LazyRoute,ReferenceCategoryArt})})));
-const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({applications,referenceArt,Icon,ContentSkeleton,LazyRoute})})));
+const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({applications,referenceArt,Icon,ContentSkeleton,LazyRoute})));
+const MerchantTermsGate=React.lazy(()=>import('./merchant-terms.jsx').then(m=>({default:m.MerchantTermsGate})));
 
 const InstallOffer=React.lazy(()=>import('./onboarding-offers.jsx').then(m=>({default:m.InstallOffer})));
 const PushOffer=React.lazy(()=>import('./onboarding-offers.jsx').then(m=>({default:m.PushOffer})));
@@ -155,6 +156,7 @@ function AppShell({entryRole}={}) {
   const navRef = useRef(null);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
   const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?'checking':'authenticated');
+  const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?{state:'loading'}:{state:'accepted'});
   const [unreadCount,setUnreadCount]=useState(0);
   const [legacyReady,setLegacyReady]=useState(false);
   const [residentStylesReady,setResidentStylesReady]=useState(()=>role!=='resident');
@@ -203,8 +205,24 @@ function AppShell({entryRole}={}) {
     window.addEventListener('nargis-auth-changed',changed);
     return()=>{alive=false;revision++;window.removeEventListener('nargis-auth-changed',changed);};
   },[role,legacyReady]);
+  useEffect(()=>{
+    if(role!=='business'||!legacyReady||merchantAuth!=='authenticated')return;
+    let alive=true;
+    const load=async()=>{
+      setMerchantTerms({state:'loading'});
+      try{
+        const value=await window.nargisMerchantTermsStatus?.();
+        if(!value||!['required','accepted'].includes(value.state)||!value.version)throw Error('Invalid merchant terms status');
+        if(alive)setMerchantTerms(value);
+      }catch{if(alive)setMerchantTerms({state:'error'});}
+    };
+    void load();
+    window.addEventListener('nargis-auth-changed',load);
+    return()=>{alive=false;window.removeEventListener('nargis-auth-changed',load);};
+  },[role,legacyReady,merchantAuth]);
   const merchantAuthRoute=new RegExp('^#(?:account|profile|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
   const merchantGuest=role==='business'&&merchantAuth!=='authenticated';
+  const merchantTermsGate=role==='business'&&merchantAuth==='authenticated'&&merchantTerms.state!=='accepted';
   useEffect(()=>{
     if(role!=='business')return;
     document.body.dataset.merchantAuth=merchantAuth;
@@ -264,30 +282,31 @@ function AppShell({entryRole}={}) {
     return () => { stopped = true; };
   }, []);
   return <>
-    {(!merchantGuest||role!=='business')&&<ActionFeedback/>}
-    {(!merchantGuest||role!=='business')&&<button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>}
+    {(!merchantGuest||role!=='business')&&!merchantTermsGate&&<ActionFeedback/>}
+    {(!merchantGuest||role!=='business')&&!merchantTermsGate&&<button type="button" id="skip16" className="skip16">انتقل إلى المحتوى</button>}
     <div className={`shell ${role==='business'?'merchant-shell':''} ${role==='business'&&!businessReactRoute?'merchant-shell-legacy':''}`}>
-      {role==='business'&&!merchantGuest&&<aside className="merchant-sidebar" aria-label="تنقل التاجر"><a className="merchant-sidebar-brand" href="#mine"><BrandLock role="business"/><span><b>النرجس بيزنس</b><small>مساحة إدارة النشاط</small></span></a><nav className="merchant-sidebar-nav" aria-label="الأقسام الرئيسية">{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico} size={19}/><span>{label}</span>{href==='#notices'&&unreadCount>0&&<span aria-label={unreadCount+' إشعار غير مقروء'} style={{minWidth:18,height:18,padding:'0 4px',borderRadius:99,background:'#DC2626',color:'#fff',fontSize:10,lineHeight:'18px',textAlign:'center',fontWeight:800}}>{unreadCount>99?'99+':unreadCount}</span>}</a>)}</nav><div className="merchant-sidebar-foot"><span className="merchant-sidebar-mark">N</span><span><b>النرجس</b><small>إدارة أعمالك المحلية</small></span></div></aside>}
+      {role==='business'&&!merchantGuest&&!merchantTermsGate&&<aside className="merchant-sidebar" aria-label="تنقل التاجر"><a className="merchant-sidebar-brand" href="#mine"><BrandLock role="business"/><span><b>النرجس بيزنس</b><small>مساحة إدارة النشاط</small></span></a><nav className="merchant-sidebar-nav" aria-label="الأقسام الرئيسية">{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico} size={19}/><span>{label}</span>{href==='#notices'&&unreadCount>0&&<span aria-label={unreadCount+' إشعار غير مقروء'} style={{minWidth:18,height:18,padding:'0 4px',borderRadius:99,background:'#DC2626',color:'#fff',fontSize:10,lineHeight:'18px',textAlign:'center',fontWeight:800}}>{unreadCount>99?'99+':unreadCount}</span>}</a>)}</nav><div className="merchant-sidebar-foot"><span className="merchant-sidebar-mark">N</span><span><b>النرجس</b><small>إدارة أعمالك المحلية</small></span></div></aside>}
       <header id="ref-header"><div className={`ref-header-inner app-header-${role}`}>
-        {role==='business'&&merchantGuest?<div className="brand" aria-label={app.name}><BrandLock role={role}/></div>:<a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}><BrandLock role={role}/></a>}
+        {role==='business'&&(merchantGuest||merchantTermsGate)?<div className="brand" aria-label={app.name}><BrandLock role={role}/></div>:<a className="brand" href={'#'+app.start} aria-label={app.name+' الرئيسية'}><BrandLock role={role}/></a>}
         {<div className="ref-region-wrap" hidden={role!=='resident'} aria-hidden={role!=='resident'?true:undefined}><label className="region"><span className="region-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span className="region-copy"><small>منطقتك</small><select id="region" aria-label="اختر المنطقة" defaultValue="all"><option value="all">النرجس 1 و 2</option><option value="n1">النرجس 1</option><option value="n2">النرجس 2</option></select></span><span className="region-arrow" aria-hidden="true">⌄</span></label></div>}
-        <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}{role==='business'&&!merchantGuest&&<a className="merchant-header-add" href="#business/new"><Icon name="plus" size={18}/><span>إضافة نشاط</span></a>}{role==='business'&&merchantGuest&&<a className="merchant-header-auth" href="#account">تسجيل الدخول / إنشاء حساب</a>}{(!merchantGuest||role!=='business')&&<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash} role={role} onCountChange={setUnreadCount}/>}</div>
+        <div id="ref-head-actions">{role==='resident'&&<button className="video-circle" id="video-menu" type="button" aria-label="فتح القائمة"><Icon name="menu" size={20}/></button>}{role==='business'&&!merchantGuest&&!merchantTermsGate&&<a className="merchant-header-add" href="#business/new"><Icon name="plus" size={18}/><span>إضافة نشاط</span></a>}{role==='business'&&merchantGuest&&<a className="merchant-header-auth" href="#account">تسجيل الدخول / إنشاء حساب</a>}{(!merchantGuest||role!=='business')&&!merchantTermsGate&&<NotificationBell ready={legacyReady} routeHash={routeHash} onRouteChange={setRouteHash} role={role} onCountChange={setUnreadCount}/>}</div>
       </div></header>
+      {merchantTermsGate&&<React.Suspense fallback={<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}><MerchantTermsGate status={merchantTerms} onAccepted={setMerchantTerms} onRetry={async()=>{setMerchantTerms({state:'loading'});try{const value=await window.nargisMerchantTermsStatus?.();setMerchantTerms(value&&['required','accepted'].includes(value.state)?value:{state:'error'});}catch{setMerchantTerms({state:'error'});}}}/></React.Suspense>}
       {pullRefreshing&&<div className="nargis-pull-refresh" role="status" aria-live="polite"><span className="nargis-route-loading__flower nargis-pull-refresh__flower" aria-hidden="true"/><span> </span></div>}
       {pullMessage&&<p className="nargis-pull-refresh-message" role="status">{pullMessage}</p>}
-      {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon} nativePromptRef={deferredInstallPrompt}/></React.Suspense>}
-      {(!merchantGuest||role!=='business')&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
+      {(!merchantGuest||role!=='business')&&!merchantTermsGate&&legacyReady&&<React.Suspense fallback={null}><InstallOffer role={role} ready={legacyReady} routeHash={routeHash} installSlot={installSlot} applications={applications} Icon={Icon} nativePromptRef={deferredInstallPrompt}/></React.Suspense>}
+      {(!merchantGuest||role!=='business')&&!merchantTermsGate&&legacyReady&&<React.Suspense fallback={null}><PushOffer role={role} ready={legacyReady} routeHash={routeHash} Icon={Icon}/></React.Suspense>}
       {role==='resident'&&!residentStylesReady&&<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}
       {role==='resident'&&legacyReady&&<div className="resident-route-stage" style={{display:residentStylesReady?'contents':'none'}}><LazyRoute key="resident-routes"><ResidentRoutes routeHash={routeHash} legacyReady={legacyReady} residentDiscoveryStylesReady={residentDiscoveryStylesReady} setInstallSlot={setInstallSlot}/></LazyRoute></div>}
-      {role==='business'&&!merchantGuest&&businessReactRoute&&<main className={`merchant-main ${(['#mine','#growth','#business/new'].includes(routeHash)||routeHash.startsWith('#rating-feedback/')||routeHash.startsWith('#edit/')||routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')||routeHash.startsWith('#photo/business/'))?'merchant-main-react':''}`}><LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute></main>}
+      {role==='business'&&!merchantGuest&&!merchantTermsGate&&businessReactRoute&&<main className={`merchant-main ${(['#mine','#growth','#business/new'].includes(routeHash)||routeHash.startsWith('#rating-feedback/')||routeHash.startsWith('#edit/')||routeHash.startsWith('#manage/')||routeHash.startsWith('#item/')||routeHash.startsWith('#photo/business/'))?'merchant-main-react':''}`}><LazyRoute key="business-routes"><BusinessRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute></main>}
       {role==='control'&&<LazyRoute key="control-routes"><ControlRoutes routeHash={routeHash} legacyReady={legacyReady}/></LazyRoute>}
-      {!merchantGuest&&<nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span>{href==='#notices'&&unreadCount>0&&<span aria-label={unreadCount+' إشعار غير مقروء'} style={{minWidth:18,height:18,padding:'0 4px',borderRadius:99,background:'#DC2626',color:'#fff',fontSize:10,lineHeight:'18px',textAlign:'center',fontWeight:800}}>{unreadCount>99?'99+':unreadCount}</span>}</a>)}</nav>}
+      {!merchantGuest&&!merchantTermsGate&&<nav aria-label="القائمة الرئيسية" id="nav" ref={navRef}>{app.nav.map(([href,label,ico])=><a key={href} href={href}><Icon name={ico}/><span>{label}</span>{href==='#notices'&&unreadCount>0&&<span aria-label={unreadCount+' إشعار غير مقروء'} style={{minWidth:18,height:18,padding:'0 4px',borderRadius:99,background:'#DC2626',color:'#fff',fontSize:10,lineHeight:'18px',textAlign:'center',fontWeight:800}}>{unreadCount>99?'99+':unreadCount}</span>}</a>)}</nav>}
     </div>
 
   </>;
 }
 
-window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#maintenance-ui'||hash==='#important-places'||hash==='#category/offers'||hash.startsWith('#store/')||hash.startsWith('#listing/'))||role==='business'&&(!hash||hash==='#mine'||hash==='#growth'||hash==='#business/new'||hash.startsWith('#edit/')||hash.startsWith('#manage/')||hash.startsWith('#item/')||hash.startsWith('#rating-feedback/')||hash.startsWith('#photo/business/'))||role==='control'&&(!hash||(hash==='#admin-center'||hash==='#admin-sections'||hash==='#taxonomy'||hash.startsWith('#taxonomy/')||hash==='#catalog-archive'||hash.startsWith('#catalog-archive/')||hash==='#ads-admin'||hash==='#ratings-admin'||hash==='#growth-admin'||hash==='#broadcast-admin'||hash==='#important-places-admin'||hash==='#business-quality'));};
+window.nargisReactOwnsRoute=()=>{const role=document.body.dataset.appRole,hash=location.hash;return role==='resident'&&(!hash||hash==='#home'||hash==='#directory-ui'||hash==='#offers-ui'||hash==='#maintenance-ui'||hash==='#important-places'||hash==='#category/offers'||hash.startsWith('#store/')||hash.startsWith('#listing/'))||role==='business'&&(!hash||hash==='#mine'||hash==='#growth'||hash==='#business/new'||hash==='#merchant-terms'||hash.startsWith('#edit/')||hash.startsWith('#manage/')||hash.startsWith('#item/')||hash.startsWith('#rating-feedback/')||hash.startsWith('#photo/business/'))||role==='control'&&(!hash||(hash==='#admin-center'||hash==='#merchant-terms-admin'||hash==='#admin-sections'||hash==='#taxonomy'||hash.startsWith('#taxonomy/')||hash==='#catalog-archive'||hash.startsWith('#catalog-archive/')||hash==='#ads-admin'||hash==='#ratings-admin'||hash==='#growth-admin'||hash==='#broadcast-admin'||hash==='#important-places-admin'||hash==='#business-quality'));};
 
 export function mountNargisApp(role) {
   if(!Object.hasOwn(applications,role))throw new Error('Unknown Nargis application entry: '+role);
