@@ -52,19 +52,19 @@ do $$begin
  if not exists(select 1 from public.business_rating_quality_metrics(null) where business_id='20000000-0000-4000-8000-000000000010' and total_reviews=2 and average_stars=4.5 and low_reviews=0 and pending_comments=1 and approved_comments=0) then raise exception 'admin quality metrics are incorrect'; end if;
 end$$;
 select public.moderate_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','approved');
-do $begin
+do $test$ begin
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'approved comments must remain private'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating')<>1 then raise exception 'moderation audit missing or duplicated'; end if;
-end$;
+end $test$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 select public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','التقييم لا يعكس تجربة العميل الفعلية');
 select public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','التعليق يتضمن ادعاء غير صحيح عن الخدمة');
-do $begin
+do $test$ begin
  begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000005','بلاغ مكرر'); raise exception 'duplicate rating report accepted';
  exception when unique_violation then null; end;
-end$;
+end $test$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
-do $declare v_hide uuid; v_delete uuid; begin
+do $test$ declare v_hide uuid; v_delete uuid; begin
  if (select count(*) from public.admin_business_rating_reports(null,0))<>2 then raise exception 'admin cannot read rating reports'; end if;
  select report_id into v_hide from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000003';
  select report_id into v_delete from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000005';
@@ -75,7 +75,7 @@ do $declare v_hide uuid; v_delete uuid; begin
  if exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
  if (select count(*) from public.admin_business_rating_reports(null,0) where status='resolved')<>2 then raise exception 'report resolution history missing'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating_report')<>2 then raise exception 'rating report audit missing'; end if;
-end$;
+end $test$;
 reset role;
 set role anon;
 do $$begin
