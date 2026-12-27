@@ -82,3 +82,20 @@ test('resident directory selects only fields rendered in business cards',()=>{
  assert.match(source,/business_subcategories\(name\)/);
  assert.doesNotMatch(source,/businesses!inner\('\+businessFields/);
 });
+
+test('Arabic search tolerates one-character substitutions and recognizes product intent',()=>{
+ const topics=Array.from(vm.runInContext("personalInterestSearchTopicsV1('منتحات')",context));
+ assert.deepEqual(topics,['products']);
+ const p=query('منتحات');
+ assert.ok(p.or.includes('name.ilike.*منتجات*'));
+ assert.ok(p.or.includes('description.ilike.*منتجات*'));
+ const ranked=vm.runInContext("smartSearchRankV51([{name:'منتجات منزلية'},{name:'مطعم قريب'}],'منتحات',['name'])",context);
+ assert.equal(ranked[0].name,'منتجات منزلية');
+});
+test('Arabic search generates bounded one-character substitution candidates',()=>{
+ const p=query('منتحات');
+ assert.ok(p.or.includes('name.ilike.*منتحات*'));
+ assert.ok(p.or.length<12000,'search predicate must remain bounded');
+ const p2=query('كهرباىى','businesses');
+ assert.ok((p2.or||'').length<12000);
+});

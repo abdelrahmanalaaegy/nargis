@@ -537,10 +537,11 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  const rankedShops=smartSearchRankV51(shops,term,['name','description']);
  // Search products and offers independently of matching business names. Category filtering
  // is already applied through the embedded business category in queryParams().
+ const productIntent=personalInterestSearchTopicsV1(term).includes('products');
  const listingQuery=async(table,source)=>{
   const cursor=directoryCursorFor(cursors,source,safePage);
   if(cursor===false){rememberDirectoryCursor(cursors,source,safePage,[]);return [];}
-  const p=queryParams(table,{q:term,area:scope,cat:safeCat,cursor});p.status='eq.approved';p['businesses.status']='eq.approved';p['businesses.paused']='eq.false';p['businesses.deleted_at']='is.null';p['businesses.mall_place_id']='is.null';p.limit='25';
+  const p=queryParams(table,{q:table==='catalog_items'&&productIntent?'':term,area:scope,cat:safeCat,cursor});p.status='eq.approved';p['businesses.status']='eq.approved';p['businesses.paused']='eq.false';p['businesses.deleted_at']='is.null';p['businesses.mall_place_id']='is.null';p.limit='25';
   const rows=await api.rest(table,p,{signal});rememberDirectoryCursor(cursors,source,safePage,rows);return rows;
  };
  const placesQuery=async()=>{

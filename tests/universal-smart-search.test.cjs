@@ -51,3 +51,9 @@ test('universal resident search queries products independently and includes impo
  assert.match(residentDirectory,/أماكن وخدمات في المنطقة/);
  assert.match(residentDirectory,/result\.places/);
 });
+
+test('resident directory treats a misspelled product category as product browsing intent',()=>{
+ assert.ok(searchCore.includes("products:['منتجات','منتج','بضاعة'"));
+ assert.ok(searchRuntime.includes("const productIntent=personalInterestSearchTopicsV1(term).includes('products')"));
+ assert.ok(searchRuntime.includes("q:table==='catalog_items'&&productIntent?'':term"));
+});
