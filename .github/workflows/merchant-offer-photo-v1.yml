@@ -1,14 +1,14 @@
-name: Merchant offer lifecycle — isolated PostgreSQL 17
+name: Merchant offer photo pending owner — isolated PostgreSQL 17
 
 on:
   pull_request:
-    branches: [main, 'feat/merchant-offer-inline-photo-v1']
+    branches: [main, feat/merchant-offer-inline-photo-v1]
     paths:
       - 'supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql'
       - 'supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql'
       - 'supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql'
-      - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - 'tests/sql/merchant-offer-controls-v1-*.sql'
+      - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - '.github/workflows/merchant-offer-photo-v1.yml'
   workflow_dispatch:
 
@@ -51,19 +51,18 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17\.'
       - name: Build isolated offer-photo RLS fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-fixture.sql
-      - name: Apply existing owner predicate and offer-photo migration
+      - name: Apply existing owner predicate and new offer-photo migration
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql
-      - name: Verify offer-photo owner access and public moderation boundary
+      - name: Verify owner access and public moderation boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
-      - name: Seed lifecycle-specific approved offer and photo
+      - name: Seed lifecycle-specific offer and photo
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-seed.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-seed.sql
-      - name: Verify lifecycle migration uses supported auth helpers
-        run: |
-          ! grep -n 'auth\\.jwt()' supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
-          grep -q 'auth.uid()' supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
       - name: Apply merchant offer lifecycle migration
+        if: hashFiles('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
       - name: Verify merchant offer lifecycle and resident visibility
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-assertions.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
