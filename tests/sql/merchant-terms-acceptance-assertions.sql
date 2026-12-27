@@ -116,26 +116,56 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
 SET ROLE authenticated;
-DO $$
-DECLARE v_count integer;
+DO $
+DECLARE v_count integer; v_status jsonb;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
-  IF v_count <> 1 THEN RAISE EXCEPTION 'owner must retain access to their own activity while it is hidden publicly'; END IF;
-  IF NOT nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
-    RAISE EXCEPTION 'owner must retain access to their related activity records';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'an unaccepted owner must not continue using hidden business data'; END IF;
+  IF nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'unaccepted owner must not access related business data';
+  END IF;
+  v_status := public.merchant_terms_status_v1();
+  IF v_status->>'state' <> 'required' OR v_status->>'version' <> '2026-12-27-v1' THEN
+    RAISE EXCEPTION 'owner must be able to load the current terms even while business data is hidden: %',v_status;
   END IF;
 END
-$$;
+$;
 SELECT public.accept_business_terms_v1('2026-12-27-v1');
-DO $$
-DECLARE v_status jsonb;
+DO $
+DECLARE v_status jsonb; v_count integer;
 BEGIN
   v_status := public.merchant_terms_status_v1();
   IF v_status->>'state' <> 'accepted' OR v_status->>'version' <> '2026-12-27-v1' OR v_status->>'accepted_at' IS NULL THEN
     RAISE EXCEPTION 'merchant acceptance must be versioned and timestamped: %',v_status;
   END IF;
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
+  IF v_count <> 1 OR NOT nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'owner data must return immediately after acceptance';
+  END IF;
 END
-$$;
+$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
+SET ROLE anon;
+DO $
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  );
+  IF v_count <> 1 THEN RAISE EXCEPTION 'public visibility must return immediately for the accepted owner only; found %',v_count; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'accepted activity did not return to public directory';
+  END IF;
+END
+$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
+SET ROLE authenticated;
 -- The accepted owner can create a new activity; the unaccepted owner cannot.
 INSERT INTO public.businesses(
   id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status
