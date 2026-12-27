@@ -438,6 +438,14 @@ AS $function$
     AND b.status = 'approved'
     AND NOT b.paused
     AND nargis_private.merchant_terms_public_visible_v1(b.owner_id)
+    -- Written comments are private: only the activity owner and admins may read them.
+    AND (
+      b.owner_id = (SELECT auth.uid())
+      OR EXISTS (
+        SELECT 1 FROM public.admin_members a
+        WHERE a.user_id = (SELECT auth.uid())
+      )
+    )
     AND nullif(btrim(r.reason), '') IS NOT NULL
   ORDER BY r.updated_at DESC
   LIMIT greatest(0, least(coalesce(p_limit,20),50))
