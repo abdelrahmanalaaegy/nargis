@@ -188,7 +188,9 @@ async function waitForServer(target) {
       await page.goto(target, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('body[data-app-role="control"]', { timeout: 10000 });
       await page.locator('#ref-header').waitFor({ state: 'visible', timeout: 10000 });
-      await page.locator('#main ' + selector).waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator(selector).waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator('#main > p[role="status"]').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(300);
       await page.screenshot({ path: 'admin-header-evidence/' + name, fullPage: true });
     };
     await capture(baselineOrigin + '/control.html#admin-businesses-control/0', 'before-business-card-360px.png');
