@@ -60,6 +60,8 @@ jobs:
       - run: npm ci
       - name: Run unit and contract tests
         run: npm test
+      - name: Verify merchant offer save and photo-only retry without duplicate submission
+        run: node tests/browser/merchant-offer-photo-retry.browser.cjs
       - name: Check out main baseline (private-repository safe)
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
