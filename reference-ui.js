@@ -842,7 +842,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
  let payload;
  if(type==='offers'){
   const title=String(form.title||'').trim(),description=String(form.description||'').trim(),price=Number(form.price),oldPrice=form.old_price===''||form.old_price==null?null:Number(form.old_price),start=new Date(form.starts_at),untilSoldOut=form.until_sold_out===true,end=form.ends_at?new Date(form.ends_at):null;
-  if(title.length<2||title.length>100||description.length<5||description.length>500||form.price==null||String(form.price).trim()===''||!Number.isFinite(price)||price<0||price>9999999999)throw Error('راجع اسم العرض والوصف والسعر.');
+  if(title.length<2||title.length>50||description.length<5||description.length>140||form.price==null||String(form.price).trim()===''||!Number.isFinite(price)||price<0||price>9999999999)throw Error('راجع اسم العرض والوصف والسعر.');
   if(oldPrice!==null&&(!Number.isFinite(oldPrice)||oldPrice<=price||oldPrice>9999999999))throw Error('السعر السابق يجب أن يكون أعلى من سعر العرض.');
   if(Number.isNaN(+start)||(!untilSoldOut&&(!end||Number.isNaN(+end)||end<=start)))throw Error('نهاية العرض يجب أن تكون بعد بدايته، أو اختر «حتى نفاد الكمية».');
   payload={title,description,price,old_price:oldPrice,starts_at:start.toISOString(),ends_at:untilSoldOut?null:end.toISOString(),until_sold_out:untilSoldOut};
