@@ -71,9 +71,9 @@ do $declare v_hide uuid; v_delete uuid; begin
  perform public.resolve_business_rating_report(v_hide,'hide');
  perform public.resolve_business_rating_report(v_delete,'delete');
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments must never be public'; end if;
- if not exists(select 1 from nargis_private.business_ratings where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='rejected') then raise exception 'admin hide action did not hide rating'; end if;
- if exists(select 1 from nargis_private.business_ratings where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
- if (select count(*) from nargis_private.business_rating_reports where status='resolved')<>2 then raise exception 'report resolution history missing'; end if;
+ if not exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='rejected') then raise exception 'admin hide action did not hide rating'; end if;
+ if exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
+ if (select count(*) from public.admin_business_rating_reports(null,0) where status='resolved')<>2 then raise exception 'report resolution history missing'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating_report')<>2 then raise exception 'rating report audit missing'; end if;
 end$;
 reset role;
