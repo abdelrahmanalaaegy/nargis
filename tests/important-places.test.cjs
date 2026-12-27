@@ -96,3 +96,32 @@ test('editing a place keeps its stored image when preview retrieval fails and re
  assert.match(migration,/when p_image_data_url is null then image_data_url/,'null image input during update must preserve the database image');
  assert.match(migration,/when p_image_data_url in \('','__REMOVE_IMAGE__'\) then null/,'only an explicit empty/removal sentinel may delete the image');
 });
+
+
+test('admin important places starts with category tiles and scopes the list and add action to the selected category',()=>{
+ assert.match(ui,/selectedCategory===null\?<section className="important-place-admin-categories"/,'admin landing must show category navigation, not a flat places list');
+ assert.match(ui,/categories\.map\(\(\[id,label,icon\]\)=>\{const count=rows\.filter\(row=>row\.category===id\)\.length/,'each category tile must show its real record count');
+ assert.match(ui,/setForm\(\{\.\.\.blank\(\),category:selectedCategory\}\)/,'new places must inherit the category they are being added to');
+ assert.match(ui,/const visible=rows\.filter\(r=>\(showInactive\|\|r\.is_active\)&&r\.category===selectedCategory\)/,'the category list must not leak records from other categories');
+ assert.doesNotMatch(ui,/important-place-admin-toolbar/,'the old global add toolbar must not return');
+});
+
+test('admin place records open a dedicated details screen with edit and visibility actions',()=>{
+ assert.match(ui,/onClick=\{\(\)=>setSelectedPlace\(row\)\}/,'clicking a record must open its own detail view');
+ assert.match(ui,/function AdminPlaceDetails/);
+ assert.match(ui,/onEdit=\{\(\)=>editRow\(selectedPlace\)\}/);
+ assert.match(ui,/onToggle=\{\(\)=>toggleRow\(selectedPlace\)\}/);
+ assert.match(ui,/important-place-admin-detail-card/);
+ assert.match(ui,/جدول المرور أو المواعيد/);
+ assert.match(ui,/window\.nargisImportantPlaceSave/,'existing save workflow must remain in use');
+});
+
+test('mall administration is nested in its own category and mall records have a dedicated detail view',()=>{
+ assert.match(ui,/selectedCategory==='mall'\?<MallAdminPanel ready=\{ready\}\//);
+ const mallAdmin=fs.readFileSync('src/mall-admin-panel.jsx','utf8');
+ assert.match(mallAdmin,/selectedVenue\?<section className="mall-admin-detail"/);
+ assert.match(mallAdmin,/setSelectedVenue\(row\)/);
+ assert.match(mallAdmin,/إضافة مول/);
+ assert.match(mallAdmin,/window\.nargisMallAdminSave/);
+ assert.match(mallAdmin,/window\.nargisMallSuggestionDecision/);
+});
