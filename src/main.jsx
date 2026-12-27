@@ -194,6 +194,7 @@ function AppShell({entryRole}={}) {
     let alive=true,revision=0;
     const verify=async()=>{
       const current=++revision;
+      setMerchantTerms({state:'loading'});
       setMerchantAuth('checking');
       try{
         const authenticated=await window.nargisMerchantSessionCheck?.();
@@ -228,9 +229,9 @@ function AppShell({entryRole}={}) {
     document.body.dataset.merchantAuth=merchantAuth;
     document.body.dataset.merchantAuthView=merchantAuthRoute?'auth':'app';
     const legacyMain=document.getElementById('main');
-    if(legacyMain)legacyMain.style.visibility=merchantAuth==='checking'||(merchantAuth==='guest'&&!merchantAuthRoute)?'hidden':'';
+    if(legacyMain)legacyMain.style.visibility=merchantAuth==='checking'||merchantTermsGate||(merchantAuth==='guest'&&!merchantAuthRoute)?'hidden':'';
     if(merchantAuth==='guest'&&!merchantAuthRoute){location.replace('#account');setRouteHash('#account');}
-  },[role,merchantAuth,merchantAuthRoute]);
+  },[role,merchantAuth,merchantAuthRoute,merchantTermsGate]);
   useEffect(() => {
     const updateCurrent = () => {
       const active=selectedNav(role,location.hash||'#'+app.start);
