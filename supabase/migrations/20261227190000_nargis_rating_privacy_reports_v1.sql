@@ -5,6 +5,10 @@ update nargis_private.business_ratings
 set public_status='private'
 where public_status is distinct from 'private';
 
+-- Rating visibility is separate from written-comment privacy.
+alter table nargis_private.business_ratings
+  add column if not exists is_hidden boolean not null default false;
+
 -- Keep the old public RPC signature for deployed clients, but never return written comments.
 create or replace function public.business_rating_public_comments(
   p_business_id uuid,
@@ -129,6 +133,7 @@ returns table(
   rating_comment text,
   report_reason text,
   status text,
+  resolution_action text,
   created_at timestamptz
 )
 language plpgsql
@@ -146,7 +151,7 @@ begin
   end if;
 
   return query
-  select q.id,q.business_id,coalesce(b.name,'نشاط محذوف'),q.reviewer_id,r.stars,r.reason,q.reason,q.status,q.created_at
+  select q.id,q.business_id,coalesce(b.name,'نشاط محذوف'),q.reviewer_id,r.stars,r.reason,q.reason,q.status,q.resolution_action,q.created_at
   from nargis_private.business_rating_reports q
   left join public.businesses b on b.id=q.business_id
   left join nargis_private.business_ratings r
@@ -172,6 +177,7 @@ returns table(
   rating_comment text,
   report_reason text,
   status text,
+  resolution_action text,
   created_at timestamptz
 )
 language sql
@@ -217,7 +223,7 @@ begin
 
   if p_action='hide' then
     update nargis_private.business_ratings
-    set public_status='rejected'
+    set is_hidden=true
     where business_id=v_report.business_id and reviewer_id=v_report.reviewer_id;
   elsif p_action='delete' then
     delete from nargis_private.business_ratings
@@ -285,7 +291,7 @@ as $function$
   select round(avg(r.stars)::numeric,1),count(r.stars)::bigint
   from public.businesses b
   left join nargis_private.business_ratings r
-    on r.business_id=b.id and r.public_status is distinct from 'rejected'
+    on r.business_id=b.id and not r.is_hidden
   where b.id=p_business_id
     and b.status='approved'
     and not b.paused
@@ -305,7 +311,7 @@ as $function$
   select b.id,round(avg(r.stars)::numeric,1),count(r.stars)::bigint
   from public.businesses b
   left join nargis_private.business_ratings r
-    on r.business_id=b.id and r.public_status is distinct from 'rejected'
+    on r.business_id=b.id and not r.is_hidden
   where b.id=any(coalesce(p_business_ids,array[]::uuid[]))
     and b.status='approved'
     and not b.paused
