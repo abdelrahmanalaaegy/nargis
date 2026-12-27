@@ -6,7 +6,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, nargis_private
-as $
+as $offer_copy_limits$
 begin
   if tg_op = 'INSERT' or new.title is distinct from old.title then
     if char_length(trim(new.title)) not between 2 and 50 then
@@ -20,7 +20,7 @@ begin
   end if;
   return new;
 end;
-$;
+$offer_copy_limits$;
 
 drop trigger if exists enforce_merchant_offer_copy_limits_v1 on public.offers;
 create trigger enforce_merchant_offer_copy_limits_v1
