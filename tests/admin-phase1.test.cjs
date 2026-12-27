@@ -40,7 +40,8 @@ test('all React admin screens with internal headers are covered by the scoped ap
     'src/business-compliance-review.jsx',
     'src/admin-catalog-archive.jsx',
     'src/admin-merchant-ads-v2.jsx',
-    'src/rating-feedback.jsx'
+    'src/rating-feedback.jsx',
+    'n13.js'
   ];
   for(const file of screens)assert.match(fs.readFileSync(file,'utf8'),/<header\b/,file+' must retain its internal header');
   assert.doesNotMatch(css,/body\[data-app-role="control"\]\s+header\s*\{/,
