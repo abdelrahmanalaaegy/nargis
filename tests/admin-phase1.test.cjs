@@ -42,8 +42,8 @@ test('all React admin screens with internal headers are covered by the scoped ap
     'src/admin-merchant-ads-v2.jsx',
     'src/rating-feedback.jsx'
   ];
-  for(const file of screens)assert.match(fs.readFileSync(file,'utf8'),/<header\\b/,file+' must retain its internal header');
-  assert.doesNotMatch(css,/body\\[data-app-role="control"\\]\\s+header\\s*\\{/,
+  for(const file of screens)assert.match(fs.readFileSync(file,'utf8'),/<header\b/,file+' must retain its internal header');
+  assert.doesNotMatch(css,/body\[data-app-role="control"\]\s+header\s*\{/,
     'the admin CSS must never apply sticky positioning to every internal header');
 });
 
