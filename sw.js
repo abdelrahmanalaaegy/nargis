@@ -6,11 +6,10 @@ const runtimeRole=runtimeHost==='nargis-business.pages.dev'||runtimeHost.endsWit
 // business.html and control.html are removed by the Pages build command after copying to index.html.
 const ROLE_HTML='./index.html';
 const ROLE_MANIFEST=runtimeRole==='business'?'./business.webmanifest':runtimeRole==='control'?'./control.webmanifest':'./manifest.webmanifest';
+const ROLE_NOTIFICATION_ICON=runtimeRole==='business'?'./assets/brand/business-install-v2-192.png':runtimeRole==='control'?'./assets/brand/control-install-v2-192.png':'./assets/brand/resident-install-v2-192.png';
 const SHELL=[
  './',ROLE_HTML,
- './assets/brand/resident-install-v2-192.png','./assets/brand/resident-install-v2-512.png',
- './assets/brand/business-install-v2-192.png','./assets/brand/business-install-v2-512.png',
- './assets/brand/control-install-v2-192.png','./assets/brand/control-install-v2-512.png',
+ ROLE_NOTIFICATION_ICON,
  './startup.js','./boot-mode.js','./legacy-runtime.js',
  './assets/brand/resident-full.svg','./assets/brand/business-full.svg','./assets/brand/control-full.svg',
  './icon.svg',ROLE_MANIFEST
