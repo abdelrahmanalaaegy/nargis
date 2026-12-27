@@ -23,6 +23,6 @@
 /* One layout owner: the activity page reserves fixed-nav clearance inside the page, not on the shell. */
 #root .shell:has(.resident-store){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #root .shell:has(.resident-store)>.resident-route-stage{display:flex!important;flex:1 0 auto;flex-direction:column;width:100%;min-width:0;min-height:0}
-#root .shell:has(.resident-store) .resident-store{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;min-width:0;min-height:calc(100dvh - 68px);box-sizing:border-box;padding:12px 20px calc(82px + env(safe-area-inset-bottom,0px))}
+#root .shell:has(.resident-store) .resident-store{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;min-width:0;min-height:calc(100dvh - 68px);box-sizing:border-box;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 #root .shell:has(.resident-store) .resident-store>*{min-width:0;max-width:100%;box-sizing:border-box}
 #root .shell:has(.resident-store) .resident-related-section{margin-top:auto;margin-bottom:0}
