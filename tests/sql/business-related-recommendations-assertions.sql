@@ -88,6 +88,9 @@ begin
 
  if has_table_privilege('anon','public.business_recommendation_relations','SELECT') then raise exception 'anonymous users must not read the internal relation table directly'; end if;
  if not has_function_privilege('anon','public.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users need read-only recommendation RPC access'; end if;
+ if has_function_privilege('anon','nargis_private.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users must not execute the private recommendation implementation'; end if;
+ if has_function_privilege('authenticated','nargis_private.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'authenticated users must not execute the private recommendation implementation'; end if;
+ if not (select prosecdef from pg_proc where oid='public.business_related_recommendations_v1(uuid)'::regprocedure) then raise exception 'public recommendation RPC must execute through its narrowly scoped definer wrapper'; end if;
  if not has_function_privilege('anon','public.mall_directory_options_v1()','EXECUTE') then raise exception 'anonymous users need public mall directory RPC access'; end if;
  if not has_column_privilege('authenticated','public.businesses','mall_place_id','UPDATE') then raise exception 'authenticated merchants need mall association update permission'; end if;
  if not has_function_privilege('authenticated','public.business_recommendation_admin_feed_v1()','EXECUTE') then raise exception 'authenticated admins need relation feed RPC'; end if;
