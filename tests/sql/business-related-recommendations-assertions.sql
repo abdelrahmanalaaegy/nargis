@@ -110,6 +110,9 @@ begin
  update public.businesses set admin_deleted_at=null,admin_paused=true,admin_paused_until=now()+interval '1 day' where id='00000000-0000-0000-0000-000000000001';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
  if v_count<>0 then raise exception 'administratively paused source activities must return no recommendations'; end if;
+ update public.businesses set admin_paused=true,admin_paused_until=now()-interval '1 day' where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count=0 then raise exception 'source activities must become eligible again after administrative pause expiry'; end if;
  update public.businesses set admin_paused=true,admin_paused_until=null where id='00000000-0000-0000-0000-000000000001';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
  if v_count<>0 then raise exception 'indefinitely administratively paused source activities must return no recommendations'; end if;
