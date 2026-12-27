@@ -46,7 +46,6 @@ begin
     end if;
     new.status := old.status;
     new.business_id := old.business_id;
-    new.created_at := old.created_at;
     if new.merchant_deleted_at is distinct from old.merchant_deleted_at
        and new.merchant_deleted_at is not null then
       new.merchant_deleted_at := coalesce(old.merchant_deleted_at, now());
