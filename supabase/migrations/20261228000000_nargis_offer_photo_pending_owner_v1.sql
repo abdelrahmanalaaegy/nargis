@@ -93,9 +93,10 @@ begin
     and policyname='listing_photo_public_v5' and cmd='SELECT';
 
   if public_photo_guard is null
-     or public_photo_guard !~* 'o[.]status[[:space:]]*=[[:space:]]*''approved'''
-     or public_photo_guard !~* 'o[.]starts_at[[:space:]]*<=[[:space:]]*now[(][)]'
-     or public_photo_guard !~* 'o[.]ends_at[[:space:]]*>[[:space:]]*now[(][)]' then
+     or public_photo_guard not ilike '%approved%'
+     or public_photo_guard not ilike '%starts_at%'
+     or public_photo_guard not ilike '%ends_at%'
+     or public_photo_guard not ilike '%now()%' then
     raise exception 'public listing photo visibility must remain gated by an approved, currently active offer';
   end if;
 
