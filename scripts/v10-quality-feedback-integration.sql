@@ -109,7 +109,7 @@ do $$begin
  exception when insufficient_privilege then null; end;
  begin perform * from public.admin_business_rating_reports(null,0); raise exception 'outsider read admin report queue';
  exception when insufficient_privilege then null; end;
-end$;
+end $;
 reset role;
 rollback;
 \echo 'PASS quality feedback: optional rating, duplicate denial, private-by-default comment, owner immutable reply, private comments, merchant-only reports, admin moderation, outsider isolation'
