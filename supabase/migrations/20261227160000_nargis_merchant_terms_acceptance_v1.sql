@@ -317,6 +317,20 @@ $function$;
 REVOKE ALL ON FUNCTION nargis_public_lookup.business_not_deleted(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION nargis_public_lookup.business_not_deleted(uuid) TO anon, authenticated;
 
+-- Ad campaigns may be platform-wide (business_id IS NULL) or linked to one merchant.
+-- Keep platform campaigns available while applying the same owner/visibility guard to merchant campaigns.
+DROP POLICY IF EXISTS nargis_business_not_deleted_anon_v1 ON public.ad_campaigns_v1;
+CREATE POLICY nargis_business_not_deleted_anon_v1 ON public.ad_campaigns_v1
+  AS RESTRICTIVE FOR ALL TO anon
+  USING (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id))
+  WITH CHECK (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id));
+
+DROP POLICY IF EXISTS nargis_business_not_deleted_auth_v1 ON public.ad_campaigns_v1;
+CREATE POLICY nargis_business_not_deleted_auth_v1 ON public.ad_campaigns_v1
+  AS RESTRICTIVE FOR ALL TO authenticated
+  USING (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id))
+  WITH CHECK (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id));
+
 CREATE OR REPLACE VIEW nargis_public_lookup.visible_business_ids
 WITH (security_barrier = true) AS
 SELECT b.id AS business_id
