@@ -2,7 +2,7 @@ const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
 const BROWSER_UA = /mozilla[/]|applewebkit|chrome[/]|safari[/]|edg[/]/i;
-function isSocialCrawler(userAgent) { return /^whatsapp\\//i.test(userAgent) || (BOT_UA.test(userAgent) && (!BROWSER_UA.test(userAgent) || /googlebot|bingbot/i.test(userAgent))); }
+function isSocialCrawler(userAgent) { return /^whatsapp\//i.test(userAgent) || (BOT_UA.test(userAgent) && (!BROWSER_UA.test(userAgent) || /googlebot|bingbot/i.test(userAgent))); }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
 function decodePhoto(value) {
   if (typeof value !== 'string' || value.length < 16 || value.length > 2000000 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
@@ -72,7 +72,7 @@ export async function onRequest({request,params,env}) {
       }});
     } catch { return Response.redirect(fallbackImage,302); }
   }
-  const userAgent=request.headers.get('user-agent')||'',whatsappCrawler=/^whatsapp\\//i.test(userAgent),browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
+  const userAgent=request.headers.get('user-agent')||'',whatsappCrawler=/^whatsapp\//i.test(userAgent),browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
   if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||(browserNavigation&&!whatsappCrawler)))return new Response(null,{status:302,headers:{
     'Location':appUrl,
     'Cache-Control':'no-store, no-cache, max-age=0, must-revalidate',
