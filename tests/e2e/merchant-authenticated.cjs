@@ -168,6 +168,9 @@ async function main() {
         return response(route, [{ ...body, id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' }]);
       }
       if (path.startsWith('/rest/v1/rpc/')) {
+        if (path.endsWith('/merchant_terms_status_v1')) return response(route, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+        if (path.endsWith('/accept_business_terms_v1')) return response(route, { state: 'accepted', version: body.p_version, accepted_at: '2026-12-27T00:00:00.000Z' });
+        if (path.endsWith('/admin_merchant_terms_feed_v1')) return response(route, { version: '2026-12-27-v1', items: [] });
         if (path.endsWith('/merchant_soft_delete_business')) { businessDeleted = true; return response(route, true); }
         if (path.endsWith('/merchant_restore_business')) { businessDeleted = false; return response(route, true); }
         if (path.endsWith('/merchant_metrics')) return response(route, []);
