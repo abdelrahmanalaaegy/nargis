@@ -28,3 +28,13 @@ test('resident product photo link has a measurable box and failed images return 
  assert.match(commerce,/\.shell \.resident-store-item-icon\{[^}]*display:grid/);
  assert.match(photos,/onError=\{\(\)=>setPhoto\(null\)\}/);
 });
+
+
+test('business product and offer cards read the owner photo state without sharing public cache entries',()=>{
+ const business=fs.readFileSync('src/business-workspace.jsx','utf8');
+ assert.match(photos,/owner=false/);
+ assert.match(photos,/kind\+': '\+id\+': '\+\(owner\?'owner':'public'\)/);
+ assert.match(photos,/window\.nargisListingPhotoV5\(kind,id,owner/);
+ assert.match(business,/kind="product" id=\{row\.id\} owner/);
+ assert.match(business,/kind="offer" id=\{row\.id\} owner/);
+});
