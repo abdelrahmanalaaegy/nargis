@@ -75,7 +75,11 @@ do $test$ declare v_hide uuid; v_delete uuid; begin
  select report_id into v_hide from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000003';
  select report_id into v_delete from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000005';
  perform public.resolve_business_rating_report(v_hide,'hide');
+ if not exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid]) where rating_count=1 and average_stars=4.0) then raise exception 'hidden rating remained in public batch aggregate'; end if;
+ if not exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010') where rating_count=1 and average_stars=4.0) then raise exception 'hidden rating remained in public single aggregate'; end if;
  perform public.resolve_business_rating_report(v_delete,'delete');
+ if not exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid]) where rating_count=0) then raise exception 'deleted rating remains in public batch aggregate'; end if;
+ if not exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010') where rating_count=0) then raise exception 'deleted rating remains in public single aggregate'; end if;
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments must never be public'; end if;
  if not exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='rejected') then raise exception 'admin hide action did not hide rating'; end if;
  if exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
