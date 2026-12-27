@@ -33,7 +33,7 @@ export function RatingFeedback({role,ready,routeHash}){
    if(quality.error){if(!cachedMetrics)setMetrics({state:'error',rows:[]});return;}
    saveRatingRead(ratingMetricsCache,metricsCacheKey,quality.value);setMetrics(quality.value);
   });
-  if(role==='control')settle(window.nargisRatingReports(id,page*25,{signal:controller.signal})).then(value=>{
+  if(role==='control')settle(window.nargisRatingReports(id,0,{signal:controller.signal})).then(value=>{
    if(controller.signal.aborted)return;
    if(value.error){setReports({state:'error',rows:[]});return;}
    setReports(value.value||{state:'ready',rows:[]});
