@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 
@@ -191,6 +192,8 @@ async function waitForServer(target) {
     await capture(origin + '/control.html#important-places-admin', 'after-important-places-360px.png', '.important-places-admin > header');
     await context.close();
   } catch (error) {
+    fs.mkdirSync('admin-header-evidence', { recursive: true });
+    fs.writeFileSync('admin-header-evidence/failure.txt', (error && error.stack) || String(error));
     process.stderr.write((error && error.stack) || String(error));
     process.exitCode = 1;
   } finally {
