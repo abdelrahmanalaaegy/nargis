@@ -918,8 +918,8 @@ window.nargisRoleTasksV51=async function(user){
  if(role!=='business')return [];
  // Real, actionable reminders for the merchant's own approved offers only.
  const now=new Date(),until=new Date(+now+24*3600000);
- const offers=await api.rest('offers',{select:'id,title,business_id,ends_at,businesses!inner(owner_id,status,paused)',status:'eq.approved','businesses.owner_id':'eq.'+u.id,'businesses.status':'eq.approved','businesses.paused':'eq.false',starts_at:'lte.'+now.toISOString(),and:'(ends_at.gt.'+now.toISOString()+',ends_at.lte.'+until.toISOString()+')',order:'ends_at.asc,id.asc',limit:'8'});
- return offers.filter(x=>validId(x.id)&&validId(x.business_id)&&Date.parse(x.ends_at)>+now&&Date.parse(x.ends_at)<=+until).map(x=>({label:'عرض ينتهي خلال 24 ساعة: '+String(x.title||'').slice(0,80),href:'#item/offers/'+x.business_id+'/'+x.id}));
+  const offers=await api.rest('offers',{select:'id,title,business_id,ends_at,merchant_enabled,merchant_deleted_at,until_sold_out,businesses!inner(owner_id,status,paused,deleted_at)',status:'eq.approved',merchant_enabled:'eq.true',merchant_deleted_at:'is.null',until_sold_out:'eq.false','businesses.owner_id':'eq.'+u.id,'businesses.status':'eq.approved','businesses.paused':'eq.false','businesses.deleted_at':'is.null',starts_at:'lte.'+now.toISOString(),and:'(ends_at.gt.'+now.toISOString()+',ends_at.lte.'+until.toISOString()+')',order:'ends_at.asc,id.asc',limit:'8'});
+  return offers.filter(x=>validId(x.id)&&validId(x.business_id)&&x.merchant_enabled!==false&&!x.merchant_deleted_at&&x.until_sold_out!==true&&Date.parse(x.ends_at)>+now&&Date.parse(x.ends_at)<=+until).map(x=>({label:'عرض ينتهي خلال 24 ساعة: '+String(x.title||'').slice(0,80),href:'#item/offers/'+x.business_id+'/'+x.id}));
 };
 window.nargisAdminTasksV51=async function(user){
  if(!api.hasSession())return [];
