@@ -112,7 +112,7 @@ END
 $$;
 RESET ROLE;
 
--- The owner still sees their own hidden activity and can restore public visibility by accepting.
+-- The owner can still retrieve the terms and accept even when business data is hidden.
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
 SET ROLE authenticated;
