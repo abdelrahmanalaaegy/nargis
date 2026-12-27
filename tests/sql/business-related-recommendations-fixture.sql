@@ -28,7 +28,8 @@ create table public.businesses(
  paused boolean not null default false,
  deleted_at timestamptz,
  description text,
- public_location text
+ public_location text,
+ created_at timestamptz not null default now()
 );
 insert into public.business_subcategories(name) values
  ('سوبر ماركت وبقالة'),('ألبان وجبن'),('خضار وفاكهة'),('جزارة ولحوم'),
@@ -120,4 +121,9 @@ select '00000000-0000-0000-0000-000000000007','ماركت غير معتمد','gr
 from public.business_subcategories where name='سوبر ماركت وبقالة';
 insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
 select '00000000-0000-0000-0000-000000000008','ماركت محذوف','grocery',id,'n1','approved',false,now()
+from public.business_subcategories where name='سوبر ماركت وبقالة';
+
+-- A matching activity outside the two supported Nargis areas must never leak into the resident feed.
+insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
+select '00000000-0000-0000-0000-000000000011','نشاط خارج النطاق','grocery',id,'n3','approved',false,null
 from public.business_subcategories where name='سوبر ماركت وبقالة';
