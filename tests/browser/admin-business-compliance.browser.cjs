@@ -103,6 +103,13 @@ async function waitForServer(target) {
             })
           });
         }
+        if (url.pathname === '/rest/v1/rpc/v5_admin_access_status') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify('super_admin')
+          });
+        }
         if (url.pathname === '/rest/v1/admin_members') {
           return route.fulfill({
             status: 200,
