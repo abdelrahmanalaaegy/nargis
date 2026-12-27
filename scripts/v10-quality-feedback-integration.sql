@@ -16,6 +16,9 @@ $test_guard$;
 -- The base V10 fixture omits this namespace; production creates it in an earlier
 -- tracked migration. Create only the empty schema required by PR #264's functions.
 create schema if not exists nargis_public_lookup;
+-- The compact V10 fixture predates this production column; model it explicitly
+-- so PR #264's real deleted-business lookup compiles against the same contract.
+alter table public.businesses add column if not exists deleted_at timestamptz;
 -- Apply the actual PR #264 migration before PR #266. The workflow fetches this
 -- exact migration from feat/merchant-terms-acceptance-v1 into the isolated checkout.
 \ir ../supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
