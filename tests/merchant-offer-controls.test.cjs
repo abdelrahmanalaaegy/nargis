@@ -97,7 +97,7 @@ test('legacy merchant management hides deleted offers and blocks direct editing'
  assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:null}),true);
  assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:'2026-12-28T00:00:00Z'}),false);
  assert.equal(helpers.merchantOfferCanEditV1({status:'suspended',merchant_deleted_at:null}),false);
- assert.match(legacy,/type==='offers'\?\{merchant_deleted_at:'is\\.null'\}/);
+ assert.match(legacy,/type==='offers'\?\{merchant_deleted_at:'is\.null'\}/);
  assert.match(legacy,/offer\?!merchantOfferCanEditV1\(x\)/);
  assert.match(legacy,/manage&&\(offer\?merchantOfferCanEditV1\(x\)/);
 });
