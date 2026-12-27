@@ -16,6 +16,8 @@ const controlLinks=[
   ['#request-admin/moderation_appeals/pending/0','الاعتراضات','rotate-ccw',['moderation_appeals']],
   ['#request-admin/account_requests/pending/0','طلبات الحسابات','user-plus',['account_requests']],
   ['#photo-review/0/pending','صور الأنشطة والمنشورات','image',['entity_photos']],
+  ['#moderate/loyalty_programs/pending/0','برامج الولاء','star',['loyalty_programs']],
+  ['#moderate/group_campaigns/pending/0','الشراء الجماعي','users',['group_campaigns']],
 ];
   let homePromise;
   const loadHome=()=>homePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
