@@ -1,4 +1,12 @@
 -- Allow the owner to attach a listing photo while an offer is awaiting moderation.
+-- Enforce compact offer copy for all new writes without blocking legacy rows.
+-- NOT VALID checks still protect INSERT/UPDATE while avoiding a risky rewrite of existing data.
+alter table public.offers
+  add constraint offers_title_compact_v1
+    check (char_length(trim(title)) between 2 and 50) not valid,
+  add constraint offers_description_compact_v1
+    check (char_length(description) between 5 and 140) not valid;
+
 -- Public visibility remains controlled exclusively by listing_photo_public_v5 and offers_public.
 -- Catalog photo writes also honor the administrator archive lock.
 -- The existing public SELECT policy remains authoritative; this migration changes owner writes only.
