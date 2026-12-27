@@ -184,21 +184,26 @@ async function waitForServer(target) {
     process.stdout.write('PASS: all 8 admin screens with internal headers stay below the sticky app header on mobile.\\n');
 
     fs.mkdirSync('admin-header-evidence', { recursive: true });
-    const capture = async (target, name, selector = '.account-card18') => {
+    const capture = async (target, name, selector = '.account-card18', scrollY = 0) => {
       await page.goto(target, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('body[data-app-role="control"]', { timeout: 10000 });
       await page.locator('#ref-header').waitFor({ state: 'visible', timeout: 10000 });
       await page.locator(selector).waitFor({ state: 'visible', timeout: 15000 });
       await page.locator('#main > p[role="status"]').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+      await page.evaluate(y => window.scrollTo(0, y), scrollY);
       await page.waitForTimeout(300);
-      await page.screenshot({ path: 'admin-header-evidence/' + name, fullPage: true });
+      await page.screenshot({ path: 'admin-header-evidence/' + name });
     };
-    await capture(baselineOrigin + '/control.html#admin-businesses-control/0', 'before-business-card-360px.png');
-    await capture(origin + '/control.html#admin-businesses-control/0', 'after-business-card-360px.png');
-    await page.locator('.business-hard-delete-details18 > summary').waitFor({ state: 'visible', timeout: 10000 });
-    await page.screenshot({ path: 'admin-header-evidence/after-business-card-delete-details-360px.png', fullPage: true });
-    await capture(baselineOrigin + '/control.html#important-places-admin', 'before-important-places-360px.png', '.important-places-admin > header');
-    await capture(origin + '/control.html#important-places-admin', 'after-important-places-360px.png', '.important-places-admin > header');
+    await capture(baselineOrigin + '/control.html#admin-businesses-control/0', 'before-business-card-360px.png', '.account-card18', 300);
+    await page.locator('button[data-open-business-hard-delete]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'admin-header-evidence/before-business-card-delete-action-360px.png' });
+    await capture(origin + '/control.html#admin-businesses-control/0', 'after-business-card-360px.png', '.account-card18', 300);
+    await page.locator('.business-hard-delete-details18').scrollIntoViewIfNeeded();
+    await page.locator('.business-hard-delete-details18 > summary').click();
+    await page.locator('[data-open-business-hard-delete]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'admin-header-evidence/after-business-card-delete-details-360px.png' });
+    await capture(baselineOrigin + '/control.html#important-places-admin', 'before-important-places-360px.png', '.important-places-admin > header', 420);
+    await capture(origin + '/control.html#important-places-admin', 'after-important-places-360px.png', '.important-places-admin > header', 420);
     await context.close();
   } catch (error) {
     fs.mkdirSync('admin-header-evidence', { recursive: true });
