@@ -80,6 +80,9 @@ BEGIN
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
   );
   IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
+  IF has_function_privilege('anon','nargis_private.merchant_terms_accepted_v1(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous users must not execute the private merchant acceptance lookup';
+  END IF;
 END
 $assert$;
 RESET ROLE;
@@ -124,6 +127,12 @@ BEGIN
   IF nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'unaccepted owner must not access related business data';
   END IF;
+  IF nargis_private.merchant_terms_accepted_v1('91000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'authenticated merchant must not inspect another account acceptance state';
+  END IF;
+  IF nargis_private.merchant_terms_accepted_v1(auth.uid()) THEN
+    RAISE EXCEPTION 'unaccepted merchant must not be reported as accepted';
+  END IF;
   v_status := public.merchant_terms_status_v1();
   IF v_status->>'state' <> 'required' OR v_status->>'version' <> '2026-12-27-v1' THEN
     RAISE EXCEPTION 'owner must be able to load the current terms even while business data is hidden: %',v_status;
@@ -141,6 +150,12 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
   IF v_count <> 1 OR NOT nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'owner data must return immediately after acceptance';
+  END IF;
+  IF NOT nargis_private.merchant_terms_accepted_v1(auth.uid()) THEN
+    RAISE EXCEPTION 'merchant must be able to check their own acceptance state';
+  END IF;
+  IF nargis_private.merchant_terms_accepted_v1('91000000-0000-4000-8000-000000000002') THEN
+    RAISE EXCEPTION 'accepted merchant must not inspect another account acceptance state';
   END IF;
 END
 $assert$;
