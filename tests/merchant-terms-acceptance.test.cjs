@@ -61,6 +61,8 @@ test('existing businesses remain visible during grace, then hide from public rea
  assert.match(migration,/nargis_merchant_terms_update_guard_v1/);
  assert.match(migration,/nargis_business_not_deleted_anon_v1 ON public\.ad_campaigns_v1/);
  assert.match(migration,/nargis_business_not_deleted_auth_v1 ON public\.ad_campaigns_v1/);
+ assert.match(migration,/nargis_listing_photo_deleted_business_guard_anon_v1 ON public\.listing_photos_v5/);
+ assert.match(migration,/nargis_listing_photo_deleted_business_guard_auth_v1 ON public\.listing_photos_v5/);
 });
 
 test('merchant app blocks entry until a checked acceptance is confirmed by the server',()=>{
