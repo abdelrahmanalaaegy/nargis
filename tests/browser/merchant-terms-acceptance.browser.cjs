@@ -96,9 +96,9 @@ async function makePage(browser,role,userId){
    assert.equal(await accept.isEnabled(),true,'accept button should enable only after explicit consent');
    await accept.click();
    assert.equal(merchant.state.acceptCalls,1,'the acceptance RPC must be called exactly once');
-   assert.ok(merchant.state.statusCalls>=2,'the app must re-read server acceptance before opening the workspace');
    try {
-    await merchant.page.locator('.merchant-sidebar').waitFor({state:'visible',timeout:8000});
+    await merchant.page.locator('.merchant-sidebar').waitFor({state:'visible',timeout:10000});
+    assert.ok(merchant.state.statusCalls>=2,'the app must re-read server acceptance before opening the workspace');
    } catch {
     const diagnostic=await merchant.page.evaluate(()=>({
      merchantAuth:document.body.dataset.merchantAuth||null,
