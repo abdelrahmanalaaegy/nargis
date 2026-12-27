@@ -83,6 +83,20 @@ test('all app entry points use their dedicated refreshed social preview URL', ()
   }
 });
 
+
+test('activity and product fallbacks use distinct approved demo listing photos', async () => {
+  for (const key of ['activity', 'product']) {
+    const response = await onRequest({
+      request: new Request('https://elnargis.pages.dev/share/preview/' + key + '?image=1'),
+      params: { key }
+    });
+    assert.equal(response.status, 200, key + ' fallback status');
+    const body = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual(body, Buffer.from(PREVIEW_IMAGES[key], 'base64'), key + ' fallback bytes');
+  }
+  assert.notEqual(PREVIEW_IMAGES.activity, PREVIEW_IMAGES.product);
+});
+
 test('product and store fallbacks use the matching named preview assets', () => {
   const fs = require('node:fs');
   const product = fs.readFileSync('functions/share/product/[id].js', 'utf8');
