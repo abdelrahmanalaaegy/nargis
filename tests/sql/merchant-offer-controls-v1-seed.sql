@@ -8,4 +8,4 @@ VALUES (
   now()-interval '1 day',now()+interval '2 days'
 );
 INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
-VALUES ('20000000-0000-0000-0000-000000000005','data:image/png;base64,dGVzdA==','approved');
+VALUES ('20000000-0000-0000-0000-000000000005','UklGRlIAAABXRUJQVlA4','approved');
