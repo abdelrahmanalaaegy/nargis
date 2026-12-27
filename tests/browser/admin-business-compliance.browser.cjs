@@ -77,6 +77,13 @@ async function waitForServer() {
             })
           });
         }
+        if (url.pathname === '/rest/v1/admin_members') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify([{ user_id: '00000000-0000-4000-8000-000000000001' }])
+          });
+        }
         if (url.pathname === '/rest/v1/profiles') {
           return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: '00000000-0000-4000-8000-000000000001', display_name: 'مسؤول تجريبي' }]) });
         }
