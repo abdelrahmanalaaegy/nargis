@@ -43,7 +43,10 @@ test('rating UI collects reason but displays aggregate only in public cards',()=
  assert.match(backend,/function nargisRequestCacheKey/);
  assert.match(backend,/function nargisShouldRetryRequest/);
  assert.match(backend,/function nargisInFlightRequest/);
- assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/window\.nargisReportRating/);\n assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/بلاغات التقييمات/);\n assert.doesNotMatch(fs.readFileSync('src/rating-feedback.jsx','utf8'),/اعتماد التعليق للنشر/);\n assert.match(fs.readFileSync('src/ratings.jsx','utf8'),/function PublicRatingComments\(\)\{return null;\}/);
+ assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/window\.nargisReportRating/);
+ assert.match(fs.readFileSync('src/rating-feedback.jsx','utf8'),/بلاغات التقييمات/);
+ assert.doesNotMatch(fs.readFileSync('src/rating-feedback.jsx','utf8'),/اعتماد التعليق للنشر/);
+ assert.match(fs.readFileSync('src/ratings.jsx','utf8'),/function PublicRatingComments\(\)\{return null;\}/);
  assert.match(businessWorkspace,/التقييمات والجودة/);
  assert.doesNotMatch(businessHome,/التقييمات والجودة/);
 });
