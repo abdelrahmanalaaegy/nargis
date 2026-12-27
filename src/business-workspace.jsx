@@ -215,6 +215,9 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const [savedItemStatus,setSavedItemStatus]=useState('');
   const [productPhotoFile,setProductPhotoFile]=useState(null);
   const productPhotoInputRef=useRef(null);
+  const [offerPhotoFile,setOfferPhotoFile]=useState(null);
+  const [offerPhotoPreview,setOfferPhotoPreview]=useState('');
+  const offerPhotoInputRef=useRef(null);
   const [attempt,setAttempt]=useState(0);
   const [metricsAttempt,setMetricsAttempt]=useState(0);
   const [deleteBusy,setDeleteBusy]=useState(false);
@@ -271,6 +274,13 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     window.nargisBusinessMetrics(businessId,{signal:controller.signal}).then(result=>{if(!cancelled&&!controller.signal.aborted)setMetrics({state:'ready',items:Array.isArray(result)?result:[]});}).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setMetrics({state:'error',items:[]});});
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,mode,businessId,metricsAttempt,deleted]);
+  useEffect(()=>{
+    if(!offerPhotoFile){setOfferPhotoPreview('');return;}
+    const url=URL.createObjectURL(offerPhotoFile);
+    setOfferPhotoPreview(url);
+    return()=>URL.revokeObjectURL(url);
+  },[offerPhotoFile]);
+  useEffect(()=>{setOfferPhotoFile(null);setSavedItemId('');setSavedItemStatus('');},[businessId,mode,type,itemId]);
   if(!active)return null;
   const money=value=>value==null||value===''?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
   const itemStatusLabel=status=>({pending:'قيد التقييم الآلي',approved:'مقبول ويظهر للسكان',rejected:'مرفوض — يحتاج تعديلًا',suspended:'موقوف'}[status]||status||'بانتظار التقييم');
@@ -287,7 +297,47 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     }catch(error){setDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ العملية. حاول مرة أخرى.')||'تعذر تنفيذ العملية. حاول مرة أخرى.');}
     finally{setDeleteBusy(false);}
   };
-  const submit=async e=>{e.preventDefault();if(saving)return;setSaving(true);setNotice('');try{const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):'';const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);if(preparedPhoto){if(!saved?.id)throw Error('تم إرسال المنتج لكن لم نتمكن من تأكيد رقمه لحفظ الصورة. افتح المنتج من القائمة للتحقق.');try{await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}catch(photoError){setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');setNotice('تم حفظ بيانات المنتج، لكن تعذر حفظ الصورة. المنتج محفوظ ولن نكرر إرساله. افتح تعديل المنتج وأعد اختيار الصورة فقط.');setSaving(false);return;}}if(location.hash===routeHash){if(!itemId&&type==='catalog_items'){setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});setProductPhotoFile(null);if(productPhotoInputRef.current)productPhotoInputRef.current.value='';setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وصورته وإرسالهما للمراجعة. يمكنك إضافة منتج آخر الآن.');setSaving(false);return;}window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ المنتج أو الخدمة. تابع حالته');location.hash='#manage/'+encodeURIComponent(businessId);}}catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}};
+  const retryOfferPhoto=async()=>{
+    if(type!=='offers'||!savedItemId||!offerPhotoFile||saving)return;
+    setSaving(true);setNotice('');
+    try{
+      const prepared=await prepareSquareListingPhoto(offerPhotoFile);
+      await window.nargisSaveListingPhotoV5('offer',savedItemId,prepared);
+      window.nargisSuccessV51?.('تم حفظ صورة العرض');
+      setOfferPhotoFile(null);if(offerPhotoInputRef.current)offerPhotoInputRef.current.value='';
+      setSavedItemId('');setNotice('تم حفظ صورة العرض بنجاح.');
+      if(location.hash===routeHash)location.hash='#manage/'+encodeURIComponent(businessId);
+    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.')||'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.');}
+    finally{setSaving(false);}
+  };
+  const submit=async e=>{
+    e.preventDefault();if(saving||(type==='offers'&&savedItemId))return;
+    setSaving(true);setNotice('');
+    try{
+      const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):type==='offers'&&offerPhotoFile?await prepareSquareListingPhoto(offerPhotoFile):'';
+      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);
+      if(preparedPhoto){
+        if(!saved?.id)throw Error('تم حفظ البيانات لكن تعذر تأكيد رقم السجل لحفظ الصورة. افتح السجل من القائمة للتحقق.');
+        try{if(type==='offers')await window.nargisSaveListingPhotoV5('offer',saved.id,preparedPhoto);else await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}
+        catch(photoError){
+          setSavedItemId(saved.id);setSavedItemStatus(saved.status||'');
+          setNotice(type==='offers'?'تم حفظ بيانات العرض، لكن الصورة لم تُحفظ. العرض لن يُرسل مرة ثانية؛ اضغط «إعادة حفظ الصورة فقط».':'تم حفظ بيانات المنتج، لكن تعذر حفظ الصورة. المنتج محفوظ ولن نكرر إرساله. افتح تعديل المنتج وأعد اختيار الصورة فقط.');
+          setSaving(false);return;
+        }
+      }
+      if(location.hash===routeHash){
+        if(!itemId&&type==='catalog_items'){
+          setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');
+          setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
+          setProductPhotoFile(null);if(productPhotoInputRef.current)productPhotoInputRef.current.value='';
+          setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وصورته وإرسالهما للمراجعة. يمكنك إضافة منتج آخر الآن.');
+          setSaving(false);return;
+        }
+        window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':type==='offers'?'تم حفظ العرض وصورته':'تم حفظ المنتج أو الخدمة. تابع حالته');
+        location.hash='#manage/'+encodeURIComponent(businessId);
+      }
+    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}
+  };
   const permanentlyDeleteBusiness=async()=>{if(permanentDeleteBusy||permanentDeleteName.trim()!==String(data.business?.name||''))return;setPermanentDeleteBusy(true);setPermanentDeleteNotice('');try{const result=await window.nargisDeleteBusinessPermanentlyV1?.({businessId,confirmationName:permanentDeleteName.trim()});if(result?.state==='deleted'){window.nargisSuccessV51?.('تم حذف النشاط نهائيًا');location.hash='#mine';return;}const messages={not_found:'النشاط لم يعد موجودًا.',unauthorized:'لا تملك صلاحية حذف هذا النشاط.',name_mismatch:'اسم النشاط غير مطابق.',stale:'تغيرت بيانات النشاط. حدّث الصفحة وحاول مرة أخرى.',protected_owner:'هذا النشاط تابع لحساب محمي ولا يمكن حذفه.',blocked_trial_award:'النشاط مرتبط بمكافأة قائمة؛ راجعها أولًا.',blocked_pending_ads:'هناك طلب إعلان قيد المراجعة.',blocked_pending_payment:'هناك دفعة إعلان غير محسومة.',blocked_linked_ad_request:'هناك طلب إعلاني مرتبط بحملة نشطة.',blocked_pending_booking:'هناك حجز إعلاني لم يُحسم.',blocked_dependency:'هناك ارتباط محفوظ يمنع الحذف الآمن.'};setPermanentDeleteNotice(messages[result?.state]||'لم يؤكد النظام حذف النشاط. حدّث الصفحة وحاول مرة أخرى.');}catch(error){setPermanentDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حذف النشاط. تحقق من الاتصال والصلاحية.')||'تعذر حذف النشاط.');}finally{setPermanentDeleteBusy(false);}};
   const deleteCurrentItem=async()=>{
     if(type!=='catalog_items'||!itemId||deletingItem)return;
@@ -341,20 +391,29 @@ export function BusinessManage({active,ready,routeHash,shared}) {
       {activeTab==='products'&&!deleted&&<><div className="role-home-section-title"><div><small>محتوى مرتبط بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
       {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} owner fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{window.nargisSafeUiText?.(row.name)||row.name}</b><div className="managed-item-meta"><span className="managed-item-kind">{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'}</span><span className={`business-state state-${row.status||'unknown'}`}>{itemStatusLabel(row.status)}</span>{row.available===false?<span className="business-state state-unavailable">غير متاح</span>:null}</div><p>{row.description}</p>{row.review_reason?<p className="business-form-status" role="status">سبب القرار: {row.review_reason}</p>:null}</div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف منتجات أو خدمات بعد اعتماد النشاط.</p></section>}
       </>}{activeTab==='offers'&&!deleted&&<><div className="role-home-section-title"><div><small>بيانات العروض الفعلية</small><h2>العروض</h2></div></div>
-      {data.offers?.length?<div className="managed-items">{data.offers.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon offer" kind="offer" id={row.id} owner fallback={<ReferenceCategoryArt name="offer"/>}/><div><b>{window.nargisSafeUiText?.(row.title)||row.title}</b><div className="managed-item-meta"><span className={`business-state state-${row.status||'unknown'}`}>{businessState[row.status]||row.status}</span>{row.ends_at?<span className="managed-item-kind">حتى {new Date(row.ends_at).toLocaleDateString('ar-EG')}</span>:null}</div><p>{row.description}</p></div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/offers/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد عروض بعد</b><p>أضف عرضًا بعد اعتماد النشاط.</p></section>}</>}
+      {data.offers?.length?<div className="managed-items">{data.offers.map(row=><article className="managed-item managed-offer-item" key={row.id}><ListingPhoto className="managed-item-icon offer" kind="offer" id={row.id} owner fallback={<ReferenceCategoryArt name="offer"/>}/><div><b>{window.nargisSafeUiText?.(row.title)||row.title}</b><div className="managed-item-meta"><span className={`business-state state-${row.status||'unknown'}`}>{businessState[row.status]||row.status}</span>{row.ends_at?<span className="managed-item-kind">حتى {new Date(row.ends_at).toLocaleDateString('ar-EG')}</span>:null}</div><p>{row.description}</p></div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/offers/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد عروض بعد</b><p>أضف عرضًا بعد اعتماد النشاط.</p></section>}</>}
     </>:null}
     {state==='ready'&&mode==='item'?<>
       <header className="business-form-heading"><small>{data.business?.name}</small><h1>{type==='offers'?(itemId?'تعديل العرض':'إنشاء عرض'):(itemId?'تعديل المنتج أو الخدمة':'إضافة منتج أو خدمة')}</h1><p>{type==='catalog_items'?'سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان. الحالات غير المحسومة فقط تُحال للإدارة.':'ينشر العرض وفق قواعد النشر المعتادة.'}</p></header>{type==='catalog_items'&&itemId&&item.status?<section className="role-home-message" role="status"><b>{itemStatusLabel(item.status)}</b>{item.review_reason?<p>{item.review_reason}</p>:item.status==='pending'?<p>لن يظهر المنتج للسكان قبل اكتمال التقييم.</p>:null}</section>:null}
       <form className="business-form-card" onSubmit={submit} onInvalid={e=>{e.preventDefault();setNotice(e.target.validationMessage||'راجع البيانات المطلوبة.');e.target.focus();}}>
-        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input required minLength="2" maxLength="100" value={(type==='offers'?item.title:item.name)??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value)}/></label>
+        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input required minLength="2" maxLength={type==='offers'?50:100} value={(type==='offers'?item.title:item.name)??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value.slice(0,type==='offers'?50:100))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">اكتب اسمًا واضحًا ومختصرًا · {(item.title||'').length}/50 حرف</small>:null}</label>
         {type==='catalog_items'?<label className="field">نوع المنتج أو الخدمة<select value={item.kind||'product'} onChange={e=>set('kind',e.target.value)}><option value="product">منتج</option><option value="menu">منيو</option><option value="service">خدمة</option></select></label>:null}
-        <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength="500" value={item.description||''} onChange={e=>set('description',e.target.value)}/></label>
+        <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength={type==='offers'?140:500} value={item.description||''} onChange={e=>set('description',e.target.value.slice(0,type==='offers'?140:500))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">وصف مختصر يوضح أهم ميزة · {(item.description||'').length}/140 حرف</small>:null}</label>
         <div className="business-form-row"><label className="field">السعر بالجنيه<input type="number" min="0" max="9999999999" step="0.01" required={type==='offers'} value={item.price??''} onChange={e=>set('price',e.target.value)}/></label>{type==='offers'?<label className="field">السعر السابق <small>اختياري</small><input type="number" min="0" max="9999999999" step="0.01" value={item.old_price??''} onChange={e=>set('old_price',e.target.value)}/></label>:null}</div>
-        {type==='offers'?<><div className="v5-offer-period"><b>مدة العرض</b><div className="actions">{[1,3,7].map(days=><button key={days} type="button" className="btn secondary" onClick={()=>setItem(current=>{const start=new Date(current.starts_at);const valid=Number.isFinite(+start)?start:new Date();return {...current,starts_at:valid.toISOString(),ends_at:new Date(+valid+days*86400000).toISOString()}})}>{days===1?'يوم':days===3?'3 أيام':'أسبوع'}</button>)}</div>{Number(item.old_price)>Number(item.price)&&Number(item.old_price)>0&&item.price!==''?<p role="status">خصم {Math.round((1-Number(item.price)/Number(item.old_price))*100)}٪</p>:null}</div><div className="business-form-row"><label className="field">بداية العرض<input type="datetime-local" required value={dateValue(item.starts_at)} onChange={e=>set('starts_at',e.target.value)}/></label><label className="field">نهاية العرض<input type="datetime-local" required value={dateValue(item.ends_at)} onChange={e=>set('ends_at',e.target.value)}/></label></div></>:<>{itemId?null:<><label className="field">صورة المنتج <small>اختياري · JPG أو PNG أو WebP أو HEIC · حتى 20 ميجابايت</small><input ref={productPhotoInputRef} type="file" accept="image/*,.heic,.heif" onChange={e=>setProductPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>{productPhotoFile?<p className="business-form-status" role="status">الصورة المختارة: {productPhotoFile.name} — هتتحفظ مع بيانات المنتج بنفس الضغطة.</p>:null}</>}<label className="business-consent"><input type="checkbox" checked={item.available!==false} onChange={e=>set('available',e.target.checked)}/><span>المنتج أو الخدمة متاح للجمهور</span></label></>}
-        <button className="btn business-submit" type="submit" disabled={saving||deletingItem}>{saving?'جارٍ الحفظ…':itemId?'حفظ التعديلات':'حفظ المنتج'}</button>{itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
+        {type==='offers'?<>
+          <section className="offer-photo-inline-v1" aria-label="صورة العرض">
+            <b>صورة العرض <small>اختياري · JPG أو PNG أو WebP أو HEIC · حتى 20 ميجابايت</small></b>
+            <div className="offer-photo-inline-preview-v1">{offerPhotoPreview?<img src={offerPhotoPreview} alt="معاينة صورة العرض"/>:itemId?<ListingPhoto className="offer-photo-saved-v1" kind="offer" id={itemId} owner fallback={<ReferenceCategoryArt name="offer"/>}/>:<ReferenceCategoryArt name="offer"/>}</div>
+            <label className="field">اختيار صورة<input ref={offerPhotoInputRef} type="file" accept="image/*,.heic,.heif" onChange={e=>setOfferPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>
+            <small>{offerPhotoFile?.name||'يمكنك معاينة الصورة قبل حفظ العرض.'}</small>
+          </section>
+          <div className="v5-offer-period"><b>مدة العرض</b><div className="actions">{[1,3,7].map(days=><button key={days} type="button" className="btn secondary" onClick={()=>setItem(current=>{const start=new Date(current.starts_at);const valid=Number.isFinite(+start)?start:new Date();return {...current,starts_at:valid.toISOString(),ends_at:new Date(+valid+days*86400000).toISOString()}})}>{days===1?'يوم':days===3?'3 أيام':'أسبوع'}</button>)}</div>{Number(item.old_price)>Number(item.price)&&Number(item.old_price)>0&&item.price!==''?<p role="status">خصم {Math.round((1-Number(item.price)/Number(item.old_price))*100)}٪</p>:null}</div><div className="business-form-row"><label className="field">بداية العرض<input type="datetime-local" required value={dateValue(item.starts_at)} onChange={e=>set('starts_at',e.target.value)}/></label><label className="field">نهاية العرض<input type="datetime-local" required value={dateValue(item.ends_at)} onChange={e=>set('ends_at',e.target.value)}/></label></div></>:<>{itemId?null:<><label className="field">صورة المنتج <small>اختياري · JPG أو PNG أو WebP أو HEIC · حتى 20 ميجابايت</small><input ref={productPhotoInputRef} type="file" accept="image/*,.heic,.heif" onChange={e=>setProductPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>{productPhotoFile?<p className="business-form-status" role="status">الصورة المختارة: {productPhotoFile.name} — هتتحفظ مع بيانات المنتج بنفس الضغطة.</p>:null}</>}<label className="business-consent"><input type="checkbox" checked={item.available!==false} onChange={e=>set('available',e.target.checked)}/><span>المنتج أو الخدمة متاح للجمهور</span></label></>}
+        <button className="btn business-submit" type="submit" disabled={saving||deletingItem||(type==='offers'&&Boolean(savedItemId))}>{saving?'جارٍ الحفظ…':type==='offers'?(itemId?'حفظ العرض':'حفظ العرض'):(itemId?'حفظ التعديلات':'حفظ المنتج')}</button>
+        {type==='offers'&&savedItemId&&offerPhotoFile?<button className="btn secondary" type="button" disabled={saving} onClick={retryOfferPhoto}>{saving?'جارٍ حفظ الصورة…':'إعادة حفظ الصورة فقط'}</button>:null}
+        {itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
       </form>
       {type==='catalog_items'&&!itemId&&savedItemId?<section className="business-saved-product-next"><b>المنتج السابق محفوظ {savedItemStatus==='approved'?'وصورته محفوظة':'وصورته مرفقة بطلب المراجعة'}</b><a className="btn secondary" href={'#item/catalog_items/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(savedItemId)}>تعديل المنتج السابق</a></section>:null}
-      {type==='catalog_items'&&itemId?<ListingPhotoEditor key={type+itemId} kind="product" id={itemId}/>:null}{type==='offers'&&itemId&&item.status==='approved'?<ListingPhotoEditor key={type+itemId} kind="offer" id={itemId}/>:null}
+      {type==='catalog_items'&&itemId?<ListingPhotoEditor key={type+itemId} kind="product" id={itemId}/>:null}
     </>:null}
   </div>;
 }

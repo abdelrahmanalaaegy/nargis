@@ -203,3 +203,69 @@ test('merchant product soft-delete avoids RETURNING rows hidden by owner read po
  assert.match(remove,/const remaining=await api\.rest\('catalog_items'/);
  assert.match(remove,/merchant_deleted_at:'is\.null'/);
 });
+
+
+test('merchant offer form selects, previews, and saves a photo with the offer in one submit',()=>{
+ assert.match(workspace,/offer-photo-inline-v1/);
+ assert.match(workspace,/offerPhotoInputRef/);
+ assert.match(workspace,/prepareSquareListingPhoto\(offerPhotoFile\)/);
+ assert.match(workspace,/nargisSaveListingPhotoV5\('offer',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/صورة العرض/);
+ assert.match(workspace,/تم حفظ بيانات العرض، لكن الصورة لم تُحفظ/);
+ assert.match(workspace,/إعادة حفظ الصورة فقط/);
+ assert.match(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.doesNotMatch(workspace,/type==='offers'&&itemId&&item\.status==='approved'\?<ListingPhotoEditor/);
+});
+
+test('pending offer photo retry never resubmits offer data',()=>{
+ const start=workspace.indexOf('const retryOfferPhoto=async()=>');
+ const end=workspace.indexOf('\n  const submit=async e=>',start);
+ assert.ok(start>=0&&end>start);
+ const retry=workspace.slice(start,end);
+ assert.match(retry,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.doesNotMatch(retry,/nargisSaveBusinessItem/);
+ assert.match(workspace,/disabled=\{saving\|\|deletingItem\|\|\(type==='offers'&&Boolean\(savedItemId\)\)\}/);
+});
+
+test('pending offer photo owner policy does not change public offer-photo visibility',()=>{
+ const offerPhotoMigration=fs.readFileSync('supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql','utf8');
+ assert.match(offerPhotoMigration,/o\.status in \('pending','approved','rejected'\)/);
+ assert.match(offerPhotoMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
+ assert.match(offerPhotoMigration,/revoke all on function .* from public, anon/);
+ assert.match(offerPhotoMigration,/grant execute on function .* to authenticated/);
+ assert.match(offerPhotoMigration,/c\.admin_deleted_at is null/);
+ assert.doesNotMatch(offerPhotoMigration,/drop policy if exists listing_photo_public_v5/);
+ assert.match(fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8'),/admin_deleted_at timestamptz/);
+ assert.match(fs.readFileSync('tests/sql/merchant-offer-photo-v1-assertions.sql','utf8'),/admin-archived catalog item/);
+ assert.match(offerPhotoMigration,/listing_photo_insert_v5/);
+ assert.match(offerPhotoMigration,/listing_photo_update_v5/);
+});
+
+
+test('offer copy limits are enforced without blocking legacy offer maintenance',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql','utf8');
+ const assertions=fs.readFileSync('tests/sql/merchant-offer-photo-v1-assertions.sql','utf8');
+ const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
+ assert.match(migration,/enforce_merchant_offer_copy_limits_v1/);
+ assert.match(migration,/char_length\(trim\(new.title\)\) not between 2 and 50/);
+ assert.match(migration,/char_length\(new.description\) not between 5 and 140/);
+ assert.match(assertions,/repeat\('x',51\)/);
+ assert.match(assertions,/repeat\('x',141\)/);
+ assert.match(assertions,/UPDATE public\.offers SET starts_at/);
+  assert.match(assertions,/updated_rows <> 1/);
+  assert.match(assertions,/20000000-0000-0000-0000-000000000006/);
+  assert.match(fixture,/offers_ends_at_check CHECK \(ends_at > starts_at\)/);
+  assert.match(fixture,/20000000-0000-0000-0000-000000000006/);
+ assert.match(fixture,/repeat\('L',60\)/);
+ assert.match(fixture,/repeat\('D',150\)/);
+});
+
+test('merchant offer title and description have compact character limits and card clamps',()=>{
+ assert.match(workspace,/maxLength=\{type==='offers'\?50:100\}/);
+ assert.match(workspace,/e\.target\.value\.slice\(0,type==='offers'\?50:100\)/);
+ assert.match(workspace,/maxLength=\{type==='offers'\?140:500\}/);
+ assert.match(workspace,/e\.target\.value\.slice\(0,type==='offers'\?140:500\)/);
+ assert.match(workspace,/managed-offer-item/);
+ assert.match(fs.readFileSync('src/merchant-redesign.css','utf8'),/managed-offer-item>div:nth-child\(2\)>p[\s\S]*?-webkit-line-clamp:3/);
+ assert.match(fs.readFileSync('src/merchant-redesign.css','utf8'),/managed-offer-item>div:nth-child\(2\)>b[\s\S]*?-webkit-line-clamp:2/);
+});

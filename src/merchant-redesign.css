@@ -1568,3 +1568,76 @@ body[data-app-role="business"] #main[data-account-view="profile"] [data-admin-me
 body[data-app-role="business"] .business-account-heading{grid-column:1/-1;margin:0 0 2px}
 body[data-app-role="business"] .business-account-heading h1{margin:0 0 5px;font-size:22px}
 body[data-app-role="business"] .business-account-heading p{margin:0;color:#727987;font-size:13px}
+
+
+/* Merchant offer photo is selected and previewed inside the offer form. */
+body[data-app-role="business"] .offer-photo-inline-v1 {
+  display:grid;
+  gap:10px;
+  padding:14px;
+  border:1px solid var(--merchant-border);
+  border-radius:9px;
+  background:#fff;
+}
+body[data-app-role="business"] .offer-photo-inline-v1>b {
+  display:grid;
+  gap:4px;
+  color:var(--merchant-ink);
+  font-size:13px;
+}
+body[data-app-role="business"] .offer-photo-inline-v1>b small,
+body[data-app-role="business"] .offer-photo-inline-v1>small {
+  color:var(--merchant-muted);
+  font-size:11px;
+  font-weight:400;
+}
+body[data-app-role="business"] .offer-photo-inline-preview-v1 {
+  display:grid;
+  place-items:center;
+  width:min(100%,220px);
+  aspect-ratio:1;
+  overflow:hidden;
+  border:1px dashed var(--merchant-border);
+  border-radius:9px;
+  background:#F8FAFC;
+}
+body[data-app-role="business"] .offer-photo-inline-preview-v1>img,
+body[data-app-role="business"] .offer-photo-inline-preview-v1>.offer-photo-saved-v1,
+body[data-app-role="business"] .offer-photo-inline-preview-v1 .listing-photo-v5,
+body[data-app-role="business"] .offer-photo-inline-preview-v1 .listing-photo-v5>img {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+body[data-app-role="business"] .offer-photo-inline-preview-v1 .listing-photo-v5 .listing-photo-label {
+  display:none;
+}
+body[data-app-role="business"] .offer-photo-inline-v1 .field {
+  display:grid;
+  gap:7px;
+}
+
+
+/* Keep merchant offer cards compact even when legacy records contain long copy. */
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>b,
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>p {
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>b {
+  -webkit-line-clamp:2;
+}
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>p {
+  -webkit-line-clamp:3;
+}
+body[data-app-role="business"] .offer-field-counter-v1 {
+  display:block;
+  color:var(--merchant-muted);
+  font-size:11px;
+  line-height:1.4;
+  text-align:end;
+}
