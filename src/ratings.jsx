@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useState} from 'react';
 export function useRatingSummaries(rows,enabled,revision=0){
  const ids=[...new Set((rows||[]).filter(r=>!r.demo).map(r=>r.id))].sort().join(',');
  const [result,setResult]=useState({key:'',values:{},error:false,loading:false});
