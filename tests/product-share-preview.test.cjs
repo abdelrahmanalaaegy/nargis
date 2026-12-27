@@ -28,6 +28,41 @@ test('share version endpoint returns the latest approved photo revision without 
  assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===0&&item.init.cf.cacheEverything===false));
 });
 
+test('WhatsApp receives a stable canonical URL without the incoming cache-buster',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch;
+ globalThis.fetch=async input=>{const u=new URL(input);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج ثابت',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([{status:'approved',review_revision:7,image_b64:'UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA=='}]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?v=1798377983142',{headers:{'user-agent':'WhatsApp/2.22.20.72 A'}}),params:{id},env});
+ assert.equal(response.status,200);
+ const html=await response.text();
+ assert.ok(html.includes('<meta property="og:url" content="https://elnargis.pages.dev/share/product/'+id+'">'));
+ assert.ok(html.includes('<link rel="canonical" href="https://elnargis.pages.dev/share/product/'+id+'">'));
+ assert.ok(html.includes('/share/product/'+id+'?image=1&amp;v=7-1798377983142'));
+ assert.equal(html.includes('og:url" content="https://elnargis.pages.dev/share/product/'+id+'?v='),false);
+});
+
+test('WhatsApp crawler is never redirected to the app when it sends browser fetch metadata',async t=>{
+ const {onRequest}=await load(),original=globalThis.fetch;
+ globalThis.fetch=async input=>{const u=new URL(input);
+  if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج واتساب',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
+  if(u.pathname.endsWith('/businesses'))return Response.json([{id:'4b38c98e-4858-4d74-8dff-057f70c7469f',name:'متجر تجريبي',status:'approved',paused:false,deleted_at:null}]);
+  if(u.pathname.endsWith('/listing_photos_v5'))return Response.json([]);
+  throw Error('Unexpected query '+u.pathname);
+ };
+ t.after(()=>globalThis.fetch=original);
+ const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{
+  'user-agent':'WhatsApp/2.22.19.78 I','sec-fetch-dest':'document','sec-fetch-mode':'navigate'
+ }}),params:{id},env});
+ assert.equal(response.status,200);
+ assert.ok(response.headers.get('content-type').includes('text/html'));
+ assert.ok((await response.text()).includes('og:title'));
+});
+
 test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch,seen=[];
  globalThis.fetch=async input=>{const u=new URL(input);seen.push(u);

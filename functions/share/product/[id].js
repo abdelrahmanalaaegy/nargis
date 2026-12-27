@@ -1,8 +1,9 @@
 const REQUIRED_SUPABASE_URL = 'https://tvjghotcgsdzafnkeudn.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BOT_UA = /whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
+const BOT_UA = /facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i;
+const WHATSAPP_UA = /^whatsapp\//i;
 const BROWSER_UA = /mozilla[/]|applewebkit|chrome[/]|safari[/]|edg[/]/i;
-function isSocialCrawler(userAgent) { return BOT_UA.test(userAgent) && (!BROWSER_UA.test(userAgent) || /googlebot|bingbot/i.test(userAgent)); }
+function isSocialCrawler(userAgent) { return WHATSAPP_UA.test(userAgent) || (BOT_UA.test(userAgent) && (!BROWSER_UA.test(userAgent) || /googlebot|bingbot/i.test(userAgent))); }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
 function decodePhoto(value) {
   if (typeof value !== 'string' || value.length < 16 || value.length > 2000000 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
@@ -72,8 +73,8 @@ export async function onRequest({request,params,env}) {
       }});
     } catch { return Response.redirect(fallbackImage,302); }
   }
-  const userAgent=request.headers.get('user-agent')||'',browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
-  if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||browserNavigation))return new Response(null,{status:302,headers:{
+  const userAgent=request.headers.get('user-agent')||'',whatsappCrawler=WHATSAPP_UA.test(userAgent),browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
+  if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||(browserNavigation&&!whatsappCrawler)))return new Response(null,{status:302,headers:{
     'Location':appUrl,
     'Cache-Control':'no-store, no-cache, max-age=0, must-revalidate',
     'CDN-Cache-Control':'no-store',
@@ -85,7 +86,7 @@ export async function onRequest({request,params,env}) {
     const requestVersion=String(url.searchParams.get('v')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||String(Date.now());
     // Tie the image URL to the approved photo revision even when an old share URL is reused.
     const shareVersion=(String(revision)+'-'+requestVersion).slice(0,80);
-    const canonical=siteOrigin+'/share/product/'+id+'?v='+shareVersion,image=photo?canonical.replace('?v=','?image=1&v='):fallbackImage;
+    const canonical=siteOrigin+'/share/product/'+id,image=photo?canonical+'?image=1&v='+shareVersion:fallbackImage;
     return new Response(request.method==='HEAD'?null:pageHtml(product,canonical,image,photo?.type||'image/webp',siteOrigin),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','Vary':'User-Agent, Sec-Fetch-Dest, Sec-Fetch-Mode','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
   } catch { return new Response('تعذر تحميل معاينة المنتج.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}}); }
 }
