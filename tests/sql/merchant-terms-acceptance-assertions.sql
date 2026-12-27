@@ -168,12 +168,22 @@ SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-
 SET ROLE authenticated;
 -- The accepted owner can create a new activity; the unaccepted owner cannot.
 INSERT INTO public.businesses(
-  id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status
+  name,description,category_id,area_id,public_phone,contact_consent
 )
-SELECT '93000000-0000-4000-8000-000000000003',auth.uid(),'نشاط جديد بعد الموافقة','نشاط اختبار.',c.id,a.id,'01012345678',true,'pending'
+SELECT 'نشاط جديد بعد الموافقة','نشاط اختبار.',c.id,a.id,'01012345678',true
 FROM public.categories c CROSS JOIN LATERAL (SELECT id FROM public.areas ORDER BY id LIMIT 1) a
-WHERE c.id=(SELECT category_id FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001')
-ON CONFLICT (id) DO NOTHING;
+WHERE c.id=(SELECT category_id FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001');
+
+DO $assert$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE owner_id=auth.uid() AND name='نشاط جديد بعد الموافقة' AND status='pending'
+  ) THEN
+    RAISE EXCEPTION 'accepted merchant must create an activity using the normal column grants and defaults';
+  END IF;
+END
+$assert$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
@@ -183,9 +193,9 @@ DO $assert$
 BEGIN
   BEGIN
     INSERT INTO public.businesses(
-      id,owner_id,name,description,category_id,area_id,public_phone,contact_consent,status
+      name,description,category_id,area_id,public_phone,contact_consent
     )
-    SELECT '93000000-0000-4000-8000-000000000004',auth.uid(),'نشاط بدون موافقة','نشاط اختبار.',c.id,a.id,'01012345678',true,'pending'
+    SELECT 'نشاط بدون موافقة','نشاط اختبار.',c.id,a.id,'01012345678',true
     FROM public.categories c CROSS JOIN LATERAL (SELECT id FROM public.areas ORDER BY id LIMIT 1) a
     WHERE c.business_enabled
     ORDER BY c.id LIMIT 1;
