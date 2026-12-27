@@ -8,11 +8,11 @@ VALUES
  ('91000000-0000-4000-8000-000000000003','terms-admin@example.invalid',now(),now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO auth.sessions(id,user_id,created_at,updated_at,not_after)
+INSERT INTO auth.sessions(id,user_id,not_after)
 VALUES
- ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001',now(),now(),now()+interval '1 hour'),
- ('92000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000002',now(),now(),now()+interval '1 hour'),
- ('92000000-0000-4000-8000-000000000003','91000000-0000-4000-8000-000000000003',now(),now(),now()+interval '1 hour')
+ ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001',now()+interval '1 hour'),
+ ('92000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000002',now()+interval '1 hour'),
+ ('92000000-0000-4000-8000-000000000003','91000000-0000-4000-8000-000000000003',now()+interval '1 hour')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.admin_members(user_id)
