@@ -58,18 +58,33 @@ export async function onRequest({request,params,env}) {
     } catch { return new Response('تعذر تحميل إصدار الصورة.',{status:503,headers:{'Cache-Control':'no-store'}}); }
   }
   if(url.searchParams.get('image')==='1') {
-    try { const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404}); const photo=await approvedProductPhoto(id,env);
+    // The public RLS policy already verifies the product, business, availability,
+    // and photo approval. Avoid serial product/business reads on the image request.
+    try {
+      const photo=await approvedProductPhoto(id,env,0);
       if(!photo)return Response.redirect(fallbackImage,302);
-      return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{'Content-Type':photo.type,'Cache-Control':'public, max-age=300, s-maxage=600, stale-while-revalidate=3600','X-Content-Type-Options':'nosniff'}});
+      return new Response(request.method==='HEAD'?null:photo.bytes,{headers:{
+        'Content-Type':photo.type,
+        'Cache-Control':'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+        'CDN-Cache-Control':'public, max-age=300',
+        'X-Content-Type-Options':'nosniff'
+      }});
     } catch { return Response.redirect(fallbackImage,302); }
   }
   const userAgent=request.headers.get('user-agent')||'',browserNavigation=request.headers.get('sec-fetch-dest')?.toLowerCase()==='document'||request.headers.get('sec-fetch-mode')?.toLowerCase()==='navigate';
-  if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||browserNavigation))return Response.redirect(appUrl,302);
+  if(request.method!=='HEAD'&&(!isSocialCrawler(userAgent)||browserNavigation))return new Response(null,{status:302,headers:{
+    'Location':appUrl,
+    'Cache-Control':'no-store, no-cache, max-age=0, must-revalidate',
+    'CDN-Cache-Control':'no-store',
+    'Vary':'User-Agent, Sec-Fetch-Dest, Sec-Fetch-Mode'
+  }});
   try {
     const product=await publishedProduct(id,env); if(!product)return new Response('المنتج غير متاح حاليًا.',{status:404,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
     let photo=null; try { photo=await approvedProductPhoto(id,env); } catch {} const revision=photo?.revision||0;
-    const shareVersion=String(url.searchParams.get('v')||revision+'-'+Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)||String(Date.now());
+    const requestVersion=String(url.searchParams.get('v')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||String(Date.now());
+    // Tie the image URL to the approved photo revision even when an old share URL is reused.
+    const shareVersion=(String(revision)+'-'+requestVersion).slice(0,80);
     const canonical=siteOrigin+'/share/product/'+id+'?v='+shareVersion,image=photo?canonical.replace('?v=','?image=1&v='):fallbackImage;
-    return new Response(request.method==='HEAD'?null:pageHtml(product,canonical,image,photo?.type||'image/webp',siteOrigin),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=120, s-maxage=300, stale-while-revalidate=900','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+    return new Response(request.method==='HEAD'?null:pageHtml(product,canonical,image,photo?.type||'image/webp',siteOrigin),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','Vary':'User-Agent, Sec-Fetch-Dest, Sec-Fetch-Mode','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
   } catch { return new Response('تعذر تحميل معاينة المنتج.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}}); }
 }
