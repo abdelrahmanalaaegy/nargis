@@ -70,6 +70,15 @@ do $test$ begin
  exception when insufficient_privilege then null; end;
 end $test$;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+-- Simulate the optional merchant-terms helper introduced by PR #264.
+create function nargis_private.merchant_terms_public_visible_v1(p_owner_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$ select p_owner_id <> '20000000-0000-4000-8000-000000000002'::uuid $function$;
+do $test$ begin
+ if exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid])) then raise exception 'batch aggregate ignored merchant-terms visibility'; end if;
+ if exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010')) then raise exception 'single aggregate ignored merchant-terms visibility'; end if;
+end $test$;
+drop function nargis_private.merchant_terms_public_visible_v1(uuid);
 do $test$ declare v_hide uuid; v_delete uuid; begin
  if (select count(*) from public.admin_business_rating_reports(null,0))<>2 then raise exception 'admin cannot read rating reports'; end if;
  select report_id into v_hide from public.admin_business_rating_reports(null,0) where reviewer_id='20000000-0000-4000-8000-000000000003';
