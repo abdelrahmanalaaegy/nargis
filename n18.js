@@ -137,7 +137,10 @@ async function adminAccountsControl18(v,raw='0',query=''){
 }
 function businessHardDeleteControl18(r){
  const businessId=esc(r.business_id),businessName=esc(r.name),revision=esc(r.review_revision);
- return '<button type="button" class="btn danger" data-open-business-hard-delete>حذف النشاط نهائيًا</button>'+
+ return '<details class="business-hard-delete-details18">'+
+  '<summary>حذف النشاط نهائيًا</summary>'+
+  '<p class="business-hard-delete-hint18">إجراء نهائي غير قابل للاستعادة، ومنفصل عن أرشفة النشاط القابلة للاستعادة.</p>'+
+  '<button type="button" class="btn danger" data-open-business-hard-delete>متابعة الحذف النهائي</button>'+
   '<dialog class="account-action-sheet18 business-hard-delete-sheet18" aria-label="حذف النشاط نهائيًا">'+
    '<div class="account-action-sheet18__head"><h3>حذف النشاط نهائيًا</h3><button type="button" class="btn secondary" data-close-business-hard-delete>إغلاق</button></div>'+
    '<p class="notice">هذا الإجراء لا يمكن التراجع عنه. ستُحذف بيانات النشاط وصوره ومنتجاته وعروضه، مع الاحتفاظ بالسجلات المالية والتدقيقية الضرورية بعد فصلها عن النشاط.</p>'+
@@ -147,7 +150,7 @@ function businessHardDeleteControl18(r){
     '<div class="actions"><button type="submit" class="btn danger">تأكيد الحذف النهائي</button></div>'+
     '<p role="status" aria-live="polite"></p>'+
    '</form>'+
-  '</dialog>';
+  '</dialog></details>';
 }
 function businessControlCard18(r,primaryId=''){
  const deleted=!!r.deleted_at,ownerDeleted=!!r.merchant_deleted_at,adminPaused=!!r.admin_paused&&(!r.admin_paused_until||new Date(r.admin_paused_until).getTime()>Date.now());
@@ -200,7 +203,7 @@ async function adminBusinessesControl18(v,raw='0',query=''){
  if(!Array.isArray(rows))throw Error('تعذر تحميل الأنشطة');
  const html='<a class="back" href="#admin-center">‹ الإدارة</a><h1>التحكم في الأنشطة</h1>'+
  '<form id="business-search18" class="panel"><label class="field">اسم النشاط أو البريد<input name="q" maxlength="254" value="'+esc(query)+'"></label><button class="btn">بحث</button></form>'+
- '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا، والحذف هنا أرشفة تحفظ البيانات وتسمح بالاستعادة.</p>'+
+ '<p class="notice">الإيقاف الإداري منفصل عن حالة اعتماد النشاط. الإيقاف المؤقت ينتهي تلقائيًا. «أرشفة النشاط» تخفيه مع الاحتفاظ ببياناته وتسمح باستعادته. «حذف النشاط نهائيًا» إجراء منفصل يمسح النشاط ومحتواه المرتبط ولا يمكن التراجع عنه، ويتطلب تأكيد الاسم وسبب الحذف وقد تمنع الحماية تنفيذه عند وجود ارتباطات تمنع الحذف الآمن.</p>'+
  (businessControlRows18(rows.slice(0,25))||empty('لا توجد أنشطة مطابقة',''))+
  controlPager18('admin-businesses-control',page,rows.length>25);
  if(!setView(v,html))return;
