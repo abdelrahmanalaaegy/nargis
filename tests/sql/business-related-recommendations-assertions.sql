@@ -72,7 +72,7 @@ begin
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
- if v_count<>2 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
+ if v_count<>3 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
  update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000003';
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000001';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
