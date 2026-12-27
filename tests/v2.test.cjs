@@ -148,7 +148,7 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
     for(const suffix of ['icon.svg','maskable.svg','maskable-192.png','maskable-512.png']){const obsolete=`assets/brand/${role}-${suffix}`;assert.ok(!fs.existsSync(obsolete),'obsolete asset '+obsolete);assert.ok(!read('sw.js').includes(obsolete));}
     const manifest=JSON.parse(read(role==='resident'?'manifest.webmanifest':role==='business'?'business.webmanifest':'control.webmanifest'));
     assert.deepEqual(manifest.icons,[192,512].map(size=>({src:`assets/brand/${role}-install-v2-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})));
-    for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');assert.ok(read('sw.js').includes('./'+path));}
+    for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');if(size===192)assert.ok(read('sw.js').includes('./'+path));else assert.equal(read('sw.js').includes('./'+path),false,'large install icons are not part of the startup cache');}
   }
   assert.match(read('assets/brand/resident-full.svg'),/زهرة النرجس وبيت الحي/);
   assert.match(read('assets/brand/business-full.svg'),/نشاط محلي/);
