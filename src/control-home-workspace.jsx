@@ -13,7 +13,7 @@ export function createControlHome(shared) {
         ['#business-quality','فحص سلامة بيانات الأنشطة','shield-check'],
         ['#admin-sections','إدارة أقسام التطبيق','settings'],
         ['#important-places-admin','إدارة أماكن تهمك','map-pin'],
-        ['#business-recommendations-admin','علاقات الأنشطة والترشيحات','git-branch']
+        ['#business-recommendations-admin','علاقات الأنشطة والترشيحات','list']
       ]},
       {title:'جودة المحتوى',items:[
         ['#ratings-admin','تقييمات الأنشطة','star'],
