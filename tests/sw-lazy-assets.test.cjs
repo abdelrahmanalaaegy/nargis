@@ -10,6 +10,10 @@ test('service worker installation does not precache optional artwork or editoria
  assert.doesNotMatch(shell[1],/\.\/(?:assets\/(?:hd|visual-lock)|assets\/editorial-)/);
  assert.match(sw,/await c\.addAll\(\[\.\.\.SHELL/);
  assert.match(sw,/const CACHE='nargis-shell-react-vite-v4'/);
+ assert.match(sw,/const ROLE_NOTIFICATION_ICON=runtimeRole==='business'\?/);
+ assert.match(shell[1],/ROLE_NOTIFICATION_ICON/);
+ assert.doesNotMatch(shell[1],/install-v2-512/);
+ assert.doesNotMatch(shell[1],/assets\/brand\/(?:resident|business|control)-install-v2-192/);
 });
 
 test('optional images are cached only after an actual successful request',()=>{
