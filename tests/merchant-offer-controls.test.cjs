@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 const runtime=fs.readFileSync('reference-ui.js','utf8');
+const legacy=fs.readFileSync('n03.js','utf8');
 const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const resident=fs.readFileSync('src/resident-offers.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql','utf8');
@@ -25,7 +26,10 @@ test('merchant offer lifecycle is separate from moderation and owner-scoped',()=
 test('until-sold-out offers have no expiry and remain discoverable until paused or deleted',()=>{
  assert.match(runtime,/untilSoldOut=form\.until_sold_out===true/);
  assert.match(runtime,/ends_at:untilSoldOut\?null:end\.toISOString\(\)/);
- assert.match(runtime,/params\.and=.*or\(until_sold_out\.eq\.true,ends_at\.gt\./);
+ assert.match(legacy,/lifecycleFilter='or\\(until_sold_out\\.eq\\.true,ends_at\\.gt\.'\+offerNow\+'\\)'/);
+ assert.match(runtime,/params.merchant_enabled='eq.true'/);
+ assert.match(runtime,/params.merchant_deleted_at='is.null'/);
+ assert.doesNotMatch(legacy,/p\.ends_at='gt\.'/);
  assert.match(migration,/alter column ends_at drop not null/);
  assert.match(migration,/until_sold_out or ends_at > now\(\)/);
  assert.match(workspace,/العرض مستمر حتى نفاد الكمية/);
