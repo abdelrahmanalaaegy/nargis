@@ -1618,3 +1618,26 @@ body[data-app-role="business"] .offer-photo-inline-v1 .field {
   display:grid;
   gap:7px;
 }
+
+
+/* Keep merchant offer cards compact even when legacy records contain long copy. */
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>b,
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>p {
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  overflow-wrap:anywhere;
+}
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>b {
+  -webkit-line-clamp:2;
+}
+body[data-app-role="business"] .managed-offer-item>div:nth-child(2)>p {
+  -webkit-line-clamp:3;
+}
+body[data-app-role="business"] .offer-field-counter-v1 {
+  display:block;
+  color:var(--merchant-muted);
+  font-size:11px;
+  line-height:1.4;
+  text-align:end;
+}
