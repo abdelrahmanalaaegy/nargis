@@ -6,14 +6,14 @@ const blank=()=>({id:null,name:'',address:'',operational_status:'unknown',is_act
 
 export default function MallAdminPanel({ready}){
  const [data,setData]=useState({venues:[],suggestions:[]}),[state,setState]=useState('loading'),[attempt,setAttempt]=useState(0);
- const [form,setForm]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const [form,setForm]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[selectedVenue,setSelectedVenue]=useState(null);
  useEffect(()=>{if(!ready)return;let live=true;const controller=new AbortController();setState('loading');
   window.nargisMallAdminFeed({signal:controller.signal}).then(result=>{if(!live||controller.signal.aborted)return;setState(result.state||'error');if(result.state==='ready')setData({venues:result.venues,suggestions:result.suggestions});})
   .catch(()=>{if(live&&!controller.signal.aborted)setState('error')});return()=>{live=false;controller.abort()};
  },[ready,attempt]);
  const patch=(key,value)=>setForm(old=>({...old,[key]:value}));
  const save=async event=>{event.preventDefault();if(busy)return;setBusy(true);setNotice('');
-  try{const row=await window.nargisMallAdminSave(form);setData(old=>({...old,venues:[row,...old.venues.filter(x=>x.id!==row.id)]}));setForm(null);setNotice('تم حفظ المول وتحديث اختيارات التجار.');}
+  try{const row=await window.nargisMallAdminSave(form);setData(old=>({...old,venues:[row,...old.venues.filter(x=>x.id!==row.id)]}));setForm(null);setSelectedVenue(row);setNotice('تم حفظ المول وتحديث اختيارات التجار.');}
   catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ بيانات المول.')||'تعذر حفظ بيانات المول.');}finally{setBusy(false)}
  };
  const decide=async(row,decision)=>{if(busy)return;setBusy(true);setNotice('');
@@ -21,7 +21,7 @@ export default function MallAdminPanel({ready}){
   catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تسجيل قرار الاقتراح.')||'تعذر تسجيل قرار الاقتراح.');}finally{setBusy(false)}
  };
  return <section className="panel mall-admin-panel">
-  <header><div><h2>دليل المولات والمجمعات التجارية</h2><p>القائمة دي مصدر الاختيارات المنسدلة عند التجار. إضافة مول أو تغيير حالته مش محتاج تحديث للتطبيق.</p></div><button type="button" className="btn" onClick={()=>{setNotice('');setForm(blank())}}>إضافة مول</button></header>
+  <header><div><h2>دليل المولات والمجمعات التجارية</h2><p>القائمة دي مصدر الاختيارات المنسدلة عند التجار. إضافة مول أو تغيير حالته مش محتاج تحديث للتطبيق.</p></div>{!selectedVenue?<button type="button" className="btn" onClick={()=>{setNotice('');setForm(blank())}}>إضافة مول</button>:null}</header>
   {notice?<p className="business-form-status" role="status">{notice}</p>:null}
   {state==='loading'?<p role="status">جاري تحميل دليل المولات…</p>:state==='unauthorized'?<p>هذه الإدارة متاحة للمسؤولين المعتمدين فقط.</p>:state==='error'?<button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة تحميل دليل المولات</button>:<>
    {form?<form className="important-place-form" onSubmit={save}>
@@ -32,7 +32,7 @@ export default function MallAdminPanel({ready}){
     <div className="actions"><button className="btn" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ المول'}</button><button type="button" className="btn secondary" disabled={busy} onClick={()=>setForm(null)}>إلغاء</button></div>
    </form>:null}
    <h3>المولات المسجلة ({data.venues.length})</h3>
-   <div className="important-place-admin-list">{data.venues.map(row=><article className="panel important-place-admin-row" key={row.id}><div>⌂</div><section><b>{row.name}</b><span>{row.address||'العنوان لم يُحدد بعد'}</span><em>{statusLabel(row.operational_status)} · {row.is_active?'متاح للتجار':'موقوف عن الاختيار'}</em></section><button type="button" className="btn secondary" onClick={()=>setForm({...row})}>تعديل</button></article>)}</div>
+   {selectedVenue?<section className="mall-admin-detail"><button type="button" className="important-place-category-back" onClick={()=>{setSelectedVenue(null);setForm(null)}}>‹ العودة إلى المولات</button><article className="panel important-place-admin-detail-card"><small>تفاصيل المول</small><h2>{selectedVenue.name}</h2><div className="important-place-admin-detail-field"><b>العنوان أو الموقع</b><span>{selectedVenue.address||'العنوان لم يُحدد بعد'}</span></div><div className="important-place-admin-detail-field"><b>حالة التشغيل</b><span>{statusLabel(selectedVenue.operational_status)}</span></div><div className="important-place-admin-detail-field"><b>الإتاحة للتجار</b><span>{selectedVenue.is_active?'متاح في القائمة المنسدلة':'موقوف عن الاختيار'}</span></div><button type="button" className="btn" onClick={()=>setForm({...selectedVenue})}>تعديل بيانات المول</button></article></section>:<div className="important-place-admin-list">{data.venues.map(row=><button type="button" className="panel important-place-admin-row important-place-admin-row-button" key={row.id} onClick={()=>setSelectedVenue(row)}><span className="important-place-admin-row-icon">⌂</span><span className="important-place-admin-row-copy"><b>{row.name}</b><span>{row.address||'العنوان لم يُحدد بعد'}</span><em>{statusLabel(row.operational_status)} · {row.is_active?'متاح للتجار':'موقوف عن الاختيار'}</em></span><span aria-hidden="true">‹</span></button>)}</div>}
    <h3>اقتراحات التجار ({data.suggestions.length})</h3>
    {data.suggestions.length?data.suggestions.map(row=><article className="panel important-place-admin-row" key={row.id}><section><b>{row.name}</b><span>{row.address||'لم يحدد التاجر عنوانًا'}</span><small>{row.details}</small></section><button type="button" className="btn" disabled={busy} onClick={()=>decide(row,'approve')}>اعتماد</button><button type="button" className="btn secondary" disabled={busy} onClick={()=>decide(row,'reject')}>رفض</button></article>):<p>لا توجد اقتراحات معلقة حاليًا.</p>}
   </>}
