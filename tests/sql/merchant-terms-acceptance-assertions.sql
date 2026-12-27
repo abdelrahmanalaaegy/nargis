@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- This script runs only in the isolated PostgreSQL migration-chain CI database.
 INSERT INTO auth.users(id,email,created_at,updated_at)
