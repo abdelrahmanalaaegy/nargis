@@ -25,7 +25,7 @@ test('share version endpoint returns the latest approved photo revision without 
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?version=1'),params:{id},env});
  assert.equal(response.status,200); assert.deepEqual(await response.json(),{revision:2});
  assert.match(response.headers.get('cache-control'),/no-store/);
- assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===0&&item.init.cf.cacheEverything===false));
+ assert.ok(requests.some(item=>item.url.pathname.endsWith('/listing_photos_v5')&&item.init.cf.cacheTtl===60&&item.init.cf.cacheEverything===true));
 });
 
 test('WhatsApp receives approved product metadata and the approved product photo',async t=>{
@@ -46,7 +46,7 @@ test('WhatsApp receives approved product metadata and the approved product photo
  assert.ok((await image.arrayBuffer()).byteLength>0);
  assert.ok(seen.some(u=>u.pathname.endsWith('/listing_photos_v5')&&u.searchParams.get('catalog_id')==='eq.'+id&&u.searchParams.get('order')==='review_revision.desc,id.desc'));
 });
-test('product without approved photo exposes a same-origin image endpoint and serves fallback bytes',async t=>{
+test('product without approved photo uses the shared branded preview fallback',async t=>{
  const {onRequest}=await load(),original=globalThis.fetch;
  globalThis.fetch=async input=>{const u=new URL(input);
   if(u.pathname.endsWith('/catalog_items'))return Response.json([{id,name:'منتج بلا صورة',kind:'product',available:true,status:'approved',business_id:'4b38c98e-4858-4d74-8dff-057f70c7469f'}]);
@@ -56,12 +56,9 @@ test('product without approved photo exposes a same-origin image endpoint and se
  };
  t.after(()=>globalThis.fetch=original);
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(page.status,200); assert.match(await page.text(),/share\/product\/.+\?image=1&amp;v=0-[0-9]+/);
+ assert.equal(page.status,200); assert.match(await page.text(),/share\/preview\/product\?image=1&amp;v=20261226-1/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/webp');
- assert.match(image.headers.get('cache-control'),/public/);
- const {PREVIEW_IMAGES}=await import('../functions/share/preview/_assets.js');
- assert.deepEqual(Buffer.from(await image.arrayBuffer()),Buffer.from(PREVIEW_IMAGES.product,'base64'));
+ assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
 });
 
 test('approved product photos larger than 128 KB are not silently discarded',async t=>{
@@ -100,7 +97,7 @@ test('WhatsApp product HTML survives an unavailable photo lookup and uses the br
  assert.equal(response.status,200); assert.match(response.headers.get('content-type'),/text\/html/);
  const html=await response.text();
  assert.match(html,/شوف منتج بدون تحميل الصورة \| النرجس/);
- assert.match(html,/share\/product\/.+\?image=1&amp;v=/);
+ assert.match(html,/share\/preview\/product\?image=1&amp;v=20261226-1/);
  assert.match(response.headers.get('cache-control'),/public/);
 });
 
