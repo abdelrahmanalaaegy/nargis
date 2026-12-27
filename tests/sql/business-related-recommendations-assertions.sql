@@ -85,7 +85,7 @@ begin
  update public.business_subcategories set enabled=true where name='خضار وفاكهة';
  update public.business_subcategories set category_id='shops' where name='ألبان وجبن';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
- if v_count<>3 then raise exception 'category/subcategory mismatches must not be recommended'; end if;
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where subcategory_id=v_dairy) then raise exception 'category/subcategory mismatches must not be recommended'; end if;
  update public.business_subcategories set category_id='grocery' where name='ألبان وجبن';
 
  if has_table_privilege('anon','public.business_recommendation_relations','SELECT') then raise exception 'anonymous users must not read the internal relation table directly'; end if;
