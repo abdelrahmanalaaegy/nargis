@@ -70,6 +70,61 @@ begin
  if v_ids[3]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area preference must still rank an older incomplete candidate above a farther one'; end if;
  if v_ids[4]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
+
+ -- Hidden or administratively paused candidates must never appear.
+ update public.businesses set admin_deleted_at=now() where id='00000000-0000-0000-0000-000000000002';
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'admin-deleted candidates must not be recommended';
+ end if;
+ update public.businesses set admin_deleted_at=null,admin_paused=true,admin_paused_until=now()+interval '1 day' where id='00000000-0000-0000-0000-000000000002';
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'administratively paused candidates must not be recommended before pause expiry';
+ end if;
+ update public.businesses set admin_paused=true,admin_paused_until=null where id='00000000-0000-0000-0000-000000000002';
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'indefinitely administratively paused candidates must not be recommended';
+ end if;
+ update public.businesses set admin_paused=true,admin_paused_until=now()-interval '1 day' where id='00000000-0000-0000-0000-000000000002';
+ if not exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'expired administrative pauses must no longer hide candidates';
+ end if;
+ update public.businesses set admin_paused=false,admin_paused_until=null where id='00000000-0000-0000-0000-000000000002';
+
+ -- A candidate without any enabled directory section is not public.
+ delete from public.business_directory_sections where business_id='00000000-0000-0000-0000-000000000002';
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'candidates without directory-section membership must not be recommended';
+ end if;
+ insert into public.business_directory_sections(business_id,section_id) values('00000000-0000-0000-0000-000000000002','disabled-test');
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000002') then
+  raise exception 'candidates in disabled directory sections must not be recommended';
+ end if;
+ delete from public.business_directory_sections where business_id='00000000-0000-0000-0000-000000000002';
+ insert into public.business_directory_sections(business_id,section_id) values('00000000-0000-0000-0000-000000000002','businesses');
+
+ -- A source that is hidden, paused, or outside an enabled directory section
+ -- must not be usable to enumerate its related businesses.
+ update public.businesses set admin_deleted_at=now() where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'admin-deleted source activities must return no recommendations'; end if;
+ update public.businesses set admin_deleted_at=null,admin_paused=true,admin_paused_until=now()+interval '1 day' where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'administratively paused source activities must return no recommendations'; end if;
+ update public.businesses set admin_paused=true,admin_paused_until=now()-interval '1 day' where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count=0 then raise exception 'source activities must become eligible again after administrative pause expiry'; end if;
+ update public.businesses set admin_paused=true,admin_paused_until=null where id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'indefinitely administratively paused source activities must return no recommendations'; end if;
+ update public.businesses set admin_paused=false,admin_paused_until=null where id='00000000-0000-0000-0000-000000000001';
+ delete from public.business_directory_sections where business_id='00000000-0000-0000-0000-000000000001';
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'source activities without directory-section membership must return no recommendations'; end if;
+ insert into public.business_directory_sections(business_id,section_id) values('00000000-0000-0000-0000-000000000001','disabled-test');
+ select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
+ if v_count<>0 then raise exception 'source activities in disabled directory sections must return no recommendations'; end if;
+ delete from public.business_directory_sections where business_id='00000000-0000-0000-0000-000000000001';
+ insert into public.business_directory_sections(business_id,section_id) values('00000000-0000-0000-0000-000000000001','businesses');
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
  if v_count<>3 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
@@ -133,6 +188,9 @@ begin
   insert into public.businesses(id,name,category_id,subcategory_id,area_id,status,paused,deleted_at)
    select '00000000-0000-0000-0000-000000000009','مخبز اختبار','food',id,'n1','approved',false,null
    from public.business_subcategories where id=v_bakery;
+  insert into public.business_directory_sections(business_id,section_id)
+  values('00000000-0000-0000-0000-000000000009','businesses'),
+        ('00000000-0000-0000-0000-000000000010','businesses');
   if not exists(
    select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000009')
    where id='00000000-0000-0000-0000-000000000003' and match_reason='نشاط مشابه'

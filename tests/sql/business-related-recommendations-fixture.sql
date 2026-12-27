@@ -29,8 +29,22 @@ create table public.businesses(
  deleted_at timestamptz,
  description text,
  public_location text,
- created_at timestamptz not null default now()
+ created_at timestamptz not null default now(),
+ admin_deleted_at timestamptz,
+ admin_paused boolean not null default false,
+ admin_paused_until timestamptz
 );
+create table public.app_sections(
+ id text primary key,
+ is_enabled boolean not null default true
+);
+create table public.business_directory_sections(
+ business_id uuid not null references public.businesses(id) on delete cascade,
+ section_id text not null references public.app_sections(id) on delete cascade,
+ created_at timestamptz not null default now(),
+ primary key(business_id,section_id)
+);
+insert into public.app_sections(id,is_enabled) values ('businesses',true),('disabled-test',false);
 insert into public.business_subcategories(name) values
  ('سوبر ماركت وبقالة'),('ألبان وجبن'),('خضار وفاكهة'),('جزارة ولحوم'),
  ('فراخ ودواجن'),('عطارة وتوابل'),('مكسرات وتسالي'),('مياه ومشروبات'),
@@ -135,3 +149,8 @@ select '00000000-0000-0000-0000-000000000012','خضار مكتمل حديث','gr
        'نشاط يقدم مجموعة متنوعة من الخضروات والفاكهة الطازجة يوميًا بجودة عالية وخدمة توصيل داخل المنطقة',
        'شارع النرجس 1'
 from public.business_subcategories where name='خضار وفاكهة';
+
+
+-- Mirror public directory visibility: every seeded business belongs to an enabled section.
+insert into public.business_directory_sections(business_id,section_id)
+select id,'businesses' from public.businesses;

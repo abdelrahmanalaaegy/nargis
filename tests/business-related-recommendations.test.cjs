@@ -212,3 +212,26 @@ test('recommendation scoring is weighted, explainable and restricted to Nargis 1
   "grant execute on function public.business_related_recommendations_v1(uuid) to anon,authenticated"
  ]) assert.ok(migration.includes(fragment), 'missing recommendation contract: '+fragment);
 });
+
+
+test('recommendations enforce public RLS visibility for both source and candidates',()=>{
+ const scoringMigration=fs.readFileSync('supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql','utf8');
+ const fixture=fs.readFileSync('tests/sql/business-related-recommendations-fixture.sql','utf8');
+ const assertions=fs.readFileSync('tests/sql/business-related-recommendations-assertions.sql','utf8');
+ for(const alias of ['b','target']){
+  assert.match(scoringMigration,new RegExp(alias+'\\.admin_deleted_at is null'));
+  assert.match(scoringMigration,new RegExp('not '+alias+'\\.admin_paused'));
+  assert.match(scoringMigration,new RegExp(alias+'\\.admin_paused_until is not null'));
+  assert.match(scoringMigration,new RegExp(alias+'\\.admin_paused_until <= now\\(\\)'));
+ }
+ assert.match(scoringMigration,/business_directory_sections/);
+ assert.match(scoringMigration,/app_sections/);
+ assert.match(scoringMigration,/is_enabled=true/);
+ assert.match(fixture,/admin_deleted_at timestamptz/);
+ assert.match(fixture,/admin_paused boolean not null default false/);
+ assert.match(fixture,/create table public\.app_sections/);
+ assert.match(fixture,/create table public\.business_directory_sections/);
+ for(const scenario of ['admin-deleted candidates','administratively paused candidates','candidates without directory-section membership','candidates in disabled directory sections','admin-deleted source activities','administratively paused source activities','source activities without directory-section membership','source activities in disabled directory sections']){
+  assert.ok(assertions.includes(scenario),'missing SQL visibility scenario: '+scenario);
+ }
+});
