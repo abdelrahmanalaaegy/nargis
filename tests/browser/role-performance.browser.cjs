@@ -246,7 +246,7 @@ async function inspectRole(browser, role, path) {
        const repeatedOpen=await page.evaluate(()=>({feedCalls:window.__adminFeedCalls||0,total:document.querySelector('.control-live-total b')?.textContent||null,queueCards:document.querySelectorAll('.control-queue-grid .control-queue').length}));
        assert.equal(repeatedOpen.feedCalls,21,'initial admin load plus 20 returns must each trigger a background refresh');
        assert.equal(repeatedOpen.total,'٤','cached admin summary remains available after every return');
-       assert.equal(repeatedOpen.queueCards,10,'cached moderation queue remains complete after every return');
+       assert.equal(repeatedOpen.queueCards,3,'cached moderation queue keeps only the three queues with positive pending counts after every return');
        assert.ok(Math.max(...repeatedOpenTimes)<1500,'each cached return must avoid a second data wait: '+JSON.stringify(repeatedOpenTimes));
        adminData.repeatedOpenMaxMs=Math.max(...repeatedOpenTimes);
        adminData.repeatedOpenFeedCalls=repeatedOpen.feedCalls;
