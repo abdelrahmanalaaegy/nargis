@@ -41,6 +41,16 @@ as $function$
     and b.paused=false
     and b.deleted_at is null
     and b.mall_place_id is null
+    and b.admin_deleted_at is null
+    and (not b.admin_paused or (b.admin_paused_until is not null and b.admin_paused_until <= now()))
+    and exists (
+      select 1
+      from public.business_directory_sections source_section
+      join public.app_sections source_app_section
+        on source_app_section.id=source_section.section_id
+       and source_app_section.is_enabled=true
+      where source_section.business_id=b.id
+    )
     and b.area_id in ('n1','n2')
   limit 1
  ), candidates as (
@@ -70,6 +80,16 @@ as $function$
    and target.paused=false
    and target.deleted_at is null
    and target.mall_place_id is null
+   and target.admin_deleted_at is null
+   and (not target.admin_paused or (target.admin_paused_until is not null and target.admin_paused_until <= now()))
+   and exists (
+     select 1
+     from public.business_directory_sections target_section
+     join public.app_sections target_app_section
+       on target_app_section.id=target_section.section_id
+      and target_app_section.is_enabled=true
+     where target_section.business_id=target.id
+   )
    and target.area_id in ('n1','n2')
   join public.business_subcategories sub
     on sub.id=target.subcategory_id
