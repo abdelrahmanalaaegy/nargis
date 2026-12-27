@@ -67,7 +67,7 @@ async function runtimeImageResponse(request){
  const hit=await c.match(request);
  if(hit)return hit;
  const response=await fetch(request);
- if(response.ok&&!response.redirected&&/^image\\//i.test(response.headers.get('content-type')||'')){
+ if(response.ok&&!response.redirected&&/^image\//i.test(response.headers.get('content-type')||'')){
   try{await c.put(request,response.clone());}catch{}
  }
  return response;
@@ -77,7 +77,7 @@ async function lazyChunkResponse(request){const c=await caches.open(CACHE);const
 self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==ROOT.origin)return;
  if(req.mode==='navigate'){const pages=['index.html','business.html','control.html'].map(p=>new URL(p,ROOT));const target=u.pathname===ROOT.pathname?ROOT:pages.find(p=>p.pathname===u.pathname||p.pathname.replace(/\.html$/,'')===u.pathname);if(target)e.respondWith(navigationResponse(target.href,req));return;}
  if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
- if(u.pathname.includes('/assets/')&&/\\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(u.pathname)){e.respondWith(runtimeImageResponse(req));return;}
+ if(u.pathname.includes('/assets/')&&/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(u.pathname)){e.respondWith(runtimeImageResponse(req));return;}
  if(LAZY_ASSETS.has(u.href)||ROLE_ASSETS.has(u.href)){e.respondWith(lazyChunkResponse(req));return;}
  if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
 });
