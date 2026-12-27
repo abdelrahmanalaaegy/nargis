@@ -1,5 +1,6 @@
 -- Allow the owner to attach a listing photo while an offer is awaiting moderation.
 -- Public visibility remains controlled exclusively by listing_photo_public_v5 and offers_public.
+-- Catalog photo writes also honor the administrator archive lock.
 -- The existing public SELECT policy remains authoritative; this migration changes owner writes only.
 create or replace function nargis_private.can_manage_listing_photo_parent_v1(
   p_catalog_id uuid,
