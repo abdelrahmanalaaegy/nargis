@@ -10,34 +10,43 @@ const css=fs.readFileSync('src/role-experiences-v2.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261227011207_admin_global_search_v1.sql','utf8');
 
 test('admin dashboard shows only non-zero queues and includes all 12 review types',()=>{
-  assert.match(home,/filter\(item=>item\.count>0\)/);
-  assert.match(home,/مفيش حاجة محتاجة إجراء دلوقتي/);
-  for(const key of ['businesses','catalog_items','offers','community_posts','request_replies','business_verifications','reports','moderation_appeals','account_requests','entity_photos','loyalty_programs','group_campaigns']){
-    assert.match(routes,new RegExp("\\\\['#moderate|\\\\['#request-admin|\\\\['#photo-review"));
-    assert.ok(routes.includes("['#moderate/loyalty_programs/pending/0','برامج الولاء'")||key!=='loyalty_programs');
-    assert.ok(routes.includes("['#moderate/group_campaigns/pending/0','الشراء الجماعي'")||key!=='group_campaigns');
-    assert.ok(routes.includes("['#moderate/businesses/pending/0','الأنشطة'")||key!=='businesses');
-  }
-  assert.match(routes,/loyalty_programs/);
-  assert.match(routes,/group_campaigns/);
+  assert.ok(home.includes('.filter(item=>item.count>0)'));
+  assert.ok(home.includes('مفيش حاجة محتاجة إجراء دلوقتي'));
+  const expected=[
+    '#moderate/businesses/pending/0',
+    '#moderate/catalog_items/all/0',
+    '#moderate/offers/all/0',
+    '#moderate/community_posts/all/0',
+    '#moderate/request_replies/all/0',
+    '#moderate/business_verifications/pending/0',
+    '#moderate/reports/pending/0',
+    '#request-admin/moderation_appeals/pending/0',
+    '#request-admin/account_requests/pending/0',
+    '#photo-review/0/pending',
+    '#moderate/loyalty_programs/pending/0',
+    '#moderate/group_campaigns/pending/0'
+  ];
+  for(const href of expected)assert.ok(routes.includes(href),'missing queue: '+href);
 });
 
 test('admin home global search submits to the protected result route',()=>{
-  assert.match(home,/control-global-search/);
-  assert.match(home,/#admin-search\\//);
-  assert.match(legacy,/api\\.rpc\\('admin_global_search_v1',\\{p_query:query\\}\\)/);
-  assert.match(legacy,/if\\(page==='admin-search'\\)/);
-  assert.match(legacy,/if\\(!await needAdmin\\(v\\)\\)return/);
-  assert.match(css,/\\.admin-global-search-result07/);
+  assert.ok(home.includes('control-global-search'));
+  assert.ok(home.includes('#admin-search/'));
+  assert.ok(legacy.includes("api.rpc('admin_global_search_v1',{p_query:query})"));
+  assert.ok(legacy.includes("if(page==='admin-search')"));
+  assert.ok(legacy.includes('if(!await needAdmin(v))return'));
+  assert.ok(css.includes('.admin-global-search-result07'));
 });
 
 test('global search database function requires an active admin session and is not callable by anon',()=>{
-  assert.match(migration,/nargis_private\\.require_active_session\\(\\)/);
-  assert.match(migration,/nargis_private\\.is_account_access_allowed\\(v_user, v_session\\)/);
-  assert.match(migration,/public\\.admin_members/);
-  assert.match(migration,/security definer/i);
-  assert.match(migration,/revoke all on function public\\.admin_global_search_v1\\(text\\) from public, anon/i);
-  assert.match(migration,/grant execute on function public\\.admin_global_search_v1\\(text\\) to authenticated/i);
-  assert.match(migration,/limit 50/i);
-  assert.match(migration,/pg_trgm/);
+  for(const fragment of [
+    'nargis_private.require_active_session()',
+    'nargis_private.is_account_access_allowed(v_user, v_session)',
+    'public.admin_members',
+    'security definer',
+    'revoke all on function public.admin_global_search_v1(text) from public, anon',
+    'grant execute on function public.admin_global_search_v1(text) to authenticated',
+    'limit 50',
+    'pg_trgm'
+  ])assert.ok(migration.toLowerCase().includes(fragment.toLowerCase()),'missing SQL guard: '+fragment);
 });
