@@ -146,9 +146,9 @@ begin
   end if;
 
   return query
-  select q.id,q.business_id,b.name,q.reviewer_id,r.stars,r.reason,q.reason,q.status,q.created_at
+  select q.id,q.business_id,coalesce(b.name,'نشاط محذوف'),q.reviewer_id,r.stars,r.reason,q.reason,q.status,q.created_at
   from nargis_private.business_rating_reports q
-  join public.businesses b on b.id=q.business_id
+  left join public.businesses b on b.id=q.business_id
   left join nargis_private.business_ratings r
     on r.business_id=q.business_id and r.reviewer_id=q.reviewer_id
   where (p_business_id is null or q.business_id=p_business_id)
@@ -203,7 +203,7 @@ begin
   ) then
     raise exception 'admin required' using errcode='42501';
   end if;
-  if p_action not in ('dismiss','hide','delete') then
+  if p_action is null or p_action not in ('dismiss','hide','delete') then
     raise exception 'invalid report action' using errcode='22023';
   end if;
 
