@@ -197,3 +197,22 @@ test('resident activity and product photos use a bounded closeable viewer',()=>{
  assert.match(css,/max-height:100%/);
  assert.match(css,/object-fit:contain/);
 });
+
+test('recommendation scoring is weighted, explainable and restricted to Nargis 1 and 2',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql','utf8');
+ assert.match(migration,/b\\.area_id in \\('n1','n2'\\)/);
+ assert.match(migration,/target\\.area_id in \\('n1','n2'\\)/);
+ assert.match(migration,/1000\\.0/);
+ assert.match(migration,/800\\.0/);
+ assert.match(migration,/600\\.0 - \\(best_match\\.priority \\* 0\\.1\\)/);
+ assert.match(migration,/area_score/);
+ assert.match(migration,/profile_score/);
+ assert.match(migration,/freshness_score/);
+ assert.match(migration,/interval '30 days'/);
+ assert.match(migration,/interval '90 days'/);
+ assert.match(migration,/interval '180 days'/);
+ assert.match(migration,/limit 10/);
+ assert.match(migration,/revoke all on function nargis_private\\.business_related_recommendations_v1\\(uuid\\) from public,anon,authenticated/);
+ assert.match(migration,/create or replace function public\\.business_related_recommendations_v1[\\s\\S]*security definer[\\s\\S]*set search_path=''/);
+ assert.match(migration,/grant execute on function public\\.business_related_recommendations_v1\\(uuid\\) to anon,authenticated/);
+});
