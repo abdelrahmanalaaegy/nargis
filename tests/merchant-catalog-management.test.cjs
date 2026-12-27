@@ -233,8 +233,10 @@ test('pending offer photo owner policy does not change public offer-photo visibi
  assert.match(offerPhotoMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
  assert.match(offerPhotoMigration,/revoke all on function .* from public, anon/);
  assert.match(offerPhotoMigration,/grant execute on function .* to authenticated/);
- assert.match(offerPhotoMigration,/public_photo_guard is null/);
+ assert.match(offerPhotoMigration,/c\.admin_deleted_at is null/);
  assert.doesNotMatch(offerPhotoMigration,/drop policy if exists listing_photo_public_v5/);
+ assert.match(fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8'),/admin_deleted_at timestamptz/);
+ assert.match(fs.readFileSync('tests/sql/merchant-offer-photo-v1-assertions.sql','utf8'),/admin-archived catalog item/);
  assert.match(offerPhotoMigration,/listing_photo_insert_v5/);
  assert.match(offerPhotoMigration,/listing_photo_update_v5/);
 });
