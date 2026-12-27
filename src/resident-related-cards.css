@@ -21,4 +21,6 @@
 @media(max-width:420px){.resident-related-card{flex-basis:128px;width:128px;min-width:128px;max-width:128px}}
 
 /* The shell, not the legacy #main placeholder, owns the React resident route and its scroll clearance. */
-body:has(#main:not([hidden])) #root .shell:has(.resident-store){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0!important}\nbody:has(#main:not([hidden])) #root .shell:has(.resident-store)>.resident-store{display:flex;flex:1 0 auto;flex-direction:column;min-height:0;box-sizing:border-box;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}\n.resident-related-section{margin-top:auto}
+body:has(#main:not([hidden])) #root .shell:has(.resident-store){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0!important}
+body:has(#main:not([hidden])) #root .shell:has(.resident-store)>.resident-store{display:flex;flex:1 0 auto;flex-direction:column;min-height:0;box-sizing:border-box;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.resident-related-section{margin-top:auto}
