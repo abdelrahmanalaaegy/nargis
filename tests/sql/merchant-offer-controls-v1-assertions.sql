@@ -62,6 +62,21 @@ END
 $assert_until_sold_out_public_visibility$;
 RESET ROLE;
 
+-- A different merchant can read the public offer but cannot change its lifecycle.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+UPDATE public.offers SET merchant_enabled=false
+WHERE id='20000000-0000-0000-0000-000000000005';
+RESET ROLE;
+
+DO $assert_non_owner$
+BEGIN
+  IF NOT (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'a different merchant changed another business offer';
+  END IF;
+END
+$assert_non_owner$;
+
 -- Soft deletion removes the offer and its photo from public visibility and is irreversible by its owner.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
