@@ -20,6 +20,42 @@ BEGIN
 END
 $assert_end_date_schema$;
 
+-- New offer creation must work for an authenticated merchant in both end modes.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_owner_offer_insert_modes$
+DECLARE
+  finite_offer_id uuid := '20000000-0000-0000-0000-000000000007';
+  sold_out_offer_id uuid := '20000000-0000-0000-0000-000000000008';
+BEGIN
+  INSERT INTO public.offers (id,business_id,title,description,price,starts_at,ends_at,until_sold_out)
+  VALUES (finite_offer_id,'10000000-0000-0000-0000-000000000001','عرض بمدة','وصف عرض بمدة',25,now(),now()+interval '2 days',false);
+
+  INSERT INTO public.offers (id,business_id,title,description,price,starts_at,ends_at,until_sold_out)
+  VALUES (sold_out_offer_id,'10000000-0000-0000-0000-000000000001','عرض حتى النفاد','وصف عرض حتى النفاد',20,now(),NULL,true);
+END
+$assert_owner_offer_insert_modes$;
+RESET ROLE;
+
+DO $assert_owner_offer_insert_results$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000007'
+      AND status='pending' AND until_sold_out=false AND ends_at>starts_at
+  ) THEN
+    RAISE EXCEPTION 'authenticated merchant could not create a finite-duration offer';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000008'
+      AND status='pending' AND until_sold_out=true AND ends_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'authenticated merchant could not create an until-sold-out offer';
+  END IF;
+END
+$assert_owner_offer_insert_results$;
+
 -- The owner cannot change moderation status, even when the update is otherwise valid.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
