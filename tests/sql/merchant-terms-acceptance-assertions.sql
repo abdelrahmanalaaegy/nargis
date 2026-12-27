@@ -69,6 +69,10 @@ BEGIN
 END
 $assert$;
 
+-- Seed one approved written comment in the isolated database to verify its privacy.
+INSERT INTO nargis_private.business_ratings(business_id,reviewer_id,stars,reason,public_status)
+VALUES ('93000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000003',5,'تعليق اختبار خاص','approved');
+
 -- Existing activities remain public during the full 14-day grace period.
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
@@ -80,6 +84,9 @@ BEGIN
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
   );
   IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
+  IF EXISTS (SELECT 1 FROM nargis_rating_internal.business_rating_public_comments('93000000-0000-4000-8000-000000000001')) THEN
+    RAISE EXCEPTION 'anonymous residents must not read written rating comments';
+  END IF;
 END
 $assert$;
 RESET ROLE;
@@ -123,6 +130,9 @@ BEGIN
   IF v_count <> 0 THEN RAISE EXCEPTION 'an unaccepted owner must not continue using hidden business data'; END IF;
   IF nargis_public_lookup.business_not_deleted('93000000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'unaccepted owner must not access related business data';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM nargis_rating_internal.business_rating_public_comments('93000000-0000-4000-8000-000000000001')) THEN
+    RAISE EXCEPTION 'activity owner must be able to read written rating comments';
   END IF;
   v_status := public.merchant_terms_status_v1();
   IF v_status->>'state' <> 'required' OR v_status->>'version' <> '2026-12-27-v1' THEN
@@ -215,6 +225,9 @@ DO $assert$
 DECLARE v_feed jsonb;
 BEGIN
   v_feed := public.admin_merchant_terms_feed_v1();
+  IF NOT EXISTS (SELECT 1 FROM nargis_rating_internal.business_rating_public_comments('93000000-0000-4000-8000-000000000001')) THEN
+    RAISE EXCEPTION 'admins must be able to read written rating comments';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_feed->'items') item
     WHERE item->>'owner_id'='91000000-0000-4000-8000-000000000001' AND item->>'accepted'='true'
