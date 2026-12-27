@@ -2,6 +2,19 @@
 -- This schema is isolated from production and contains only the objects used by the migration.
 CREATE SCHEMA nargis_private;
 
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+
+CREATE OR REPLACE FUNCTION nargis_private.refresh_business_compliance_findings_v1()
+RETURNS integer
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path=''
+AS $
+  SELECT 0;
+$;
+REVOKE ALL ON FUNCTION nargis_private.refresh_business_compliance_findings_v1() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION nargis_private.normalize_business_name_v1(p_name text)
 RETURNS text
 LANGUAGE sql
