@@ -9,6 +9,7 @@ DO $offer_copy_limits$
 DECLARE
   title_rejected boolean := false;
   description_rejected boolean := false;
+  updated_rows integer := 0;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='enforce_merchant_offer_copy_limits_v1' AND tgrelid='public.offers'::regclass AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'compact offer copy trigger is missing';
@@ -29,7 +30,19 @@ BEGIN
     RAISE EXCEPTION 'database accepted offer copy beyond the compact character limits';
   END IF;
   UPDATE public.offers SET starts_at=starts_at-interval '1 minute'
-  WHERE id='20000000-0000-0000-0000-000000000004';
+  WHERE id='20000000-0000-0000-0000-000000000006';
+  GET DIAGNOSTICS updated_rows = ROW_COUNT;
+  IF updated_rows <> 1 THEN
+    RAISE EXCEPTION 'owner could not update an unrelated field on their legacy offer';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000006'
+      AND char_length(title)=60 AND char_length(description)=150
+      AND starts_at < now()-interval '1 day'
+  ) THEN
+    RAISE EXCEPTION 'legacy offer maintenance changed its long copy or did not persist';
+  END IF;
 END
 $offer_copy_limits$;
 
