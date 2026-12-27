@@ -71,7 +71,7 @@ function smartSearchV51(q,fields=['name','description']){
    د:['ذ'],ذ:['د'],ز:['ر'],ر:['ز'],ق:['ك','ف'],ك:['ق','ل'],ف:['ق'],
    م:['ن'],ن:['م'],ل:['ك']
   };
-  const maxVariants=Math.max(8,Math.floor(64/fields.length));
+  const maxVariants=Math.max(8,Math.floor(48/fields.length));
   const add=value=>{if(value.length>=3&&set.size<maxVariants)set.add(value);};
   for(const v of [base,w]){
    if(v.startsWith('ا')&&v.length>3)for(const c of ['أ','إ','آ'])add(c+v.slice(1));
@@ -95,7 +95,7 @@ function smartSearchV51(q,fields=['name','description']){
  };
  const groups=words.map(w=>new Set(variants(w).flatMap(v=>fields.map(f=>f+'.ilike.*'+v+'*'))));
  const topics=personalInterestSearchTopicsV1(q);
- const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,Math.max(4,Math.floor(24/fields.length)));
+ const synonyms=[...new Set(topics.flatMap(topic=>personalInterestAliasesV1[topic]||[]))].slice(0,Math.min(18,Math.max(8,Math.floor(40/fields.length))));
  if(groups.length&&synonyms.length)for(const term of synonyms){const safe=cleanSearch(term);if(safe)for(const field of fields)groups[0].add(field+'.ilike.*'+safe+'*');}
  const clauses=groups.map(group=>'or('+[...group].slice(0,96).join(',')+')');
  return clauses.length===1?{or:clauses[0].slice(2)}:{and:'('+clauses.join(',')+')'};
