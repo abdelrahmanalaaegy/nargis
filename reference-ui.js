@@ -749,12 +749,6 @@ window.nargisAcceptMerchantTerms=async function(version){
  window.dispatchEvent(new Event('nargis-merchant-terms-updated'));
  return value;
 };
-window.nargisAdminMerchantTermsFeed=async function({signal}={}){
- const raw=await api.rpc('admin_merchant_terms_feed_v1',{}, {signal,timeoutMs:15000,diagnosticScope:'admin-merchant-terms'});
- const value=Array.isArray(raw)?raw[0]:raw;
- if(!value||!Array.isArray(value.items))throw Error('تعذر تحميل قائمة موافقات التجار.');
- return value;
-};
 window.nargisMallSuggestionSubmit=async function(name,address='',details=''){
  const value=String(name||'').trim();if(value.length<2||value.length>120)throw Error('اكتب اسم المول بشكل صحيح.');
  const result=await api.rpc('mall_suggestion_submit_v1',{p_name:value,p_address:String(address||'').trim()||null,p_details:String(details||'').slice(0,600)},{timeoutMs:12000,diagnosticScope:'mall-suggestion'});
