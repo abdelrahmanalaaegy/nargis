@@ -198,7 +198,19 @@ async function main() {
     });
 
     await page.goto(BASE_URL + '/business.html#mine', { waitUntil: 'domcontentloaded' });
-    await page.getByText('إجمالي الأنشطة').waitFor({ state: 'visible', timeout: 20000 });
+    try {
+      await page.getByText('إجمالي الأنشطة').waitFor({ state: 'visible', timeout: 20000 });
+    } catch {
+      const diagnostic = await page.evaluate(() => ({
+        hash: location.hash,
+        authState: document.body.getAttribute('data-merchant-auth'),
+        mainVisibility: document.querySelector('#main')?.style.visibility,
+        mainText: (document.querySelector('#main')?.innerText || '').slice(0, 1200),
+        rootText: (document.querySelector('#root')?.innerText || '').slice(0, 1200),
+        sessionKeyPresent: Boolean(localStorage.getItem('nargis-session-v2'))
+      }));
+      throw new Error('Authenticated merchant dashboard did not appear: '+JSON.stringify({diagnostic,pageErrors,supabaseRequests:supabaseRequests.slice(-20)}));
+    }
 
     assert.ok(await page.locator('.merchant-sidebar').isVisible(), 'authenticated merchant sidebar should be visible');
     assert.equal(await page.locator('a[href^="http"],a[href^="tel:"],a[href^="mailto:"]').count(), 0, 'merchant workflow must not expose outbound links');
