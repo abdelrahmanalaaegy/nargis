@@ -148,13 +148,19 @@ async function waitForServer() {
       if (!section || !nav) return null;
       const sectionBox = section.getBoundingClientRect();
       const navBox = nav.getBoundingClientRect();
+      const style = el => { if (!el) return null; const s=getComputedStyle(el), r=el.getBoundingClientRect(); return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',display:s.display,position:s.position,flex:s.flex,flexDirection:s.flexDirection,minHeight:s.minHeight,height:s.height,marginTop:s.marginTop,marginBottom:s.marginBottom,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,top:Math.round(r.top),bottom:Math.round(r.bottom),clientHeight:el.clientHeight,scrollHeight:el.scrollHeight}; };
+      const ancestors = []; for(let el=section;el&&ancestors.length<7;el=el.parentElement) ancestors.push(style(el));
+      const shell=document.querySelector('#root .shell'), stage=document.querySelector('.resident-route-stage'), store=document.querySelector('.resident-store'), root=document.querySelector('#root');
       return {
         sectionBottom: Math.round(sectionBox.bottom),
         navTop: Math.round(navBox.top),
         gap: Math.round(navBox.top - sectionBox.bottom),
         viewportHeight: innerHeight,
         scrollHeight: document.documentElement.scrollHeight,
-        scrollY: Math.round(scrollY)
+        scrollY: Math.round(scrollY),
+        root:style(root),shell:style(shell),stage:style(stage),store:style(store),ancestors,
+        shellChildren:[...(shell?.children||[])].map(style),
+        afterSection:[...section.parentElement.children].slice([...section.parentElement.children].indexOf(section)+1).map(style)
       };
     });
     process.stdout.write('RESIDENT RELATED BOTTOM LAYOUT ' + JSON.stringify(relatedBottomLayout) + '\\n');
