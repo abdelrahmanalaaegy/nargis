@@ -5,10 +5,10 @@ const fs=require('node:fs');
 const sw=fs.readFileSync('sw.js','utf8');
 
 test('service worker installation does not precache optional artwork or editorial photos',()=>{
- const shell=sw.match(/const SHELL=\\[([\\s\\S]*?)\\];/);
+ const shell=sw.match(/const SHELL=\[([\s\S]*?)\];/);
  assert.ok(shell,'shell asset list exists');
- assert.doesNotMatch(shell[1],/\\.\\/(?:assets\\/(?:hd|visual-lock)|assets\\/editorial-)/);
- assert.match(sw,/await c\\.addAll\\(\\[\\.\\.\\.SHELL/);
+ assert.doesNotMatch(shell[1],/\.\/(?:assets\/(?:hd|visual-lock)|assets\/editorial-)/);
+ assert.match(sw,/await c\.addAll\(\[\.\.\.SHELL/);
  assert.match(sw,/const CACHE='nargis-shell-react-vite-v4'/);
 });
 
@@ -17,12 +17,12 @@ test('optional images are cached only after an actual successful request',()=>{
  const end=sw.indexOf('// Cache only versioned, build-generated JavaScript chunks',start);
  assert.ok(start>=0&&end>start);
  const handler=sw.slice(start,end);
- assert.match(handler,/await c\\.match\\(request\\)/);
- assert.match(handler,/await fetch\\(request\\)/);
- assert.match(handler,/response\\.ok/);
- assert.match(handler,/image\\\\\\//);
- assert.match(handler,/await c\\.put\\(request,response\\.clone\\(\\)\\)/);
- assert.match(sw,/u\\.pathname\\.includes\\('\\/assets\\/'\\)/);
+ assert.match(handler,/await c\.match\(request\)/);
+ assert.match(handler,/await fetch\(request\)/);
+ assert.match(handler,/response\.ok/);
+ assert.match(handler,/image\//);
+ assert.match(handler,/await c\.put\(request,response\.clone\(\)\)/);
+ assert.match(sw,/u\.pathname\.includes\('\/assets\/'\)/);
 });
 
 test('failed optional image requests do not reject service worker installation',()=>{
@@ -30,5 +30,5 @@ test('failed optional image requests do not reject service worker installation',
  const installEnd=sw.indexOf("self.addEventListener('activate'",installStart);
  const install=sw.slice(installStart,installEnd);
  assert.doesNotMatch(install,/runtimeImageResponse/);
- assert.match(install,/c\\.addAll/);
+ assert.match(install,/c\.addAll/);
 });
