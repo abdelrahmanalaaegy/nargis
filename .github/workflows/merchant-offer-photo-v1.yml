@@ -59,6 +59,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
       - name: Seed lifecycle-specific approved offer and photo
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-seed.sql
+      - name: Verify lifecycle migration uses supported auth helpers
+        run: |
+          ! grep -n 'auth\\.jwt()' supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
+          grep -q 'auth.uid()' supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
       - name: Apply merchant offer lifecycle migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
       - name: Verify merchant offer lifecycle and resident visibility
