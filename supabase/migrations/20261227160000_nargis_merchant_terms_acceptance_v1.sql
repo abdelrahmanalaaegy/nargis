@@ -321,10 +321,15 @@ AS $function$
       AND b.deleted_at IS NULL
       AND (
         EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id = (SELECT auth.uid()))
-        OR (
-          b.owner_id = (SELECT auth.uid())
-          AND nargis_private.merchant_terms_accepted_v1((SELECT auth.uid()))
-        )
+        OR CASE
+          -- The private acceptance lookup requires an active authenticated session.
+          -- CASE prevents PostgreSQL from evaluating it for anonymous callers even
+          -- when the planner reorders boolean predicates.
+          WHEN (SELECT auth.uid()) IS NOT NULL
+            AND b.owner_id = (SELECT auth.uid())
+          THEN nargis_private.merchant_terms_accepted_v1((SELECT auth.uid()))
+          ELSE false
+        END
         OR (
           ((SELECT auth.uid()) IS NULL OR b.owner_id <> (SELECT auth.uid()))
           AND nargis_private.merchant_terms_public_visible_v1(b.owner_id)
