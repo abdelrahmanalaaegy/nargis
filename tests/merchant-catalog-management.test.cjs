@@ -240,3 +240,14 @@ test('pending offer photo owner policy does not change public offer-photo visibi
  assert.match(offerPhotoMigration,/listing_photo_insert_v5/);
  assert.match(offerPhotoMigration,/listing_photo_update_v5/);
 });
+
+
+test('merchant offer title and description have compact character limits and card clamps',()=>{
+ assert.match(workspace,/maxLength=\{type==='offers'\?50:100\}/);
+ assert.match(workspace,/e\.target\.value\.slice\(0,type==='offers'\?50:100\)/);
+ assert.match(workspace,/maxLength=\{type==='offers'\?140:500\}/);
+ assert.match(workspace,/e\.target\.value\.slice\(0,type==='offers'\?140:500\)/);
+ assert.match(workspace,/managed-offer-item/);
+ assert.match(fs.readFileSync('src/merchant-redesign.css','utf8'),/managed-offer-item>div:nth-child\(2\)>p[\s\S]*?-webkit-line-clamp:3/);
+ assert.match(fs.readFileSync('src/merchant-redesign.css','utf8'),/managed-offer-item>div:nth-child\(2\)>b[\s\S]*?-webkit-line-clamp:2/);
+});
