@@ -54,8 +54,8 @@ async function fallbackImageResponse(request) {
       headers: {
         'Content-Type': 'image/webp',
         'Content-Length': String(bytes.byteLength),
-        'Cache-Control': 'no-store, no-cache, max-age=0, must-revalidate',
-        'CDN-Cache-Control': 'no-store',
+        'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
+        'CDN-Cache-Control': 'public, max-age=600',
         'X-Content-Type-Options': 'nosniff'
       }
     });
