@@ -331,17 +331,51 @@ CREATE POLICY nargis_business_not_deleted_auth_v1 ON public.ad_campaigns_v1
   USING (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id))
   WITH CHECK (business_id IS NULL OR nargis_public_lookup.business_not_deleted(business_id));
 
+CREATE OR REPLACE FUNCTION nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(
+  p_catalog_id uuid,
+  p_offer_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT
+    (
+      p_catalog_id IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM public.catalog_items c
+        WHERE c.id = p_catalog_id
+          AND nargis_public_lookup.business_not_deleted(c.business_id)
+      )
+    )
+    OR (
+      p_offer_id IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM public.offers o
+        WHERE o.id = p_offer_id
+          AND nargis_public_lookup.business_not_deleted(o.business_id)
+      )
+    )
+$function$;
+
+REVOKE ALL ON FUNCTION nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(uuid,uuid) TO anon, authenticated;
+
 DROP POLICY IF EXISTS nargis_listing_photo_deleted_business_guard_anon_v1 ON public.listing_photos_v5;
 CREATE POLICY nargis_listing_photo_deleted_business_guard_anon_v1 ON public.listing_photos_v5
   AS RESTRICTIVE FOR ALL TO anon
-  USING (nargis_public_lookup.business_not_deleted(business_id))
-  WITH CHECK (nargis_public_lookup.business_not_deleted(business_id));
+  USING (nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(catalog_id,offer_id))
+  WITH CHECK (nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(catalog_id,offer_id));
 
 DROP POLICY IF EXISTS nargis_listing_photo_deleted_business_guard_auth_v1 ON public.listing_photos_v5;
 CREATE POLICY nargis_listing_photo_deleted_business_guard_auth_v1 ON public.listing_photos_v5
   AS RESTRICTIVE FOR ALL TO authenticated
-  USING (nargis_public_lookup.business_not_deleted(business_id))
-  WITH CHECK (nargis_public_lookup.business_not_deleted(business_id));
+  USING (nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(catalog_id,offer_id))
+  WITH CHECK (nargis_public_lookup.listing_photo_parent_business_not_deleted_v1(catalog_id,offer_id));
 
 CREATE OR REPLACE VIEW nargis_public_lookup.visible_business_ids
 WITH (security_barrier = true) AS
