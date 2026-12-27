@@ -57,17 +57,22 @@ begin
  update public.commercial_venues set operational_status='temporarily_closed' where id=v_mall_id;
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>6 then raise exception 'temporarily closed mall must be excluded from public options'; end if;
+ update public.businesses set created_at=now()-interval '200 days' where id='00000000-0000-0000-0000-000000000003';
  select array_agg(id order by ordinality),array_agg(match_reason order by ordinality),count(*)
  into v_ids,v_reasons,v_count
  from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') with ordinality as r(id,name,category_id,subcategory_id,subcategory_name,area_id,description,public_location,match_reason,ordinality);
- if v_count<>3 then raise exception 'expected exactly 3 eligible recommendations, got %',v_count; end if;
+ if v_count<>4 then raise exception 'expected exactly 4 eligible recommendations, got %',v_count; end if;
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000011') then
+  raise exception 'recommendations must never include activities outside Nargis 1 and 2';
+ end if;
  if v_ids[1]<>'00000000-0000-0000-0000-000000000002' then raise exception 'same-subcategory activity must rank first'; end if;
- if v_ids[2]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area complement must rank before farther complement'; end if;
- if v_ids[3]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
+ if v_ids[2]<>'00000000-0000-0000-0000-000000000012' then raise exception 'complete and fresh complementary activity must outrank older incomplete candidates'; end if;
+ if v_ids[3]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area preference must still rank an older incomplete candidate above a farther one'; end if;
+ if v_ids[4]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
- if v_count<>2 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
+ if v_count<>3 then raise exception 'mall-linked activities must stay out of ordinary related-business recommendations'; end if;
  update public.businesses set mall_place_id=null where id='00000000-0000-0000-0000-000000000003';
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000001';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
@@ -80,11 +85,14 @@ begin
  update public.business_subcategories set enabled=true where name='خضار وفاكهة';
  update public.business_subcategories set category_id='shops' where name='ألبان وجبن';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
- if v_count<>2 then raise exception 'category/subcategory mismatches must not be recommended'; end if;
+ if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where subcategory_id=v_dairy) then raise exception 'category/subcategory mismatches must not be recommended'; end if;
  update public.business_subcategories set category_id='grocery' where name='ألبان وجبن';
 
  if has_table_privilege('anon','public.business_recommendation_relations','SELECT') then raise exception 'anonymous users must not read the internal relation table directly'; end if;
  if not has_function_privilege('anon','public.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users need read-only recommendation RPC access'; end if;
+ if has_function_privilege('anon','nargis_private.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'anonymous users must not execute the private recommendation implementation'; end if;
+ if has_function_privilege('authenticated','nargis_private.business_related_recommendations_v1(uuid)','EXECUTE') then raise exception 'authenticated users must not execute the private recommendation implementation'; end if;
+ if not (select prosecdef from pg_proc where oid='public.business_related_recommendations_v1(uuid)'::regprocedure) then raise exception 'public recommendation RPC must execute through its narrowly scoped definer wrapper'; end if;
  if not has_function_privilege('anon','public.mall_directory_options_v1()','EXECUTE') then raise exception 'anonymous users need public mall directory RPC access'; end if;
  if not has_column_privilege('authenticated','public.businesses','mall_place_id','UPDATE') then raise exception 'authenticated merchants need mall association update permission'; end if;
  if not has_function_privilege('authenticated','public.business_recommendation_admin_feed_v1()','EXECUTE') then raise exception 'authenticated admins need relation feed RPC'; end if;

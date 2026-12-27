@@ -10,6 +10,7 @@ on:
       - 'supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql'
       - 'supabase/migrations/20261226225423_business_related_recommendations_limit_ten.sql'
       - 'supabase/migrations/20261226230117_business_related_recommendations_limit_ten_restore_mall_filters.sql'
+      - 'supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql'
       - 'src/business-recommendation-admin-panel.jsx'
       - 'src/important-places.jsx'
       - 'src/important-places.css'
@@ -105,6 +106,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226225423_business_related_recommendations_limit_ten.sql
       - name: Apply recommendation cap reconciliation migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226230117_business_related_recommendations_limit_ten_restore_mall_filters.sql
+      - name: Apply weighted and Nargis-scoped recommendation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql
       - name: Verify matching, ranking, privacy, and anonymous RPC access
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql
       - name: Verify concurrent symmetric recommendation writes

@@ -197,3 +197,18 @@ test('resident activity and product photos use a bounded closeable viewer',()=>{
  assert.match(css,/max-height:100%/);
  assert.match(css,/object-fit:contain/);
 });
+
+test('recommendation scoring is weighted, explainable and restricted to Nargis 1 and 2',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql','utf8');
+ for(const fragment of [
+  "b.area_id in ('n1','n2')",
+  "target.area_id in ('n1','n2')",
+  "1000.0","800.0","600.0 - (best_match.priority * 0.1)",
+  "area_score","profile_score","freshness_score",
+  "interval '30 days'","interval '90 days'","interval '180 days'",
+  "limit 10",
+  "revoke all on function nargis_private.business_related_recommendations_v1(uuid) from public,anon,authenticated",
+  "security definer","set search_path=''",
+  "grant execute on function public.business_related_recommendations_v1(uuid) to anon,authenticated"
+ ]) assert.ok(migration.includes(fragment), 'missing recommendation contract: '+fragment);
+});
