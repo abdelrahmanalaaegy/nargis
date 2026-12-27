@@ -47,6 +47,8 @@ test('merchant pause and soft delete also hide the public offer photo',()=>{
  assert.match(workspace,/إيقاف العرض/);
  assert.match(workspace,/تشغيل العرض/);
  assert.match(workspace,/حذف العرض/);
+ assert.match(workspace,/disabled=\{Boolean\(offerActionId\)\}/);
+ assert.match(runtime,/businessManageFeedCache\.delete\(user\.id\+'\|'\+businessId\)/);
  assert.match(assertions,/paused offer photo is publicly visible/);
  assert.match(assertions,/deleted offer photo is publicly visible/);
 });
