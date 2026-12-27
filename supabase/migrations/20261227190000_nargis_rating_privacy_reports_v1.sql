@@ -251,4 +251,68 @@ $function$;
 revoke all on function public.resolve_business_rating_report(uuid,text) from public,anon,authenticated;
 grant execute on function public.resolve_business_rating_report(uuid,text) to authenticated;
 
+
+-- A hidden rating must leave the public star aggregate as well as written comments.
+-- The merchant-terms helper is optional here so this migration also runs independently
+-- on main; when PR #264 is applied, the dynamic check starts enforcing its visibility gate.
+create or replace function nargis_rating_internal.merchant_terms_visible_v1(p_owner_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path=''
+as $function$
+declare
+  v_visible boolean;
+begin
+  if to_regprocedure('nargis_private.merchant_terms_public_visible_v1(uuid)') is null then
+    return true;
+  end if;
+  execute 'select nargis_private.merchant_terms_public_visible_v1($1)'
+    into v_visible using p_owner_id;
+  return coalesce(v_visible,false);
+end
+$function$;
+revoke all on function nargis_rating_internal.merchant_terms_visible_v1(uuid) from public,anon,authenticated;
+
+create or replace function nargis_rating_internal.business_rating_summary(p_business_id uuid)
+returns table(average_stars numeric,rating_count bigint)
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select round(avg(r.stars)::numeric,1),count(r.stars)::bigint
+  from public.businesses b
+  left join nargis_private.business_ratings r
+    on r.business_id=b.id and r.public_status is distinct from 'rejected'
+  where b.id=p_business_id
+    and b.status='approved'
+    and not b.paused
+    and nargis_rating_internal.merchant_terms_visible_v1(b.owner_id)
+  having count(b.id)>0
+$function$;
+revoke all on function nargis_rating_internal.business_rating_summary(uuid) from public;
+grant execute on function nargis_rating_internal.business_rating_summary(uuid) to anon,authenticated;
+
+create or replace function nargis_rating_internal.business_rating_summaries(p_business_ids uuid[])
+returns table(business_id uuid,average_stars numeric,rating_count bigint)
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select b.id,round(avg(r.stars)::numeric,1),count(r.stars)::bigint
+  from public.businesses b
+  left join nargis_private.business_ratings r
+    on r.business_id=b.id and r.public_status is distinct from 'rejected'
+  where b.id=any(coalesce(p_business_ids,array[]::uuid[]))
+    and b.status='approved'
+    and not b.paused
+    and nargis_rating_internal.merchant_terms_visible_v1(b.owner_id)
+  group by b.id
+$function$;
+revoke all on function nargis_rating_internal.business_rating_summaries(uuid[]) from public;
+grant execute on function nargis_rating_internal.business_rating_summaries(uuid[]) to anon,authenticated;
+
 commit;
