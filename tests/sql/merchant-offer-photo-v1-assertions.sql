@@ -3,15 +3,15 @@
 -- The owning merchant may attach a photo before offer approval.
 SET ROLE authenticated;
 SET request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
--- New offer writes are bounded in the database; legacy rows are not rewritten.
+-- The database enforces limits for new offers and edited copy, without blocking
+-- unrelated updates to legacy offers whose old text exceeds the new limits.
 DO $offer_copy_limits$
 DECLARE
   title_rejected boolean := false;
   description_rejected boolean := false;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='offers_title_compact_v1' AND conrelid='public.offers'::regclass AND NOT convalidated)
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='offers_description_compact_v1' AND conrelid='public.offers'::regclass AND NOT convalidated) THEN
-    RAISE EXCEPTION 'compact offer constraints must exist and remain NOT VALID for legacy safety';
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='enforce_merchant_offer_copy_limits_v1' AND tgrelid='public.offers'::regclass AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'compact offer copy trigger is missing';
   END IF;
   BEGIN
     INSERT INTO public.offers (business_id,title,description,price,starts_at,ends_at,status)
@@ -28,6 +28,8 @@ BEGIN
   IF NOT title_rejected OR NOT description_rejected THEN
     RAISE EXCEPTION 'database accepted offer copy beyond the compact character limits';
   END IF;
+  UPDATE public.offers SET starts_at=starts_at-interval '1 minute'
+  WHERE id='20000000-0000-0000-0000-000000000004';
 END
 $offer_copy_limits$;
 
