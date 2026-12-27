@@ -49,7 +49,6 @@ export async function onRequest({request,params,env}) {
   const id=String(params.id||''); if(!UUID.test(id))return new Response('Not found',{status:404});
   const url=new URL(request.url),siteOrigin=url.origin,hostname=url.hostname.toLowerCase();
   if(hostname!=='elnargis.pages.dev'&&!hostname.endsWith('.elnargis.pages.dev'))return new Response('Not found',{status:404});
-  const cacheBust=String(url.searchParams.get('v')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)||String(Date.now());
   const fallbackImage=siteOrigin+'/share/preview/product?image=1&v=20261226-1',appUrl=siteOrigin+'/#listing/product/'+id;
   if(url.searchParams.get('version')==='1') {
     try {
