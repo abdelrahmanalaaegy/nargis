@@ -57,16 +57,18 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT EXISTS (
-    SELECT 1
-    FROM nargis_private.merchant_terms_versions v
-    JOIN nargis_private.merchant_terms_acceptances a
-      ON a.terms_version = v.version
-    WHERE v.is_current AND a.user_id = p_user_id
-  )
+  SELECT p_user_id IS NOT NULL
+    AND p_user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM nargis_private.merchant_terms_versions v
+      JOIN nargis_private.merchant_terms_acceptances a
+        ON a.terms_version = v.version
+      WHERE v.is_current AND a.user_id = (SELECT auth.uid())
+    )
 $function$;
-REVOKE ALL ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) TO anon, authenticated;
+REVOKE ALL ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION nargis_private.merchant_terms_accepted_v1(uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION nargis_private.merchant_terms_public_visible_v1(p_owner_id uuid)
 RETURNS boolean
