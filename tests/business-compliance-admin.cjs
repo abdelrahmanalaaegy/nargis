@@ -75,3 +75,21 @@ test('shared legacy runtime exposes only the admin feed helper; merchant screen 
  assert.match(legacy,/admin_business_compliance_feed_v1/);
  assert.doesNotMatch(merchant,/business-quality-summary|جودة بيانات النشاط|nargisBusinessQualityFeed/);
 });
+
+test('admin integrity monitor separates published, pending, rejected and temporarily paused findings',()=>{
+ const component=read('src/business-compliance-review.jsx');
+ assert.match(component,/statusCounts/);
+ assert.match(component,/statusFilter==='approved'/);
+ assert.match(component,/statusFilters\.map/);
+ assert.match(component,/أعداد الأنشطة حسب الحالة/);
+ assert.match(component,/منشورة بها ملاحظات/);
+ assert.match(component,/مرفوضة/);
+ assert.match(component,/قيد المراجعة/);
+ assert.match(component,/موقوفة مؤقتًا/);
+ assert.match(component,/كل الحالات/);
+ assert.match(component,/إجمالي الملاحظات/);
+ assert.match(component,/فتح ملف النشاط في الإدارة واتخاذ الإجراء/);
+ assert.match(component,/statusForItem\(item\)!==statusFilter/);
+ assert.match(component,/item\.status==='approved'&&item\.paused/);
+ assert.match(component,/issueCount/);
+});
