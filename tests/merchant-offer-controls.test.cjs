@@ -26,7 +26,7 @@ test('merchant offer lifecycle is separate from moderation and owner-scoped',()=
 test('until-sold-out offers have no expiry and remain discoverable until paused or deleted',()=>{
  assert.match(runtime,/untilSoldOut=form\.until_sold_out===true/);
  assert.match(runtime,/ends_at:untilSoldOut\?null:end\.toISOString\(\)/);
- assert.match(legacy,/lifecycleFilter='or\\(until_sold_out\\.eq\\.true,ends_at\\.gt\.'\+offerNow\+'\\)'/);
+ assert.match(legacy,/lifecycleFilter='or\(until_sold_out\.eq\.true,ends_at\.gt\.'\+offerNow\+'\)'/);
  assert.match(runtime,/params.merchant_enabled='eq.true'/);
  assert.match(runtime,/params.merchant_deleted_at='is.null'/);
  assert.doesNotMatch(legacy,/p\.ends_at='gt\.'/);
