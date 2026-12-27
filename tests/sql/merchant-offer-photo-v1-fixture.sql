@@ -26,6 +26,7 @@ CREATE TABLE public.catalog_items (
   business_id uuid NOT NULL,
   status text NOT NULL,
   merchant_deleted_at timestamptz,
+  admin_deleted_at timestamptz,
   available boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.offers (
@@ -92,6 +93,9 @@ USING (
 INSERT INTO public.businesses (id,owner_id,status,deleted_at,paused) VALUES
 ('10000000-0000-0000-0000-000000000001','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','approved',NULL,false),
 ('10000000-0000-0000-0000-000000000002','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','approved',NULL,false);
+
+INSERT INTO public.catalog_items (id,business_id,status,merchant_deleted_at,admin_deleted_at,available) VALUES
+('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','approved',NULL,now(),true);
 
 INSERT INTO public.offers (id,business_id,status,starts_at,ends_at) VALUES
 ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','pending',now()-interval '1 day',now()+interval '2 days'),
