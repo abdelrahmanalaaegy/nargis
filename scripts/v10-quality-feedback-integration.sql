@@ -81,9 +81,11 @@ do $test$ declare v_hide uuid; v_delete uuid; begin
  if not exists(select 1 from public.business_rating_summaries(array['20000000-0000-4000-8000-000000000010'::uuid]) where rating_count=0) then raise exception 'deleted rating remains in public batch aggregate'; end if;
  if not exists(select 1 from public.business_rating_summary('20000000-0000-4000-8000-000000000010') where rating_count=0) then raise exception 'deleted rating remains in public single aggregate'; end if;
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments must never be public'; end if;
- if not exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='rejected') then raise exception 'admin hide action did not hide rating'; end if;
+ if not exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000003' and public_status='private') then raise exception 'admin hide action removed private feedback'; end if;
  if exists(select 1 from public.business_rating_feedback(null,0) where business_id='20000000-0000-4000-8000-000000000010' and reviewer_id='20000000-0000-4000-8000-000000000005') then raise exception 'admin delete action did not delete rating'; end if;
  if (select count(*) from public.admin_business_rating_reports(null,0) where status='resolved')<>2 then raise exception 'report resolution history missing'; end if;
+ if not exists(select 1 from public.admin_business_rating_reports(null,0) where report_id=v_hide and resolution_action='hide') then raise exception 'hide decision missing from report history'; end if;
+ if not exists(select 1 from public.admin_business_rating_reports(null,0) where report_id=v_delete and resolution_action='delete') then raise exception 'delete decision missing from report history'; end if;
  if (select count(*) from public.moderation_audit where entity_type='business_rating_report')<>2 then raise exception 'rating report audit missing'; end if;
 end $test$;
 reset role;
