@@ -80,7 +80,7 @@ export function RatingFeedback({role,ready,routeHash}){
     <p><b>التقييم:</b> {report.stars?report.stars+' من 5':'التقييم محذوف'}</p>
     {report.rating_comment&&<p className="quality-review-reason">{report.rating_comment}</p>}
     <p><b>سبب البلاغ:</b> {report.report_reason}</p>
-    <p className="quality-status">الحالة: {report.status==='pending'?'بانتظار المراجعة':report.status==='dismissed'?'تم رفض البلاغ':'تمت المعالجة'}</p>
+    <p className="quality-status">الحالة: {report.status==='pending'?'بانتظار المراجعة':report.status==='dismissed'?'تم رفض البلاغ':'تمت المعالجة'}{report.resolution_action?' · القرار: '+(report.resolution_action==='hide'?'إخفاء التقييم':report.resolution_action==='delete'?'حذف التقييم':'رفض البلاغ'):''}</p>
     {report.status==='pending'&&<div className="quality-moderation-actions">
      <button type="button" className="btn secondary" disabled={!!busy} onClick={()=>act('resolve-'+report.report_id,()=>window.nargisResolveRatingReport(report.report_id,'dismiss'))}>رفض البلاغ</button>
      <button type="button" className="btn" disabled={!!busy} onClick={()=>act('resolve-'+report.report_id,()=>window.nargisResolveRatingReport(report.report_id,'hide'))}>إخفاء التقييم</button>
