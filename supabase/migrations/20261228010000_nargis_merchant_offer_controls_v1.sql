@@ -63,7 +63,8 @@ begin
 end;
 $offer_lifecycle$;
 
-revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon, authenticated;
+revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon;
+grant execute on function nargis_private.guard_merchant_offer_lifecycle_v1() to authenticated;
 drop trigger if exists guard_merchant_offer_lifecycle_v1 on public.offers;
 create trigger guard_merchant_offer_lifecycle_v1
 before insert or update on public.offers
