@@ -73,8 +73,8 @@ test('merchant app blocks entry until a checked acceptance is confirmed by the s
 
 test('administration can view accepted and non-accepted merchant lists',()=>{
  assert.match(adminUi,/window\.nargisAdminMerchantTermsFeed/);
- assert.match(adminUi,/key==='accepted'/);
- assert.match(adminUi,/key==='pending'/);
+ assert.match(adminUi,/\['all','accepted','pending'\]/);
+ assert.match(adminUi,/filter==='accepted'\?item\.accepted:!item\.accepted/);
  assert.match(controlRoutes,/routeHash==='#merchant-terms-admin'/);
  assert.match(read('src/control-home-workspace.jsx'),/موافقات التجار/);
  assert.match(read('scripts/n29-roles.js'),/merchant-terms-admin/);
