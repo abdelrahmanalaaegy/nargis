@@ -143,7 +143,8 @@ async function waitForServer() {
         'no inner header may be sticky on ' + hash + ': ' + JSON.stringify(layout.innerHeaders));
       assert.equal(layout.documentWidth, layout.viewportWidth, 'admin page must not overflow horizontally on ' + hash);
     }
-    process.stdout.write('PASS: all 7 admin screens with internal headers stay below the sticky app header on mobile.\\n');
+    process.stdout.write('PASS: all 7 admin screens with internal headers stay below the sticky app header on mobile.\n');
+    assert.deepEqual(errors, [], 'admin header routes must not produce browser runtime errors: ' + errors.join('; '));
     await context.close();
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
