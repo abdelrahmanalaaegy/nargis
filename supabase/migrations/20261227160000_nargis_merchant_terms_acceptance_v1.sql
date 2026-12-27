@@ -93,9 +93,8 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT NOT EXISTS (
-    SELECT 1 FROM nargis_private.merchant_terms_versions WHERE is_current
-  ) OR EXISTS (
+  -- Fail closed: no configured current version means no public visibility.
+  SELECT EXISTS (
     SELECT 1
     FROM nargis_private.merchant_terms_versions v
     WHERE v.is_current
