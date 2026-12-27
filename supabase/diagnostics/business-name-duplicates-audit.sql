@@ -1,4 +1,5 @@
 -- Read-only audit of existing normalized duplicate activity names.
+-- Rejected activities are intentionally excluded from duplicate groups.
 -- Run only in the approved administrative SQL console after the name-normalization
 -- function is installed. This query does not modify, merge, or delete any activity.
 
@@ -29,6 +30,7 @@ FROM (
     nargis_private.normalize_business_name_v1(b.name) AS normalized_name
   FROM public.businesses b
   WHERE b.deleted_at IS NULL
+    AND b.status <> 'rejected'
 ) AS n
 GROUP BY n.normalized_name
 HAVING count(*) > 1
