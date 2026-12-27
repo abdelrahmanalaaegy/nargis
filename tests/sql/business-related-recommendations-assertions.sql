@@ -57,16 +57,18 @@ begin
  update public.commercial_venues set operational_status='temporarily_closed' where id=v_mall_id;
  select count(*) into v_count from public.mall_directory_options_v1();
  if v_count<>6 then raise exception 'temporarily closed mall must be excluded from public options'; end if;
+ update public.businesses set created_at=now()-interval '200 days' where id='00000000-0000-0000-0000-000000000003';
  select array_agg(id order by ordinality),array_agg(match_reason order by ordinality),count(*)
  into v_ids,v_reasons,v_count
  from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') with ordinality as r(id,name,category_id,subcategory_id,subcategory_name,area_id,description,public_location,match_reason,ordinality);
- if v_count<>3 then raise exception 'expected exactly 3 eligible recommendations, got %',v_count; end if;
+ if v_count<>4 then raise exception 'expected exactly 4 eligible recommendations, got %',v_count; end if;
  if exists(select 1 from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001') where id='00000000-0000-0000-0000-000000000011') then
   raise exception 'recommendations must never include activities outside Nargis 1 and 2';
  end if;
  if v_ids[1]<>'00000000-0000-0000-0000-000000000002' then raise exception 'same-subcategory activity must rank first'; end if;
- if v_ids[2]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area complement must rank before farther complement'; end if;
- if v_ids[3]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
+ if v_ids[2]<>'00000000-0000-0000-0000-000000000012' then raise exception 'complete and fresh complementary activity must outrank older incomplete candidates'; end if;
+ if v_ids[3]<>'00000000-0000-0000-0000-000000000003' then raise exception 'same-area preference must still rank an older incomplete candidate above a farther one'; end if;
+ if v_ids[4]<>'00000000-0000-0000-0000-000000000004' then raise exception 'farther complementary activity should remain eligible after same-area items'; end if;
  if v_reasons[1]<>'نشاط مشابه' or v_reasons[2]<>'خدمة مكملة' then raise exception 'recommendation reasons are incorrect'; end if;
  update public.businesses set mall_place_id=v_mall_id where id='00000000-0000-0000-0000-000000000003';
  select count(*) into v_count from public.business_related_recommendations_v1('00000000-0000-0000-0000-000000000001');
