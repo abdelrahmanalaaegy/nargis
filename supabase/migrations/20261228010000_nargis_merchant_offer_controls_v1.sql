@@ -30,10 +30,12 @@ as $offer_lifecycle$
 declare
   v_is_admin boolean;
 begin
-  select exists (
-    select 1 from public.admin_members a
-    where a.user_id = (select auth.uid())
-  ) into v_is_admin;
+  select coalesce((select auth.jwt()->>'role'),'') = 'service_role'
+    or exists (
+      select 1 from public.admin_members a
+      where a.user_id = (select auth.uid())
+    )
+  into v_is_admin;
 
   if tg_op = 'INSERT' then
     if not v_is_admin then
