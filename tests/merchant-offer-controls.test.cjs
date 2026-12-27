@@ -6,6 +6,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const legacy=fs.readFileSync('n03.js','utf8');
 const workspace=fs.readFileSync('src/business-workspace.jsx','utf8');
 const resident=fs.readFileSync('src/resident-offers.jsx','utf8');
+const adminModeration=fs.readFileSync('n07.js','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql','utf8');
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
 const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
@@ -59,4 +60,15 @@ test('merchant offer lifecycle CI applies the migrations in sequence on isolated
  assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
  assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
  assert.match(workflow,/merchant-offer-controls-v1-assertions\.sql/);
+});
+
+test('admin offer moderation shows merchant lifecycle state separately from moderation',()=>{
+ assert.match(adminModeration,/merchant_enabled,merchant_deleted_at,until_sold_out/);
+ assert.match(adminModeration,/function offerMerchantState07/);
+ assert.match(adminModeration,/حالة التاجر:/);
+ assert.match(adminModeration,/حذفه التاجر/);
+ assert.match(adminModeration,/أوقفه التاجر/);
+ assert.match(adminModeration,/حتى نفاد الكمية/);
+ assert.match(adminModeration,/انتهى تاريخ العرض/);
+ assert.match(adminModeration,/return 'مفعّل لدى التاجر'/);
 });
