@@ -23,8 +23,9 @@ create index if not exists offers_merchant_lifecycle_v1_idx
 create or replace function nargis_private.guard_merchant_offer_lifecycle_v1()
 returns trigger
 language plpgsql
-security invoker
-set search_path = pg_catalog, public, nargis_private
+security definer
+set search_path = ''
+set row_security = 'off'
 as $offer_lifecycle$
 declare
   v_is_admin boolean;
@@ -48,7 +49,7 @@ begin
     new.business_id := old.business_id;
     if new.merchant_deleted_at is distinct from old.merchant_deleted_at
        and new.merchant_deleted_at is not null then
-      new.merchant_deleted_at := coalesce(old.merchant_deleted_at, now());
+      new.merchant_deleted_at := coalesce(old.merchant_deleted_at, pg_catalog.now());
     end if;
   end if;
 
@@ -62,6 +63,7 @@ begin
 end;
 $offer_lifecycle$;
 
+revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon, authenticated;
 drop trigger if exists guard_merchant_offer_lifecycle_v1 on public.offers;
 create trigger guard_merchant_offer_lifecycle_v1
 before insert or update on public.offers
