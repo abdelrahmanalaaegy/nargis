@@ -8,7 +8,26 @@ do $$begin
  if (select prosecdef from pg_proc where oid='public.business_rating_feedback(uuid,integer)'::regprocedure) then raise exception 'feedback RPC wrapper must remain SECURITY INVOKER'; end if;
  if (select provolatile from pg_proc where oid='public.business_rating_quality_metrics(uuid)'::regprocedure)<>'s' then raise exception 'quality metrics RPC must be STABLE'; end if;
  if (select prosecdef from pg_proc where oid='public.business_rating_quality_metrics(uuid)'::regprocedure) then raise exception 'quality metrics RPC wrapper must remain SECURITY INVOKER'; end if;
-end$$;
+end$;
+do $session_guard_tests$
+declare
+ v_signature text;
+begin
+ foreach v_signature in array array[
+  'nargis_private.report_business_rating(uuid,uuid,text)',
+  'nargis_private.admin_business_rating_reports(uuid,integer)',
+  'nargis_private.resolve_business_rating_report(uuid,text)'
+ ]
+ loop
+  if not (select prosecdef from pg_proc where oid=to_regprocedure(v_signature)) then
+   raise exception 'rating report implementation must remain SECURITY DEFINER: %',v_signature;
+  end if;
+  if position('PERFORM nargis_private.require_active_session();' in pg_get_functiondef(to_regprocedure(v_signature)))=0 then
+   raise exception 'rating report implementation lacks active-session guard: %',v_signature;
+  end if;
+ end loop;
+end
+$session_guard_tests$;
 insert into auth.users(id,email,email_confirmed_at) values
  ('20000000-0000-4000-8000-000000000001','quality-admin@example.invalid',now()),
  ('20000000-0000-4000-8000-000000000002','quality-owner@example.invalid',now()),
