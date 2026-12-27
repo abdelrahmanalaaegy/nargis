@@ -47,7 +47,19 @@ begin
     if old.merchant_deleted_at is not null then
       raise exception 'deleted offers cannot be changed by the merchant' using errcode='42501';
     end if;
-    new.status := old.status;
+    if new.title is distinct from old.title
+       or new.description is distinct from old.description
+       or new.price is distinct from old.price
+       or new.old_price is distinct from old.old_price
+       or new.starts_at is distinct from old.starts_at
+       or (
+         new.ends_at is distinct from old.ends_at
+         and new.until_sold_out is not distinct from old.until_sold_out
+       ) then
+      new.status := 'pending';
+    else
+      new.status := old.status;
+    end if;
     new.business_id := old.business_id;
     if new.merchant_deleted_at is distinct from old.merchant_deleted_at
        and new.merchant_deleted_at is not null then
