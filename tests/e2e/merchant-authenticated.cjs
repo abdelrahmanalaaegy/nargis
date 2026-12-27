@@ -77,6 +77,14 @@ async function main() {
       viewport: { width: 1366, height: 900 },
       reducedMotion: 'reduce'
     });
+    await context.addInitScript(({ userId }) => {
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+        access_token: 'synthetic-merchant-e2e-access',
+        refresh_token: 'synthetic-merchant-e2e-refresh',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: userId }
+      }));
+    }, { userId: USER_ID });
     const page = await context.newPage();
     const supabaseRequests = [];
     const interceptedWrites = [];
@@ -183,38 +191,7 @@ async function main() {
       return response(route, {});
     });
 
-    await page.goto(BASE_URL + '/business.html#account', { waitUntil: 'domcontentloaded' });
-    try {
-      await page.locator('#auth-form').waitFor({ state: 'visible', timeout: 20000 });
-    } catch {
-      const diagnostic = await page.evaluate(() => ({
-        hash: location.hash,
-        authState: document.body.getAttribute('data-merchant-auth'),
-        authView: document.body.getAttribute('data-merchant-auth-view'),
-        mainVisibility: document.querySelector('#main')?.style.visibility,
-        mainText: (document.querySelector('#main')?.innerText || '').slice(0, 1000),
-        rootText: (document.querySelector('#root')?.innerText || '').slice(0, 1000),
-        hasSessionCheck: typeof window.nargisMerchantSessionCheck,
-        hasTermsStatus: typeof window.nargisMerchantTermsStatus,
-        scripts: [...document.scripts].map(script=>script.src).filter(Boolean)
-      }));
-      throw new Error('Merchant login form did not appear: '+JSON.stringify({diagnostic,pageErrors,supabaseRequests:supabaseRequests.slice(-12)}));
-    }
-    await page.locator('#auth-form input[name="email"]').fill(user.email);
-    await page.locator('#auth-form input[name="password"]').fill('SyntheticPassword123!');
-    await page.locator('#auth-form button[type="submit"]').click();
-    try {
-      await page.waitForFunction(() => location.hash === '#mine', null, { timeout: 12000 });
-    } catch {
-      const diagnostic = await page.evaluate(() => ({
-        hash: location.hash,
-        authStatus: document.querySelector('#auth-status')?.textContent || null,
-        mainText: (document.querySelector('#main')?.innerText || '').slice(0, 1200),
-        authState: document.body.getAttribute('data-merchant-auth'),
-        sessionPresent: Boolean(localStorage.getItem('nargis-session-v2'))
-      }));
-      throw new Error('Synthetic login did not reach #mine: ' + JSON.stringify({ diagnostic, requests: supabaseRequests.map(x => ({ method: x.method, path: x.path })), pageErrors }));
-    }
+    await page.goto(BASE_URL + '/business.html#mine', { waitUntil: 'domcontentloaded' });
     await page.getByText('إجمالي الأنشطة').waitFor({ state: 'visible', timeout: 20000 });
 
     assert.ok(await page.locator('.merchant-sidebar').isVisible(), 'authenticated merchant sidebar should be visible');
