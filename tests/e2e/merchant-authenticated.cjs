@@ -211,7 +211,9 @@ async function main() {
       await installPrompt.evaluate(dialog => dialog.close());
     }
 
-    await page.locator('a[href="#business/new"]:visible').first().click();
+    // Open the authenticated create route directly; this test focuses on the form and save flow,
+    // while route navigation itself is covered by the separate mobile route test.
+    await page.evaluate(() => { location.hash = '#business/new'; });
     await page.locator('input[name="name"]').waitFor({ state: 'visible', timeout: 20000 });
     await page.locator('input[name="name"]').fill('مشروع اختبار جديد');
     await page.locator('select[name="category_id"]').selectOption('shops');
