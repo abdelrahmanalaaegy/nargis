@@ -83,6 +83,8 @@ jobs:
         run: node tests/browser/business-legacy-routes.browser.cjs
       - name: Verify admin compliance monitor and refresh on mobile
         run: node tests/browser/admin-business-compliance.browser.cjs
+      - name: Verify important places category, details, and mall admin interactions
+        run: node tests/browser/important-places-admin.browser.cjs
       - name: Run isolated Admin RTL visual regression
         env:
           NARGIS_PHONE_STAGING: '1'
