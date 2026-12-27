@@ -738,7 +738,7 @@ window.nargisSaveBusiness=async function(id,form){
 window.nargisMerchantTermsStatus=async function({signal}={}){
  const raw=await api.rpc('merchant_terms_status_v1',{}, {signal,timeoutMs:10000,diagnosticScope:'merchant-terms-status'});
  const value=Array.isArray(raw)?raw[0]:raw;
- if(!value||!['required','accepted'].includes(value.state)||typeof value.version!=='string'||!Array.isArray(value.terms)||value.terms.length!==8)throw Error('تعذر التحقق من موافقة شروط التجار.');
+ if(!value||!['required','accepted'].includes(value.state)||typeof value.version!=='string'||!Array.isArray(value.terms)||value.terms.length<1)throw Error('تعذر التحقق من موافقة شروط التجار.');
  return value;
 };
 window.nargisAcceptMerchantTerms=async function(version){
