@@ -52,6 +52,8 @@ test('merchant rating reports and admin moderation are wired to dedicated RPCs',
  assert.match(feedback,/window\.nargisResolveRatingReport/);
  assert.match(feedback,/إخفاء التقييم/);
  assert.match(feedback,/حذف التقييم/);
+ assert.match(feedback,/reportPage\*25/);
+ assert.match(feedback,/بلاغات أقدم/);
 });
 
 test('rating feedback and quality metrics load in parallel with independent errors and route cancellation',()=>{
