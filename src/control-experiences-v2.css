@@ -461,7 +461,7 @@ body[data-app-role="control"] .control-audit-row18 pre{
 
 
 /* Sticky application identity and explicit semantic state treatment. */
-body[data-app-role="control"] header{
+body[data-app-role="control"] #ref-header{
   position:sticky;
   top:0;
   z-index:40;
@@ -848,4 +848,41 @@ body[data-app-role=control] .business-hard-delete-sheet18 .field textarea{
 }
 body[data-app-role=control] .business-hard-delete-sheet18 [role=status]{
   min-height:20px;color:#a52222;font-weight:700;
+}
+
+
+/* Keep irreversible activity deletion separate from reversible activity controls. */
+body[data-app-role=control] .business-hard-delete-details18{
+  margin-top:4px;
+  padding-top:10px;
+  border-top:1px solid #FECACA;
+}
+body[data-app-role=control] .business-hard-delete-details18>summary{
+  color:#991B1B;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:800;
+  list-style:none;
+}
+body[data-app-role=control] .business-hard-delete-details18>summary::-webkit-details-marker{display:none}
+body[data-app-role=control] .business-hard-delete-details18>summary::before{
+  content:"+";
+  display:inline-grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  margin-inline-end:7px;
+  border:1px solid #FCA5A5;
+  border-radius:6px;
+}
+body[data-app-role=control] .business-hard-delete-details18[open]>summary::before{content:"−"}
+body[data-app-role=control] .business-hard-delete-hint18{
+  margin:8px 0;
+  color:#7F1D1D;
+  font-size:12px;
+  line-height:1.6;
+}
+body[data-app-role=control] .business-hard-delete-details18>[data-open-business-hard-delete]{
+  width:100%;
+  margin-top:4px;
 }
