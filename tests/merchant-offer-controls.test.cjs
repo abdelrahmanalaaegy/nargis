@@ -95,6 +95,7 @@ test('legacy merchant management hides deleted offers and blocks direct editing'
  assert.ok(start>=0&&end>start,'legacy offer lifecycle helpers must exist');
  const helpers=vm.runInNewContext(legacy.slice(start,end)+';({merchantOfferCanEditV1,merchantOfferScheduleV1})');
  assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:null}),true);
+ assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:null,merchant_enabled:false}),true,'paused offers remain editable by their owner');
  assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:'2026-12-28T00:00:00Z'}),false);
  assert.equal(helpers.merchantOfferCanEditV1({status:'suspended',merchant_deleted_at:null}),false);
  assert.match(legacy,/type==='offers'\?\{merchant_deleted_at:'is\.null'\}/);
