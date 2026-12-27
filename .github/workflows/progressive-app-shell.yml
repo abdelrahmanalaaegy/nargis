@@ -22,7 +22,7 @@ on:
       - '**/*.css'
   workflow_dispatch:
   pull_request:
-    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, main]
+    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, feat/merchant-offer-inline-photo-v1, main]
     paths:
       - '.github/workflows/progressive-app-shell.yml'
       - 'src/**'
@@ -58,6 +58,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Run unit and contract tests
+        run: npm test
       - name: Check out main baseline (private-repository safe)
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
