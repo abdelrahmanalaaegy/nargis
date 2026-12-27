@@ -23,8 +23,8 @@ async function publishedProduct(id,env) {
   const businesses=await publicRows('businesses',{select:'id,name,status,paused,deleted_at,admin_deleted_at',id:'eq.'+product.business_id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',admin_deleted_at:'is.null',limit:'1'},env);
   const business=Array.isArray(businesses)?businesses[0]||null:null; return business?{...product,business}:null;
 }
-async function approvedProductPhoto(id,env) {
-  const rows=await publicRows('listing_photos_v5',{select:'image_b64,status,review_revision',catalog_id:'eq.'+id,status:'eq.approved',order:'review_revision.desc,id.desc',limit:'8'},env);
+async function approvedProductPhoto(id,env,cacheTtl=60) {
+  const rows=await publicRows('listing_photos_v5',{select:'image_b64,status,review_revision',catalog_id:'eq.'+id,status:'eq.approved',order:'review_revision.desc,id.desc',limit:'8'},env,cacheTtl);
   if(!Array.isArray(rows))return null;
   const selected=rows.filter(row=>row.status==='approved'&&row.image_b64).sort((a,b)=>Number(b.review_revision||0)-Number(a.review_revision||0))[0];
   const photo=selected?decodePhoto(selected.image_b64):null;
@@ -53,7 +53,7 @@ export async function onRequest({request,params,env}) {
   if(url.searchParams.get('version')==='1') {
     try {
       const product=await publishedProduct(id,env); if(!product)return new Response('Not found',{status:404});
-      let photo=null; try { photo=await approvedProductPhoto(id,env); } catch {} const payload=JSON.stringify({revision:photo?.revision||0});
+      let photo=null; try { photo=await approvedProductPhoto(id,env,0); } catch {} const payload=JSON.stringify({revision:photo?.revision||0});
       return new Response(request.method==='HEAD'?null:payload,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, no-cache, max-age=0, must-revalidate','CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     } catch { return new Response('تعذر تحميل إصدار الصورة.',{status:503,headers:{'Cache-Control':'no-store'}}); }
   }
