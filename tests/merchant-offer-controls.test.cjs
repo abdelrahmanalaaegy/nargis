@@ -9,6 +9,7 @@ const resident=fs.readFileSync('src/resident-offers.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql','utf8');
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
 const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
+const seed=fs.readFileSync('tests/sql/merchant-offer-controls-v1-seed.sql','utf8');
 
 test('merchant expiry reminders exclude paused, deleted, until-sold-out, and deleted-business offers',()=>{
  const start=runtime.indexOf("const offers=await api.rest('offers'");
@@ -63,6 +64,20 @@ test('merchant pause and soft delete also hide the public offer photo',()=>{
  assert.match(runtime,/businessManageFeedCache\.delete\(user\.id\+'\|'\+businessId\)/);
  assert.match(assertions,/paused offer photo is publicly visible/);
  assert.match(assertions,/deleted offer photo is publicly visible/);
+});
+
+test('offer lifecycle SQL fixture preserves the original date check and valid raw photo payload',()=>{
+ assert.match(fixture,/offers_ends_at_check CHECK \\(ends_at > starts_at\\)/);
+ assert.match(seed,/UklGRlIAAABXRUJQVlA4/);
+ assert.doesNotMatch(seed,/data:image\\//);
+ assert.match(assertions,/offers\\.ends_at must be nullable/);
+ assert.match(assertions,/IS DISTINCT FROM/);
+});
+
+test('merchant offer photo retry has a real browser acceptance test wired into App Shell CI',()=>{
+ const workflow=fs.readFileSync('.github/workflows/progressive-app-shell.yml','utf8');
+ assert.match(workflow,/merchant-offer-photo-retry\\.browser\\.cjs/);
+ assert.match(workflow,/Verify merchant offer save and photo-only retry/);
 });
 
 test('merchant offer lifecycle CI applies the migrations in sequence on isolated PostgreSQL',()=>{
