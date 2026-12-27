@@ -217,7 +217,55 @@ END
 $$;
 RESET ROLE;
 
-DO $$
+-- Publishing a new terms version requires a fresh acceptance from every merchant.
+UPDATE nargis_private.merchant_terms_versions SET is_current=false WHERE is_current;
+INSERT INTO nargis_private.merchant_terms_versions(version,terms,effective_at,grace_period_days,is_current)
+SELECT '2026-12-27-v2',terms,now()-interval '15 days',14,true
+FROM nargis_private.merchant_terms_versions WHERE version='2026-12-27-v1';
+
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
+SET ROLE authenticated;
+DO $
+DECLARE v_status jsonb; v_count integer;
+BEGIN
+  v_status := public.merchant_terms_status_v1();
+  IF v_status->>'state' <> 'required' OR v_status->>'version' <> '2026-12-27-v2' THEN
+    RAISE EXCEPTION 'new terms version must require fresh consent: %',v_status;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'old-version acceptance must not keep activity visible after the new version grace period'; END IF;
+END
+$;
+SELECT public.accept_business_terms_v1('2026-12-27-v2');
+DO $
+DECLARE v_status jsonb; v_count integer;
+BEGIN
+  v_status := public.merchant_terms_status_v1();
+  IF v_status->>'state' <> 'accepted' OR v_status->>'version' <> '2026-12-27-v2' THEN
+    RAISE EXCEPTION 'merchant must be able to accept the new terms version: %',v_status;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'activity must restore immediately after accepting the new terms version'; END IF;
+END
+$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
+SET ROLE anon;
+DO $
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
+    '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
+  );
+  IF v_count <> 1 THEN RAISE EXCEPTION 'new-version acceptance must restore only the accepted owner activity'; END IF;
+END
+$;
+RESET ROLE;
+
+DO $
 BEGIN
   IF (SELECT count(*) FROM public.businesses WHERE id IN (
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
@@ -225,4 +273,4 @@ BEGIN
     RAISE EXCEPTION 'terms enforcement must hide activities, never delete them';
   END IF;
 END
-$$;
+$;
