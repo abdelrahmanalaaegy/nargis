@@ -113,7 +113,7 @@ test('merchant guest state is verified before merchant actions are exposed',()=>
   assert.match(shell,/merchantAuth==='guest'&&!merchantAuthRoute/);
   assert.match(shell,/if\(role!=='business'\|\|!legacyReady\)return/);
   assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<aside className="merchant-sidebar"/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&<a className="merchant-header-add"/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<a className="merchant-header-add"/);
   assert.match(shell,/role==='business'&&merchantGuest&&<a className="merchant-header-auth" href="#account"/);
   assert.match(styles,/\.merchant-shell \.merchant-header-auth\{display:inline-flex/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&<ActionFeedback/);
@@ -129,7 +129,7 @@ test('guest deep links and app prompts are gated behind in-app authentication',(
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&<NotificationBell/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&businessReactRoute&&<main className=\{\x60merchant-main/);
   assert.match(shell,/href="#account"/);
 });
 
