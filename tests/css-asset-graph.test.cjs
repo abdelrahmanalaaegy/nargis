@@ -20,7 +20,7 @@ test('business initial CSS includes its eagerly requested redesign stylesheet', 
     'build/merchant-redesign-abc.css': { type: 'asset', name: 'merchant-redesign.css' },
     'build/other-route.css': { type: 'asset', name: 'other-route.css' }
   };
-  assert.deepEqual(collectStaticCssAssets(bundle, 'business.js', 'business'), ['business-base.css', 'build/merchant-redesign-abc.css']);
+  assert.deepEqual(collectStaticCssAssets(bundle, 'business.js', 'business'), ['business-base.css', 'merchant-redesign-abc.css']);
 });
 
 test('initial CSS metrics tolerate chunks without CSS metadata', async () => {

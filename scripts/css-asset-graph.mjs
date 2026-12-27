@@ -18,5 +18,5 @@ export function collectStaticCssAssets(bundle, entryFileName, role) {
       if (asset.type === 'asset' && /merchant-redesign/i.test(fileName + ' ' + (asset.name || '')) && /\.css$/i.test(fileName)) css.add(fileName);
     }
   }
-  return [...css].sort();
+  return [...css].map(fileName => fileName.replace(/^build\\//, '')).sort();
 }
