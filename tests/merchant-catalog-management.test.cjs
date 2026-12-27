@@ -203,3 +203,39 @@ test('merchant product soft-delete avoids RETURNING rows hidden by owner read po
  assert.match(remove,/const remaining=await api\.rest\('catalog_items'/);
  assert.match(remove,/merchant_deleted_at:'is\.null'/);
 });
+
+
+test('merchant offer form selects, previews, and saves a photo with the offer in one submit',()=>{
+ assert.match(workspace,/offer-photo-inline-v1/);
+ assert.match(workspace,/offerPhotoInputRef/);
+ assert.match(workspace,/prepareSquareListingPhoto\(offerPhotoFile\)/);
+ assert.match(workspace,/nargisSaveListingPhotoV5\('offer',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/صورة العرض/);
+ assert.match(workspace,/تم حفظ بيانات العرض، لكن الصورة لم تُحفظ/);
+ assert.match(workspace,/إعادة حفظ الصورة فقط/);
+ assert.match(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.doesNotMatch(workspace,/type==='offers'&&itemId&&item\.status==='approved'\?<ListingPhotoEditor/);
+});
+
+test('pending offer photo retry never resubmits offer data',()=>{
+ const start=workspace.indexOf('const retryOfferPhoto=async()=>');
+ const end=workspace.indexOf('\n  const submit=async e=>',start);
+ assert.ok(start>=0&&end>start);
+ const retry=workspace.slice(start,end);
+ assert.match(retry,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.doesNotMatch(retry,/nargisSaveBusinessItem/);
+ assert.match(workspace,/disabled=\{saving\|\|deletingItem\|\|\(type==='offers'&&Boolean\(savedItemId\)\)\}/);
+});
+
+test('pending offer photo owner policy does not change public offer-photo visibility',()=>{
+ const offerPhotoMigration=fs.readFileSync('supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql','utf8');
+ assert.match(offerPhotoMigration,/o\.status in \('pending','approved','rejected'\)/);
+ assert.match(offerPhotoMigration,/b\.owner_id=\(select auth\.uid\(\)\)/);
+ assert.match(offerPhotoMigration,/revoke all on function .* from public, anon/);
+ assert.match(offerPhotoMigration,/grant execute on function .* to authenticated/);
+ assert.match(offerPhotoMigration,/o\.status = ''approved''/);
+ assert.match(offerPhotoMigration,/o\.starts_at <= now\(\)/);
+ assert.match(offerPhotoMigration,/o\.ends_at > now\(\)/);
+ assert.match(offerPhotoMigration,/listing_photo_insert_v5/);
+ assert.match(offerPhotoMigration,/listing_photo_update_v5/);
+});
