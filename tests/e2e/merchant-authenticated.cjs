@@ -219,9 +219,11 @@ async function main() {
     await page.evaluate(() => { location.hash = '#business/new'; });
     await page.locator('input[name="name"]').waitFor({ state: 'visible', timeout: 20000 });
     await page.locator('input[name="name"]').fill('مشروع اختبار جديد');
+    await page.locator('.business-name-available').waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('.ux-specialty-trigger').click();
     await page.locator('.ux-specialty-options button').filter({ hasText: 'ملابس' }).click();
     await page.getByRole('button', { name: 'التالي: المنطقة والخدمة' }).click();
+    await page.locator('[data-step="2"]:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('textarea[name="description"]').fill('وصف تجريبي صالح لاختبار نموذج النشاط.');
     await page.getByRole('button', { name: 'التالي: الصور والعنوان' }).click();
     await page.getByRole('button', { name: 'التالي: بيانات التواصل' }).click();
