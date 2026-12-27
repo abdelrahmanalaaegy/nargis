@@ -43,7 +43,7 @@ test('merchant pause and soft delete also hide the public offer photo',()=>{
 });
 
 test('merchant offer lifecycle CI applies the migrations in sequence on isolated PostgreSQL',()=>{
- const workflow=fs.readFileSync('.github/workflows/merchant-offer-controls-v1.yml','utf8');
+ const workflow=fs.readFileSync('.github/workflows/merchant-offer-photo-v1.yml','utf8');
  assert.match(workflow,/supabase\/postgres:17/);
  assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
  assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
