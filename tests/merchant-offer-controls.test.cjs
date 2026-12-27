@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 
 const runtime=fs.readFileSync('reference-ui.js','utf8');
 const legacy=fs.readFileSync('n03.js','utf8');
@@ -86,4 +87,29 @@ test('merchant offer lifecycle CI applies the migrations in sequence on isolated
  assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
  assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
  assert.match(workflow,/merchant-offer-controls-v1-assertions\.sql/);
+});
+
+test('legacy merchant management hides deleted offers and blocks direct editing',()=>{
+ const start=legacy.indexOf('function merchantOfferCanEditV1(offer){');
+ const end=legacy.indexOf('function itemCards',start);
+ assert.ok(start>=0&&end>start,'legacy offer lifecycle helpers must exist');
+ const helpers=vm.runInNewContext(legacy.slice(start,end)+';({merchantOfferCanEditV1,merchantOfferScheduleV1})');
+ assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:null}),true);
+ assert.equal(helpers.merchantOfferCanEditV1({status:'approved',merchant_deleted_at:'2026-12-28T00:00:00Z'}),false);
+ assert.equal(helpers.merchantOfferCanEditV1({status:'suspended',merchant_deleted_at:null}),false);
+ assert.match(legacy,/type==='offers'\?\{merchant_deleted_at:'is\\.null'\}/);
+ assert.match(legacy,/offer\?!merchantOfferCanEditV1\(x\)/);
+ assert.match(legacy,/manage&&\(offer\?merchantOfferCanEditV1\(x\)/);
+});
+
+test('legacy until-sold-out offer edits preserve a null end date without changing the mode',()=>{
+ const start=legacy.indexOf('function merchantOfferCanEditV1(offer){');
+ const end=legacy.indexOf('function itemCards',start);
+ const helpers=vm.runInNewContext(legacy.slice(start,end)+';({merchantOfferScheduleV1})');
+ assert.deepEqual({...helpers.merchantOfferScheduleV1(true,'2026-12-28T10:00','')},{starts_at:'2026-12-28T10:00:00.000Z',ends_at:null,until_sold_out:true});
+ assert.deepEqual({...helpers.merchantOfferScheduleV1(false,'2026-12-28T10:00','2026-12-29T10:00')},{starts_at:'2026-12-28T10:00:00.000Z',ends_at:'2026-12-29T10:00:00.000Z',until_sold_out:false});
+ assert.equal(helpers.merchantOfferScheduleV1(false,'2026-12-28T10:00','2026-12-27T10:00'),null);
+ assert.match(legacy,/name="until_sold_out" type="checkbox"/);
+ assert.match(legacy,/end\.disabled=until\.checked/);
+ assert.match(legacy,/Object\.assign\(d,schedule\)/);
 });
