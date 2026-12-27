@@ -13,6 +13,11 @@ BEGIN
   IF (SELECT count(*) FROM public.listing_photos_v5) <> 3 THEN
     RAISE EXCEPTION 'offer owner must be able to read all three own photos';
   END IF;
+  IF nargis_private.can_manage_listing_photo_parent_v1(
+    '30000000-0000-0000-0000-000000000001',NULL
+  ) THEN
+    RAISE EXCEPTION 'owner predicate allowed photo writes for an admin-archived catalog item';
+  END IF;
   IF NOT nargis_private.can_manage_listing_photo_parent_v1(
     NULL,'20000000-0000-0000-0000-000000000001'
   ) THEN
