@@ -18,7 +18,12 @@ $test_guard$;
 create schema if not exists nargis_public_lookup;
 -- The compact V10 fixture predates this production column; model it explicitly
 -- so PR #264's real deleted-business lookup compiles against the same contract.
-alter table public.businesses add column if not exists deleted_at timestamptz;
+alter table public.businesses
+  add column if not exists deleted_at timestamptz,
+  add column if not exists admin_deleted_at timestamptz,
+  add column if not exists paused boolean not null default false,
+  add column if not exists admin_paused boolean not null default false,
+  add column if not exists admin_paused_until timestamptz;
 -- The compact fixture also omits two related production tables guarded by PR #264.
 create table if not exists public.ad_campaigns_v1 (
   id uuid primary key default gen_random_uuid(),
