@@ -58,6 +58,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Run unit and contract tests
+        run: npm test
       - name: Check out main baseline (private-repository safe)
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
