@@ -271,14 +271,14 @@ async function main() {
     assert.ok(interceptedWrites.some(item => item.path === '/rest/v1/rpc/merchant_restore_business'));
 
     await page.goto(BASE_URL + '/business.html#item/catalog_items/' + BUSINESS_ID, { waitUntil: 'domcontentloaded' });
-    await page.getByText('نوع العنصر').waitFor({ state: 'visible', timeout: 20000 });
+    await page.getByText('نوع المنتج أو الخدمة').waitFor({ state: 'visible', timeout: 20000 });
     const itemForm = page.locator('form.business-form-card');
     await itemForm.locator('input').first().fill('منتج اختبار');
     await itemForm.locator('textarea').first().fill('وصف المنتج التجريبي.');
     const numeric = itemForm.locator('input[type="number"]').first();
     await numeric.fill('125');
-    await page.getByRole('button', { name: 'نشر الآن' }).click();
-    await page.waitForFunction(() => location.hash.startsWith('#manage/'), null, { timeout: 20000 });
+    await page.getByRole('button', { name: 'حفظ المنتج' }).click();
+    await page.locator('.business-saved-product-next').waitFor({ state: 'visible', timeout: 20000 });
 
     const itemWrite = interceptedWrites.find(item => item.path === '/rest/v1/catalog_items' && item.method === 'POST');
     assert.ok(itemWrite, 'catalog item submission should reach the mocked API boundary');
