@@ -30,7 +30,7 @@ as $offer_lifecycle$
 declare
   v_is_admin boolean;
 begin
-  select coalesce((select auth.jwt()->>'role'),'') = 'service_role'
+  select coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'') = 'service_role'
     or exists (
       select 1 from public.admin_members a
       where a.user_id = (select auth.uid())
