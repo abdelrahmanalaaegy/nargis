@@ -6,7 +6,19 @@ DECLARE
   v_flagged integer;
   v_first_result integer;
   v_second_result integer;
+  v_is_security_definer boolean;
 BEGIN
+  SELECT prosecdef INTO v_is_security_definer
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'nargis_private'
+    AND p.proname = 'refresh_business_compliance_findings_v1';
+  IF NOT coalesce(v_is_security_definer, false)
+     OR has_function_privilege('anon', 'nargis_private.refresh_business_compliance_findings_v1()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'nargis_private.refresh_business_compliance_findings_v1()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Compliance scanner SECURITY DEFINER or restricted EXECUTE privileges changed unexpectedly';
+  END IF;
+
   SELECT issue_codes INTO v_codes
   FROM nargis_private.business_compliance_findings
   WHERE business_id = '20000000-0000-0000-0000-000000000001';
