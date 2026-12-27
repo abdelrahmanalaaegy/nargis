@@ -184,7 +184,22 @@ async function main() {
     });
 
     await page.goto(BASE_URL + '/business.html#account', { waitUntil: 'domcontentloaded' });
-    await page.locator('#auth-form').waitFor({ state: 'visible', timeout: 20000 });
+    try {
+      await page.locator('#auth-form').waitFor({ state: 'visible', timeout: 20000 });
+    } catch {
+      const diagnostic = await page.evaluate(() => ({
+        hash: location.hash,
+        authState: document.body.getAttribute('data-merchant-auth'),
+        authView: document.body.getAttribute('data-merchant-auth-view'),
+        mainVisibility: document.querySelector('#main')?.style.visibility,
+        mainText: (document.querySelector('#main')?.innerText || '').slice(0, 1000),
+        rootText: (document.querySelector('#root')?.innerText || '').slice(0, 1000),
+        hasSessionCheck: typeof window.nargisMerchantSessionCheck,
+        hasTermsStatus: typeof window.nargisMerchantTermsStatus,
+        scripts: [...document.scripts].map(script=>script.src).filter(Boolean)
+      }));
+      throw new Error('Merchant login form did not appear: '+JSON.stringify({diagnostic,pageErrors,supabaseRequests:supabaseRequests.slice(-12)}));
+    }
     await page.locator('#auth-form input[name="email"]').fill(user.email);
     await page.locator('#auth-form input[name="password"]').fill('SyntheticPassword123!');
     await page.locator('#auth-form button[type="submit"]').click();
