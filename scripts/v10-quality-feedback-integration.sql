@@ -105,6 +105,8 @@ reset role;
 set role anon;
 do $$begin
  if exists(select 1 from public.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20)) then raise exception 'written comments leaked to anon'; end if;
+ begin perform * from nargis_rating_internal.business_rating_public_comments('20000000-0000-4000-8000-000000000010',20); raise exception 'anonymous caller executed private comment function';
+ exception when insufficient_privilege then null; end;
  begin perform public.report_business_rating('20000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000003','anonymous report'); raise exception 'anonymous rating report was allowed';
  exception when insufficient_privilege then null; end;
  begin perform * from public.admin_business_rating_reports(null,0); raise exception 'anonymous report queue was allowed';
