@@ -126,7 +126,7 @@ function ContentSkeleton({kind='card'}) {
 
 const ResidentRoutes=React.lazy(()=>import('./resident-routes.jsx').then(m=>({default:m.createResidentRoutes({Icon,ApprovedBusinessPhoto,ContentSkeleton,ReferenceCategoryArt,catName,areaName,LazyRoute})})));
 const BusinessRoutes=React.lazy(()=>import('./business-routes.jsx').then(m=>({default:m.createBusinessRoutes({applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,LazyRoute,ReferenceCategoryArt})})));
-const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({applications,referenceArt,Icon,ContentSkeleton,LazyRoute})));
+const ControlRoutes=React.lazy(()=>import('./control-routes.jsx').then(m=>({default:m.createControlRoutes({applications,referenceArt,Icon,ContentSkeleton,LazyRoute})})));
 const MerchantTermsGate=React.lazy(()=>import('./merchant-terms.jsx').then(m=>({default:m.MerchantTermsGate})));
 
 const InstallOffer=React.lazy(()=>import('./onboarding-offers.jsx').then(m=>({default:m.InstallOffer})));
