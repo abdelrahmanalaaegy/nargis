@@ -65,6 +65,12 @@ jobs:
           path: ${{ runner.temp }}/nargis-pages-payload/
           retention-days: 1
           if-no-files-found: error
+      - name: Fetch PR #264 migration for real cross-PR integration
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/feat/merchant-terms-acceptance-v1
+          git show FETCH_HEAD:supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql > supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
+          test -s supabase/migrations/20261227160000_nargis_merchant_terms_acceptance_v1.sql
       - name: Replay and test quality feedback in disposable PostgreSQL
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
