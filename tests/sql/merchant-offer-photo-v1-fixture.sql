@@ -30,7 +30,7 @@ CREATE TABLE public.catalog_items (
   available boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.offers (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL,
   status text NOT NULL,
   title text NOT NULL DEFAULT 'عرض تجريبي',
