@@ -122,7 +122,13 @@ async function waitForServer() {
     const rail = section.locator('.resident-related-grid');
     const firstCard = section.locator('.resident-related-card').first();
     assert.equal(await firstCard.evaluate(el => Math.round(el.getBoundingClientRect().width)), 128, 'related card must be 128px wide at 360px viewport');
-    assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth), 'related suggestions must be a horizontal scroll rail');
+    const railLayout = await rail.evaluate(el => {
+      const card = el.querySelector('.resident-related-card');
+      const rect = node => { const r=node.getBoundingClientRect(); return {left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}; };
+      return {display:getComputedStyle(el).display,flexDirection:getComputedStyle(el).flexDirection,flexWrap:getComputedStyle(el).flexWrap,overflowX:getComputedStyle(el).overflowX,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,rail:rect(el),firstCard:card?rect(card):null,parent:el.parentElement?{className:el.parentElement.className,display:getComputedStyle(el.parentElement).display,width:el.parentElement.clientWidth,scrollWidth:el.parentElement.scrollWidth}:null};
+    });
+    process.stdout.write('RESIDENT RELATED RAIL DIAGNOSTIC ' + JSON.stringify(railLayout) + '\\n');
+    assert.ok(railLayout.scrollWidth > railLayout.clientWidth, 'related suggestions must be a horizontal scroll rail; layout=' + JSON.stringify(railLayout));
     assert.equal(await rail.evaluate(el => getComputedStyle(el).direction), 'rtl', 'related rail must use RTL direction');
     assert.equal(await rail.evaluate(el => getComputedStyle(el).scrollbarWidth), 'none', 'related rail scrollbar must be hidden');
     const photoBox = await firstCard.locator('.resident-related-photo').boundingBox();
