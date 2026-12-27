@@ -155,7 +155,9 @@ async function main() {
           { id: 'services', name: 'خدمات', business_enabled: true }
         ]);
       }
-      if (path === '/rest/v1/business_subcategories' && method === 'GET') return response(route, []);
+      if (path === '/rest/v1/business_subcategories' && method === 'GET') return response(route, [
+        { id: 'shops-clothing', name: 'ملابس', category_id: 'shops', enabled: true }
+      ]);
 
       if (path === '/rest/v1/businesses' && method === 'GET') {
         const row = { ...business, deleted_at: businessDeleted ? '2026-12-16T00:00:00.000Z' : null };
@@ -183,6 +185,7 @@ async function main() {
       }
       if (path.startsWith('/rest/v1/rpc/')) {
         if (path.endsWith('/merchant_terms_status_v1')) return response(route, { state: 'accepted', version: '2026-12-27-v1', terms: ['شرط اختبار 1','شرط اختبار 2','شرط اختبار 3','شرط اختبار 4','شرط اختبار 5','شرط اختبار 6','شرط اختبار 7','شرط اختبار 8'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
+        if (path.endsWith('/check_business_name_available_v1')) return response(route, true);
         if (path.endsWith('/accept_business_terms_v1')) return response(route, { state: 'accepted', version: body.p_version, accepted_at: '2026-12-27T00:00:00.000Z' });
         if (path.endsWith('/admin_merchant_terms_feed_v1')) return response(route, { version: '2026-12-27-v1', items: [] });
         if (path.endsWith('/merchant_soft_delete_business')) { businessDeleted = true; return response(route, true); }
@@ -216,9 +219,12 @@ async function main() {
     await page.evaluate(() => { location.hash = '#business/new'; });
     await page.locator('input[name="name"]').waitFor({ state: 'visible', timeout: 20000 });
     await page.locator('input[name="name"]').fill('مشروع اختبار جديد');
-    await page.locator('select[name="category_id"]').selectOption('shops');
+    await page.locator('.ux-specialty-trigger').click();
+    await page.locator('.ux-specialty-options button').filter({ hasText: 'ملابس' }).click();
+    await page.getByRole('button', { name: 'التالي: المنطقة والخدمة' }).click();
     await page.locator('textarea[name="description"]').fill('وصف تجريبي صالح لاختبار نموذج النشاط.');
-    await page.getByRole('button', { name: /التالي: التواصل/ }).click();
+    await page.getByRole('button', { name: 'التالي: الصور والعنوان' }).click();
+    await page.getByRole('button', { name: 'التالي: بيانات التواصل' }).click();
     await page.locator('input[name="public_phone"]').fill('01012345678');
     await page.locator('details.business-social-fields > summary').click();
     await page.locator('input[type="checkbox"]').last().check();
@@ -227,7 +233,7 @@ async function main() {
     await page.locator('input[placeholder="https://tiktok.com/@..."]').fill('https://tiktok.com/@test-shop');
     await page.locator('input[placeholder="https://youtube.com/..."]').fill('https://youtube.com/@test-shop');
     await page.locator('input[placeholder="https://example.com"]').fill('https://example.com');
-    await page.getByRole('button', { name: /إرسال للاعتماد الأول/ }).click();
+    await page.getByRole('button', { name: 'إرسال النشاط للمراجعة' }).click();
     await page.waitForFunction(() => location.hash === '#mine', null, { timeout: 20000 });
 
     const businessWrite = interceptedWrites.find(item => item.path === '/rest/v1/businesses' && item.method === 'POST');
