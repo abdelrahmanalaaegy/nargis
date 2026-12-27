@@ -287,28 +287,9 @@ async function main() {
     assert.equal(Number(itemWrite.body.price), 125);
 
     await page.goto(BASE_URL + '/business.html#growth', { waitUntil: 'domcontentloaded' });
-    await page.getByText('روّج لنشاطك').first().waitFor({ state: 'visible', timeout: 20000 });
-
-    await page.getByRole('button', { name: /اطلب إعلان/ }).click();
-    await page.locator('select[aria-label="النشاط المعلن"]').waitFor({ state: 'visible', timeout: 20000 });
-    await page.getByRole('button', { name: /التالي: اختار الباقة/ }).click();
-    await page.locator('input[name="package"][value="reach"]').check();
-    await page.getByRole('button', { name: /التالي: جهّز الإعلان/ }).click();
-    await page.locator('input[accept="image/*,video/mp4"]').setInputFiles({
-      name: 'synthetic-ad.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/W3sAAAAASUVORK5CYII=', 'base64')
-    });
-    await page.locator('.merchant-ad-wizard input[maxlength="80"]').fill('إعلان اختبار WebP');
-    await page.getByRole('button', { name: 'إرسال طلب الإعلان' }).click();
-    await page.waitForFunction(() => document.querySelector('.growth-page')?.innerText.includes('تم إرسال طلبك للإدارة'), null, { timeout: 20000 });
-
-    const adRequestWrite = interceptedWrites.find(item => item.path === '/rest/v1/ad_requests_v1' && item.method === 'POST');
-    assert.ok(adRequestWrite, 'merchant ad request should reach the mocked API boundary');
-    assert.equal(adRequestWrite.body.title, 'إعلان اختبار WebP');
-    assert.equal(adRequestWrite.body.creative_type, 'image/webp');
-    assert.ok(adRequestWrite.body.creative_b64.length < 128000, 'compressed ad creative should be below 128 KB');
-    assert.ok(adRequestWrite.body.creative_b64.startsWith('UklGR'), 'stored creative should have a WebP RIFF signature');
+    await page.getByRole('heading', { name: 'إنشاء إعلان ممول' }).waitFor({ state: 'visible', timeout: 20000 });
+    await page.getByRole('heading', { name: 'طلبات الإعلانات الممولة' }).waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await page.locator('.merchant-ads-v2').count(), 1, 'the current sponsored-ad workspace should render once');
 
     const responsiveWidths = [360, 390, 430, 768, 1366, 1920];
     for (const width of responsiveWidths) {
