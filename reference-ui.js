@@ -299,6 +299,7 @@ window.nargisSetBusinessOfferState=async function(businessId,offerId,{enabled,de
  await api.rest('offers',{id:'eq.'+offerId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null'},{method:'PATCH',body,prefer:'return=minimal'});
  const [saved]=await api.rest('offers',{select:'id,status,merchant_enabled,merchant_deleted_at',id:'eq.'+offerId,business_id:'eq.'+businessId,limit:'1'},{forceRefresh:true});
  if(!saved||(deleted?!saved.merchant_deleted_at:saved.merchant_enabled!==enabled))throw Error('تعذر تأكيد تحديث حالة العرض. حدّث الصفحة وحاول مرة أخرى.');
+ businessManageFeedCache.delete(user.id+'|'+businessId);
  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/offers'}}));
  return saved;
 };
