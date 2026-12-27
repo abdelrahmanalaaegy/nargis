@@ -55,7 +55,7 @@ test('existing businesses remain visible during grace, then hide from public rea
  assert.match(migration,/nargis_public_lookup\.business_not_deleted/);
  assert.match(migration,/CREATE OR REPLACE VIEW nargis_public_lookup\.visible_business_ids/);
  assert.match(migration,/nargis_rating_internal\.business_rating_summary/);
- assert.match(migration,/nargis_rating_internal\.business_rating_public_comments/);
+ assert.doesNotMatch(migration,/CREATE OR REPLACE FUNCTION nargis_rating_internal\.business_rating_public_comments/); // Written-comment privacy belongs to PR2.
  assert.match(migration,/merchant_terms_public_visible_v1\(b\.owner_id\)/);
  assert.match(migration,/nargis_merchant_terms_insert_guard_v1/);
  assert.match(migration,/nargis_merchant_terms_update_guard_v1/);
