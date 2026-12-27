@@ -19,7 +19,7 @@ INSERT INTO public.admin_members(user_id)
 VALUES ('91000000-0000-4000-8000-000000000003')
 ON CONFLICT DO NOTHING;
 
-DO $$
+DO $assert$
 DECLARE
   v_category text;
   v_area text;
@@ -45,9 +45,9 @@ BEGIN
     ('93000000-0000-4000-8000-000000000002',v_section)
   ON CONFLICT DO NOTHING;
 END
-$$;
+$assert$;
 
-DO $$
+DO $assert$
 DECLARE
   v_owner_not_null boolean;
   v_fk_delete_action "char";
@@ -67,13 +67,13 @@ BEGIN
     RAISE EXCEPTION 'fixture businesses were not preserved';
   END IF;
 END
-$$;
+$assert$;
 
 -- Existing activities remain public during the full 14-day grace period.
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SET ROLE anon;
-DO $$
+DO $assert$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
@@ -81,7 +81,7 @@ BEGIN
   );
   IF v_count <> 2 THEN RAISE EXCEPTION 'existing activities must remain public during grace; found %',v_count; END IF;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 -- Simulate the end of the 14-day period only in this isolated test database.
@@ -92,7 +92,7 @@ WHERE is_current;
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SET ROLE anon;
-DO $$
+DO $assert$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
@@ -109,14 +109,14 @@ BEGIN
     RAISE EXCEPTION 'public rating summary exposed an activity hidden for terms non-acceptance';
   END IF;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 -- The owner can still retrieve the terms and accept even when business data is hidden.
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
 SET ROLE authenticated;
-DO $$
+DO $assert$
 DECLARE v_count integer; v_status jsonb;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
@@ -129,9 +129,9 @@ BEGIN
     RAISE EXCEPTION 'owner must be able to load the current terms even while business data is hidden: %',v_status;
   END IF;
 END
-$$;
+$assert$;
 SELECT public.accept_business_terms_v1('2026-12-27-v1');
-DO $$
+DO $assert$
 DECLARE v_status jsonb; v_count integer;
 BEGIN
   v_status := public.merchant_terms_status_v1();
@@ -143,13 +143,13 @@ BEGIN
     RAISE EXCEPTION 'owner data must return immediately after acceptance';
   END IF;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SET ROLE anon;
-DO $$
+DO $assert$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
@@ -160,7 +160,7 @@ BEGIN
     RAISE EXCEPTION 'accepted activity did not return to public directory';
   END IF;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
@@ -179,7 +179,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002","session_id":"92000000-0000-4000-8000-000000000002"}',false);
 SET ROLE authenticated;
-DO $$
+DO $assert$
 BEGIN
   BEGIN
     INSERT INTO public.businesses(
@@ -194,14 +194,14 @@ BEGIN
     NULL;
   END;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 -- Admins can see the two distinct lists; no orphan-owner workflow is introduced.
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000003',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000003","session_id":"92000000-0000-4000-8000-000000000003"}',false);
 SET ROLE authenticated;
-DO $$
+DO $assert$
 DECLARE v_feed jsonb;
 BEGIN
   v_feed := public.admin_merchant_terms_feed_v1();
@@ -214,7 +214,7 @@ BEGIN
     WHERE item->>'owner_id'='91000000-0000-4000-8000-000000000002' AND item->>'accepted'='false'
   ) THEN RAISE EXCEPTION 'admin feed must include merchants who have not accepted'; END IF;
 END
-$$;
+$assert$;
 RESET ROLE;
 
 -- Publishing a new terms version requires a fresh acceptance from every merchant.
@@ -226,7 +226,7 @@ FROM nargis_private.merchant_terms_versions WHERE version='2026-12-27-v1';
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","session_id":"92000000-0000-4000-8000-000000000001"}',false);
 SET ROLE authenticated;
-DO $
+DO $assert$
 DECLARE v_status jsonb; v_count integer;
 BEGIN
   v_status := public.merchant_terms_status_v1();
@@ -236,9 +236,9 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
   IF v_count <> 0 THEN RAISE EXCEPTION 'old-version acceptance must not keep activity visible after the new version grace period'; END IF;
 END
-$;
+$assert$;
 SELECT public.accept_business_terms_v1('2026-12-27-v2');
-DO $
+DO $assert$
 DECLARE v_status jsonb; v_count integer;
 BEGIN
   v_status := public.merchant_terms_status_v1();
@@ -248,13 +248,13 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id='93000000-0000-4000-8000-000000000001';
   IF v_count <> 1 THEN RAISE EXCEPTION 'activity must restore immediately after accepting the new terms version'; END IF;
 END
-$;
+$assert$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT set_config('request.jwt.claims','{"role":"anon"}',false);
 SET ROLE anon;
-DO $
+DO $assert$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.businesses WHERE id IN (
@@ -262,10 +262,10 @@ BEGIN
   );
   IF v_count <> 1 THEN RAISE EXCEPTION 'new-version acceptance must restore only the accepted owner activity'; END IF;
 END
-$;
+$assert$;
 RESET ROLE;
 
-DO $
+DO $assert$
 BEGIN
   IF (SELECT count(*) FROM public.businesses WHERE id IN (
     '93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002'
@@ -273,4 +273,4 @@ BEGIN
     RAISE EXCEPTION 'terms enforcement must hide activities, never delete them';
   END IF;
 END
-$;
+$assert$;
