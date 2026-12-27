@@ -33,13 +33,18 @@ export function RatingFeedback({role,ready,routeHash}){
    if(quality.error){if(!cachedMetrics)setMetrics({state:'error',rows:[]});return;}
    saveRatingRead(ratingMetricsCache,metricsCacheKey,quality.value);setMetrics(quality.value);
   });
-  if(role==='control')settle(window.nargisRatingReports(id,0,{signal:controller.signal})).then(value=>{
+  return()=>controller.abort();
+ },[id,page,retry,ready,feedbackCacheKey,metricsCacheKey]);
+ useEffect(()=>{
+  if(!ready||role!=='control')return;
+  const controller=new AbortController();
+  settle(window.nargisRatingReports(id,0,{signal:controller.signal})).then(value=>{
    if(controller.signal.aborted)return;
    if(value.error){setReports({state:'error',rows:[]});return;}
    setReports(value.value||{state:'ready',rows:[]});
   });
   return()=>controller.abort();
- },[id,page,retry,ready,feedbackCacheKey,metricsCacheKey]);
+ },[id,retry,ready,role]);
  const act=async(key,fn)=>{
   if(busy)return;setBusy(key);setNotice('');setSignIn(false);
   try{
