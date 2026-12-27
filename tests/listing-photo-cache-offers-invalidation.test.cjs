@@ -26,7 +26,7 @@ test('resident offers refresh after changes to offer, listing, section, or busin
 test('resident product photo link has a measurable box and failed images return to the fallback',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(commerce,/\.shell \.resident-store-item-icon\{[^}]*display:grid/);
- assert.match(photos,/onError=\{\(\)=>setPhoto\(null\)\}/);
+ assert.match(photos,/onError=\{\(\)=>\{listingPhotoCache\.delete\(key\);setPhoto\(null\)\}\}/);
 });
 
 
