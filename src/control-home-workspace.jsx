@@ -12,7 +12,8 @@ export function createControlHome(shared) {
         ['#taxonomy','التصنيفات والتخصصات','list'],
         ['#business-quality','فحص سلامة بيانات الأنشطة','shield-check'],
         ['#admin-sections','إدارة أقسام التطبيق','settings'],
-        ['#important-places-admin','إدارة أماكن تهمك','map-pin']
+        ['#important-places-admin','إدارة أماكن تهمك','map-pin'],
+        ['#business-recommendations-admin','علاقات الأنشطة والترشيحات','git-branch']
       ]},
       {title:'جودة المحتوى',items:[
         ['#ratings-admin','تقييمات الأنشطة','star'],
