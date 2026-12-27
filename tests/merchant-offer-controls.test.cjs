@@ -67,7 +67,7 @@ test('merchant pause and soft delete also hide the public offer photo',()=>{
 });
 
 test('offer lifecycle SQL fixture preserves the original date check and valid raw photo payload',()=>{
- assert.match(fixture,/offers_ends_at_check CHECK \\(ends_at > starts_at\\)/);
+ assert.match(fixture,/offers_ends_at_check CHECK \(ends_at > starts_at\)/);
  assert.match(seed,/UklGRlIAAABXRUJQVlA4/);
  assert.doesNotMatch(seed,/data:image\\//);
  assert.match(assertions,/offers\\.ends_at must be nullable/);
