@@ -1,0 +1,94 @@
+\set ON_ERROR_STOP on
+BEGIN;
+
+-- The owner cannot change moderation status, even when the update is otherwise valid.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000001';
+
+-- "Until sold out" is a separate lifecycle mode and clears the expiry timestamp.
+UPDATE public.offers SET until_sold_out=true
+WHERE id='20000000-0000-0000-0000-000000000005';
+UPDATE public.offers SET merchant_enabled=false
+WHERE id='20000000-0000-0000-0000-000000000005';
+RESET ROLE;
+
+DO $assert_owner_state$
+BEGIN
+  IF (SELECT status FROM public.offers WHERE id='20000000-0000-0000-0000-000000000001') <> 'pending' THEN
+    RAISE EXCEPTION 'merchant changed the moderation decision';
+  END IF;
+  IF NOT (SELECT until_sold_out AND ends_at IS NULL FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'until-sold-out mode did not clear the expiry';
+  END IF;
+  IF (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'merchant pause action did not persist';
+  END IF;
+END
+$assert_owner_state$;
+
+-- Paused offers and their photos are hidden from residents.
+SET LOCAL ROLE anon;
+DO $assert_paused_public_visibility$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'paused offer is publicly visible';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'paused offer photo is publicly visible';
+  END IF;
+END
+$assert_paused_public_visibility$;
+RESET ROLE;
+
+-- Re-enable the offer: until-sold-out offers remain public without an end date.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000005';
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $assert_until_sold_out_public_visibility$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'enabled until-sold-out offer is not publicly visible';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'enabled until-sold-out offer photo is not publicly visible';
+  END IF;
+END
+$assert_until_sold_out_public_visibility$;
+RESET ROLE;
+
+-- Soft deletion removes the offer and its photo from public visibility and is irreversible by its owner.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers SET merchant_deleted_at=now()
+WHERE id='20000000-0000-0000-0000-000000000005';
+UPDATE public.offers SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000005';
+RESET ROLE;
+
+DO $assert_deleted_owner_state$
+BEGIN
+  IF (SELECT merchant_deleted_at IS NULL FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'merchant was able to restore a soft-deleted offer';
+  END IF;
+END
+$assert_deleted_owner_state$;
+
+SET LOCAL ROLE anon;
+DO $assert_deleted_public_visibility$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'deleted offer is publicly visible';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'deleted offer photo is publicly visible';
+  END IF;
+END
+$assert_deleted_public_visibility$;
+
+ROLLBACK;
