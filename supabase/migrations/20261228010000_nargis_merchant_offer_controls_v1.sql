@@ -127,6 +127,9 @@ with check (
   )
 );
 
+grant insert (business_id, title, description, price, old_price, starts_at, ends_at, until_sold_out)
+on public.offers to authenticated;
+
 grant update (title, description, price, old_price, starts_at, ends_at,
               merchant_enabled, until_sold_out, merchant_deleted_at)
 on public.offers to authenticated;
