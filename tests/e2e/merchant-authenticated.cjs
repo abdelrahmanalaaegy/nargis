@@ -78,8 +78,14 @@ async function main() {
       reducedMotion: 'reduce'
     });
     await context.addInitScript(({ userId }) => {
-      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
-        access_token: 'synthetic-merchant-e2e-access',
+      const claims = btoa(JSON.stringify({
+        iss: 'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1',
+        ref: 'tvjghotcgsdzafnkeudn',
+        sub: userId,
+        session_id: '92000000-0000-4000-8000-000000000001'
+      })).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+      localStorage.setItem('nargis-session-v2', JSON.stringify({
+        access_token: 'e30.' + claims + '.synthetic-signature',
         refresh_token: 'synthetic-merchant-e2e-refresh',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: userId }
