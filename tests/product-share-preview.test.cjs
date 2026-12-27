@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const load=()=>import('../functions/share/product/[id].js');
 const id='45cf69f6-218e-4c98-8fa6-d7e7c9cce9a3';
 const env={NARGIS_PHONE_STAGING:'1',NARGIS_PHONE_STAGING_URL:'https://tvjghotcgsdzafnkeudn.supabase.co',NARGIS_PHONE_STAGING_KEY:'sb_publishable_test_key_1234567890'};
@@ -59,7 +59,7 @@ test('product without approved photo uses the shared branded preview fallback',a
  const page=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id,{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
  assert.equal(page.status,200); assert.match(await page.text(),/share\/preview\/product\?image=1&amp;v=20261226-1/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=0',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
+ assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/assets/og/product-fallback.webp');
 });
 
 test('approved product photos larger than 128 KB are not silently discarded',async t=>{
@@ -101,7 +101,7 @@ test('WhatsApp product HTML survives an unavailable photo lookup and uses the br
  assert.match(html,/share\/preview\/product\?image=1&amp;v=20261226-1/);
  assert.match(response.headers.get('cache-control'),/no-store/);
  const image=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=stable-1',{headers:{'user-agent':'WhatsApp/2.24.1'}}),params:{id},env});
- assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
+ assert.equal(image.status,302); assert.equal(image.headers.get('location'),'https://elnargis.pages.dev/assets/og/product-fallback.webp');
 });
 
 test('product version endpoint falls back to revision zero when photo lookup is unavailable',async t=>{
@@ -129,4 +129,22 @@ test('product image endpoint does not expose a photo after its parent product is
  t.after(()=>globalThis.fetch=original);
  const response=await onRequest({request:new Request('https://elnargis.pages.dev/share/product/'+id+'?image=1&v=2'),params:{id},env});
  assert.equal(response.status,404);
+});
+
+
+test('product fallback points to a real public WebP asset, not an unimplemented preview route',()=>{
+ const file=path.join(__dirname,'..','assets','og','product-fallback.webp');
+ const bytes=fs.readFileSync(file);
+ assert.ok(bytes.length>1000,'fallback asset must not be empty');
+ assert.equal(bytes.toString('ascii',0,4),'RIFF');
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');
+});
+
+test('legacy product preview URL remains compatible and redirects to the real static image',async()=>{
+ const {onRequest}=await import('../functions/share/preview/product.js');
+ const request=new Request('https://elnargis.pages.dev/share/preview/product?image=1&v=20261226-1');
+ const response=await onRequest({request});
+ assert.equal(response.status,302);
+ assert.equal(response.headers.get('location'),'https://elnargis.pages.dev/assets/og/product-fallback.webp');
+ assert.match(response.headers.get('cache-control'),/public/);
 });
