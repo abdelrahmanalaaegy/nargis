@@ -211,7 +211,7 @@ async function main() {
       await installPrompt.evaluate(dialog => dialog.close());
     }
 
-    await page.locator('a[href="#business/new"]').first().click();
+    await page.locator('a[href="#business/new"]:visible').first().click();
     await page.locator('input[name="name"]').waitFor({ state: 'visible', timeout: 20000 });
     await page.locator('input[name="name"]').fill('مشروع اختبار جديد');
     await page.locator('select[name="category_id"]').selectOption('shops');
