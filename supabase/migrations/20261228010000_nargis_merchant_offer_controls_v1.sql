@@ -16,7 +16,7 @@ alter table public.offers
   );
 
 create index if not exists offers_merchant_lifecycle_v1_idx
-  on public.offers (business_id, merchant_deleted_at, merchant_enabled, created_at desc);
+  on public.offers (business_id, merchant_deleted_at, merchant_enabled);
 
 -- Keep moderation decisions server-owned. A merchant may edit copy and lifecycle fields,
 -- but cannot promote, reject, suspend, or otherwise rewrite the moderation status.
