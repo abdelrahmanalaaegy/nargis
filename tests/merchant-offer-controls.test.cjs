@@ -19,7 +19,7 @@ test('merchant expiry reminders exclude paused, deleted, until-sold-out, and del
  assert.match(query,/merchant_enabled:'eq.true'/);
  assert.match(query,/merchant_deleted_at:'is.null'/);
  assert.match(query,/until_sold_out:'eq.false'/);
- assert.match(query,/businesses\\.deleted_at/);
+ assert.match(query,/businesses\.deleted_at/);
  assert.match(query,/merchant_enabled,merchant_deleted_at,until_sold_out/);
 });
 
@@ -69,14 +69,14 @@ test('merchant pause and soft delete also hide the public offer photo',()=>{
 test('offer lifecycle SQL fixture preserves the original date check and valid raw photo payload',()=>{
  assert.match(fixture,/offers_ends_at_check CHECK \(ends_at > starts_at\)/);
  assert.match(seed,/UklGRlIAAABXRUJQVlA4/);
- assert.doesNotMatch(seed,/data:image\\//);
- assert.match(assertions,/offers\\.ends_at must be nullable/);
+ assert.doesNotMatch(seed,/data:image\//);
+ assert.match(assertions,/offers\.ends_at must be nullable/);
  assert.match(assertions,/IS DISTINCT FROM/);
 });
 
 test('merchant offer photo retry has a real browser acceptance test wired into App Shell CI',()=>{
  const workflow=fs.readFileSync('.github/workflows/progressive-app-shell.yml','utf8');
- assert.match(workflow,/merchant-offer-photo-retry\\.browser\\.cjs/);
+ assert.match(workflow,/merchant-offer-photo-retry\.browser\.cjs/);
  assert.match(workflow,/Verify merchant offer save and photo-only retry/);
 });
 
