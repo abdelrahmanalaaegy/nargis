@@ -12,10 +12,10 @@ function reviewDate(value){if(!value)return '—';const date=new Date(value);ret
 export function RatingFeedback({role,ready,routeHash}){
  const id=decodeURIComponent(routeHash.split('/')[1]||'')||null;
  const [page,setPage]=useState(0),[retry,setRetry]=useState(0),[result,setResult]=useState({state:'loading',rows:[]});
- const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[reportDrafts,setReportDrafts]=useState({}),[reports,setReports]=useState({state:'loading',rows:[]}),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[signIn,setSignIn]=useState(false);
+ const [metrics,setMetrics]=useState({state:'loading',rows:[]}),[drafts,setDrafts]=useState({}),[reportDrafts,setReportDrafts]=useState({}),[reports,setReports]=useState({state:'loading',rows:[]}),[reportPage,setReportPage]=useState(0),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[signIn,setSignIn]=useState(false);
  const feedbackCacheKey=role+'|'+(id||'all')+'|'+page,metricsCacheKey=role+'|'+(id||'all');
  const load=()=>{ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);setRetry(v=>v+1)};
- useEffect(()=>{setPage(0);setDrafts({});setReportDrafts({});setNotice('');setSignIn(false);setReports({state:'loading',rows:[]})},[id]);
+ useEffect(()=>{setPage(0);setDrafts({});setReportDrafts({});setNotice('');setSignIn(false);setReports({state:'loading',rows:[]});setReportPage(0)},[id]);
  useEffect(()=>{
   if(!ready)return;
   const controller=new AbortController();
@@ -38,13 +38,13 @@ export function RatingFeedback({role,ready,routeHash}){
  useEffect(()=>{
   if(!ready||role!=='control')return;
   const controller=new AbortController();
-  settle(window.nargisRatingReports(id,0,{signal:controller.signal})).then(value=>{
+  settle(window.nargisRatingReports(id,reportPage*25,{signal:controller.signal})).then(value=>{
    if(controller.signal.aborted)return;
    if(value.error){setReports({state:'error',rows:[]});return;}
    setReports(value.value||{state:'ready',rows:[]});
   });
   return()=>controller.abort();
- },[id,retry,ready,role]);
+ },[id,reportPage,retry,ready,role]);
  const act=async(key,fn)=>{
   if(busy)return;setBusy(key);setNotice('');setSignIn(false);
   try{
@@ -54,6 +54,7 @@ export function RatingFeedback({role,ready,routeHash}){
    setNotice(key.startsWith('reply-')?'تم حفظ ردك بنجاح.':key.startsWith('report-')?'تم إرسال البلاغ للإدارة بنجاح.':'تم حفظ قرار البلاغ بنجاح.');
    if(key.startsWith('reply-'))setDrafts(value=>({...value,[key.slice(6)]:''}));
    if(key.startsWith('report-'))setReportDrafts(value=>({...value,[key.slice(7)]:''}));
+   if(key.startsWith('resolve-'))setReportPage(0);
    ratingFeedbackCache.delete(feedbackCacheKey);ratingMetricsCache.delete(metricsCacheKey);
    setRetry(value=>value+1);
   }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ الإجراء. حاول مرة أخرى.')||'تعذر تنفيذ الإجراء. حاول مرة أخرى.')}
@@ -92,6 +93,7 @@ export function RatingFeedback({role,ready,routeHash}){
      <button type="button" className="btn secondary" disabled={!!busy} onClick={()=>{if(window.confirm('تأكيد حذف التقييم نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.'))act('resolve-'+report.report_id,()=>window.nargisResolveRatingReport(report.report_id,'delete'));}}>حذف التقييم</button>
     </div>}
    </article>)}
+   {reports.state==='ready'&&(reportPage>0||reports.rows.length===25)&&<div className="directory-pagination">{reportPage>0&&<button className="btn secondary" type="button" onClick={()=>setReportPage(p=>p-1)}>بلاغات أحدث</button>}{reports.rows.length===25&&<button className="btn" type="button" onClick={()=>setReportPage(p=>p+1)}>بلاغات أقدم</button>}</div>}
   </section>}
   <h2 className="quality-section-title">{role==='control'?'التقييمات والتعليقات الخاصة':'تقييمات العملاء وردودك'}</h2>
   {result.state==='loading'&&<div className="rating-loading-skeleton" role="status" aria-label="جاري تحميل التقييمات"><i/><i/><i/></div>}
