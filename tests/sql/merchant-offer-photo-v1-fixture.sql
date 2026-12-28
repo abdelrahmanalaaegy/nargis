@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION nargis_growth_private.personal_interest_category_v1(p
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
-AS $ SELECT p_topic $;
+AS $category$ SELECT p_topic $category$;
 
 CREATE OR REPLACE FUNCTION nargis_growth_private.queue_personal_interest_notice_v1(
   p_user uuid,p_event_key text,p_source_kind text,p_source_id uuid,
