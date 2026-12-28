@@ -44,5 +44,5 @@ test('high-density image failures fetch the lazy low-density fallback before fai
  const handler=sw.slice(start,end);
  assert.match(handler,/c\.match\(fallback\)/);
  assert.match(handler,/fetch\(fallback\)/);
- assert.match(handler,/response\\.ok/);
+ assert.match(handler,/response\.ok/);
 });
