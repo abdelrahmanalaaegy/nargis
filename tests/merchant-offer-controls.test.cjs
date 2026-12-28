@@ -85,8 +85,8 @@ test('merchant offer photo retry has a real browser acceptance test wired into A
 test('merchant offer lifecycle CI applies the migrations in sequence on isolated PostgreSQL',()=>{
  const workflow=fs.readFileSync('.github/workflows/merchant-offer-photo-v1.yml','utf8');
  assert.match(workflow,/supabase\/postgres:17/);
- assert.match(workflow,/20261228000000_nargis_offer_photo_pending_owner_v1\.sql/);
- assert.match(workflow,/20261228010000_nargis_merchant_offer_controls_v1\.sql/);
+ assert.match(workflow,/20261228150718_nargis_offer_photo_pending_owner_v1\.sql/);
+ assert.match(workflow,/20261228150729_nargis_merchant_offer_controls_v1\.sql/);
  assert.match(workflow,/merchant-offer-controls-v1-assertions\.sql/);
 });
 
