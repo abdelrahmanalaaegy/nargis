@@ -122,31 +122,11 @@ for each row execute function nargis_private.guard_merchant_offer_lifecycle_v1()
 
 -- Replace every historically used offer SELECT policy name. The public policy
 -- is intentionally the only public visibility policy and is additive with RLS.
-do $drop_unknown_offer_select_policies$
-declare r record;
-begin
-  for r in
-    select policyname
-    from pg_policies
-    where schemaname='public'
-      and tablename='offers'
-      and cmd='SELECT'
-      and policyname not in (
-        'offers_public','offers_owner_read','offers_admin_read'
-      )
-  loop
-    execute format(
-      'drop policy if exists %I on public.offers',
-      r.policyname
-    );
-  end loop;
-end
-$drop_unknown_offer_select_policies$;
-
 drop policy if exists offers_public on public.offers;
 drop policy if exists offers_read_v2 on public.offers;
 drop policy if exists offers_anon_read on public.offers;
 drop policy if exists offers_authenticated_read on public.offers;
+drop policy if exists nargis_deep_select_auth on public.offers;
 
 create policy offers_public on public.offers
 for select to anon, authenticated
@@ -157,11 +137,15 @@ using (
   and starts_at<=now()
   and (until_sold_out or ends_at>now())
   and exists (
-    select 1 from public.businesses b
-    where b.id=business_id
-      and b.status='approved'
-      and not b.paused
-      and b.deleted_at is null
+    select 1
+    from nargis_public_lookup.visible_business_ids v
+    where v.business_id=business_id
+  )
+  and exists (
+    select 1
+    from public.app_sections s
+    where s.id='offers'
+      and s.is_enabled
   )
 );
 
@@ -174,6 +158,7 @@ using (
     where b.id=business_id
       and b.owner_id=(select auth.uid())
       and b.deleted_at is null
+      and b.admin_deleted_at is null
   )
 );
 
@@ -184,6 +169,88 @@ using (
   exists (
     select 1 from public.admin_members a
     where a.user_id=(select auth.uid())
+  )
+);
+
+create policy offers_anon_read on public.offers
+for select to anon
+using (
+  status='approved'
+  and merchant_enabled
+  and merchant_deleted_at is null
+  and starts_at<=now()
+  and (until_sold_out or ends_at>now())
+  and exists (
+    select 1
+    from nargis_public_lookup.visible_business_ids v
+    where v.business_id=business_id
+  )
+  and exists (
+    select 1
+    from public.app_sections s
+    where s.id='offers' and s.is_enabled
+  )
+);
+
+create policy offers_authenticated_read on public.offers
+for select to authenticated
+using (
+  exists (
+    select 1 from public.admin_members a
+    where a.user_id=(select auth.uid())
+  )
+  or exists (
+    select 1 from public.businesses b
+    where b.id=business_id
+      and b.owner_id=(select auth.uid())
+  )
+  or (
+    status='approved'
+    and merchant_enabled
+    and merchant_deleted_at is null
+    and starts_at<=now()
+    and (until_sold_out or ends_at>now())
+    and exists (
+      select 1
+      from nargis_public_lookup.visible_business_ids v
+      where v.business_id=business_id
+    )
+    and exists (
+      select 1
+      from public.app_sections s
+      where s.id='offers' and s.is_enabled
+    )
+  )
+);
+
+create policy nargis_deep_select_auth on public.offers
+for select to authenticated
+using (
+  exists (
+    select 1 from public.admin_members a
+    where a.user_id=(select auth.uid())
+  )
+  or exists (
+    select 1 from public.businesses b
+    where b.id=business_id
+      and b.owner_id=(select auth.uid())
+  )
+  or (
+    status='approved'
+    and merchant_enabled
+    and merchant_deleted_at is null
+    and starts_at<=now()
+    and (until_sold_out or ends_at>now())
+    and exists (
+      select 1
+      from nargis_public_lookup.visible_business_ids v
+      where v.business_id=business_id
+    )
+    and exists (
+      select 1
+      from public.app_sections s
+      where s.id='offers' and s.is_enabled
+    )
   )
 );
 
@@ -277,57 +344,40 @@ on public.offers to authenticated;
 
 -- Public photo visibility follows the offer lifecycle and does not weaken
 -- the existing product/catalog branch.
-do $drop_unknown_listing_photo_select_policies$
-declare r record;
-begin
-  for r in
-    select policyname
-    from pg_policies
-    where schemaname='public'
-      and tablename='listing_photos_v5'
-      and cmd='SELECT'
-      and policyname not in (
-        'listing_photo_public_v5','listing_photo_owner_read_v5'
-      )
-  loop
-    execute format(
-      'drop policy if exists %I on public.listing_photos_v5',
-      r.policyname
-    );
-  end loop;
-end
-$drop_unknown_listing_photo_select_policies$;
-
 drop policy if exists listing_photo_public_v5 on public.listing_photos_v5;
+drop policy if exists listing_photo_public_fast_v2 on public.listing_photos_v5;
+drop policy if exists listing_photos_v5_read_authenticated_v3 on public.listing_photos_v5;
+drop policy if exists listing_photos_v5_read_authenticated_fast_v2 on public.listing_photos_v5;
+drop policy if exists listing_photo_owner_read_v5 on public.listing_photos_v5;
+
 create policy listing_photo_public_v5 on public.listing_photos_v5
-for select to anon, authenticated
+for select to anon
 using (
   status='approved'
   and (
     exists (
       select 1 from public.catalog_items c
-      join public.businesses b on b.id=c.business_id
+      join nargis_public_lookup.visible_business_ids v on v.business_id=c.business_id
       where c.id=catalog_id
         and c.status='approved'
         and c.available
         and c.merchant_deleted_at is null
         and c.admin_deleted_at is null
-        and b.status='approved'
-        and not b.paused
-        and b.deleted_at is null
     )
     or exists (
       select 1 from public.offers o
-      join public.businesses b on b.id=o.business_id
+      join nargis_public_lookup.visible_business_ids v on v.business_id=o.business_id
       where o.id=offer_id
         and o.status='approved'
         and o.merchant_enabled
         and o.merchant_deleted_at is null
         and o.starts_at<=now()
         and (o.until_sold_out or o.ends_at>now())
-        and b.status='approved'
-        and not b.paused
-        and b.deleted_at is null
+        and exists (
+          select 1
+          from public.app_sections s
+          where s.id='offers' and s.is_enabled
+        )
     )
   )
 );
@@ -355,6 +405,7 @@ as $function$
           and c.merchant_deleted_at is null
           and c.admin_deleted_at is null
           and b.status='approved'
+          and b.admin_deleted_at is null
           and b.deleted_at is null
           and b.owner_id=(select auth.uid())
       )
@@ -365,6 +416,7 @@ as $function$
           and o.status in ('pending','approved','rejected')
           and o.merchant_deleted_at is null
           and b.status='approved'
+          and b.admin_deleted_at is null
           and b.deleted_at is null
           and b.owner_id=(select auth.uid())
       )
@@ -454,6 +506,7 @@ as $function$
             join public.businesses b on b.id=c.business_id
             where c.id=lp.catalog_id
               and c.admin_deleted_at is null
+              and c.merchant_deleted_at is null
               and b.owner_id=(select auth.uid())
               and b.deleted_at is null
           )
@@ -473,118 +526,12 @@ $function$;
 revoke all on function nargis_ads_private.can_read_listing_photo_v2(uuid) from public;
 grant execute on function nargis_ads_private.can_read_listing_photo_v2(uuid) to anon, authenticated;
 
--- Fix trigger overlap: merchant edits remain pending even when the publication
--- guard runs after the lifecycle guard on the same offers row.
-create or replace function nargis_private.v5_publication_guard()
-returns trigger
-language plpgsql
-set search_path to ''
-as $function$
-declare
-  uid uuid := auth.uid();
-begin
-  if uid is null then
-    return new;
-  end if;
-
-  if tg_table_name='community_posts' then
-    if new.kind='news'
-       and char_length(btrim(coalesce(new.source,'')))<3 then
-      raise exception 'news source is required' using errcode='23514';
-    end if;
-  end if;
-
-  if tg_op='UPDATE'
-     and exists(select 1 from public.admin_members where user_id=uid) then
-    return new;
-  end if;
-
-  if new.status not in ('pending','approved') then
-    raise exception 'owner cannot set moderation state' using errcode='42501';
-  end if;
-
-  if tg_op='INSERT' then
-    if tg_table_name='businesses' then
-      new.status='pending';
-    elsif tg_table_name='community_posts' then
-      if new.kind='news'
-         and not exists(select 1 from public.admin_members where user_id=uid) then
-        new.status='pending';
-      else
-        new.status='approved';
-      end if;
-    elsif tg_table_name='entity_photos' then
-      new.status:=case when new.post_id is not null then 'pending' else 'approved' end;
-    elsif tg_table_name='offers' then
-      if not exists(select 1 from public.admin_members where user_id=uid) then
-        new.status='pending';
-      end if;
-    else
-      new.status='approved';
-    end if;
-    return new;
-  end if;
-
-  if old.status='suspended' then
-    raise exception 'moderation suspension' using errcode='42501';
-  end if;
-
-  if tg_table_name='businesses' then
-    if new.owner_id is distinct from old.owner_id then
-      raise exception 'owner cannot change' using errcode='42501';
-    end if;
-    if old.status='approved'
-       and new.name is not distinct from old.name
-       and new.category_id is not distinct from old.category_id
-       and new.subcategory_id is not distinct from old.subcategory_id
-       and new.area_id is not distinct from old.area_id then
-      new.status='approved';
-    else
-      new.status='pending';
-    end if;
-  elsif tg_table_name in ('catalog_items','offers') then
-    if new.business_id is distinct from old.business_id then
-      raise exception 'parent cannot change' using errcode='42501';
-    end if;
-    if tg_table_name='offers' and new.status='pending' then
-      new.status='pending';
-    else
-      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
-    end if;
-  elsif tg_table_name='request_replies' then
-    if new.business_id is distinct from old.business_id
-       or new.post_id is distinct from old.post_id then
-      raise exception 'parent cannot change' using errcode='42501';
-    end if;
-    new.status:=case when old.status='approved' then 'approved' else 'pending' end;
-  elsif tg_table_name='community_posts' then
-    if new.author_id is distinct from old.author_id then
-      raise exception 'author cannot change' using errcode='42501';
-    end if;
-    if old.kind='news' and new.kind is distinct from old.kind then
-      raise exception 'news kind cannot be changed' using errcode='42501';
-    end if;
-    if new.kind='news' then
-      new.status='pending';
-    else
-      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
-    end if;
-  elsif tg_table_name='entity_photos' then
-    if new.business_id is distinct from old.business_id
-       or new.post_id is distinct from old.post_id then
-      raise exception 'parent cannot change' using errcode='42501';
-    end if;
-    if new.post_id is not null then
-      new.status='pending';
-    else
-      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
-    end if;
-  else
-    raise exception 'unexpected publication table';
-  end if;
-  return new;
-end
-$function$;
+drop policy if exists listing_photo_public_fast_v2 on public.listing_photos_v5;
+drop policy if exists listing_photos_v5_read_authenticated_fast_v2 on public.listing_photos_v5;
+create policy listing_photos_v5_read_authenticated_fast_v2
+on public.listing_photos_v5
+for select to authenticated
+using(nargis_ads_private.can_read_listing_photo_v2(id));
 
 -- Notifications must recognize until-sold-out offers and keep event keys unique.
 create or replace function nargis_growth_private.favorite_offer_v1()

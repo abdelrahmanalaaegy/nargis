@@ -47,13 +47,25 @@ SET merchant_enabled=false
 WHERE id='20000000-0000-0000-0000-000000000010';
 RESET ROLE;
 
+DO $assert_pause_persisted$
+BEGIN
+  IF (SELECT merchant_enabled FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'paused offer state did not persist';
+  END IF;
+END
+$assert_pause_persisted$;
+
 SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claim.sub='';
 DO $assert_public_visibility$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010')
-     OR EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000010')
   THEN
-    RAISE EXCEPTION 'paused offer or photo is publicly visible';
+    RAISE EXCEPTION 'paused offer is publicly visible';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000010')
+  THEN
+    RAISE EXCEPTION 'paused offer photo is publicly visible';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011')
      OR NOT EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000011')
@@ -92,6 +104,7 @@ WHERE id='20000000-0000-0000-0000-000000000011';
 RESET ROLE;
 
 SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claim.sub='';
 DO $assert_anon_update_delete$
 DECLARE changed_rows integer;
 DECLARE update_denied boolean := false;
@@ -154,6 +167,7 @@ WHERE id='20000000-0000-0000-0000-000000000010';
 RESET ROLE;
 
 SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claim.sub='';
 DO $assert_deleted_hidden$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011')
@@ -188,6 +202,7 @@ INSERT INTO public.catalog_items (
 INSERT INTO public.listing_photos_v5 (catalog_id,image_b64,status)
 VALUES ('30000000-0000-0000-0000-000000000002','UklGRlIAAABXRUJQVlA6','approved');
 SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claim.sub='';
 DO $assert_catalog_photo$
 BEGIN
   IF NOT EXISTS (
@@ -220,6 +235,35 @@ BEGIN
   END IF;
 END
 $assert_triggers_notifications$;
+
+DO $assert_final_policy_metadata$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='offers'
+      AND policyname='offers_public' AND cmd='SELECT'
+      AND permissive='PERMISSIVE' AND 'anon'=ANY(roles)
+  ) THEN
+    RAISE EXCEPTION 'offers_public final policy metadata is invalid';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='offers'
+      AND policyname='nargis_deep_update_auth' AND cmd='UPDATE'
+      AND permissive='RESTRICTIVE'
+  ) THEN
+    RAISE EXCEPTION 'nargis_deep_update_auth must remain permissive only in a safe replacement';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='listing_photos_v5'
+      AND policyname='listing_photos_v5_read_authenticated_fast_v2'
+      AND cmd='SELECT' AND permissive='PERMISSIVE' AND 'authenticated'=ANY(roles)
+  ) THEN
+    RAISE EXCEPTION 'authenticated listing-photo fast read policy is missing';
+  END IF;
+END
+$assert_final_policy_metadata$;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
