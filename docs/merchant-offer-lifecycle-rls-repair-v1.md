@@ -8,17 +8,18 @@ repairs the offer lifecycle changes introduced by PR #267 and PR #268.
 - PR #268 attempted to remove `offers_ends_at_check`, while production may use
   `offers_check1`. The repair removes both known legacy names only, then adds
   `offers_end_mode_v1_check`.
-- Legacy policies such as `offers_read_v2`, `offers_anon_read`, and
-  `offers_authenticated_read` could expose rows outside the merchant lifecycle.
-  The repair replaces the public, owner, and admin offer policies with exact
-  lifecycle predicates.
+- Legacy offer SELECT policies are replaced with exact public, owner, and admin
+  predicates. The legacy permissive `nargis_deep_update_auth` UPDATE policy is
+  removed entirely; explicit owner and admin policies are the only update paths.
 - `listing_photo_public_v5` now applies offer pause, soft-delete, expiry,
   merchant status, and business visibility consistently.
-- `can_read_listing_photo_v2` and
-  `can_manage_listing_photo_parent_v1` now follow offer lifecycle and deletion
-  rules without changing catalog photo behavior.
-- Merchant and publication triggers now preserve moderation state when a merchant
-  edits offer copy or lifecycle fields.
+- `can_read_listing_photo_v2` and `can_manage_listing_photo_parent_v1` now reject
+  owner access when the business is admin-deleted or the offer is merchant-deleted.
+  Catalog photo ownership and visibility remain separate.
+- The offer lifecycle trigger runs after the shared publication guard so an owner
+  edit to approved offer copy reliably returns the offer to moderation.
+- Offer notifications use the same visible-business and enabled-offers-section
+  checks as resident-facing offer visibility.
 - Favorite and personal-interest notification triggers recognize
   `until_sold_out=true` and retain event-key deduplication.
 
