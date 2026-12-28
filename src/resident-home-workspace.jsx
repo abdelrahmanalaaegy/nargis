@@ -1,6 +1,6 @@
 import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import ResidentNewYearBanner from './resident-new-year.jsx';
+import ResidentNewYearBanner, { isNewYearCelebrationActive } from './resident-new-year.jsx';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
 
@@ -19,6 +19,8 @@ export function createResidentHome(shared) {
     const forceRefreshRef=useRef(false);
     const [reload,setReload]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
+    const [newYearActive,setNewYearActive]=useState(()=>isNewYearCelebrationActive());
+    useEffect(()=>{const refresh=()=>setNewYearActive(isNewYearCelebrationActive());const timer=window.setInterval(refresh,60_000);return()=>window.clearInterval(timer);},[]);
     useEffect(()=>{const changed=()=>setReload(x=>x+1);const refresh=()=>{forceRefreshRef.current=true;setReload(x=>x+1);};window.addEventListener('nargis-demo-change',changed);window.addEventListener('nargis-data-cache-invalidated',refresh);return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('nargis-data-cache-invalidated',refresh);};},[]);
     useEffect(()=>{
       const region=document.getElementById('region');
@@ -68,7 +70,7 @@ export function createResidentHome(shared) {
       <div className="resident-install-slot" ref={installSlotRef}/>
       <ResidentNewYearBanner/>
       {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}
-      {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
+      {!newYearActive&&visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
         <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
         <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
         <span className="resident-offer-action">استكشف منطقتك ←</span>
