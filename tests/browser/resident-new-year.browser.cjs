@@ -1,0 +1,100 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const origin = 'http://127.0.0.1:4178';
+const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', '4178', '--strictPort'], { stdio: 'ignore', env: process.env });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitForServer() {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try { const response = await fetch(origin + '/tests/visual/resident-new-year-preview.html'); if (response.ok) return; } catch {}
+    await sleep(250);
+  }
+  throw new Error('Resident New Year Vite preview did not become ready');
+}
+async function openAt(browser, date, viewport = { width: 390, height: 844 }) {
+  const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  await context.addInitScript(value => {
+    const NativeDate = Date;
+    window.__NARGIS_TEST_NOW = value;
+    class FixedDate extends NativeDate {
+      constructor(...args) { if (args.length) super(...args); else super(window.__NARGIS_TEST_NOW); }
+      static now() { return new NativeDate(window.__NARGIS_TEST_NOW).getTime(); }
+    }
+    globalThis.Date = FixedDate;
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.__residentBannerIntervals = [];
+    window.setInterval = (callback, delay, ...args) => {
+      if (delay === 60000) { window.__residentBannerIntervals.push(delay); return nativeSetInterval(callback, 20, ...args); }
+      return nativeSetInterval(callback, delay, ...args);
+    };
+  }, date);
+  const page = await context.newPage();
+  const errors = [], externalRequests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/)) externalRequests.push(request.url()); });
+  await page.goto(origin + '/tests/visual/resident-new-year-preview.html', { waitUntil: 'networkidle' });
+  return { context, page, errors, externalRequests };
+}
+(async () => {
+  let browser;
+  const opened = [];
+  try {
+    await waitForServer();
+    browser = await chromium.launch({ headless: true });
+    for (const [date, expected] of [
+      ['2026-12-27T12:00:00', false], ['2026-12-28T12:00:00', true],
+      ['2027-01-03T12:00:00', true], ['2027-01-04T12:00:00', false]
+    ]) {
+      const test = await openAt(browser, date); opened.push(test);
+      assert.equal(await test.page.locator('.resident-new-year').count(), expected ? 1 : 0, 'banner visibility must match local date ' + date);
+      assert.deepEqual(test.errors, [], 'no browser errors for ' + date);
+      assert.deepEqual(test.externalRequests, [], 'isolated preview must not make external requests');
+      await test.context.close();
+    }
+    const live = await openAt(browser, '2026-12-27T12:00:00'); opened.push(live);
+    assert.equal(await live.page.locator('.resident-new-year').count(), 0, 'banner starts hidden before the window');
+    assert.ok((await live.page.evaluate(() => window.__residentBannerIntervals)).includes(60000), 'component must register its one-minute date refresh');
+    await live.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2026-12-28T12:00:00'; });
+    await live.page.locator('.resident-new-year').waitFor({ state: 'visible', timeout: 3000 });
+    await live.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-04T12:00:00'; });
+    await live.page.locator('.resident-new-year').waitFor({ state: 'detached', timeout: 3000 });
+    assert.deepEqual(live.errors, [], 'live date transitions must not throw browser errors');
+    await live.context.close();
+    for (const width of [320, 360, 390, 430]) {
+      const test = await openAt(browser, '2026-12-31T12:00:00', { width, height: 844 }); opened.push(test);
+      const banner = test.page.locator('.resident-new-year');
+      await banner.waitFor({ state: 'visible' });
+      const geometry = await banner.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const copy = element.querySelector('.resident-new-year__copy').getBoundingClientRect();
+        const cta = element.querySelector('a').getBoundingClientRect();
+        return {
+          viewport: innerWidth, documentWidth: document.documentElement.scrollWidth,
+          bannerLeft: box.left, bannerRight: box.right, copyLeft: copy.left, copyRight: copy.right,
+          ctaLeft: cta.left, ctaRight: cta.right,
+          ctaVisible: cta.width > 0 && cta.height > 0 && getComputedStyle(element.querySelector('a')).visibility === 'visible',
+          confettiDisplay: getComputedStyle(element.querySelector('.resident-new-year__confetti')).display
+        };
+      });
+      assert.ok(geometry.documentWidth <= geometry.viewport + 1, 'no horizontal page overflow at ' + width + 'px: ' + JSON.stringify(geometry));
+      assert.ok(geometry.ctaVisible, 'offers CTA must remain visible at ' + width + 'px');
+      assert.ok(geometry.copyLeft >= geometry.bannerLeft - 1 && geometry.copyRight <= geometry.bannerRight + 1, 'copy must remain inside the banner at ' + width + 'px: ' + JSON.stringify(geometry));
+      assert.ok(geometry.ctaLeft >= geometry.copyLeft - 1 && geometry.ctaRight <= geometry.copyRight + 1, 'CTA must remain inside the copy column at ' + width + 'px: ' + JSON.stringify(geometry));
+      assert.equal(geometry.confettiDisplay, 'none', 'reduced-motion preference must suppress confetti');
+      await test.page.getByRole('link', { name: /اكتشف عروض المنطقة/ }).click();
+      await test.page.waitForFunction(() => location.hash === '#offers-ui');
+      await test.page.getByRole('heading', { name: 'العروض' }).waitFor({ state: 'visible' });
+      assert.deepEqual(test.errors, [], 'mobile preview must not produce browser errors');
+      assert.deepEqual(test.externalRequests, [], 'mobile preview must remain isolated from external services');
+      await test.context.close();
+    }
+    process.stdout.write('PASS: date boundaries (Dec 27/28, Jan 3/4), live automatic show/hide, 320/360/390/430px mobile layout, reduced motion, and offers CTA navigation. No external requests.\n');
+  } catch (error) {
+    process.stderr.write((error && error.stack) || String(error)); process.exitCode = 1;
+  } finally {
+    for (const test of opened) { try { await test.context.close(); } catch {} }
+    if (browser) await browser.close();
+    server.kill('SIGTERM');
+  }
+})();

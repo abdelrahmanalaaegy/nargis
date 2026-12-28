@@ -85,6 +85,12 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Verify Resident New Year date window, live visibility, mobile layout, and offers CTA
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: node tests/browser/resident-new-year.browser.cjs
       - name: Verify merchant offer save and photo-only retry without duplicate submission
         run: node tests/browser/merchant-offer-photo-retry.browser.cjs
       - name: Verify merchant terms gate and admin acceptance lists with Supabase fully mocked

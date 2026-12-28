@@ -1,5 +1,6 @@
 import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
+import ResidentNewYearBanner from './resident-new-year.jsx';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
 
@@ -65,6 +66,7 @@ export function createResidentHome(shared) {
         <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
       </form>
       <div className="resident-install-slot" ref={installSlotRef}/>
+      <ResidentNewYearBanner/>
       {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}
       {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
         <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
