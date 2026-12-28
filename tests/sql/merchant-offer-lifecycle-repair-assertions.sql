@@ -467,8 +467,20 @@ BEGIN
 END
 $assert_authenticated_insert_delete$;
 
+-- Establish the approved starting state through the same authenticated admin
+-- path used by production moderation. Earlier owner-edit assertions intentionally
+-- return this offer to pending, so do not rely on incidental fixture state.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers
+SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
 -- until_sold_out is an end-mode control, not an offer-copy edit: switching
 -- modes with the matching ends_at value must preserve an already-approved row.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $assert_until_sold_out_mode_switch$
 DECLARE
   v_status text;
