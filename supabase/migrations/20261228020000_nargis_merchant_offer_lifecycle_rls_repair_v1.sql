@@ -6,6 +6,36 @@ alter table public.offers
   add column if not exists until_sold_out boolean not null default false,
   add column if not exists merchant_deleted_at timestamptz;
 
+create or replace function nargis_private.enforce_merchant_offer_copy_limits_v1()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public, nargis_private
+as $offer_copy_limits$
+begin
+  if coalesce(current_user,'')='service_role'
+     or coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'')='service_role' then
+    return new;
+  end if;
+  if tg_op='INSERT' or new.title is distinct from old.title then
+    if char_length(trim(new.title)) not between 2 and 50 then
+      raise exception 'offer title must contain between 2 and 50 characters' using errcode='23514';
+    end if;
+  end if;
+  if tg_op='INSERT' or new.description is distinct from old.description then
+    if char_length(new.description) not between 5 and 140 then
+      raise exception 'offer description must contain between 5 and 140 characters' using errcode='23514';
+    end if;
+  end if;
+  return new;
+end
+$offer_copy_limits$;
+
+drop trigger if exists enforce_merchant_offer_copy_limits_v1 on public.offers;
+create trigger enforce_merchant_offer_copy_limits_v1
+before insert or update of title, description on public.offers
+for each row execute function nargis_private.enforce_merchant_offer_copy_limits_v1();
+
 -- Normalize legacy rows that already have no end date. This preserves them as
 -- intentionally open-ended offers instead of deleting or rewriting them.
 update public.offers
@@ -65,7 +95,8 @@ as $offer_lifecycle$
 declare
   v_is_admin boolean;
 begin
-  select coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'') = 'service_role'
+  select coalesce(current_user,'') = 'service_role'
+    or coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'') = 'service_role'
     or exists (
       select 1 from public.admin_members a
       where a.user_id=(select auth.uid())
@@ -139,7 +170,7 @@ using (
   and exists (
     select 1
     from nargis_public_lookup.visible_business_ids v
-    where v.business_id=business_id
+    where v.business_id=offers.business_id
   )
   and exists (
     select 1
@@ -183,7 +214,7 @@ using (
   and exists (
     select 1
     from nargis_public_lookup.visible_business_ids v
-    where v.business_id=business_id
+    where v.business_id=offers.business_id
   )
   and exists (
     select 1
@@ -192,67 +223,6 @@ using (
   )
 );
 
-create policy offers_authenticated_read on public.offers
-for select to authenticated
-using (
-  exists (
-    select 1 from public.admin_members a
-    where a.user_id=(select auth.uid())
-  )
-  or exists (
-    select 1 from public.businesses b
-    where b.id=business_id
-      and b.owner_id=(select auth.uid())
-  )
-  or (
-    status='approved'
-    and merchant_enabled
-    and merchant_deleted_at is null
-    and starts_at<=now()
-    and (until_sold_out or ends_at>now())
-    and exists (
-      select 1
-      from nargis_public_lookup.visible_business_ids v
-      where v.business_id=business_id
-    )
-    and exists (
-      select 1
-      from public.app_sections s
-      where s.id='offers' and s.is_enabled
-    )
-  )
-);
-
-create policy nargis_deep_select_auth on public.offers
-for select to authenticated
-using (
-  exists (
-    select 1 from public.admin_members a
-    where a.user_id=(select auth.uid())
-  )
-  or exists (
-    select 1 from public.businesses b
-    where b.id=business_id
-      and b.owner_id=(select auth.uid())
-  )
-  or (
-    status='approved'
-    and merchant_enabled
-    and merchant_deleted_at is null
-    and starts_at<=now()
-    and (until_sold_out or ends_at>now())
-    and exists (
-      select 1
-      from nargis_public_lookup.visible_business_ids v
-      where v.business_id=business_id
-    )
-    and exists (
-      select 1
-      from public.app_sections s
-      where s.id='offers' and s.is_enabled
-    )
-  )
-);
 
 drop policy if exists offers_owner_update on public.offers;
 create policy offers_owner_update on public.offers
@@ -434,10 +404,20 @@ create policy listing_photo_insert_v5 on public.listing_photos_v5
 for insert to authenticated
 with check (
   status='approved'
-  and nargis_private.can_manage_listing_photo_parent_v1(catalog_id,offer_id)
+  and offer_id is not null
+  and exists (
+    select 1
+    from public.offers o
+    join public.businesses b on b.id=o.business_id
+    where o.id=offer_id
+      and o.status <> 'suspended'
+      and o.merchant_deleted_at is null
+      and b.status='approved'
+      and b.admin_deleted_at is null
+      and b.deleted_at is null
+      and b.owner_id=(select auth.uid())
+  )
 );
-
-drop policy if exists listing_photo_insert_catalog_v1 on public.listing_photos_v5;
 
 drop policy if exists listing_photo_update_v5 on public.listing_photos_v5;
 create policy listing_photo_update_v5 on public.listing_photos_v5

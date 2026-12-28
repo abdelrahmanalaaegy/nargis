@@ -5,6 +5,9 @@ DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  END IF;
 END
 $roles$;
 
@@ -13,16 +16,7 @@ CREATE SCHEMA IF NOT EXISTS nargis_private;
 CREATE SCHEMA IF NOT EXISTS nargis_public_lookup;
 CREATE SCHEMA IF NOT EXISTS nargis_ads_private;
 CREATE SCHEMA IF NOT EXISTS nargis_growth_private;
-GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT USAGE ON SCHEMA nargis_private TO authenticated;
-
-DO $roles$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
-    CREATE ROLE service_role NOLOGIN BYPASSRLS;
-  END IF;
-END
-$roles$;
 
 CREATE TABLE public.app_sections (
   id text PRIMARY KEY,

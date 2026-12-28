@@ -241,6 +241,13 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='listing_photos_v5'
+      AND policyname='listing_photo_insert_catalog_v1'
+  ) THEN
+    RAISE EXCEPTION 'duplicate catalog insert policy must not be created';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='listing_photos_v5'
       AND policyname='listing_photo_owner_insert_v1'
   ) THEN
     RAISE EXCEPTION 'duplicate owner photo insert policy is forbidden';
@@ -304,6 +311,30 @@ BEGIN
   END IF;
 END
 $assert_authenticated_insert_delete$;
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+RESET request.jwt.claim.sub;
+RESET request.jwt.claim.role;
+UPDATE public.offers
+SET title=repeat('X',70), description=repeat('Y',150)
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_owner_copy_limits$
+BEGIN
+  BEGIN
+    UPDATE public.offers SET title='x'
+    WHERE id='20000000-0000-0000-0000-000000000010';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$assert_owner_copy_limits$;
 RESET ROLE;
 
 -- 7) v5_publication_guard keeps original behavior on its shared tables.
