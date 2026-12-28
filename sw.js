@@ -1,4 +1,4 @@
-const CACHE='nargis-shell-react-vite-v3';
+const CACHE='nargis-shell-react-vite-v4';
 const ROOT=new URL('./',self.location.href);
 const runtimeHost=ROOT.hostname;
 const runtimeRole=runtimeHost==='nargis-business.pages.dev'||runtimeHost.endsWith('.nargis-business.pages.dev')?'business':runtimeHost==='nargis-admin.pages.dev'||runtimeHost.endsWith('.nargis-admin.pages.dev')?'control':'resident';
@@ -6,19 +6,12 @@ const runtimeRole=runtimeHost==='nargis-business.pages.dev'||runtimeHost.endsWit
 // business.html and control.html are removed by the Pages build command after copying to index.html.
 const ROLE_HTML='./index.html';
 const ROLE_MANIFEST=runtimeRole==='business'?'./business.webmanifest':runtimeRole==='control'?'./control.webmanifest':'./manifest.webmanifest';
+const ROLE_NOTIFICATION_ICON=runtimeRole==='business'?'./assets/brand/business-install-v2-192.png':runtimeRole==='control'?'./assets/brand/control-install-v2-192.png':'./assets/brand/resident-install-v2-192.png';
 const SHELL=[
  './',ROLE_HTML,
- './assets/brand/resident-install-v2-192.png','./assets/brand/resident-install-v2-512.png',
- './assets/brand/business-install-v2-192.png','./assets/brand/business-install-v2-512.png',
- './assets/brand/control-install-v2-192.png','./assets/brand/control-install-v2-512.png',
+ ROLE_NOTIFICATION_ICON,
  './startup.js','./boot-mode.js','./legacy-runtime.js',
- './assets/hd/basket.webp','./assets/hd/offer.webp','./assets/hd/store.webp','./assets/hd/tools.webp',
- './assets/hd/bowl.webp','./assets/hd/coffee.webp','./assets/hd/request.webp','./assets/hd/news.webp','./assets/hd/used.webp',
  './assets/brand/resident-full.svg','./assets/brand/business-full.svg','./assets/brand/control-full.svg',
- './assets/visual-lock/category-basket.webp','./assets/visual-lock/category-offer.webp','./assets/visual-lock/category-store.webp',
- './assets/visual-lock/category-tools.webp','./assets/visual-lock/category-bowl.webp','./assets/visual-lock/category-coffee.webp',
- './assets/visual-lock/resident-logo.webp','./assets/visual-lock/business-symbol.webp','./assets/visual-lock/control-symbol.webp',
- './assets/visual-lock/hero-food.webp','./assets/editorial-hero-640.webp','./assets/editorial-merchant-640.webp',
  './icon.svg',ROLE_MANIFEST
 ];
 // The generated legacy-runtime contains these source scripts; do not precache a second copy.
@@ -66,11 +59,24 @@ async function navigationResponse(key,request){
  }
 }
 async function hdImageResponse(request,fallback){const c=await caches.open(CACHE);const cached=await c.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}return await c.match(fallback)||response;}catch(error){const offline=await c.match(fallback);if(offline)return offline;throw error;}}
+// Cache same-origin images only after the UI actually requests them. Optional artwork
+// must never make first install fail on slow or interrupted mobile connections.
+async function runtimeImageResponse(request){
+ const c=await caches.open(CACHE);
+ const hit=await c.match(request);
+ if(hit)return hit;
+ const response=await fetch(request);
+ if(response.ok&&!response.redirected&&/^image\//i.test(response.headers.get('content-type')||'')){
+  try{await c.put(request,response.clone());}catch{}
+ }
+ return response;
+}
 // Cache only versioned, build-generated JavaScript chunks after their first actual use.
 async function lazyChunkResponse(request){const c=await caches.open(CACHE);const hit=await c.match(request);if(hit)return hit;const response=await fetch(request);if(response.ok&&!response.redirected&&/(?:java|ecma)script/i.test(response.headers.get('content-type')||'')){try{await c.put(request,response.clone());}catch{}}return response;}
 self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==ROOT.origin)return;
  if(req.mode==='navigate'){const pages=['index.html','business.html','control.html'].map(p=>new URL(p,ROOT));const target=u.pathname===ROOT.pathname?ROOT:pages.find(p=>p.pathname===u.pathname||p.pathname.replace(/\.html$/,'')===u.pathname);if(target)e.respondWith(navigationResponse(target.href,req));return;}
  if(HD_IMAGES.has(u.href)){e.respondWith(hdImageResponse(req,HD_IMAGES.get(u.href)));return;}
+ if(u.pathname.includes('/assets/')&&/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(u.pathname)){e.respondWith(runtimeImageResponse(req));return;}
  if(LAZY_ASSETS.has(u.href)||ROLE_ASSETS.has(u.href)){e.respondWith(lazyChunkResponse(req));return;}
  if(ASSETS.has(u.href))e.respondWith(shellResponse(req,req));
 });
