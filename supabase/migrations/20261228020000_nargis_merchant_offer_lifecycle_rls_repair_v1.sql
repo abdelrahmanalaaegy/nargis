@@ -528,7 +528,7 @@ revoke all on function nargis_growth_private.favorite_offer_v1() from public,ano
 -- Re-fire when public eligibility changes, not only when moderation status changes.
 drop trigger if exists growth_favorite_offer_v1 on public.offers;
 create trigger growth_favorite_offer_v1
-after insert or update of status, starts_at, ends_at, merchant_enabled, merchant_deleted_at
+after insert or update of status, starts_at, ends_at, until_sold_out, merchant_enabled, merchant_deleted_at
 on public.offers
 for each row execute function nargis_growth_private.favorite_offer_v1();
 
@@ -595,6 +595,6 @@ revoke all on function nargis_growth_private.personal_interest_new_offer_v1()
 -- Include merchant visibility/deletion transitions so reactivation is observable.
 drop trigger if exists personal_interest_new_offer_v1 on public.offers;
 create trigger personal_interest_new_offer_v1
-after insert or update of status, starts_at, ends_at, merchant_enabled, merchant_deleted_at
+after insert or update of status, starts_at, ends_at, until_sold_out, merchant_enabled, merchant_deleted_at
 on public.offers
 for each row execute function nargis_growth_private.personal_interest_new_offer_v1();

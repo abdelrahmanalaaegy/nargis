@@ -23,9 +23,13 @@ repairs the offer lifecycle changes introduced by PR #267 and PR #268.
   regressions.
 - Offer notifications use the same visible-business and enabled-offers-section
   checks as resident-facing offer visibility.
-- Favorite and personal-interest notification triggers recognize
-  `until_sold_out=true` and retain event-key deduplication. Switching the end mode
-  with its matching `ends_at` value is tested to preserve moderation status.
+- Favorite and personal-interest notification triggers explicitly watch
+  `until_sold_out` as well as the other eligibility columns. PostgreSQL 17
+  assertions cover a single-column activation of an expired offer (both notice
+  channels fire once), a single-column switch on an already eligible offer
+  (deduplicated), and rejection of the reverse one-column switch when no valid
+  `ends_at` is supplied (no state change or extra notice). Existing paired
+  end-mode transitions continue to verify moderation status is preserved.
 - The lifecycle trigger function has no direct `EXECUTE` grant for client roles;
   PostgreSQL invokes it through the installed trigger.
 - Lifecycle privilege detection does not trust `request.jwt.claim.role` inside

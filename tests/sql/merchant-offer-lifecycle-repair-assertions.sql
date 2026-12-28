@@ -31,7 +31,15 @@ INSERT INTO public.offers (
  'عرض عادي','وصف عرض عادي',12,now()-interval '1 hour',now()+interval '1 day',false),
 ('20000000-0000-0000-0000-000000000011',
  '10000000-0000-0000-0000-000000000001','approved',
- 'عرض حتى النفاد','وصف عرض حتى النفاد',14,now()-interval '1 hour',NULL,true);
+ 'عرض حتى النفاد','وصف عرض حتى النفاد',14,now()-interval '1 hour',NULL,true),
+('20000000-0000-0000-0000-000000000014',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض منتهي قابل للاستعادة','وصف العرض المنتهي',17,
+ now()-interval '2 days',now()-interval '1 day',false),
+('20000000-0000-0000-0000-000000000015',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض نشط حتى النفاد','وصف العرض النشط',18,
+ now()-interval '1 hour',now()+interval '1 day',false);
 RESET ROLE;
 
 -- Notification triggers must be attached to all eligibility-changing columns.
@@ -57,8 +65,10 @@ BEGIN
   END IF;
   IF position('merchant_enabled' in v_favorite)=0
      OR position('merchant_deleted_at' in v_favorite)=0
+     OR position('until_sold_out' in v_favorite)=0
      OR position('merchant_enabled' in v_interest)=0
-     OR position('merchant_deleted_at' in v_interest)=0 THEN
+     OR position('merchant_deleted_at' in v_interest)=0
+     OR position('until_sold_out' in v_interest)=0 THEN
     RAISE EXCEPTION 'offer notification triggers are not bound to merchant visibility/deletion columns: %, %',
       v_favorite,v_interest;
   END IF;
@@ -162,6 +172,112 @@ BEGIN
   END IF;
 END
 $assert_reactivated_offer_notifications$;
+
+-- A one-column until_sold_out change must activate an expired offer and
+-- notify both audiences. The BEFORE lifecycle trigger normalizes ends_at,
+-- while the AFTER notification triggers must fire because the statement
+-- explicitly updates until_sold_out (not ends_at).
+DO $assert_expired_until_sold_out_silent_before_change$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.smart_notice_inbox_v1
+             WHERE event_key='offer:20000000-0000-0000-0000-000000000014')
+     OR EXISTS (SELECT 1 FROM nargis_growth_private.personal_interest_notifications_v1
+                WHERE event_key='personal-offer:20000000-0000-0000-0000-000000000014') THEN
+    RAISE EXCEPTION 'expired offer emitted a notice before becoming eligible';
+  END IF;
+END
+$assert_expired_until_sold_out_silent_before_change$;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers
+SET until_sold_out=true
+WHERE id='20000000-0000-0000-0000-000000000014';
+RESET ROLE;
+
+DO $assert_until_sold_out_only_column_reactivation$
+DECLARE
+  v_status text;
+  v_ends_at timestamptz;
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+BEGIN
+  SELECT status,ends_at INTO v_status,v_ends_at
+  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000014';
+  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
+    RAISE EXCEPTION 'single-column until_sold_out activation did not preserve approval and normalize ends_at';
+  END IF;
+  IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+      WHERE recipient_id=v_recipient AND app_role='resident'
+        AND event_key='offer:20000000-0000-0000-0000-000000000014')<>1 THEN
+    RAISE EXCEPTION 'single-column until_sold_out activation did not emit exactly one favorite notice';
+  END IF;
+  IF (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+      WHERE recipient_id=v_recipient
+        AND event_key='personal-offer:20000000-0000-0000-0000-000000000014')<>1 THEN
+    RAISE EXCEPTION 'single-column until_sold_out activation did not emit exactly one personal-interest notice';
+  END IF;
+END
+$assert_until_sold_out_only_column_reactivation$;
+
+-- An already eligible dated offer switched to until-sold-out by changing
+-- that column alone must not duplicate either notification.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers
+SET until_sold_out=true
+WHERE id='20000000-0000-0000-0000-000000000015';
+RESET ROLE;
+
+DO $assert_until_sold_out_eligible_dedupe$
+DECLARE
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+BEGIN
+  IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+      WHERE recipient_id=v_recipient AND app_role='resident'
+        AND event_key='offer:20000000-0000-0000-0000-000000000015')<>1
+     OR (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+      WHERE recipient_id=v_recipient
+        AND event_key='personal-offer:20000000-0000-0000-0000-000000000015')<>1 THEN
+    RAISE EXCEPTION 'eligible until_sold_out transition duplicated a notification';
+  END IF;
+END
+$assert_until_sold_out_eligible_dedupe$;
+
+-- The reverse one-column transition is invalid because the lifecycle guard
+-- requires a concrete future ends_at before until_sold_out can be disabled.
+-- It must be rejected atomically and must not emit a false notification.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_reverse_until_sold_out_only_column_rejected$
+DECLARE
+  v_denied boolean := false;
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+BEGIN
+  BEGIN
+    UPDATE public.offers
+    SET until_sold_out=false
+    WHERE id='20000000-0000-0000-0000-000000000015';
+  EXCEPTION WHEN check_violation THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'reverse one-column until_sold_out change should require a valid ends_at';
+  END IF;
+  IF (SELECT until_sold_out FROM public.offers
+      WHERE id='20000000-0000-0000-0000-000000000015') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'rejected reverse transition changed the persisted end mode';
+  END IF;
+  IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+      WHERE recipient_id=v_recipient AND app_role='resident'
+        AND event_key='offer:20000000-0000-0000-0000-000000000015')<>1
+     OR (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+      WHERE recipient_id=v_recipient
+        AND event_key='personal-offer:20000000-0000-0000-0000-000000000015')<>1 THEN
+    RAISE EXCEPTION 'rejected reverse transition emitted a duplicate or false notification';
+  END IF;
+END
+$assert_reverse_until_sold_out_only_column_rejected$;
+RESET ROLE;
 
 INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
 VALUES
