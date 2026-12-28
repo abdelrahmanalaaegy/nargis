@@ -59,21 +59,20 @@ async function navigationResponse(key,request){
  }
 }
 async function hdImageResponse(request,fallback){
- const c=await caches.open(CACHE);
- const cached=await c.match(request);
- if(cached)return cached;
+ let c=null;
+ try{c=await caches.open(CACHE);}catch{}
+ if(c)try{const cached=await c.match(request);if(cached)return cached;}catch{}
  const fallbackResponse=async()=>{
-  const hit=await c.match(fallback);
-  if(hit)return hit;
+  if(c)try{const hit=await c.match(fallback);if(hit)return hit;}catch{}
   try{
    const response=await fetch(fallback);
-   if(response.ok){try{await c.put(fallback,response.clone());}catch{}return response;}
+   if(response.ok){if(c)try{await c.put(fallback,response.clone());}catch{}return response;}
   }catch{}
   return null;
  };
  try{
   const response=await fetch(request);
-  if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}
+  if(response.ok){if(c)try{await c.put(request,response.clone());}catch{}return response;}
   return await fallbackResponse()||response;
  }catch(error){
   const offline=await fallbackResponse();
@@ -84,11 +83,11 @@ async function hdImageResponse(request,fallback){
 // Cache same-origin images only after the UI actually requests them. Optional artwork
 // must never make first install fail on slow or interrupted mobile connections.
 async function runtimeImageResponse(request){
- const c=await caches.open(CACHE);
- const hit=await c.match(request);
- if(hit)return hit;
+ let c=null;
+ try{c=await caches.open(CACHE);}catch{}
+ if(c)try{const hit=await c.match(request);if(hit)return hit;}catch{}
  const response=await fetch(request);
- if(response.ok&&!response.redirected&&/^image\//i.test(response.headers.get('content-type')||'')){
+ if(c&&response.ok&&!response.redirected&&/^image\//i.test(response.headers.get('content-type')||'')){
   try{await c.put(request,response.clone());}catch{}
  }
  return response;
