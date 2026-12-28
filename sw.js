@@ -58,7 +58,29 @@ async function navigationResponse(key,request){
   return new Response('<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>النرجس</title><h1>أنت غير متصل</h1><p>تعذر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.</p></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});
  }
 }
-async function hdImageResponse(request,fallback){const c=await caches.open(CACHE);const cached=await c.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}return await c.match(fallback)||response;}catch(error){const offline=await c.match(fallback);if(offline)return offline;throw error;}}
+async function hdImageResponse(request,fallback){
+ const c=await caches.open(CACHE);
+ const cached=await c.match(request);
+ if(cached)return cached;
+ const fallbackResponse=async()=>{
+  const hit=await c.match(fallback);
+  if(hit)return hit;
+  try{
+   const response=await fetch(fallback);
+   if(response.ok){try{await c.put(fallback,response.clone());}catch{}return response;}
+  }catch{}
+  return null;
+ };
+ try{
+  const response=await fetch(request);
+  if(response.ok){try{await c.put(request,response.clone());}catch{}return response;}
+  return await fallbackResponse()||response;
+ }catch(error){
+  const offline=await fallbackResponse();
+  if(offline)return offline;
+  throw error;
+ }
+}
 // Cache same-origin images only after the UI actually requests them. Optional artwork
 // must never make first install fail on slow or interrupted mobile connections.
 async function runtimeImageResponse(request){
