@@ -1,0 +1,154 @@
+\set ON_ERROR_STOP on
+BEGIN;
+
+-- 1) End-mode constraint and legacy data safety.
+DO $assert_constraint$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.offers'::regclass
+      AND conname='offers_check1'
+  ) THEN
+    RAISE EXCEPTION 'legacy offers_check1 constraint was not replaced';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.offers'::regclass
+      AND conname='offers_end_mode_v1_check'
+      AND contype='c'
+  ) THEN
+    RAISE EXCEPTION 'repair end-mode constraint is missing';
+  END IF;
+END
+$assert_constraint$;
+
+SET LOCAL request.jwt.claim.role='service_role';
+INSERT INTO public.offers (
+  id,business_id,status,title,description,price,starts_at,ends_at,until_sold_out
+) VALUES
+('20000000-0000-0000-0000-000000000010',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض عادي','وصف عرض عادي',12,now()-interval '1 hour',now()+interval '1 day',false),
+('20000000-0000-0000-0000-000000000011',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض حتى النفاد','وصف عرض حتى النفاد',14,now()-interval '1 hour',NULL,true);
+RESET request.jwt.claim.role;
+
+INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
+VALUES
+('20000000-0000-0000-0000-000000000010','UklGRlIAAABXRUJQVlA4','approved'),
+('20000000-0000-0000-0000-000000000011','UklGRlIAAABXRUJQVlA5','approved');
+
+-- 2) Public visibility excludes paused, deleted, expired, and unscheduled offers.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers
+SET merchant_enabled=false
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $assert_public_visibility$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010')
+     OR EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000010')
+  THEN
+    RAISE EXCEPTION 'paused offer or photo is publicly visible';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011')
+     OR NOT EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000011')
+  THEN
+    RAISE EXCEPTION 'enabled until-sold-out offer or photo is missing publicly';
+  END IF;
+END
+$assert_public_visibility$;
+RESET ROLE;
+
+-- 3) Merchant soft delete and owner denial after delete.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers SET merchant_deleted_at=now()
+WHERE id='20000000-0000-0000-0000-000000000011';
+
+DO $assert_delete_owner$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000011'
+      AND merchant_deleted_at is null
+  ) THEN
+    RAISE EXCEPTION 'merchant could not soft-delete the offer';
+  END IF;
+END
+$assert_delete_owner$;
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $assert_deleted_hidden$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011')
+     OR EXISTS (SELECT 1 FROM public.listing_photos_v5 WHERE offer_id='20000000-0000-0000-0000-000000000011')
+  THEN
+    RAISE EXCEPTION 'deleted offer or photo is publicly visible';
+  END IF;
+END
+$assert_deleted_hidden$;
+RESET ROLE;
+
+-- 4) Old offer SELECT policy names cannot remain alongside the repair.
+DO $assert_no_old_offer_policies$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='offers'
+      AND policyname IN ('offers_read_v2','offers_anon_read','offers_authenticated_read')
+  ) THEN
+    RAISE EXCEPTION 'legacy permissive offer policies remain';
+  END IF;
+END
+$assert_no_old_offer_policies$;
+
+-- 5) Catalog photo remains visible and not affected by offer lifecycle.
+INSERT INTO public.catalog_items (
+  id,business_id,status,merchant_deleted_at,admin_deleted_at,available
+) VALUES (
+  '30000000-0000-0000-0000-000000000002',
+  '10000000-0000-0000-0000-000000000001','approved',NULL,NULL,true
+);
+INSERT INTO public.listing_photos_v5 (catalog_id,image_b64,status)
+VALUES ('30000000-0000-0000-0000-000000000002','UklGRlIAAABXRUJQVlA6','approved');
+SET LOCAL ROLE anon;
+DO $assert_catalog_photo$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE catalog_id='30000000-0000-0000-0000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'catalog photo visibility was broken';
+  END IF;
+END
+$assert_catalog_photo$;
+RESET ROLE;
+
+-- 6) Trigger and notification functions are present and lifecycle-safe.
+DO $assert_triggers_notifications$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.offers'::regclass
+      AND tgname='guard_merchant_offer_lifecycle_v1'
+  ) THEN
+    RAISE EXCEPTION 'merchant lifecycle trigger is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='nargis_growth_private'
+      AND p.proname IN ('favorite_offer_v1','personal_interest_new_offer_v1')
+  ) THEN
+    RAISE EXCEPTION 'offer notification function is missing';
+  END IF;
+END
+$assert_triggers_notifications$;
+
+ROLLBACK;
