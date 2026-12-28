@@ -212,6 +212,47 @@ with check (
   )
 );
 
+-- nargis_deep_update_auth is a separate permissive UPDATE policy. PostgreSQL
+-- combines permissive policies with OR, so replacing offers_owner_update alone
+-- would leave this older broad policy able to authorize merchant updates.
+drop policy if exists nargis_deep_update_auth on public.offers;
+create policy nargis_deep_update_auth on public.offers
+for update to authenticated
+using (
+  exists (
+    select 1 from public.admin_members a
+    where a.user_id=(select auth.uid())
+  )
+  or (
+    merchant_deleted_at is null
+    and status<> 'suspended'
+    and exists (
+      select 1 from public.businesses b
+      where b.id=business_id
+        and b.owner_id=(select auth.uid())
+        and b.status='approved'
+        and b.deleted_at is null
+    )
+  )
+)
+with check (
+  exists (
+    select 1 from public.admin_members a
+    where a.user_id=(select auth.uid())
+  )
+  or (
+    merchant_deleted_at is null
+    and status<> 'suspended'
+    and exists (
+      select 1 from public.businesses b
+      where b.id=business_id
+        and b.owner_id=(select auth.uid())
+        and b.status='approved'
+        and b.deleted_at is null
+    )
+  )
+);
+
 drop policy if exists offers_admin_update on public.offers;
 create policy offers_admin_update on public.offers
 for update to authenticated
@@ -362,24 +403,6 @@ with check (
 
 -- Keep the private ad/photo reader aligned with offer lifecycle visibility.
 create schema if not exists nargis_ads_private;
-create schema if not exists nargis_public_lookup;
-
-do $repair_visible_business_lookup$
-begin
-  if to_regclass('nargis_public_lookup.visible_business_ids') is null
-     and to_regclass('public.businesses') is not null then
-    execute $view$
-      create view nargis_public_lookup.visible_business_ids
-      as
-      select b.id as business_id
-      from public.businesses b
-      where b.status='approved'
-        and b.deleted_at is null
-        and not b.paused
-    $view$;
-  end if;
-end
-$repair_visible_business_lookup$;
 
 create or replace function nargis_ads_private.can_read_listing_photo_v2(p_photo_id uuid)
 returns boolean
@@ -460,7 +483,9 @@ as $function$
 declare
   uid uuid := auth.uid();
 begin
-  if uid is null then return new; end if;
+  if uid is null then
+    return new;
+  end if;
 
   if tg_table_name='community_posts' then
     if new.kind='news'
@@ -489,7 +514,11 @@ begin
         new.status='approved';
       end if;
     elsif tg_table_name='entity_photos' then
-      new.status := case when new.post_id is not null then 'pending' else 'approved' end;
+      new.status:=case when new.post_id is not null then 'pending' else 'approved' end;
+    elsif tg_table_name='offers' then
+      if not exists(select 1 from public.admin_members where user_id=uid) then
+        new.status='pending';
+      end if;
     else
       new.status='approved';
     end if;
@@ -513,26 +542,21 @@ begin
     else
       new.status='pending';
     end if;
-  elsif tg_table_name='catalog_items' then
+  elsif tg_table_name in ('catalog_items','offers') then
     if new.business_id is distinct from old.business_id then
       raise exception 'parent cannot change' using errcode='42501';
     end if;
-    new.status := case when old.status='approved' then 'approved' else 'pending' end;
-  elsif tg_table_name='offers' then
-    if new.business_id is distinct from old.business_id then
-      raise exception 'parent cannot change' using errcode='42501';
-    end if;
-    if new.status='pending' then
+    if tg_table_name='offers' and new.status='pending' then
       new.status='pending';
     else
-      new.status := case when old.status='approved' then 'approved' else 'pending' end;
+      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
     end if;
   elsif tg_table_name='request_replies' then
     if new.business_id is distinct from old.business_id
        or new.post_id is distinct from old.post_id then
       raise exception 'parent cannot change' using errcode='42501';
     end if;
-    new.status := case when old.status='approved' then 'approved' else 'pending' end;
+    new.status:=case when old.status='approved' then 'approved' else 'pending' end;
   elsif tg_table_name='community_posts' then
     if new.author_id is distinct from old.author_id then
       raise exception 'author cannot change' using errcode='42501';
@@ -543,16 +567,18 @@ begin
     if new.kind='news' then
       new.status='pending';
     else
-      new.status := case when old.status='approved' then 'approved' else 'pending' end;
+      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
     end if;
   elsif tg_table_name='entity_photos' then
     if new.business_id is distinct from old.business_id
        or new.post_id is distinct from old.post_id then
       raise exception 'parent cannot change' using errcode='42501';
     end if;
-    new.status := case when new.post_id is not null then 'pending'
-                       when old.status='approved' then 'approved'
-                       else 'pending' end;
+    if new.post_id is not null then
+      new.status='pending';
+    else
+      new.status:=case when old.status='approved' then 'approved' else 'pending' end;
+    end if;
   else
     raise exception 'unexpected publication table';
   end if;

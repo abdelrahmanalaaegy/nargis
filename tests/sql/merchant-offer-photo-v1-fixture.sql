@@ -10,8 +10,108 @@ $roles$;
 
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS nargis_private;
+CREATE SCHEMA IF NOT EXISTS nargis_public_lookup;
+CREATE SCHEMA IF NOT EXISTS nargis_ads_private;
+CREATE SCHEMA IF NOT EXISTS nargis_growth_private;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT USAGE ON SCHEMA nargis_private TO authenticated;
+
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  END IF;
+END
+$roles$;
+
+CREATE TABLE public.app_sections (
+  id text PRIMARY KEY,
+  name text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
+  sort_order integer NOT NULL DEFAULT 100,
+  is_enabled boolean NOT NULL DEFAULT true,
+  revision bigint NOT NULL DEFAULT 1,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.app_sections(id,is_enabled) VALUES ('offers',true);
+
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY,
+  area_id text
+);
+CREATE TABLE public.favorites (
+  user_id uuid NOT NULL,
+  business_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id,business_id)
+);
+CREATE TABLE public.smart_notice_inbox_v1 (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient_id uuid,
+  app_role text,
+  event_key text,
+  title text,
+  body text,
+  destination text,
+  available_at timestamptz DEFAULT now(),
+  UNIQUE(recipient_id,app_role,event_key)
+);
+CREATE TABLE nargis_growth_private.personal_interest_notifications_v1 (
+  recipient_id uuid,
+  event_key text,
+  source_kind text,
+  source_id uuid,
+  title text,
+  body text,
+  destination text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(recipient_id,event_key)
+);
+CREATE TABLE nargis_growth_private.personal_search_signals_v1 (
+  user_id uuid,
+  area_id text,
+  topic text,
+  last_interacted_at timestamptz
+);
+
+CREATE OR REPLACE FUNCTION nargis_growth_private.auto_notice_v1(
+  p_user uuid,p_role text,p_key text,p_title text,p_body text,p_dest text,p_at timestamptz DEFAULT now()
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $$
+BEGIN
+  INSERT INTO public.smart_notice_inbox_v1(
+    recipient_id,app_role,event_key,title,body,destination,available_at
+  ) VALUES (
+    p_user,p_role,p_key,p_title,p_body,p_dest,p_at
+  ) ON CONFLICT(recipient_id,app_role,event_key) DO NOTHING;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION nargis_growth_private.personal_interest_category_v1(p_topic text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+AS $$ SELECT NULL::text $$;
+
+CREATE OR REPLACE FUNCTION nargis_growth_private.queue_personal_interest_notice_v1(
+  p_user uuid,p_event_key text,p_source_kind text,p_source_id uuid,
+  p_title text,p_body text,p_destination text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $$
+BEGIN
+  INSERT INTO nargis_growth_private.personal_interest_notifications_v1(
+    recipient_id,event_key,source_kind,source_id,title,body,destination
+  ) VALUES (
+    p_user,p_event_key,p_source_kind,p_source_id,p_title,p_body,p_destination
+  ) ON CONFLICT(recipient_id,event_key) DO NOTHING;
+END
+$$;
 
 
 CREATE TABLE public.businesses (
@@ -19,8 +119,22 @@ CREATE TABLE public.businesses (
   owner_id uuid NOT NULL,
   status text NOT NULL,
   deleted_at timestamptz,
-  paused boolean NOT NULL DEFAULT false
+  paused boolean NOT NULL DEFAULT false,
+  name text,
+  category_id text,
+  subcategory_id text,
+  area_id text
 );
+CREATE OR REPLACE VIEW nargis_public_lookup.visible_business_ids
+WITH (security_barrier=true)
+AS
+SELECT b.id AS business_id
+FROM public.businesses b
+WHERE b.status='approved'
+  AND b.deleted_at IS NULL
+  AND NOT b.paused;
+REVOKE ALL ON nargis_public_lookup.visible_business_ids FROM PUBLIC;
+GRANT SELECT ON nargis_public_lookup.visible_business_ids TO anon, authenticated;
 CREATE TABLE public.catalog_items (
   id uuid PRIMARY KEY,
   business_id uuid NOT NULL,
@@ -53,9 +167,33 @@ CREATE TABLE public.listing_photos_v5 (
   CHECK (num_nonnulls(catalog_id,offer_id)=1)
 );
 
+CREATE TABLE public.community_posts (
+  id uuid PRIMARY KEY,
+  author_id uuid,
+  kind text,
+  status text,
+  source text,
+  closed boolean NOT NULL DEFAULT false,
+  expires_at timestamptz
+);
+CREATE TABLE public.entity_photos (
+  id uuid PRIMARY KEY,
+  business_id uuid,
+  post_id uuid,
+  status text NOT NULL DEFAULT 'approved'
+);
+CREATE TABLE public.request_replies (
+  id uuid PRIMARY KEY,
+  business_id uuid,
+  post_id uuid,
+  status text NOT NULL DEFAULT 'pending'
+);
+
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listing_photos_v5 ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.businesses, public.catalog_items, public.offers TO anon, authenticated;
+GRANT SELECT, UPDATE ON public.community_posts, public.entity_photos, public.request_replies TO authenticated;
+GRANT ALL PRIVILEGES ON public.offers, public.listing_photos_v5 TO service_role;
 GRANT SELECT ON public.admin_members TO authenticated;
 GRANT INSERT(business_id,title,description,price,old_price,starts_at,ends_at),
       UPDATE(title,description,price,old_price,starts_at,ends_at,status)
@@ -99,6 +237,32 @@ CREATE POLICY offers_admin_update ON public.offers
 FOR UPDATE TO authenticated
 USING (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid())))
 WITH CHECK (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid())));
+CREATE POLICY nargis_deep_update_auth ON public.offers
+FOR UPDATE TO authenticated
+USING (
+  EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid()))
+  OR (
+    status <> 'suspended'
+    AND EXISTS (
+      SELECT 1 FROM public.businesses b
+      WHERE b.id=business_id
+        AND b.owner_id=(SELECT auth.uid())
+        AND b.status='approved'
+    )
+  )
+)
+WITH CHECK (
+  EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth.uid()))
+  OR (
+    status='pending'
+    AND EXISTS (
+      SELECT 1 FROM public.businesses b
+      WHERE b.id=business_id
+        AND b.owner_id=(SELECT auth.uid())
+        AND b.status='approved'
+    )
+  )
+);
 GRANT SELECT ON public.listing_photos_v5 TO anon, authenticated;
 GRANT INSERT, UPDATE ON public.listing_photos_v5 TO authenticated;
 

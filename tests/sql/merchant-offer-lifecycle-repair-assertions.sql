@@ -83,6 +83,76 @@ END
 $assert_delete_owner$;
 RESET ROLE;
 
+-- 3b) nargis_deep_update_auth no longer bypasses lifecycle locks.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.offers
+SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000011';
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $assert_anon_update_delete$
+DECLARE changed_rows integer;
+DECLARE update_denied boolean := false;
+DECLARE delete_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.offers SET merchant_enabled=false
+    WHERE id='20000000-0000-0000-0000-000000000010';
+  EXCEPTION WHEN insufficient_privilege THEN
+    update_denied := true;
+  END;
+  IF NOT update_denied THEN
+    GET DIAGNOSTICS changed_rows=ROW_COUNT;
+    IF changed_rows <> 0 THEN
+      RAISE EXCEPTION 'anon role changed an offer';
+    END IF;
+  END IF;
+
+  BEGIN
+    DELETE FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000010';
+  EXCEPTION WHEN insufficient_privilege THEN
+    delete_denied := true;
+  END;
+  IF NOT delete_denied THEN
+    GET DIAGNOSTICS changed_rows=ROW_COUNT;
+    IF changed_rows <> 0 THEN
+      RAISE EXCEPTION 'anon role deleted an offer';
+    END IF;
+  END IF;
+END
+$assert_anon_update_delete$;
+RESET ROLE;
+
+DO $assert_old_policy_replaced$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public'
+      AND tablename='offers'
+      AND policyname='nargis_deep_update_auth'
+      AND cmd='UPDATE'
+  ) THEN
+    RAISE EXCEPTION 'safe nargis_deep_update_auth replacement is missing';
+  END IF;
+END
+$assert_old_policy_replaced$;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers
+SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+UPDATE public.offers
+SET merchant_enabled=false
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
 SET LOCAL ROLE anon;
 DO $assert_deleted_hidden$
 BEGIN
@@ -150,5 +220,99 @@ BEGIN
   END IF;
 END
 $assert_triggers_notifications$;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_authenticated_insert_delete$
+DECLARE inserted_id uuid;
+DECLARE deleted_rows integer;
+DECLARE delete_denied boolean := false;
+BEGIN
+  INSERT INTO public.offers (
+    business_id,title,description,price,starts_at,ends_at,until_sold_out
+  ) VALUES (
+    '10000000-0000-0000-0000-000000000001',
+    'عرض إدخال','وصف إدخال العرض',16,
+    now(),now()+interval '1 day',false
+  ) RETURNING id INTO inserted_id;
+
+  IF inserted_id IS NULL THEN
+    RAISE EXCEPTION 'authenticated owner could not insert an offer';
+  END IF;
+
+  BEGIN
+    DELETE FROM public.offers WHERE id=inserted_id;
+  EXCEPTION WHEN insufficient_privilege THEN
+    delete_denied := true;
+  END;
+  IF NOT delete_denied THEN
+    GET DIAGNOSTICS deleted_rows=ROW_COUNT;
+    IF deleted_rows <> 0 THEN
+      RAISE EXCEPTION 'direct DELETE unexpectedly bypassed soft-delete lifecycle';
+    END IF;
+  END IF;
+END
+$assert_authenticated_insert_delete$;
+RESET ROLE;
+
+-- 7) v5_publication_guard keeps original behavior on its shared tables.
+DO $install_publication_guard$
+DECLARE tbl text;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'businesses','catalog_items','offers','community_posts','entity_photos','request_replies'
+  ] LOOP
+    EXECUTE format(
+      'drop trigger if exists nargis_v5_publication_guard on public.%I',
+      tbl
+    );
+    EXECUTE format(
+      'create trigger nargis_v5_publication_guard before insert or update on public.%I
+       for each row execute function nargis_private.v5_publication_guard()',
+      tbl
+    );
+  END LOOP;
+END
+$install_publication_guard$;
+
+INSERT INTO public.community_posts(
+  id,author_id,kind,status,source,closed,expires_at
+) VALUES (
+  '40000000-0000-0000-0000-000000000001',
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','news','pending','مصدر كامل',false,now()+interval '1 day'
+);
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+UPDATE public.community_posts
+SET source='مصدر معدل'
+WHERE id='40000000-0000-0000-0000-000000000001';
+
+UPDATE public.offers
+SET title='تعديل عرض يخضع للمراجعة'
+WHERE id='20000000-0000-0000-0000-000000000002';
+RESET ROLE;
+
+DO $assert_guard_shared_tables$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.offers'::regclass
+      AND tgname='nargis_v5_publication_guard'
+  ) THEN
+    RAISE EXCEPTION 'offer publication guard trigger is missing';
+  END IF;
+  IF (SELECT status FROM public.offers
+      WHERE id='20000000-0000-0000-0000-000000000002')
+     IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'offer content edit did not remain in moderation';
+  END IF;
+  IF (SELECT status FROM public.community_posts
+      WHERE id='40000000-0000-0000-0000-000000000001')
+     IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'news edit did not remain pending';
+  END IF;
+END
+$assert_guard_shared_tables$;
 
 ROLLBACK;
