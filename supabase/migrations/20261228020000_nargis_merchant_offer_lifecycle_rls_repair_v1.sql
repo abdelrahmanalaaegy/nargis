@@ -491,11 +491,10 @@ begin
     select distinct f.user_id
     from public.favorites f
     join public.businesses b on b.id=f.business_id
+    join nargis_public_lookup.visible_business_ids v on v.business_id=b.id
+    join public.app_sections section on section.id='offers' and section.is_enabled
     where f.business_id=new.business_id
       and f.created_at<=new.created_at
-      and b.status='approved'
-      and not b.paused
-      and b.deleted_at is null
       and f.user_id<>b.owner_id
     order by f.user_id
     limit 300
@@ -537,10 +536,9 @@ begin
   end if;
   select b.* into v_business
   from public.businesses b
-  where b.id=new.business_id
-    and b.status='approved'
-    and not b.paused
-    and b.deleted_at is null;
+  join nargis_public_lookup.visible_business_ids v on v.business_id=b.id
+  join public.app_sections section on section.id='offers' and section.is_enabled
+  where b.id=new.business_id;
   if v_business.id is null then
     return new;
   end if;
