@@ -238,6 +238,13 @@ $assert_triggers_notifications$;
 
 DO $assert_final_policy_metadata$
 BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='listing_photos_v5'
+      AND policyname='listing_photo_owner_insert_v1'
+  ) THEN
+    RAISE EXCEPTION 'duplicate owner photo insert policy is forbidden';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='offers'
