@@ -152,7 +152,10 @@ revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from p
 grant execute on function nargis_private.guard_merchant_offer_lifecycle_v1() to authenticated;
 
 drop trigger if exists guard_merchant_offer_lifecycle_v1 on public.offers;
-create trigger guard_merchant_offer_lifecycle_v1
+drop trigger if exists zz_guard_merchant_offer_lifecycle_v1 on public.offers;
+-- Run after nargis_v5_publication_guard so the merchant lifecycle decision
+-- remains final when both BEFORE UPDATE triggers are installed.
+create trigger zz_guard_merchant_offer_lifecycle_v1
 before insert or update on public.offers
 for each row execute function nargis_private.guard_merchant_offer_lifecycle_v1();
 
