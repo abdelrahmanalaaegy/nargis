@@ -323,6 +323,24 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+SET LOCAL request.jwt.claim.role='service_role';
+SET LOCAL request.jwt.claims='{"role":"service_role"}';
+DO $assert_no_claim_impersonation$
+BEGIN
+  BEGIN
+    UPDATE public.offers
+    SET title=repeat('Z',70), description=repeat('D',150)
+    WHERE id='20000000-0000-0000-0000-000000000010';
+  EXCEPTION WHEN check_violation THEN
+    RETURN;
+  END;
+  RAISE EXCEPTION 'authenticated user impersonated service_role through JWT claims';
+END
+$assert_no_claim_impersonation$;
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $assert_owner_copy_limits$
 BEGIN
   BEGIN
@@ -371,7 +389,7 @@ SET source='مصدر معدل'
 WHERE id='40000000-0000-0000-0000-000000000001';
 
 UPDATE public.offers
-SET title='تعديل عرض يخضع للمراجعة'
+SET title='تعديل عرض يخضع للمراجعة', status='pending'
 WHERE id='20000000-0000-0000-0000-000000000002';
 RESET ROLE;
 
