@@ -95,12 +95,27 @@ END
 $assert_delete_owner$;
 RESET ROLE;
 
--- 3b) nargis_deep_update_auth no longer bypasses lifecycle locks.
+-- 3b) A merchant-deleted offer cannot be restored through any permissive policy.
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-UPDATE public.offers
-SET merchant_enabled=true
-WHERE id='20000000-0000-0000-0000-000000000011';
+DO $assert_deleted_offer_update_denied$
+DECLARE changed_rows integer;
+BEGIN
+  UPDATE public.offers
+  SET merchant_enabled=true
+  WHERE id='20000000-0000-0000-0000-000000000011';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows<>0 THEN
+    RAISE EXCEPTION 'owner restored a merchant-deleted offer';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE offer_id='20000000-0000-0000-0000-000000000011'
+  ) THEN
+    RAISE EXCEPTION 'owner can read photos of a merchant-deleted offer';
+  END IF;
+END
+$assert_deleted_offer_update_denied$;
 RESET ROLE;
 
 SET LOCAL ROLE anon;
@@ -139,19 +154,29 @@ END
 $assert_anon_update_delete$;
 RESET ROLE;
 
-DO $assert_old_policy_replaced$
+DO $assert_update_policy_set$
 BEGIN
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public'
       AND tablename='offers'
       AND policyname='nargis_deep_update_auth'
-      AND cmd='UPDATE'
   ) THEN
-    RAISE EXCEPTION 'safe nargis_deep_update_auth replacement is missing';
+    RAISE EXCEPTION 'legacy permissive nargis_deep_update_auth policy must be removed';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='offers'
+      AND policyname='offers_owner_update' AND cmd='UPDATE'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='offers'
+      AND policyname='offers_admin_update' AND cmd='UPDATE'
+  ) THEN
+    RAISE EXCEPTION 'explicit owner/admin offer update policies are missing';
   END IF;
 END
-$assert_old_policy_replaced$;
+$assert_update_policy_set$;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
@@ -180,7 +205,7 @@ $assert_deleted_hidden$;
 RESET ROLE;
 
 -- 3c) Admin-deleted businesses are hidden from their owner, including through
--- the independent permissive nargis_deep_update_auth policy. Admin access remains.
+-- the legacy permissive UPDATE path. Admin access remains.
 UPDATE public.businesses
 SET admin_deleted_at=now()
 WHERE id='10000000-0000-0000-0000-000000000001';
@@ -195,6 +220,12 @@ BEGIN
     WHERE business_id='10000000-0000-0000-0000-000000000001'
   ) THEN
     RAISE EXCEPTION 'owner can read offers of an admin-deleted business';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE offer_id='20000000-0000-0000-0000-000000000010'
+  ) THEN
+    RAISE EXCEPTION 'owner can read photos of an admin-deleted business';
   END IF;
 
   UPDATE public.offers
@@ -218,6 +249,12 @@ BEGIN
     WHERE id='20000000-0000-0000-0000-000000000010'
   ) THEN
     RAISE EXCEPTION 'admin cannot read offers of an admin-deleted business';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE offer_id='20000000-0000-0000-0000-000000000010'
+  ) THEN
+    RAISE EXCEPTION 'admin cannot read photos of an admin-deleted business';
   END IF;
 
   UPDATE public.offers
