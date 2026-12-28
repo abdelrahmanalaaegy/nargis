@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const sw=fs.readFileSync('sw.js','utf8');
 
 test('service worker installation does not precache optional artwork or editorial photos',()=>{
@@ -45,4 +46,46 @@ test('high-density image failures fetch the lazy low-density fallback before fai
  assert.match(handler,/c\.match\(fallback\)/);
  assert.match(handler,/fetch\(fallback\)/);
  assert.match(handler,/response\.ok/);
+});
+
+function serviceWorkerFunction(name,nextMarker){
+ const start=sw.indexOf('async function '+name+'(');
+ const end=sw.indexOf(nextMarker,start);
+ assert.ok(start>=0&&end>start,name+' function exists');
+ return vm.runInNewContext('('+sw.slice(start,end).trim()+')');
+}
+function imageResponse(label){
+ return {label,ok:true,status:200,redirected:false,headers:{get:()=> 'image/webp'},clone(){return this;}};
+}
+
+test('optional image loads from network when opening Cache Storage fails',async()=>{
+ const request={url:'https://example.test/assets/optional.webp'};
+ const expected=imageResponse('network-image');
+ const calls=[];
+ const handler=serviceWorkerFunction('runtimeImageResponse','// Cache only versioned, build-generated JavaScript chunks');
+ const result=await handler.call({
+  caches:{open:async()=>{throw new Error('storage unavailable');}},
+  fetch:async value=>{calls.push(value);return expected;}
+ },request);
+ assert.equal(result,expected);
+ assert.deepEqual(calls,[request]);
+});
+
+test('high-density image falls back to network when Cache Storage fails',async()=>{
+ const request={url:'https://example.test/assets/editorial-hero-960.webp'};
+ const fallback='/assets/editorial-hero-640.webp';
+ const expected=imageResponse('fallback-image');
+ const calls=[];
+ const handler=serviceWorkerFunction('hdImageResponse','// Cache same-origin images only after');
+ const result=await handler.call({
+  caches:{open:async()=>{throw new Error('storage unavailable');}},
+  fetch:async value=>{
+   calls.push(value);
+   if(value===request)throw new Error('high-density request failed');
+   if(value===fallback)return expected;
+   throw new Error('unexpected request');
+  }
+ },request,fallback);
+ assert.equal(result,expected);
+ assert.deepEqual(calls,[request,fallback]);
 });
