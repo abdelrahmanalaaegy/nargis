@@ -186,7 +186,8 @@ WHERE b.status='approved'
     WHERE m.business_id=b.id AND s.is_enabled
   );
 REVOKE ALL ON nargis_public_lookup.visible_business_ids FROM PUBLIC;
-GRANT SELECT ON nargis_public_lookup.visible_business_ids TO anon, authenticated;
+GRANT USAGE ON SCHEMA nargis_public_lookup TO anon, authenticated;
+GRANT SELECT ON nargis_public_lookup.visible_business_ids TO anon;
 CREATE TABLE public.catalog_items (
   id uuid PRIMARY KEY,
   business_id uuid NOT NULL,
