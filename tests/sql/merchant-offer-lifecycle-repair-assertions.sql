@@ -179,6 +179,66 @@ END
 $assert_deleted_hidden$;
 RESET ROLE;
 
+-- 3c) Admin-deleted businesses are hidden from their owner, including through
+-- the independent permissive nargis_deep_update_auth policy. Admin access remains.
+SET LOCAL ROLE service_role;
+UPDATE public.businesses
+SET admin_deleted_at=now()
+WHERE id='10000000-0000-0000-0000-000000000001';
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_admin_deleted_business_owner_denied$
+DECLARE changed_rows integer;
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE business_id='10000000-0000-0000-0000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'owner can read offers of an admin-deleted business';
+  END IF;
+
+  UPDATE public.offers
+  SET merchant_enabled=false
+  WHERE business_id='10000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows<>0 THEN
+    RAISE EXCEPTION 'owner updated offers of an admin-deleted business';
+  END IF;
+END
+$assert_admin_deleted_business_owner_denied$;
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+DO $assert_admin_retains_deleted_business_access$
+DECLARE changed_rows integer;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000010'
+  ) THEN
+    RAISE EXCEPTION 'admin cannot read offers of an admin-deleted business';
+  END IF;
+
+  UPDATE public.offers
+  SET merchant_enabled=false
+  WHERE id='20000000-0000-0000-0000-000000000010';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows<>1 THEN
+    RAISE EXCEPTION 'admin cannot update offers of an admin-deleted business';
+  END IF;
+END
+$assert_admin_retains_deleted_business_access$;
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+UPDATE public.businesses
+SET admin_deleted_at=NULL
+WHERE id='10000000-0000-0000-0000-000000000001';
+RESET ROLE;
+
 -- 4) Old offer SELECT policy names cannot remain alongside the repair.
 DO $assert_no_old_offer_policies$
 BEGIN
