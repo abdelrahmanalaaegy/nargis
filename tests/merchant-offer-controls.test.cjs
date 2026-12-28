@@ -11,6 +11,7 @@ const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merch
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
 const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
 const seed=fs.readFileSync('tests/sql/merchant-offer-controls-v1-seed.sql','utf8');
+const adminModeration=fs.readFileSync('n07.js','utf8');
 
 test('merchant expiry reminders exclude paused, deleted, until-sold-out, and deleted-business offers',()=>{
  const start=runtime.indexOf("const offers=await api.rest('offers'");
