@@ -211,9 +211,9 @@ CREATE TABLE public.offers (
 -- Model the pre-repair production notification triggers. The repair migration
 -- must replace their column lists so merchant pause/delete transitions fire.
 CREATE OR REPLACE FUNCTION nargis_growth_private.favorite_offer_v1()
-RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RETURN NEW; END $;
+RETURNS trigger LANGUAGE plpgsql AS $stub$ BEGIN RETURN NEW; END $stub$;
 CREATE OR REPLACE FUNCTION nargis_growth_private.personal_interest_new_offer_v1()
-RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RETURN NEW; END $;
+RETURNS trigger LANGUAGE plpgsql AS $stub$ BEGIN RETURN NEW; END $stub$;
 CREATE TRIGGER growth_favorite_offer_v1
 AFTER INSERT OR UPDATE OF status ON public.offers
 FOR EACH ROW EXECUTE FUNCTION nargis_growth_private.favorite_offer_v1();
