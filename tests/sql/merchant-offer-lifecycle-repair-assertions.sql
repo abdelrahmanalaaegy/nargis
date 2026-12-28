@@ -34,6 +34,133 @@ INSERT INTO public.offers (
  'عرض حتى النفاد','وصف عرض حتى النفاد',14,now()-interval '1 hour',NULL,true);
 RESET ROLE;
 
+-- Notification triggers must be attached to all eligibility-changing columns.
+DO $assert_offer_notification_trigger_bindings$
+DECLARE
+  v_favorite text;
+  v_interest text;
+BEGIN
+  SELECT pg_get_triggerdef(t.oid) INTO v_favorite
+  FROM pg_trigger t
+  WHERE t.tgrelid='public.offers'::regclass
+    AND t.tgname='growth_favorite_offer_v1'
+    AND NOT t.tgisinternal
+    AND t.tgenabled='O';
+  SELECT pg_get_triggerdef(t.oid) INTO v_interest
+  FROM pg_trigger t
+  WHERE t.tgrelid='public.offers'::regclass
+    AND t.tgname='personal_interest_new_offer_v1'
+    AND NOT t.tgisinternal
+    AND t.tgenabled='O';
+  IF v_favorite IS NULL OR v_interest IS NULL THEN
+    RAISE EXCEPTION 'one or more offer notification triggers are missing or disabled';
+  END IF;
+  IF position('merchant_enabled' in v_favorite)=0
+     OR position('merchant_deleted_at' in v_favorite)=0
+     OR position('merchant_enabled' in v_interest)=0
+     OR position('merchant_deleted_at' in v_interest)=0 THEN
+    RAISE EXCEPTION 'offer notification triggers are not bound to merchant visibility/deletion columns: %, %',
+      v_favorite,v_interest;
+  END IF;
+END
+$assert_offer_notification_trigger_bindings$;
+
+-- Initial activation emits one notice through each channel.
+DO $assert_initial_offer_notifications$
+DECLARE
+  v_offer uuid := '20000000-0000-0000-0000-000000000010';
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+BEGIN
+  IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+      WHERE recipient_id=v_recipient AND app_role='resident'
+        AND event_key='offer:'||v_offer)<>1 THEN
+    RAISE EXCEPTION 'favorite-offer notification was not emitted exactly once';
+  END IF;
+  IF (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+      WHERE recipient_id=v_recipient AND event_key='personal-offer:'||v_offer)<>1 THEN
+    RAISE EXCEPTION 'personal-interest notification was not emitted exactly once';
+  END IF;
+END
+$assert_initial_offer_notifications$;
+
+-- An already-eligible offer update, pause/resume, and duplicate eligible
+-- status update must not create a second notification for the same offer.
+SET LOCAL ROLE service_role;
+UPDATE public.offers SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000010';
+UPDATE public.offers SET merchant_enabled=false
+WHERE id='20000000-0000-0000-0000-000000000010';
+UPDATE public.offers SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000010';
+
+-- Approved offers created while paused/deleted emit nothing until restored.
+INSERT INTO public.offers(
+  id,business_id,status,title,description,price,starts_at,ends_at,
+  merchant_enabled,merchant_deleted_at
+) VALUES
+('20000000-0000-0000-0000-000000000012',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض متوقف','وصف عرض متوقف',15,now()-interval '1 hour',now()+interval '1 day',
+ false,NULL),
+('20000000-0000-0000-0000-000000000013',
+ '10000000-0000-0000-0000-000000000001','approved',
+ 'عرض محذوف','وصف عرض محذوف',15,now()-interval '1 hour',now()+interval '1 day',
+ true,now());
+DO $assert_inactive_offers_silent$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.smart_notice_inbox_v1
+    WHERE event_key IN (
+      'offer:20000000-0000-0000-0000-000000000012',
+      'offer:20000000-0000-0000-0000-000000000013'
+    )
+  ) OR EXISTS (
+    SELECT 1 FROM nargis_growth_private.personal_interest_notifications_v1
+    WHERE event_key IN (
+      'personal-offer:20000000-0000-0000-0000-000000000012',
+      'personal-offer:20000000-0000-0000-0000-000000000013'
+    )
+  ) THEN
+    RAISE EXCEPTION 'paused or soft-deleted offers emitted notifications';
+  END IF;
+END
+$assert_inactive_offers_silent$;
+UPDATE public.offers SET merchant_enabled=true
+WHERE id='20000000-0000-0000-0000-000000000012';
+UPDATE public.offers SET merchant_deleted_at=NULL
+WHERE id='20000000-0000-0000-0000-000000000013';
+RESET ROLE;
+
+DO $assert_reactivated_offer_notifications$
+DECLARE
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+  v_id uuid;
+BEGIN
+  FOREACH v_id IN ARRAY ARRAY[
+    '20000000-0000-0000-0000-000000000012'::uuid,
+    '20000000-0000-0000-0000-000000000013'::uuid
+  ] LOOP
+    IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+        WHERE recipient_id=v_recipient AND app_role='resident'
+          AND event_key='offer:'||v_id)<>1 THEN
+      RAISE EXCEPTION 'favorite notification missing after reactivation for %',v_id;
+    END IF;
+    IF (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+        WHERE recipient_id=v_recipient AND event_key='personal-offer:'||v_id)<>1 THEN
+      RAISE EXCEPTION 'personal-interest notification missing after reactivation for %',v_id;
+    END IF;
+  END LOOP;
+  IF (SELECT count(*) FROM public.smart_notice_inbox_v1
+      WHERE recipient_id=v_recipient AND app_role='resident'
+        AND event_key='offer:20000000-0000-0000-0000-000000000010')<>1
+     OR (SELECT count(*) FROM nargis_growth_private.personal_interest_notifications_v1
+      WHERE recipient_id=v_recipient
+        AND event_key='personal-offer:20000000-0000-0000-0000-000000000010')<>1 THEN
+    RAISE EXCEPTION 'reactivating an already-notified offer created duplicate notices';
+  END IF;
+END
+$assert_reactivated_offer_notifications$;
+
 INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
 VALUES
 ('20000000-0000-0000-0000-000000000010','UklGRlIAAABXRUJQVlA4','approved'),
