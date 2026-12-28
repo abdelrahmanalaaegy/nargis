@@ -141,8 +141,10 @@ begin
 end
 $offer_lifecycle$;
 
-revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon;
-grant execute on function nargis_private.guard_merchant_offer_lifecycle_v1() to authenticated;
+-- Trigger functions are invoked by PostgreSQL's trigger machinery; client roles
+-- do not need direct EXECUTE access to this SECURITY DEFINER function.
+revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1()
+  from public, anon, authenticated, service_role;
 
 drop trigger if exists guard_merchant_offer_lifecycle_v1 on public.offers;
 drop trigger if exists zz_guard_merchant_offer_lifecycle_v1 on public.offers;
@@ -178,6 +180,24 @@ using (
     from public.app_sections s
     where s.id='offers'
       and s.is_enabled
+  )
+);
+
+-- The publication guard sets approved on INSERT, then the lifecycle guard
+-- (which runs later by trigger name) sets the final owner-created row to pending.
+-- RLS WITH CHECK observes that final row, so this policy must require pending.
+drop policy if exists offers_owner_insert on public.offers;
+create policy offers_owner_insert on public.offers
+for insert to authenticated
+with check (
+  status='pending'
+  and exists (
+    select 1 from public.businesses b
+    where b.id=offers.business_id
+      and b.owner_id=(select auth.uid())
+      and b.status='approved'
+      and b.deleted_at is null
+      and b.admin_deleted_at is null
   )
 );
 
