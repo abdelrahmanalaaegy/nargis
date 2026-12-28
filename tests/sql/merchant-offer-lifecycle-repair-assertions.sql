@@ -181,11 +181,9 @@ RESET ROLE;
 
 -- 3c) Admin-deleted businesses are hidden from their owner, including through
 -- the independent permissive nargis_deep_update_auth policy. Admin access remains.
-SET LOCAL ROLE service_role;
 UPDATE public.businesses
 SET admin_deleted_at=now()
 WHERE id='10000000-0000-0000-0000-000000000001';
-RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -233,11 +231,9 @@ END
 $assert_admin_retains_deleted_business_access$;
 RESET ROLE;
 
-SET LOCAL ROLE service_role;
 UPDATE public.businesses
 SET admin_deleted_at=NULL
 WHERE id='10000000-0000-0000-0000-000000000001';
-RESET ROLE;
 
 -- 4) Old offer SELECT policy names cannot remain alongside the repair.
 DO $assert_no_old_offer_policies$
