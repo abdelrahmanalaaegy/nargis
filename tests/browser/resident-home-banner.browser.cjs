@@ -1,11 +1,15 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const path = require('node:path');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4179';
+const origin = 'http://127.0.0.1:4180';
 const previewPath = '/tests/visual/resident-home-banner-preview.html';
-const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', '4179', '--strictPort'], { stdio: 'ignore', env: process.env });
+const server = spawn(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '4180', '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function waitForServer() {
@@ -16,7 +20,7 @@ async function waitForServer() {
     } catch {}
     await sleep(250);
   }
-  throw new Error('Resident home banner preview did not become ready');
+  throw new Error('Resident home banner preview did not become ready. Vite output: ' + serverOutput.slice(-4000));
 }
 
 (async () => {
