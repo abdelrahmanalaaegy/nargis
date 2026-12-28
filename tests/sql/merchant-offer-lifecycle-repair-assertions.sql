@@ -106,6 +106,7 @@ INSERT INTO public.offers(
  '10000000-0000-0000-0000-000000000001','approved',
  'عرض محذوف','وصف عرض محذوف',15,now()-interval '1 hour',now()+interval '1 day',
  true,now());
+RESET ROLE;
 DO $assert_inactive_offers_silent$
 BEGIN
   IF EXISTS (
@@ -125,6 +126,7 @@ BEGIN
   END IF;
 END
 $assert_inactive_offers_silent$;
+SET LOCAL ROLE service_role;
 UPDATE public.offers SET merchant_enabled=true
 WHERE id='20000000-0000-0000-0000-000000000012';
 UPDATE public.offers SET merchant_deleted_at=NULL
