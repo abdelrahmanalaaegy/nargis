@@ -155,6 +155,7 @@ $assert_anon_update_delete$;
 RESET ROLE;
 
 DO $assert_update_policy_set$
+DECLARE permissive_update_count integer;
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
@@ -174,6 +175,18 @@ BEGIN
       AND policyname='offers_admin_update' AND cmd='UPDATE'
   ) THEN
     RAISE EXCEPTION 'explicit owner/admin offer update policies are missing';
+  END IF;
+
+  SELECT count(*) INTO permissive_update_count
+  FROM pg_policies
+  WHERE schemaname='public'
+    AND tablename='offers'
+    AND cmd='UPDATE'
+    AND permissive='PERMISSIVE'
+    AND 'authenticated'=ANY(roles);
+  IF permissive_update_count<>2 THEN
+    RAISE EXCEPTION 'expected exactly two explicit authenticated UPDATE policies, found %',
+      permissive_update_count;
   END IF;
 END
 $assert_update_policy_set$;
