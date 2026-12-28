@@ -489,9 +489,15 @@ begin
   then
     return new;
   end if;
+  -- Suppress only edits to an offer that was already publicly eligible.
+  -- A paused, soft-deleted, not-yet-started, or expired offer may become
+  -- eligible again and must pass through this notification path.
   if tg_op='UPDATE'
      and old.status='approved'
+     and old.starts_at<=now()
+     and (old.until_sold_out or old.ends_at>now())
      and old.merchant_enabled is distinct from false
+     and old.merchant_deleted_at is null
   then
     return new;
   end if;
@@ -519,6 +525,13 @@ $function$;
 
 revoke all on function nargis_growth_private.favorite_offer_v1() from public,anon,authenticated;
 
+-- Re-fire when public eligibility changes, not only when moderation status changes.
+drop trigger if exists growth_favorite_offer_v1 on public.offers;
+create trigger growth_favorite_offer_v1
+after insert or update of status, starts_at, ends_at, merchant_enabled, merchant_deleted_at
+on public.offers
+for each row execute function nargis_growth_private.favorite_offer_v1();
+
 create or replace function nargis_growth_private.personal_interest_new_offer_v1()
 returns trigger
 language plpgsql
@@ -535,10 +548,14 @@ begin
   then
     return new;
   end if;
+  -- Match favorite_offer_v1: skip only when the old row was already
+  -- publicly eligible. Reactivation after pause or soft-delete must proceed.
   if tg_op='UPDATE'
      and old.status='approved'
      and old.starts_at<=now()
      and (old.until_sold_out or old.ends_at>now())
+     and old.merchant_enabled is distinct from false
+     and old.merchant_deleted_at is null
   then
     return new;
   end if;
@@ -574,3 +591,10 @@ $function$;
 
 revoke all on function nargis_growth_private.personal_interest_new_offer_v1()
   from public,anon,authenticated;
+
+-- Include merchant visibility/deletion transitions so reactivation is observable.
+drop trigger if exists personal_interest_new_offer_v1 on public.offers;
+create trigger personal_interest_new_offer_v1
+after insert or update of status, starts_at, ends_at, merchant_enabled, merchant_deleted_at
+on public.offers
+for each row execute function nargis_growth_private.personal_interest_new_offer_v1();
