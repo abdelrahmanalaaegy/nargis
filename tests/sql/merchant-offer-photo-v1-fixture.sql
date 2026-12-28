@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION nargis_growth_private.personal_interest_category_v1(p
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
-AS $$ SELECT NULL::text $$;
+AS $ SELECT p_topic $;
 
 CREATE OR REPLACE FUNCTION nargis_growth_private.queue_personal_interest_notice_v1(
   p_user uuid,p_event_key text,p_source_kind text,p_source_id uuid,
@@ -207,6 +207,19 @@ CREATE TABLE public.offers (
   ends_at timestamptz NOT NULL,
   CONSTRAINT offers_ends_at_check CHECK (ends_at > starts_at)
 );
+
+-- Model the pre-repair production notification triggers. The repair migration
+-- must replace their column lists so merchant pause/delete transitions fire.
+CREATE OR REPLACE FUNCTION nargis_growth_private.favorite_offer_v1()
+RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RETURN NEW; END $;
+CREATE OR REPLACE FUNCTION nargis_growth_private.personal_interest_new_offer_v1()
+RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RETURN NEW; END $;
+CREATE TRIGGER growth_favorite_offer_v1
+AFTER INSERT OR UPDATE OF status ON public.offers
+FOR EACH ROW EXECUTE FUNCTION nargis_growth_private.favorite_offer_v1();
+CREATE TRIGGER personal_interest_new_offer_v1
+AFTER INSERT OR UPDATE OF status, starts_at, ends_at ON public.offers
+FOR EACH ROW EXECUTE FUNCTION nargis_growth_private.personal_interest_new_offer_v1();
 CREATE TABLE public.admin_members (user_id uuid PRIMARY KEY);
 CREATE TABLE public.listing_photos_v5 (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -409,6 +422,21 @@ INSERT INTO public.admin_members (user_id) VALUES ('cccccccc-cccc-cccc-cccc-cccc
 INSERT INTO public.businesses (id,owner_id,status,deleted_at,paused) VALUES
 ('10000000-0000-0000-0000-000000000001','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','approved',NULL,false),
 ('10000000-0000-0000-0000-000000000002','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','approved',NULL,false);
+UPDATE public.businesses
+SET category_id='food', area_id='nargis-1'
+WHERE id='10000000-0000-0000-0000-000000000001';
+
+-- A resident who both favorited the business and recently searched its category.
+INSERT INTO public.profiles(id,area_id)
+VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd','nargis-1');
+INSERT INTO public.favorites(user_id,business_id,created_at)
+VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd',
+        '10000000-0000-0000-0000-000000000001',now()-interval '2 days');
+INSERT INTO nargis_growth_private.personal_search_signals_v1(
+  user_id,area_id,topic,last_interacted_at
+) VALUES (
+  'dddddddd-dddd-dddd-dddd-dddddddddddd','nargis-1','food',now()
+);
 
 INSERT INTO public.catalog_items (id,business_id,status,merchant_deleted_at,admin_deleted_at,available) VALUES
 ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','approved',NULL,now(),true);
