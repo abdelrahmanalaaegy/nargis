@@ -204,7 +204,7 @@ for select to authenticated
 using (
   exists (
     select 1 from public.businesses b
-    where b.id=business_id
+    where b.id=offers.business_id
       and b.owner_id=(select auth.uid())
       and b.deleted_at is null
       and b.admin_deleted_at is null
@@ -229,11 +229,10 @@ using (
   and status<> 'suspended'
   and exists (
     select 1 from public.businesses b
-    where b.id=business_id
+    where b.id=offers.business_id
       and b.owner_id=(select auth.uid())
       and b.status='approved'
       and b.deleted_at is null
-      and b.admin_deleted_at is null
       and b.admin_deleted_at is null
   )
 )
@@ -241,11 +240,10 @@ with check (
   status<> 'suspended'
   and exists (
     select 1 from public.businesses b
-    where b.id=business_id
+    where b.id=offers.business_id
       and b.owner_id=(select auth.uid())
       and b.status='approved'
       and b.deleted_at is null
-      and b.admin_deleted_at is null
       and b.admin_deleted_at is null
   )
 );
@@ -266,10 +264,11 @@ using (
     and status<> 'suspended'
     and exists (
       select 1 from public.businesses b
-      where b.id=business_id
+      where b.id=offers.business_id
         and b.owner_id=(select auth.uid())
         and b.status='approved'
         and b.deleted_at is null
+        and b.admin_deleted_at is null
     )
   )
 )
@@ -283,10 +282,11 @@ with check (
     and status<> 'suspended'
     and exists (
       select 1 from public.businesses b
-      where b.id=business_id
+      where b.id=offers.business_id
         and b.owner_id=(select auth.uid())
         and b.status='approved'
         and b.deleted_at is null
+        and b.admin_deleted_at is null
     )
   )
 );
