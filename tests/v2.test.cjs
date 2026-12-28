@@ -148,7 +148,7 @@ test('V2 brand assets retain the approved flower and distinct role motifs',()=>{
     for(const suffix of ['icon.svg','maskable.svg','maskable-192.png','maskable-512.png']){const obsolete=`assets/brand/${role}-${suffix}`;assert.ok(!fs.existsSync(obsolete),'obsolete asset '+obsolete);assert.ok(!read('sw.js').includes(obsolete));}
     const manifest=JSON.parse(read(role==='resident'?'manifest.webmanifest':role==='business'?'business.webmanifest':'control.webmanifest'));
     assert.deepEqual(manifest.icons,[192,512].map(size=>({src:`assets/brand/${role}-install-v2-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})));
-    for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');assert.ok(read('sw.js').includes('./'+path));}
+    for(const size of [192,512]){const path=`assets/brand/${role}-install-v2-${size}.png`;const png=fs.readFileSync(path);assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);assert.equal(png[25],6,'RGBA PNG');if(size===192)assert.ok(read('sw.js').includes('./'+path));else assert.equal(read('sw.js').includes('./'+path),false,'large install icons are not part of the startup cache');}
   }
   assert.match(read('assets/brand/resident-full.svg'),/زهرة النرجس وبيت الحي/);
   assert.match(read('assets/brand/business-full.svg'),/نشاط محلي/);
@@ -181,7 +181,7 @@ test('V4 preserves reference art assets and role brand motifs',()=>{const app=re
 test('visual lock live cards guard contact and favorite actions from demo data',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/resident-catalog-shared.jsx'),legacy=read('reference-ui.js');assert.match(app,/!row.demo\?window.nargisPublicContactLinks/);assert.match(legacy,/publicPhone:demo\?'':String\(row.public_phone/);assert.match(legacy,/if\(!validId\(id\)\|\|demoOn\(\)\)return 'invalid'/);assert.match(app,/lock-card-actions/);assert.match(app,/window.nargisSaveFavorite/);});
 
 
-test('live records are the default and visual assets are cached only as static files',()=>{assert.match(read('demo.js'),/storage.get\('nargis-demo',false\)===true/);assert.match(read('src/resident-home-workspace.jsx'),/nargis-demo-change/);for(const n of ['category-basket','resident-logo','business-symbol','control-symbol','hero-food'])assert.ok(read('sw.js').includes('assets/visual-lock/'+n+'.webp'));assert.match(read('reference-ui.js'),/lock-auth-brand/);});
+test('live records are the default and visual assets are cached only as static files',()=>{assert.match(read('demo.js'),/storage.get\('nargis-demo',false\)===true/);assert.match(read('src/resident-home-workspace.jsx'),/nargis-demo-change/);assert.match(read('sw.js'),/runtimeImageResponse/);assert.ok(read('sw.js').includes("u.pathname.includes('/assets/')"));assert.match(read('reference-ui.js'),/lock-auth-brand/);});
 
 
 test('all role shells retain the shared region control without exposing it outside resident app',()=>{const app=read('src/main.jsx')+read('src/business-workspace.jsx');assert.match(app,/ref-region-wrap" hidden=\{role!=='resident'\}/);assert.match(app,/id="region"/);assert.match(read('src/visual-lock.css'),/ref-region-wrap\[hidden\]\{display:none!important\}/);});
