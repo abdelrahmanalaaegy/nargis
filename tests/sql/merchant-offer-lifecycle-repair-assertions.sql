@@ -470,8 +470,9 @@ $assert_authenticated_insert_delete$;
 -- until_sold_out is an end-mode control, not an offer-copy edit: switching
 -- modes with the matching ends_at value must preserve an already-approved row.
 DO $assert_until_sold_out_mode_switch$
-DECLARE v_status text;
-DECLARE v_ends_at timestamptz;
+DECLARE
+  v_status text;
+  v_ends_at timestamptz;
 BEGIN
   UPDATE public.offers
   SET until_sold_out=false, ends_at=now()+interval '2 days'
