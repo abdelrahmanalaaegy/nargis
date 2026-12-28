@@ -10,6 +10,8 @@ on:
       - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
       - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
       - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql'
+      - 'tests/sql/merchant-authenticated-business-lookup-assertions.sql'
       - 'tests/sql/merchant-offer-controls-v1-*.sql'
       - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
@@ -23,6 +25,8 @@ on:
       - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
       - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
       - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql'
+      - 'tests/sql/merchant-authenticated-business-lookup-assertions.sql'
       - 'tests/sql/merchant-offer-controls-v1-*.sql'
       - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
@@ -86,6 +90,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
+      - name: Apply authenticated public-business lookup grant
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql
+      - name: Verify authenticated public-business lookup access
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-authenticated-business-lookup-assertions.sql
       - name: Verify merchant offer lifecycle and resident visibility
         if: hashFiles('tests/sql/merchant-offer-controls-v1-assertions.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
