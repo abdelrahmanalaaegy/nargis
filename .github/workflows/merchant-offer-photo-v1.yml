@@ -7,9 +7,9 @@ on:
       - 'supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql'
       - 'supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql'
       - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
-      - 'supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql'
-      - 'supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql'
-      - 'supabase/migrations/20261228020000_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
+      - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
+      - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
       - 'tests/sql/merchant-offer-controls-v1-*.sql'
       - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
@@ -20,9 +20,9 @@ on:
       - 'supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql'
       - 'supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql'
       - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
-      - 'supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql'
-      - 'supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql'
-      - 'supabase/migrations/20261228020000_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
+      - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
+      - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
       - 'tests/sql/merchant-offer-controls-v1-*.sql'
       - 'tests/sql/merchant-offer-photo-v1-*.sql'
       - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
@@ -73,19 +73,19 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228000000_nargis_offer_photo_pending_owner_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql
       - name: Verify owner access and public moderation boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
       - name: Seed lifecycle-specific offer and photo
         if: hashFiles('tests/sql/merchant-offer-controls-v1-seed.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-seed.sql
       - name: Apply merchant offer lifecycle migration
-        if: hashFiles('supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql') != ''
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228010000_nargis_merchant_offer_controls_v1.sql
+        if: hashFiles('supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql
       - name: Apply and reapply independent lifecycle RLS repair
         run: |
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228020000_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228020000_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
       - name: Verify merchant offer lifecycle and resident visibility
         if: hashFiles('tests/sql/merchant-offer-controls-v1-assertions.sql') != ''
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
