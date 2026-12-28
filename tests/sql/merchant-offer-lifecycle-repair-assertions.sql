@@ -22,7 +22,7 @@ BEGIN
 END
 $assert_constraint$;
 
-SET LOCAL request.jwt.claim.role='service_role';
+SET LOCAL ROLE service_role;
 INSERT INTO public.offers (
   id,business_id,status,title,description,price,starts_at,ends_at,until_sold_out
 ) VALUES
@@ -32,7 +32,7 @@ INSERT INTO public.offers (
 ('20000000-0000-0000-0000-000000000011',
  '10000000-0000-0000-0000-000000000001','approved',
  'عرض حتى النفاد','وصف عرض حتى النفاد',14,now()-interval '1 hour',NULL,true);
-RESET request.jwt.claim.role;
+RESET ROLE;
 
 INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
 VALUES
@@ -531,25 +531,57 @@ WHERE id='20000000-0000-0000-0000-000000000010';
 RESET ROLE;
 RESET request.jwt.claim.role;
 
+-- Re-approve the offer, then attempt to impersonate service_role by
+-- forging both supported JWT claim GUCs from an authenticated session.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 SET LOCAL request.jwt.claim.role='service_role';
 SET LOCAL request.jwt.claims='{"role":"service_role"}';
+UPDATE public.offers
+SET title='تعديل مزوّر لا يتجاوز المراجعة'
+WHERE id='20000000-0000-0000-0000-000000000010';
 DO $assert_no_claim_impersonation$
 BEGIN
-  BEGIN
-    UPDATE public.offers
-    SET title=repeat('Z',70), description=repeat('D',150)
-    WHERE id='20000000-0000-0000-0000-000000000010';
-  EXCEPTION WHEN check_violation THEN
-    RETURN;
-  END;
-  RAISE EXCEPTION 'authenticated user impersonated service_role through JWT claims';
+  IF (SELECT status FROM public.offers
+      WHERE id='20000000-0000-0000-0000-000000000010')
+     IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'authenticated JWT-claim forgery bypassed offer moderation';
+  END IF;
 END
 $assert_no_claim_impersonation$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claims;
+
+-- A real database service_role must retain its intended trusted lifecycle
+-- bypass; this is based on SET ROLE, not request JWT claim text.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+RESET request.jwt.claim.role;
+UPDATE public.offers
+SET title='تعديل موثوق من service role'
+WHERE id='20000000-0000-0000-0000-000000000010';
+DO $assert_real_service_role_lifecycle$
+BEGIN
+  IF (SELECT status FROM public.offers
+      WHERE id='20000000-0000-0000-0000-000000000010')
+     IS DISTINCT FROM 'approved' THEN
+    RAISE EXCEPTION 'real service_role lost its intended lifecycle bypass';
+  END IF;
+END
+$assert_real_service_role_lifecycle$;
+RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
