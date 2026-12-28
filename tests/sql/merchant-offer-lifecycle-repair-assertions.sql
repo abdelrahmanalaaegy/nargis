@@ -251,7 +251,6 @@ SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $assert_reverse_until_sold_out_only_column_rejected$
 DECLARE
   v_denied boolean := false;
-  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 BEGIN
   BEGIN
     UPDATE public.offers
@@ -267,6 +266,17 @@ BEGIN
       WHERE id='20000000-0000-0000-0000-000000000015') IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'rejected reverse transition changed the persisted end mode';
   END IF;
+END
+$assert_reverse_until_sold_out_only_column_rejected$;
+RESET ROLE;
+
+-- Inspect notification tables as the fixture owner, not as the merchant.
+-- This keeps the test focused on the UPDATE permission boundary without
+-- granting authenticated access to the private notification schema.
+DO $assert_reverse_until_sold_out_emitted_no_notice$
+DECLARE
+  v_recipient uuid := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+BEGIN
   IF (SELECT count(*) FROM public.smart_notice_inbox_v1
       WHERE recipient_id=v_recipient AND app_role='resident'
         AND event_key='offer:20000000-0000-0000-0000-000000000015')<>1
@@ -276,8 +286,7 @@ BEGIN
     RAISE EXCEPTION 'rejected reverse transition emitted a duplicate or false notification';
   END IF;
 END
-$assert_reverse_until_sold_out_only_column_rejected$;
-RESET ROLE;
+$assert_reverse_until_sold_out_emitted_no_notice$;
 
 INSERT INTO public.listing_photos_v5 (offer_id,image_b64,status)
 VALUES
