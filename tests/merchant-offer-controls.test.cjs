@@ -11,6 +11,7 @@ const migration=fs.readFileSync('supabase/migrations/20261228010000_nargis_merch
 const assertions=fs.readFileSync('tests/sql/merchant-offer-controls-v1-assertions.sql','utf8');
 const fixture=fs.readFileSync('tests/sql/merchant-offer-photo-v1-fixture.sql','utf8');
 const seed=fs.readFileSync('tests/sql/merchant-offer-controls-v1-seed.sql','utf8');
+const adminModeration=fs.readFileSync('n07.js','utf8');
 
 test('merchant expiry reminders exclude paused, deleted, until-sold-out, and deleted-business offers',()=>{
  const start=runtime.indexOf("const offers=await api.rest('offers'");
@@ -125,4 +126,31 @@ test('new authenticated merchants can insert both offer end modes and legacy off
  assert.match(legacy,/maxlength="\$\{offer\?140:500\}"/);
  assert.match(legacy,/length>50[\s\S]*length<5[\s\S]*length>140/);
  assert.match(runtime,/title\.length>50\|\|description\.length<5\|\|description\.length>140/);
+});
+test('admin offer merchant state helper returns the correct lifecycle label for each real state',()=>{
+ const start=adminModeration.indexOf('function offerMerchantState07(row){');
+ const end=adminModeration.indexOf('\nfunction moderationSpec',start);
+ assert.ok(start>=0&&end>start,'offerMerchantState07 implementation must be present');
+ const evaluate= vm.runInNewContext(adminModeration.slice(start,end)+'; offerMerchantState07');
+ const now=Date.now();
+ const cases=[
+  [{merchant_deleted_at:new Date(now).toISOString(),merchant_enabled:false,until_sold_out:true},'حذفه التاجر'],
+  [{merchant_enabled:false,until_sold_out:true},'أوقفه التاجر'],
+  [{merchant_enabled:true,until_sold_out:true,ends_at:new Date(now-86400000).toISOString()},'حتى نفاد الكمية'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:new Date(now-86400000).toISOString()},'انتهى تاريخ العرض'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:new Date(now+86400000).toISOString()},'مفعّل لدى التاجر'],
+  [{merchant_enabled:true,until_sold_out:false,ends_at:null},'مفعّل لدى التاجر']
+ ];
+ for(const [row,expected] of cases)assert.equal(evaluate(row),expected);
+});
+
+test('admin offer moderation shows merchant lifecycle state separately from moderation',()=>{
+ assert.match(adminModeration,/merchant_enabled,merchant_deleted_at,until_sold_out/);
+ assert.match(adminModeration,/function offerMerchantState07/);
+ assert.match(adminModeration,/حالة التاجر:/);
+ assert.match(adminModeration,/حذفه التاجر/);
+ assert.match(adminModeration,/أوقفه التاجر/);
+ assert.match(adminModeration,/حتى نفاد الكمية/);
+ assert.match(adminModeration,/انتهى تاريخ العرض/);
+ assert.match(adminModeration,/return 'مفعّل لدى التاجر'/);
 });
