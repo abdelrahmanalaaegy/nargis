@@ -25,6 +25,10 @@ repairs the offer lifecycle changes introduced by PR #267 and PR #268.
 
 ## Safety
 
-The migration is additive and idempotent. It does not modify old migrations,
-does not disable RLS, does not grant service roles to client roles, and does
-not delete existing offer or photo rows.
+This is a new forward-only migration that runs after
+`20261228010000_nargis_merchant_offer_controls_v1.sql`. It is idempotent and
+does not rewrite earlier migration files. It replaces only the named offer
+and photo policies/functions/triggers needed for the repair, removes the
+legacy permissive offer UPDATE path, does not disable RLS, does not grant
+service-role privileges to client roles, and does not delete offer or photo
+rows.
