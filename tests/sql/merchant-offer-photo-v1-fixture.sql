@@ -203,6 +203,7 @@ CREATE TABLE public.offers (
   description text NOT NULL DEFAULT 'وصف تجريبي مناسب',
   price numeric(12,2) NOT NULL DEFAULT 10,
   old_price numeric(12,2),
+  created_at timestamptz NOT NULL DEFAULT now(),
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL,
   CONSTRAINT offers_ends_at_check CHECK (ends_at > starts_at)
