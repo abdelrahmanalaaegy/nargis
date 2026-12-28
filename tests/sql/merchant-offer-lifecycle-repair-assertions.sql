@@ -235,6 +235,29 @@ UPDATE public.businesses
 SET admin_deleted_at=NULL
 WHERE id='10000000-0000-0000-0000-000000000001';
 
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+DO $assert_healthy_business_owner_access_preserved$
+DECLARE changed_rows integer;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id='20000000-0000-0000-0000-000000000010'
+  ) THEN
+    RAISE EXCEPTION 'owner cannot read offer after business admin-delete marker is cleared';
+  END IF;
+
+  UPDATE public.offers
+  SET title='عرض سليم بعد استعادة النشاط'
+  WHERE id='20000000-0000-0000-0000-000000000010';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows<>1 THEN
+    RAISE EXCEPTION 'owner cannot update offer after business admin-delete marker is cleared';
+  END IF;
+END
+$assert_healthy_business_owner_access_preserved$;
+RESET ROLE;
+
 -- 4) Old offer SELECT policy names cannot remain alongside the repair.
 DO $assert_no_old_offer_policies$
 BEGIN
