@@ -398,7 +398,8 @@ as $function$
     and num_nonnulls(p_catalog_id,p_offer_id)=1
     and (
       exists (
-        select 1 from public.catalog_items c
+        select 1
+        from public.catalog_items c
         join public.businesses b on b.id=c.business_id
         where c.id=p_catalog_id
           and c.status in ('pending','approved','rejected')
@@ -410,7 +411,8 @@ as $function$
           and b.owner_id=(select auth.uid())
       )
       or exists (
-        select 1 from public.offers o
+        select 1
+        from public.offers o
         join public.businesses b on b.id=o.business_id
         where o.id=p_offer_id
           and o.status in ('pending','approved','rejected')
@@ -426,14 +428,16 @@ $function$;
 revoke all on function nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid) from public, anon;
 grant execute on function nargis_private.can_manage_listing_photo_parent_v1(uuid,uuid) to authenticated;
 
-drop policy if exists listing_photo_insert_v5 on public.listing_photos_v5;
 drop policy if exists listing_photo_owner_insert_v1 on public.listing_photos_v5;
+drop policy if exists listing_photo_insert_v5 on public.listing_photos_v5;
 create policy listing_photo_insert_v5 on public.listing_photos_v5
 for insert to authenticated
 with check (
   status='approved'
   and nargis_private.can_manage_listing_photo_parent_v1(catalog_id,offer_id)
 );
+
+drop policy if exists listing_photo_insert_catalog_v1 on public.listing_photos_v5;
 
 drop policy if exists listing_photo_update_v5 on public.listing_photos_v5;
 create policy listing_photo_update_v5 on public.listing_photos_v5
