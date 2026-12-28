@@ -1,12 +1,14 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 
-const component = readFileSync(new URL('../src/resident-new-year.jsx', import.meta.url), 'utf8');
-const styles = readFileSync(new URL('../src/resident-new-year.css', import.meta.url), 'utf8');
-const residentHome = readFileSync(new URL('../src/resident-home-workspace.jsx', import.meta.url), 'utf8');
-const businessHome = readFileSync(new URL('../src/business-home-workspace.jsx', import.meta.url), 'utf8');
-const controlHome = readFileSync(new URL('../src/control-home-workspace.jsx', import.meta.url), 'utf8');
+const root = path.join(__dirname, '..');
+const component = readFileSync(path.join(root, 'src/resident-new-year.jsx'), 'utf8');
+const styles = readFileSync(path.join(root, 'src/resident-new-year.css'), 'utf8');
+const residentHome = readFileSync(path.join(root, 'src/resident-home-workspace.jsx'), 'utf8');
+const businessHome = readFileSync(path.join(root, 'src/business-home-workspace.jsx'), 'utf8');
+const controlHome = readFileSync(path.join(root, 'src/control-home-workspace.jsx'), 'utf8');
 
 test('New Year banner is mounted only in the resident home route', () => {
   assert.match(residentHome, /import ResidentNewYearBanner from ['"]\.\/resident-new-year\.jsx['"]/);
