@@ -13,6 +13,9 @@ const controlHome = readFileSync(path.join(root, 'src/control-home-workspace.jsx
 test('New Year banner is mounted only in the resident home route', () => {
   assert.match(residentHome, /import ResidentNewYearBanner from ['"]\.\/resident-new-year\.jsx['"]/);
   assert.match(residentHome, /<ResidentNewYearBanner\s*\/>/);
+  assert.match(residentHome, /isNewYearCelebrationActive/);
+  assert.match(residentHome, /newYearActive&&visibleSections\?\.has\('offers'\)/);
+  assert.match(residentHome, /setInterval\(refresh,60_000\)/);
   assert.doesNotMatch(businessHome, /resident-new-year/);
   assert.doesNotMatch(controlHome, /resident-new-year/);
 });
