@@ -1,5 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
+import '../../src/commerce-v4.css';
 import {createResidentHome} from '../../src/resident-home-workspace.jsx';
 
 // Keep data and side effects deterministic while mounting the real Resident home component.
