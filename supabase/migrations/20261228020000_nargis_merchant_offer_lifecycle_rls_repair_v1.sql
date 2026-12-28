@@ -1,13 +1,6 @@
 -- Repair the merchant offer lifecycle migration after PR #267 and PR #268.
 -- This is an additive migration: it does not rewrite or remove old migrations.
 
-alter table public.offers
-  add column if not exists merchant_enabled boolean not null default true,
-  add column if not exists until_sold_out boolean not null default false,
-  add column if not exists merchant_deleted_at timestamptz;
-
-alter table public.offers alter column ends_at drop not null;
-
 create or replace function nargis_private.enforce_merchant_offer_copy_limits_v1()
 returns trigger
 language plpgsql
@@ -148,8 +141,7 @@ begin
 end
 $offer_lifecycle$;
 
-revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon;
-grant execute on function nargis_private.guard_merchant_offer_lifecycle_v1() to authenticated;
+revoke all on function nargis_private.guard_merchant_offer_lifecycle_v1() from public, anon, authenticated;
 
 drop trigger if exists guard_merchant_offer_lifecycle_v1 on public.offers;
 drop trigger if exists zz_guard_merchant_offer_lifecycle_v1 on public.offers;
@@ -257,12 +249,6 @@ with check (
     where a.user_id=(select auth.uid())
   )
 );
-
-grant insert (business_id,title,description,price,old_price,starts_at,ends_at,until_sold_out)
-on public.offers to authenticated;
-grant update (title,description,price,old_price,starts_at,ends_at,
-              merchant_enabled,until_sold_out,merchant_deleted_at)
-on public.offers to authenticated;
 
 -- Public photo visibility follows the offer lifecycle and does not weaken
 -- the existing product/catalog branch.
@@ -379,8 +365,6 @@ with check (
 );
 
 -- Keep the private ad/photo reader aligned with offer lifecycle visibility.
-create schema if not exists nargis_ads_private;
-
 create or replace function nargis_ads_private.can_read_listing_photo_v2(p_photo_id uuid)
 returns boolean
 language sql
@@ -454,8 +438,6 @@ $function$;
 revoke all on function nargis_ads_private.can_read_listing_photo_v2(uuid) from public;
 grant execute on function nargis_ads_private.can_read_listing_photo_v2(uuid) to anon, authenticated;
 
-drop policy if exists listing_photo_public_fast_v2 on public.listing_photos_v5;
-drop policy if exists listing_photos_v5_read_authenticated_fast_v2 on public.listing_photos_v5;
 create policy listing_photos_v5_read_authenticated_fast_v2
 on public.listing_photos_v5
 for select to authenticated
