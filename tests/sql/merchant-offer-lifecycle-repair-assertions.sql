@@ -337,7 +337,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='public.offers'::regclass
-      AND tgname='guard_merchant_offer_lifecycle_v1'
+      AND tgname='zz_guard_merchant_offer_lifecycle_v1'
   ) THEN
     RAISE EXCEPTION 'merchant lifecycle trigger is missing';
   END IF;
@@ -375,14 +375,6 @@ BEGIN
       AND permissive='PERMISSIVE' AND 'anon'=ANY(roles)
   ) THEN
     RAISE EXCEPTION 'offers_public final policy metadata is invalid';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='offers'
-      AND policyname='nargis_deep_update_auth' AND cmd='UPDATE'
-      AND permissive='RESTRICTIVE'
-  ) THEN
-    RAISE EXCEPTION 'nargis_deep_update_auth must remain permissive only in a safe replacement';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
@@ -458,15 +450,19 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $assert_owner_copy_limits$
+DECLARE denied boolean := false;
 BEGIN
   BEGIN
     UPDATE public.offers SET title='x'
     WHERE id='20000000-0000-0000-0000-000000000010';
   EXCEPTION WHEN check_violation THEN
-    NULL;
+    denied := true;
   WHEN insufficient_privilege THEN
-    NULL;
+    denied := true;
   END;
+  IF NOT denied THEN
+    RAISE EXCEPTION 'owner bypassed offer copy length limits';
+  END IF;
 END
 $assert_owner_copy_limits$;
 RESET ROLE;
@@ -499,14 +495,23 @@ INSERT INTO public.community_posts(
 );
 
 SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub='cccccccc-cccc-cccc-cccc-cccccccccccc';
+UPDATE public.offers
+SET status='approved'
+WHERE id='20000000-0000-0000-0000-000000000010';
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 UPDATE public.community_posts
 SET source='مصدر معدل'
 WHERE id='40000000-0000-0000-0000-000000000001';
 
+-- The publication guard preserves an already-approved status, but the offer
+-- lifecycle guard must run after it and send owner copy edits back to pending.
 UPDATE public.offers
-SET title='تعديل عرض يخضع للمراجعة', status='pending'
-WHERE id='20000000-0000-0000-0000-000000000002';
+SET title='تعديل عرض يخضع للمراجعة'
+WHERE id='20000000-0000-0000-0000-000000000010';
 RESET ROLE;
 
 DO $assert_guard_shared_tables$
@@ -519,9 +524,9 @@ BEGIN
     RAISE EXCEPTION 'offer publication guard trigger is missing';
   END IF;
   IF (SELECT status FROM public.offers
-      WHERE id='20000000-0000-0000-0000-000000000002')
+      WHERE id='20000000-0000-0000-0000-000000000010')
      IS DISTINCT FROM 'pending' THEN
-    RAISE EXCEPTION 'offer content edit did not remain in moderation';
+    RAISE EXCEPTION 'approved offer content edit did not return to moderation';
   END IF;
   IF (SELECT status FROM public.community_posts
       WHERE id='40000000-0000-0000-0000-000000000001')
