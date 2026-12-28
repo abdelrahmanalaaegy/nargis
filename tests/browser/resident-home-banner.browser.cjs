@@ -57,7 +57,7 @@ async function waitForServer() {
     const externalRequests = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('request', request => {
-      if (!new URL(request.url()).hostname.match(/^(127\\.0\\.0\\.1|localhost)$/)) externalRequests.push(request.url());
+      if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/)) externalRequests.push(request.url());
     });
 
     await page.goto(origin + previewPath, { waitUntil: 'networkidle' });
@@ -86,7 +86,7 @@ async function waitForServer() {
     await newYearBanner.waitFor({ state: 'detached', timeout: 4000 });
     await mainBanner.waitFor({ state: 'visible', timeout: 4000 });
     assert.equal(await mainBanner.getAttribute('href'), '#offers-ui', 'original banner destination must be restored');
-    assert.equal(await page.locator('.resident-offer-copy b').innerText(), 'كل احتياجاتك\\nأقرب مما تتخيل', 'original banner headline must be restored exactly');
+    assert.equal(await page.locator('.resident-offer-copy b').innerText(), 'كل احتياجاتك\nأقرب مما تتخيل', 'original banner headline must be restored exactly');
     assert.equal(await page.locator('.resident-offer-copy small').innerText(), 'محلات ومطاعم وخدمات وعروض في منطقتك', 'original banner description must be restored exactly');
     assert.equal(await page.locator('.resident-offer-action').innerText(), 'استكشف منطقتك ←', 'original banner CTA must be restored exactly');
     assert.equal(await page.locator('.resident-offer-link img').getAttribute('src'), 'assets/hd/commerce-v4-market.svg', 'original banner artwork must be restored');
@@ -94,7 +94,7 @@ async function waitForServer() {
 
     assert.deepEqual(pageErrors, [], 'Resident home banner transitions must not produce browser errors');
     assert.deepEqual(externalRequests, [], 'the behavioral fixture must not contact external services');
-    process.stdout.write('PASS: real Resident home banner behavior before, during, and after the New Year campaign; original banner href, headline, description, CTA, and artwork are restored exactly. No browser errors or external requests.\\n');
+    process.stdout.write('PASS: real Resident home banner behavior before, during, and after the New Year campaign; original banner href, headline, description, CTA, and artwork are restored exactly. No browser errors or external requests.\n');
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error));
     process.exitCode = 1;
