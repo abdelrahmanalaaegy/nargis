@@ -475,21 +475,21 @@ DECLARE
   v_ends_at timestamptz;
 BEGIN
   UPDATE public.offers
-  SET until_sold_out=false, ends_at=now()+interval '2 days'
-  WHERE id='20000000-0000-0000-0000-000000000011';
+  SET until_sold_out=true, ends_at=NULL
+  WHERE id='20000000-0000-0000-0000-000000000010';
   SELECT status,ends_at INTO v_status,v_ends_at
-  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011';
-  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NULL OR v_ends_at<=now() THEN
-    RAISE EXCEPTION 'switching from until-sold-out to a dated offer changed moderation or lost end date';
+  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010';
+  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
+    RAISE EXCEPTION 'switching to until-sold-out changed moderation or retained an end date';
   END IF;
 
   UPDATE public.offers
-  SET until_sold_out=true, ends_at=NULL
-  WHERE id='20000000-0000-0000-0000-000000000011';
+  SET until_sold_out=false, ends_at=now()+interval '2 days'
+  WHERE id='20000000-0000-0000-0000-000000000010';
   SELECT status,ends_at INTO v_status,v_ends_at
-  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011';
-  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
-    RAISE EXCEPTION 'switching to until-sold-out changed moderation or retained an end date';
+  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010';
+  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NULL OR v_ends_at<=now() THEN
+    RAISE EXCEPTION 'switching from until-sold-out to a dated offer changed moderation or lost end date';
   END IF;
 END
 $assert_until_sold_out_mode_switch$;
