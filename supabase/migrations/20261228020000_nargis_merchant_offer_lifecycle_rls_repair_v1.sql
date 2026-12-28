@@ -15,21 +15,8 @@ security invoker
 set search_path = pg_catalog, public, nargis_private
 as $offer_copy_limits$
 begin
-  if coalesce(current_user,'')='service_role'
-     or (
-       coalesce(current_user,'')='postgres'
-       and coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'')='service_role'
-     )
-     or (
-       coalesce(current_user,'')='postgres'
-       and pg_catalog.current_setting('request.jwt.claims', true) <> ''
-       and (
-         case
-           when pg_catalog.current_setting('request.jwt.claims', true)='' then null
-           else pg_catalog.current_setting('request.jwt.claims', true)::jsonb
-         end
-       )->>'role'='service_role'
-     ) then
+  -- Only the actual service_role database role bypasses merchant copy limits.
+  if current_user='service_role' then
     return new;
   end if;
   if tg_op='INSERT' or new.title is distinct from old.title then
@@ -248,48 +235,9 @@ with check (
   )
 );
 
--- nargis_deep_update_auth is a separate permissive UPDATE policy. PostgreSQL
--- combines permissive policies with OR, so replacing offers_owner_update alone
--- would leave this older broad policy able to authorize merchant updates.
+-- The legacy deep policy was permissive and duplicated the explicit owner/admin
+-- policies below. Drop it instead of maintaining a second authorization path.
 drop policy if exists nargis_deep_update_auth on public.offers;
-create policy nargis_deep_update_auth on public.offers
-for update to authenticated
-using (
-  exists (
-    select 1 from public.admin_members a
-    where a.user_id=(select auth.uid())
-  )
-  or (
-    merchant_deleted_at is null
-    and status<> 'suspended'
-    and exists (
-      select 1 from public.businesses b
-      where b.id=offers.business_id
-        and b.owner_id=(select auth.uid())
-        and b.status='approved'
-        and b.deleted_at is null
-        and b.admin_deleted_at is null
-    )
-  )
-)
-with check (
-  exists (
-    select 1 from public.admin_members a
-    where a.user_id=(select auth.uid())
-  )
-  or (
-    merchant_deleted_at is null
-    and status<> 'suspended'
-    and exists (
-      select 1 from public.businesses b
-      where b.id=offers.business_id
-        and b.owner_id=(select auth.uid())
-        and b.status='approved'
-        and b.deleted_at is null
-        and b.admin_deleted_at is null
-    )
-  )
-);
 
 drop policy if exists offers_admin_update on public.offers;
 create policy offers_admin_update on public.offers
@@ -483,13 +431,16 @@ as $function$
               and c.merchant_deleted_at is null
               and b.owner_id=(select auth.uid())
               and b.deleted_at is null
+              and b.admin_deleted_at is null
           )
           or exists (
             select 1 from public.offers o
             join public.businesses b on b.id=o.business_id
             where o.id=lp.offer_id
+              and o.merchant_deleted_at is null
               and b.owner_id=(select auth.uid())
               and b.deleted_at is null
+              and b.admin_deleted_at is null
           )
         )
       )
