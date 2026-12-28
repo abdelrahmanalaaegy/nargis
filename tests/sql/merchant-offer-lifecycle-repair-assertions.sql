@@ -449,6 +449,9 @@ BEGIN
   IF inserted_id IS NULL THEN
     RAISE EXCEPTION 'authenticated owner could not insert an offer';
   END IF;
+  IF (SELECT status FROM public.offers WHERE id=inserted_id) IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'owner-created offer did not persist with final pending status';
+  END IF;
 
   BEGIN
     DELETE FROM public.offers WHERE id=inserted_id;
@@ -463,7 +466,46 @@ BEGIN
   END IF;
 END
 $assert_authenticated_insert_delete$;
+
+-- until_sold_out is an end-mode control, not an offer-copy edit: switching
+-- modes with the matching ends_at value must preserve an already-approved row.
+DO $assert_until_sold_out_mode_switch$
+DECLARE v_status text;
+DECLARE v_ends_at timestamptz;
+BEGIN
+  UPDATE public.offers
+  SET until_sold_out=false, ends_at=now()+interval '2 days'
+  WHERE id='20000000-0000-0000-0000-000000000011';
+  SELECT status,ends_at INTO v_status,v_ends_at
+  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011';
+  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NULL OR v_ends_at<=now() THEN
+    RAISE EXCEPTION 'switching from until-sold-out to a dated offer changed moderation or lost end date';
+  END IF;
+
+  UPDATE public.offers
+  SET until_sold_out=true, ends_at=NULL
+  WHERE id='20000000-0000-0000-0000-000000000011';
+  SELECT status,ends_at INTO v_status,v_ends_at
+  FROM public.offers WHERE id='20000000-0000-0000-0000-000000000011';
+  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
+    RAISE EXCEPTION 'switching to until-sold-out changed moderation or retained an end date';
+  END IF;
+END
+$assert_until_sold_out_mode_switch$;
 RESET ROLE;
+
+DO $assert_trigger_function_acl$
+BEGIN
+  IF has_function_privilege('authenticated',
+       'nargis_private.guard_merchant_offer_lifecycle_v1()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated unexpectedly has direct EXECUTE on lifecycle trigger function';
+  END IF;
+  IF has_function_privilege('anon',
+       'nargis_private.guard_merchant_offer_lifecycle_v1()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has EXECUTE on lifecycle trigger function';
+  END IF;
+END
+$assert_trigger_function_acl$;
 
 SET LOCAL ROLE service_role;
 RESET request.jwt.claim.sub;
