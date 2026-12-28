@@ -81,6 +81,8 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Verify merchant offer save and photo-only retry without duplicate submission
+        run: node tests/browser/merchant-offer-photo-retry.browser.cjs
       - name: Verify merchant terms gate and admin acceptance lists with Supabase fully mocked
         run: node tests/browser/merchant-terms-acceptance.browser.cjs
       - name: Verify authenticated Business account and notices legacy routes on mobile
