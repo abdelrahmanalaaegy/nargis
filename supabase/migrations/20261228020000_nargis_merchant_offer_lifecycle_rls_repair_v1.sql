@@ -90,11 +90,13 @@ as $offer_lifecycle$
 declare
   v_is_admin boolean;
 begin
-  select coalesce(current_user,'') = 'service_role'
-    or (
-      coalesce(current_user,'')='postgres'
-      and coalesce(pg_catalog.current_setting('request.jwt.claim.role', true),'')='service_role'
-    )
+  -- SECURITY DEFINER changes current_user to the function owner. Do not
+  -- trust request.jwt.claim.role here: it is a request GUC, not the database
+  -- role, and can be spoofed by SQL executed inside an authenticated session.
+  -- PostgREST's SET ROLE is reflected by the protected PostgreSQL role GUC;
+  -- session_user also covers a direct service_role database connection.
+  select coalesce(pg_catalog.current_setting('role', true),'') = 'service_role'
+    or session_user = 'service_role'
     or exists (
       select 1 from public.admin_members a
       where a.user_id=(select auth.uid())
