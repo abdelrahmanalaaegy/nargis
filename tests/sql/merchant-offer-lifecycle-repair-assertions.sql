@@ -473,14 +473,16 @@ DO $assert_until_sold_out_mode_switch$
 DECLARE
   v_status text;
   v_ends_at timestamptz;
+  v_rows integer;
 BEGIN
   UPDATE public.offers
   SET until_sold_out=true, ends_at=NULL
   WHERE id='20000000-0000-0000-0000-000000000010';
+  GET DIAGNOSTICS v_rows=ROW_COUNT;
   SELECT status,ends_at INTO v_status,v_ends_at
   FROM public.offers WHERE id='20000000-0000-0000-0000-000000000010';
-  IF v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
-    RAISE EXCEPTION 'switching to until-sold-out changed moderation or retained an end date';
+  IF v_rows<>1 OR v_status IS DISTINCT FROM 'approved' OR v_ends_at IS NOT NULL THEN
+    RAISE EXCEPTION 'until-sold-out transition mismatch: rows %, status %, ends_at %', v_rows, v_status, v_ends_at;
   END IF;
 
   UPDATE public.offers
