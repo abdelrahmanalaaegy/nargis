@@ -288,7 +288,7 @@ USING (EXISTS (SELECT 1 FROM public.admin_members a WHERE a.user_id=(SELECT auth
 CREATE POLICY offers_owner_insert ON public.offers
 FOR INSERT TO authenticated
 WITH CHECK (
-  status='pending' AND EXISTS (
+  status='approved' AND EXISTS (
     SELECT 1 FROM public.businesses b
     WHERE b.id=business_id AND b.owner_id=(SELECT auth.uid()) AND b.status='approved'
   )
