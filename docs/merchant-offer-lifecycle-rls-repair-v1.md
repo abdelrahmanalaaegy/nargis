@@ -17,11 +17,17 @@ repairs the offer lifecycle changes introduced by PR #267 and PR #268.
   owner access when the business is admin-deleted or the offer is merchant-deleted.
   Catalog photo ownership and visibility remain separate.
 - The offer lifecycle trigger runs after the shared publication guard so an owner
-  edit to approved offer copy reliably returns the offer to moderation.
+  edit to approved offer copy reliably returns the offer to moderation. The owner
+  INSERT policy checks the final `pending` row produced by that trigger, while the
+  fixture starts from the production pre-repair `approved` policy to catch ordering
+  regressions.
 - Offer notifications use the same visible-business and enabled-offers-section
   checks as resident-facing offer visibility.
 - Favorite and personal-interest notification triggers recognize
-  `until_sold_out=true` and retain event-key deduplication.
+  `until_sold_out=true` and retain event-key deduplication. Switching the end mode
+  with its matching `ends_at` value is tested to preserve moderation status.
+- The lifecycle trigger function has no direct `EXECUTE` grant for client roles;
+  PostgreSQL invokes it through the installed trigger.
 
 ## Safety
 
