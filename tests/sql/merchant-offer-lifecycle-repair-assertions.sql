@@ -204,6 +204,16 @@ END
 $assert_deleted_hidden$;
 RESET ROLE;
 
+-- Add a catalog photo to verify the catalog ownership branch is also hidden.
+INSERT INTO public.catalog_items (
+  id,business_id,status,merchant_deleted_at,admin_deleted_at,available
+) VALUES (
+  '30000000-0000-0000-0000-000000000003',
+  '10000000-0000-0000-0000-000000000001','approved',NULL,NULL,true
+);
+INSERT INTO public.listing_photos_v5 (catalog_id,image_b64,status)
+VALUES ('30000000-0000-0000-0000-000000000003','UklGRlIAAABXRUJQVlA7','approved');
+
 -- 3c) Admin-deleted businesses are hidden from their owner, including through
 -- the legacy permissive UPDATE path. Admin access remains.
 UPDATE public.businesses
@@ -226,6 +236,12 @@ BEGIN
     WHERE offer_id='20000000-0000-0000-0000-000000000010'
   ) THEN
     RAISE EXCEPTION 'owner can read photos of an admin-deleted business';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE catalog_id='30000000-0000-0000-0000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'owner can read catalog photos of an admin-deleted business';
   END IF;
 
   UPDATE public.offers
@@ -256,6 +272,12 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'admin cannot read photos of an admin-deleted business';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE catalog_id='30000000-0000-0000-0000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'admin cannot read catalog photos of an admin-deleted business';
+  END IF;
 
   UPDATE public.offers
   SET merchant_enabled=false
@@ -282,6 +304,15 @@ BEGIN
     WHERE id='20000000-0000-0000-0000-000000000010'
   ) THEN
     RAISE EXCEPTION 'owner cannot read offer after business admin-delete marker is cleared';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE offer_id='20000000-0000-0000-0000-000000000010'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.listing_photos_v5
+    WHERE catalog_id='30000000-0000-0000-0000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'owner photo access did not return after business restoration';
   END IF;
 
   UPDATE public.offers
