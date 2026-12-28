@@ -28,6 +28,12 @@ repairs the offer lifecycle changes introduced by PR #267 and PR #268.
   with its matching `ends_at` value is tested to preserve moderation status.
 - The lifecycle trigger function has no direct `EXECUTE` grant for client roles;
   PostgreSQL invokes it through the installed trigger.
+- Lifecycle privilege detection does not trust `request.jwt.claim.role` inside
+  the `SECURITY DEFINER` trigger. It checks PostgreSQL's active `role` setting
+  (set by the trusted request role switch) or immutable `session_user`, plus the
+  explicit `admin_members` allowlist. Assertions forge both JWT role GUCs as
+  `authenticated` and verify an approved offer returns to `pending`, while a
+  real `SET ROLE service_role` retains the intended bypass.
 
 ## Safety
 
