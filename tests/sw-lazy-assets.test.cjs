@@ -42,7 +42,7 @@ test('high-density image failures fetch the lazy low-density fallback before fai
  const end=sw.indexOf('// Cache same-origin images only after',start);
  assert.ok(start>=0&&end>start);
  const handler=sw.slice(start,end);
- assert.match(handler,/c\\.match\\(fallback\\)/);
- assert.match(handler,/fetch\\(fallback\\)/);
+ assert.match(handler,/c\.match\(fallback\)/);
+ assert.match(handler,/fetch\(fallback\)/);
  assert.match(handler,/response\\.ok/);
 });
