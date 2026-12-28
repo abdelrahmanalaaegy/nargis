@@ -423,11 +423,12 @@ RESET ROLE;
 
 SET LOCAL ROLE service_role;
 RESET request.jwt.claim.sub;
-RESET request.jwt.claim.role;
+SET LOCAL request.jwt.claim.role='service_role';
 UPDATE public.offers
 SET title=repeat('X',70), description=repeat('Y',150)
 WHERE id='20000000-0000-0000-0000-000000000010';
 RESET ROLE;
+RESET request.jwt.claim.role;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -446,6 +447,8 @@ BEGIN
 END
 $assert_no_claim_impersonation$;
 RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claims;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
