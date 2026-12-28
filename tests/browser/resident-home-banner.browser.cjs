@@ -68,7 +68,7 @@ async function waitForServer() {
     await mainBanner.waitFor({ state: 'visible' });
     assert.equal(await newYearBanner.count(), 0, 'New Year banner must be absent before the campaign');
     assert.equal(await mainBanner.getAttribute('href'), '#offers-ui', 'original banner destination must remain unchanged');
-    await mainBanner.locator('.resident-offer-copy b').getByText('كل احتياجاتك', { exact: false }).waitFor({ state: 'visible' });
+    assert.match(await mainBanner.locator('.resident-offer-copy b').innerText(), /كل احتياجاتك/, 'original banner headline must be visible before the campaign');
     assert.equal(await page.locator('.resident-offer-link img').getAttribute('src'), 'assets/hd/commerce-v4-market.svg', 'original banner artwork must remain unchanged');
     assert.equal(await page.locator('.resident-new-year, .resident-offer-link').count(), 1, 'exactly one home promotional banner must be rendered before the campaign');
 
