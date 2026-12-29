@@ -107,21 +107,48 @@ function BrandLock({role,large=false}) {
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading="lazy" decoding="async"/>;}
+const approvedBusinessPhotoCache=new Map();
+const APPROVED_BUSINESS_PHOTO_TTL_MS=120000,APPROVED_BUSINESS_PHOTO_MAX=100;
+function readApprovedBusinessPhoto(id){
+  const key=String(id||''),entry=approvedBusinessPhotoCache.get(key);
+  if(!entry)return null;
+  if(Date.now()-entry.at>=APPROVED_BUSINESS_PHOTO_TTL_MS){approvedBusinessPhotoCache.delete(key);return null;}
+  approvedBusinessPhotoCache.delete(key);approvedBusinessPhotoCache.set(key,entry);return entry.value;
+}
+function rememberApprovedBusinessPhoto(id,value){
+  if(!id||!value?.src)return;
+  const key=String(id);approvedBusinessPhotoCache.delete(key);approvedBusinessPhotoCache.set(key,{value:{src:value.src,legacy:!!value.legacy},at:Date.now()});
+  while(approvedBusinessPhotoCache.size>APPROVED_BUSINESS_PHOTO_MAX)approvedBusinessPhotoCache.delete(approvedBusinessPhotoCache.keys().next().value);
+}
+function clearApprovedBusinessPhotoCache(event){
+  const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
+  if(endpoint&&!['/rest/v1/businesses','/rest/v1/entity_photos'].includes(endpoint))return;
+  approvedBusinessPhotoCache.clear();
+}
+if(typeof window!=='undefined'){
+  window.nargisCachedApprovedBusinessPhoto=id=>readApprovedBusinessPhoto(id);
+  window.addEventListener('nargis-data-cache-invalidated',clearApprovedBusinessPhotoCache);
+  window.addEventListener('nargis-auth-changed',clearApprovedBusinessPhotoCache);
+  window.addEventListener('nargis-demo-change',clearApprovedBusinessPhotoCache);
+}
 function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
-  const [photo,setPhoto]=useState(null),[resolved,setResolved]=useState(!businessId);
+  const [photo,setPhoto]=useState(()=>{const cached=readApprovedBusinessPhoto(businessId);return cached?{id:businessId,...cached}:null;});
+  const [resolved,setResolved]=useState(()=>!businessId||!!readApprovedBusinessPhoto(businessId));
   useEffect(()=>{
-    setPhoto(null);setResolved(!businessId);
-    if(!businessId)return;
+    if(!businessId){setResolved(true);return;}
+    const cached=readApprovedBusinessPhoto(businessId);
+    if(cached){setPhoto({id:businessId,...cached});setResolved(true);return;}
+    setResolved(false);
     if(typeof window.nargisApprovedBusinessPhoto!=='function'){setResolved(true);return;}
     const target=card.current;if(!target)return;const controller=new AbortController();
     const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(value=>{
-      if(!controller.signal.aborted){setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}
+      if(!controller.signal.aborted){if(value?.src)rememberApprovedBusinessPhoto(businessId,value);setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}
     }).catch(()=>{if(!controller.signal.aborted)setResolved(true);});
-    if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'64px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
+    if(index>=4&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'280px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
     load();return()=>controller.abort();
-  },[businessId]);
-  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{setPhoto(null);setResolved(true);}}/>;
+  },[businessId,index]);
+  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'low'} decoding="async" onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setResolved(true);}}/>;
   if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"/>;
   return <span ref={card} className={className+' resident-business-photo-fallback tone-'+(index%6+1)}><ReferenceCategoryArt name={art}/></span>;
 }
@@ -174,10 +201,14 @@ function AppShell({entryRole}={}) {
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;
-    // Warm the resident route and home-feed chunks while the legacy runtime boots.
-    // They are needed for the first home render, so fetching them only after legacyReady
-    // serializes avoidable network work on slower devices. Importing early does not start data reads.
-    void Promise.all([import('./resident-routes.jsx'),import('./resident-home-workspace.jsx')]).catch(()=>{});
+    // Warm the resident navigation and first-screen route chunks while the legacy runtime boots.
+    // These imports load code and styles only; they do not start resident data reads.
+    void Promise.all([
+      import('./resident-routes.jsx'),import('./resident-home-workspace.jsx'),
+      import('./resident-directory-workspace.jsx'),import('./resident-discovery-v2.css'),
+      import('./resident-store-workspace.jsx'),import('./resident-offers.jsx'),
+      import('./smart-navigation.jsx')
+    ]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{});
     Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
