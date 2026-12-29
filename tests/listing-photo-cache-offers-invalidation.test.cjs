@@ -4,8 +4,8 @@ const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const offers=fs.readFileSync('src/resident-offers.jsx','utf8');
 
 test('lazy listing photo cache is bounded, expires, and rejects stale responses after invalidation',()=>{
- assert.match(photos,/listingPhotoCacheTtlMs=30000/);
- assert.match(photos,/listingPhotoCacheMax=40/);
+ assert.match(photos,/listingPhotoCacheTtlMs=90000/);
+ assert.match(photos,/listingPhotoCacheMax=100/);
  assert.match(photos,/while\(listingPhotoCache\.size>listingPhotoCacheMax\)/);
  assert.match(photos,/Date\.now\(\)-cached\.at<listingPhotoCacheTtlMs/);
  assert.match(photos,/requestEpoch===listingPhotoCacheEpoch/);
@@ -26,7 +26,7 @@ test('resident offers refresh after changes to offer, listing, section, or busin
 test('resident product photo link has a measurable box and failed images return to the fallback',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(commerce,/\.shell \.resident-store-item-icon\{[^}]*display:grid/);
- assert.match(photos,/onError=\{\(\)=>\{listingPhotoCache\.delete\(key\);setPhoto\(null\)\}\}/);
+ assert.match(photos,/onError=\{\(\)=>\{listingPhotoCache\.delete\(key\);setPhoto\(\{key,src:''\}\);setResolved\(true\);\}\}/);
 });
 
 
