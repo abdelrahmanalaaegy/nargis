@@ -117,6 +117,28 @@ async function inspectRole(browser, role, path) {
         user: { id: '00000000-0000-4000-8000-000000000093' }
       }));
     }
+    // Record the real Business startup gates without changing application code.
+    // The wrappers preserve each original function and record its async duration.
+    const businessStartupEvents = window.__businessStartupEvents = [];
+    for (const [globalName, stage] of [
+      ['nargisMerchantSessionCheck', 'sessionCheck'],
+      ['nargisMerchantTermsStatus', 'termsStatus']
+    ]) {
+      let original;
+      Object.defineProperty(window, globalName, {
+        configurable: true,
+        get() { return original; },
+        set(value) {
+          if (typeof value !== 'function') { original = value; return; }
+          original = async function (...args) {
+            const startedAt = performance.now();
+            businessStartupEvents.push({ stage, event: 'start', at: startedAt });
+            try { return await value.apply(this, args); }
+            finally { businessStartupEvents.push({ stage, event: 'end', at: performance.now() }); }
+          };
+        }
+      });
+    }
     // Intercept the real role-feed function at assignment time. This keeps the
     // React rendering measurement deterministic without contacting any backend.
     let feed;
@@ -279,6 +301,12 @@ async function inspectRole(browser, role, path) {
       businessData = await page.evaluate(() => { const nav=document.querySelector('#nav'); return { feedStartedAt: window.__businessFeedStartedAt, feedResolvedAt: window.__businessFeedResolvedAt, dataVisibleAt: window.__nargisRolePerfMarks.business ?? performance.now(), longTasks: window.__nargisLongTasks || [], cardDisplay: getComputedStyle(document.querySelector('.owned-business')).display, bottomNavDisplay: nav?getComputedStyle(nav).display:'missing', navTargets: nav?[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')):[], addAction: document.querySelector('.merchant-page-heading>a')?.textContent?.trim() ?? null, scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }; });
       businessData.feedToDataVisibleMs = Number((businessData.dataVisibleAt - businessData.feedStartedAt).toFixed(1));
       businessData.pageLoadToDataVisibleMs = Number(businessData.dataVisibleAt.toFixed(1));
+      businessData.startupEvents = await page.evaluate(() => window.__businessStartupEvents || []);
+      businessData.startupStageDurationsMs = Object.fromEntries(['sessionCheck', 'termsStatus'].map(stage => {
+        const start = businessData.startupEvents.find(event => event.stage === stage && event.event === 'start');
+        const end = businessData.startupEvents.find(event => event.stage === stage && event.event === 'end');
+        return [stage, start && end ? Number((end.at - start.at).toFixed(1)) : null];
+      }));
       businessData.longTaskCount = businessData.longTasks.length;
       businessData.longTaskTotalMs = Number(businessData.longTasks.reduce((sum,value)=>sum+value,0).toFixed(1));
       businessData.longTaskMaxMs = Number(Math.max(0,...businessData.longTasks).toFixed(1));
