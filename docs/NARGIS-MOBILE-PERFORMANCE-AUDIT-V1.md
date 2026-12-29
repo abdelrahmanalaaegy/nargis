@@ -43,6 +43,22 @@ These are Supabase origin processing times from edge telemetry, not end-to-end m
 - The activity loader allowed up to 20 photo rows and selected extra metadata. A read-only aggregate of the current dataset found 63 photos across 47 businesses, an average of 1.34 photos per business and a maximum of 3; average base64 payload was about 94.5 KB per photo, maximum about 126 KB, with a maximum of about 359 KB per business. Therefore the current data does **not** support a claim that the 20-row limit is causing a 2 MB image burst. The change caps the query at the actual observed maximum, selects only the fields needed by the loader, and—most importantly—moves photo retrieval off the activity's first-render critical path.
 - The build already reports role-specific initial/deferred JS sizes through the Vite build output. A fresh CI build is needed to record the exact current bundle numbers for this branch.
 
+### Read-only RLS query-plan inspection
+
+Representative `EXPLAIN (ANALYZE, BUFFERS)` runs were executed as the `anon` role inside rolled-back, read-only transactions:
+
+| Query | Execution time | Shared buffer hits | Notes |
+|---|---:|---:|---|
+| Business name/description search | ~47.6 ms | ~1,237 | Uses the active directory lookup index; public visibility checks repeat across candidate businesses. |
+| Catalog item search with active-business join | ~147 ms | ~6,474 | RLS visibility subplan executes about 420 times for candidate catalog rows. |
+| Same catalog query in privileged diagnostic context | ~11.5 ms | ~21 | Diagnostic contrast only; privileged execution bypasses RLS and is not a user-facing latency target. |
+| Offer search | ~12 ms | ~695 | Existing discovery and title/description indexes are used. |
+| Important-place search | ~0.7 ms | single-digit buffers | Existing public active/sort index is used. |
+
+The largest remaining database-side cost is the catalog search RLS visibility path. The policy checks visible businesses through `nargis_public_lookup.visible_business_ids`, directory-section membership, enabled sections, and merchant-term visibility. The repeated subplan work explains much of the gap between the catalog query under `anon` and the privileged diagnostic run.
+
+**Security decision:** no RLS policy was weakened or changed. No new index was added blindly: the relevant business, catalog, offer, community-post, and important-place indexes already exist, and the plan points to repeated RLS visibility evaluation rather than a missing basic lookup index. A safe database-side optimization would need a separately reviewed design (for example, a carefully maintained visibility projection or policy rewrite), explicit correctness tests for public visibility and merchant-term rules, and user approval before any migration. It is intentionally outside this PR.
+
 ### Existing database safeguards
 
 Read-only catalog inspection found existing indexes for:
@@ -64,7 +80,7 @@ Existing RLS policies include public visibility constraints, owner/admin boundar
 
 ## Measurements still outstanding
 
-- CI browser timings for cold app open, a representative search, and opening a resident activity on a mid-range mobile profile with weak-network throttling; the new search/detail journey measurements are pending their next CI run.
+- CI browser timings for cold app open, first and complete Resident search results, and primary/complete activity readiness on a mid-range mobile profile with weak-network throttling; the new journey measurements are pending their next CI run.
 - Real-device request count and transferred bytes for each of those three user journeys. CI captures mocked response-body bytes and request counts for search/detail, while the current 24-hour production telemetry is aggregate and cannot be attributed to a single journey.
 - Fresh CI raw/gzip JS and CSS bundle sizes, image transfer sizes, and preview browser evidence.
 - EXPLAIN (ANALYZE, BUFFERS) for the actual search and detail SQL under safe, representative staging data.
