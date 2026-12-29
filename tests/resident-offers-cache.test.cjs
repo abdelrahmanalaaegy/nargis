@@ -66,6 +66,7 @@ test('resident route chunks and discovery styles are warmed before navigation',(
  assert.match(shell,/import\('\.\/resident-directory-workspace\.jsx'\)/);
  assert.match(shell,/import\('\.\/resident-discovery-v2\.css'\)/);
  assert.match(shell,/import\('\.\/resident-store-workspace\.jsx'\)/);
+ assert.doesNotMatch(shell,/import\('\.\/resident-offers\.jsx'\)/);
  assert.doesNotMatch(shell,/import\('\.\/smart-navigation\.jsx'\)/);
  assert.match(store,/import \{origins\} from '\.\/navigation-core\.jsx'/);
  assert.doesNotMatch(store,/from '\.\/smart-navigation\.jsx'/);
