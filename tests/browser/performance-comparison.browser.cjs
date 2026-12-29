@@ -116,6 +116,162 @@ async function measure(browser, origin, role, pagePath) {
   return result;
 }
 
+
+async function measureResidentJourney(browser, origin) {
+  const context = await browser.newContext({
+    serviceWorkers: 'block',
+    viewport: { width: 360, height: 800 },
+    isMobile: true,
+    hasTouch: true
+  });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 80,
+    downloadThroughput: 200 * 1024,
+    uploadThroughput: 94 * 1024,
+    connectionType: 'cellular4g'
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.route('https://fonts.gstatic.com/**', route => route.abort());
+
+  const businessId = '00000000-0000-4000-8000-000000000001';
+  const productId = '00000000-0000-4000-8000-000000000002';
+  const offerId = '00000000-0000-4000-8000-000000000003';
+  const business = {
+    id: businessId, name: 'متجر اختبار السرعة',
+    description: 'نشاط تجريبي لقياس زمن البحث وفتح النشاط على اتصال ضعيف.',
+    category_id: 'shops', area_id: 'n1', public_phone: '01012345678',
+    social_links: {}, public_location: 'النرجس 1', hours_text: 'يوميًا',
+    mall_place_id: null, status: 'approved', paused: false, deleted_at: null,
+    owner_id: '00000000-0000-4000-8000-000000000099', service_mode: 'contact',
+    website: 'https://example.invalid', whatsapp_phone: null, weekly_hours: {},
+    public_email: null, logo_url: null, cover_image: null,
+    verification_status: 'approved', created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z'
+  };
+  const nestedBusiness = {
+    id: businessId, name: business.name, area_id: 'n1', category_id: 'shops',
+    status: 'approved', paused: false, deleted_at: null, mall_place_id: null
+  };
+  const product = {
+    id: productId, business_id: businessId, name: 'منتج اختبار السرعة',
+    description: 'منتج تجريبي لقياس تحميل النشاط.', price: 125,
+    kind: 'product', status: 'approved', available: true, businesses: nestedBusiness
+  };
+  const offer = {
+    id: offerId, business_id: businessId, title: 'عرض اختبار السرعة',
+    description: 'عرض تجريبي.', price: 99, old_price: 125,
+    starts_at: new Date(Date.now() - 60000).toISOString(),
+    ends_at: new Date(Date.now() + 86400000).toISOString(),
+    until_sold_out: false, merchant_enabled: true, merchant_deleted_at: null,
+    status: 'approved', businesses: nestedBusiness
+  };
+  const observed = [];
+  const responseHeaders = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
+    'access-control-allow-headers': '*',
+    'access-control-max-age': '86400',
+    'timing-allow-origin': '*'
+  };
+  const send = async (route, request, url, payload, status = 200) => {
+    const body = payload === null ? '' : JSON.stringify(payload);
+    observed.push({ method: request.method(), path: url.pathname, responseBodyBytes: Buffer.byteLength(body), status });
+    await route.fulfill({ status, contentType: 'application/json', headers: responseHeaders, body });
+  };
+
+  await page.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
+    if (!url.hostname.endsWith('.supabase.co')) return route.continue();
+    if (url.hostname !== 'tvjghotcgsdzafnkeudn.supabase.co') return route.abort();
+    if (request.method() === 'OPTIONS') {
+      await sleep(25);
+      return send(route, request, url, null, 204);
+    }
+    await sleep(110);
+    const pathName = url.pathname;
+    if (pathName === '/rest/v1/app_sections') {
+      return send(route, request, url, [{ id: 'shops', is_enabled: true }, { id: 'services', is_enabled: true }, { id: 'offers', is_enabled: true }]);
+    }
+    if (pathName === '/rest/v1/businesses') {
+      const select = String(url.searchParams.get('select') || '');
+      const row = Object.fromEntries(select.split(',').map(field => field.trim()).filter(field => /^[a-z_]+$/.test(field)).map(field => [field, Object.hasOwn(business, field) ? business[field] : null]));
+      if (!select || !Object.keys(row).length) Object.assign(row, business);
+      return send(route, request, url, [row]);
+    }
+    if (pathName === '/rest/v1/catalog_items') {
+      const select = String(url.searchParams.get('select') || '');
+      const row = { ...product };
+      if (!select.includes('businesses(')) delete row.businesses;
+      return send(route, request, url, [row]);
+    }
+    if (pathName === '/rest/v1/offers') {
+      const select = String(url.searchParams.get('select') || '');
+      const row = { ...offer };
+      if (!select.includes('businesses(')) delete row.businesses;
+      return send(route, request, url, [row]);
+    }
+    if (pathName === '/rest/v1/entity_photos' || pathName === '/rest/v1/business_availability') return send(route, request, url, []);
+    if (pathName === '/rest/v1/rpc/business_related_recommendations_v1' || pathName === '/rest/v1/rpc/business_rating_summaries' || pathName.includes('/rpc/')) return send(route, request, url, []);
+    if (pathName === '/auth/v1/user') return send(route, request, url, { id: 'resident-performance-test-user' });
+    if (pathName.startsWith('/rest/v1/')) return send(route, request, url, []);
+    if (pathName.startsWith('/auth/v1/')) return send(route, request, url, { id: 'resident-performance-test-user' });
+    return send(route, request, url, []);
+  });
+
+  const stats = rows => ({
+    requestCount: rows.length,
+    getCount: rows.filter(row => row.method === 'GET').length,
+    optionsCount: rows.filter(row => row.method === 'OPTIONS').length,
+    responseBodyBytes: rows.reduce((sum, row) => sum + row.responseBodyBytes, 0),
+    endpoints: rows.map(row => row.method + ' ' + row.path)
+  });
+
+  try {
+    await page.goto(origin + '/index.html#directory-ui', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('.resident-directory .directory-result-grid .resident-business-card', { timeout: 20000 });
+
+    const searchStartIndex = observed.length;
+    const searchStartedAt = Date.now();
+    await page.locator('.directory-search input').fill('اختبار السرعة');
+    await page.waitForFunction(() => {
+      const heading = document.querySelector('.commerce-result-toolbar h2')?.textContent || '';
+      const card = document.querySelector('.directory-result-grid .resident-business-card');
+      return heading.includes('نتائج البحث عن') && card?.textContent?.includes('متجر اختبار السرعة');
+    }, null, { timeout: 20000 });
+    const searchMs = Date.now() - searchStartedAt;
+    const searchStats = stats(observed.slice(searchStartIndex));
+
+    const activityStartIndex = observed.length;
+    const activityStartedAt = Date.now();
+    await page.evaluate(id => { location.hash = '#store/' + id; }, businessId);
+    await page.waitForFunction(() => document.querySelector('.commerce-store-title h1')?.textContent?.includes('متجر اختبار السرعة'), null, { timeout: 20000 });
+    const activityPrimaryMs = Date.now() - activityStartedAt;
+    await page.waitForSelector('.resident-store-items .resident-store-item', { timeout: 20000 });
+    await page.waitForSelector('.offers-grid .offer-card', { timeout: 20000 });
+    const activityCompleteMs = Date.now() - activityStartedAt;
+    await sleep(180);
+    const activityStats = stats(observed.slice(activityStartIndex));
+
+    return {
+      searchMs, searchRequestCount: searchStats.requestCount,
+      searchGetCount: searchStats.getCount, searchOptionsCount: searchStats.optionsCount,
+      searchResponseBodyBytes: searchStats.responseBodyBytes, searchEndpoints: searchStats.endpoints,
+      activityPrimaryMs, activityCompleteMs, activityRequestCount: activityStats.requestCount,
+      activityGetCount: activityStats.getCount, activityOptionsCount: activityStats.optionsCount,
+      activityResponseBodyBytes: activityStats.responseBodyBytes, activityEndpoints: activityStats.endpoints
+    };
+  } finally {
+    await context.close();
+  }
+}
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
@@ -170,6 +326,38 @@ function median(values) {
       };
     });
 
+    const journeyRows = [];
+    for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
+      const samples = [];
+      for (let iteration = 0; iteration < 3; iteration++) samples.push(await measureResidentJourney(browser, origin));
+      const keys = ['searchMs','searchRequestCount','searchGetCount','searchOptionsCount','searchResponseBodyBytes','activityPrimaryMs','activityCompleteMs','activityRequestCount','activityGetCount','activityOptionsCount','activityResponseBodyBytes'];
+      const summary = { role: 'resident', variant, iterations: samples.length };
+      for (const key of keys) {
+        const valid = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
+        summary[key] = valid.length ? Number(median(valid).toFixed(2)) : null;
+      }
+      summary.searchEndpoints = samples[0].searchEndpoints;
+      summary.activityEndpoints = samples[0].activityEndpoints;
+      journeyRows.push(summary);
+    }
+    const journeyBefore = journeyRows.find(row => row.variant === 'main-baseline');
+    const journeyAfter = journeyRows.find(row => row.variant === 'performance-branch');
+    const journeyDelta = key => {
+      if (typeof journeyBefore[key] !== 'number' || typeof journeyAfter[key] !== 'number' || journeyBefore[key] === 0) return null;
+      return Number((((journeyAfter[key] - journeyBefore[key]) / journeyBefore[key]) * 100).toFixed(1));
+    };
+    const residentJourneyComparison = {
+      baseline: journeyBefore,
+      candidate: journeyAfter,
+      changePercent: {
+        searchMs: journeyDelta('searchMs'),
+        activityPrimaryMs: journeyDelta('activityPrimaryMs'),
+        activityCompleteMs: journeyDelta('activityCompleteMs'),
+        searchResponseBodyBytes: journeyDelta('searchResponseBodyBytes'),
+        activityResponseBodyBytes: journeyDelta('activityResponseBodyBytes')
+      }
+    };
+
     const report = {
       generatedAt: new Date().toISOString(),
       environment: {
@@ -180,7 +368,8 @@ function median(values) {
         backend: 'Supabase and external font requests blocked; frontend startup only'
       },
       rows,
-      comparisons
+      comparisons,
+      residentJourneyComparison
     };
     const output = path.join(process.env.GITHUB_WORKSPACE || process.cwd(), 'nargis-performance-comparison.json');
     fs.writeFileSync(output, JSON.stringify(report, null, 2));
@@ -198,6 +387,24 @@ function median(values) {
         transferChangePercent: item.changePercent.transferBytes
       }) + '\n');
     }
+    process.stdout.write('PERF RESIDENT JOURNEYS ' + JSON.stringify({
+      beforeSearchMs: journeyBefore.searchMs,
+      afterSearchMs: journeyAfter.searchMs,
+      searchChangePercent: residentJourneyComparison.changePercent.searchMs,
+      beforeSearchRequests: journeyBefore.searchRequestCount,
+      afterSearchRequests: journeyAfter.searchRequestCount,
+      beforeSearchResponseBytes: journeyBefore.searchResponseBodyBytes,
+      afterSearchResponseBytes: journeyAfter.searchResponseBodyBytes,
+      beforeActivityPrimaryMs: journeyBefore.activityPrimaryMs,
+      afterActivityPrimaryMs: journeyAfter.activityPrimaryMs,
+      activityPrimaryChangePercent: residentJourneyComparison.changePercent.activityPrimaryMs,
+      beforeActivityCompleteMs: journeyBefore.activityCompleteMs,
+      afterActivityCompleteMs: journeyAfter.activityCompleteMs,
+      beforeActivityRequests: journeyBefore.activityRequestCount,
+      afterActivityRequests: journeyAfter.activityRequestCount,
+      beforeActivityResponseBytes: journeyBefore.activityResponseBodyBytes,
+      afterActivityResponseBytes: journeyAfter.activityResponseBodyBytes
+    }) + '\\n');
     process.stdout.write('PERF COMPARISON REPORT ' + output + '\n');
   } finally {
     if (browser) await browser.close();
