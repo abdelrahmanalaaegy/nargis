@@ -156,15 +156,49 @@ jobs:
       - name: Profile role CSS usage and admin data startup in Chromium
         if: always() && !cancelled()
         run: node tests/browser/role-performance.browser.cjs
-      - name: Compare main vs. performance branch under 4G and 4x CPU
+      - name: Compare Business Main against itself, then Main against performance branch under 4G and 4x CPU
         if: always() && !cancelled()
-        run: node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist dist
+        run: |
+          NARGIS_PERF_ROLE=business node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist /tmp/nargis-main-dist
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const file = 'nargis-performance-comparison.json';
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          for (const row of report.rows) if (row.variant === 'performance-branch') row.variant = 'main-control';
+          for (const comparison of report.comparisons) {
+            if (comparison.candidate?.variant === 'performance-branch') comparison.candidate.variant = 'main-control';
+          }
+          for (const sample of report.rawSamples) if (sample.variant === 'performance-branch') sample.variant = 'main-control';
+          report.phase = 'main-vs-main';
+          report.environment.firstPositionCounts = {
+            mainBaseline: report.environment.firstPositionCounts.mainBaseline,
+            mainControl: report.environment.firstPositionCounts.performanceBranch
+          };
+          report.environment.comparisonOrder = 'paired and interleaved; identical Main build served independently on two local origins; balanced first position';
+          fs.writeFileSync('nargis-performance-main-main.json', JSON.stringify(report, null, 2));
+          NODE
+          NARGIS_PERF_ROLE=business node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist dist
+          mv nargis-performance-comparison.json nargis-performance-main-branch.json
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const mainMain = JSON.parse(fs.readFileSync('nargis-performance-main-main.json', 'utf8'));
+          const mainBranch = JSON.parse(fs.readFileSync('nargis-performance-main-branch.json', 'utf8'));
+          const merged = {
+            generatedAt: new Date().toISOString(),
+            environment: mainBranch.environment,
+            phases: { mainVsMain: mainMain, mainVsBranch: mainBranch }
+          };
+          fs.writeFileSync('nargis-performance-comparison.json', JSON.stringify(merged, null, 2));
+          NODE
       - name: Upload raw performance baseline and CSS profiling report
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nargis-performance-baseline
-          path: nargis-performance-comparison.json
+          path: |
+            nargis-performance-comparison.json
+            nargis-performance-main-main.json
+            nargis-performance-main-branch.json
           retention-days: 14
           if-no-files-found: error
       - name: Upload before-after mobile screenshots
@@ -174,6 +208,33 @@ jobs:
           name: nargis-mobile-before-after
           path: artifacts/mobile/
           if-no-files-found: warn
-      - name: Publish before-after measurements in the job summary
+      - name: Publish compact performance measurements in the job summary
         if: always() && hashFiles('nargis-performance-comparison.json') != ''
-        run: cat nargis-performance-comparison.json >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('nargis-performance-comparison.json', 'utf8'));
+          const fmt = value => Number.isFinite(value) ? value.toFixed(1) : '—';
+          const lines = [
+            '## Business startup diagnostic',
+            '',
+            '- Scope: Business only; 20 paired cold + 20 paired warm samples per variant and phase.',
+            '- Environment: 360×800, simulated 4G (80ms RTT, 200 KiB/s down), CPU 4×.',
+            '- Backend: Supabase and external fonts blocked; frontend startup only.',
+            '- Statistics: p50 / p75 / p95. No performance thresholds changed.',
+            ''
+          ];
+          for (const [key, title] of [['mainVsMain', 'Phase 1 — Main vs identical Main'], ['mainVsBranch', 'Phase 2 — Main vs performance branch']]) {
+            const phase = report.phases[key];
+            lines.push('### ' + title, '', '| Cache | Main p50 / p75 / p95 (ms) | Comparison p50 / p75 / p95 (ms) | Median delta |', '|---|---:|---:|---:|');
+            for (const mode of ['cold', 'warm']) {
+              const item = phase.comparisons.find(row => row.role === 'business' && row.cacheMode === mode);
+              if (!item) continue;
+              const a = item.baseline, b = item.candidate;
+              lines.push('| ' + mode + ' | ' + [a.shellMs,a.shellMsP75,a.shellMsP95].map(fmt).join(' / ') + ' | ' + [b.shellMs,b.shellMsP75,b.shellMsP95].map(fmt).join(' / ') + ' | ' + fmt(item.changePercent.shellMs) + '% |');
+            }
+            lines.push('');
+          }
+          lines.push('Raw per-sample JSON is attached in the workflow artifact.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          NODE
