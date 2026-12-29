@@ -635,8 +635,11 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal,
  const ip=page(itemPage),op=page(offerPage);
  const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
  const itemParams=params('catalog_items',ip,'id,name,description,price,kind,businesses!inner(id)');
+ itemParams.status='eq.approved';itemParams.merchant_deleted_at='is.null';itemParams.admin_deleted_at='is.null';
+ itemParams['businesses.status']='eq.approved';itemParams['businesses.paused']='eq.false';itemParams['businesses.deleted_at']='is.null';itemParams['businesses.mall_place_id']='is.null';
  const offerParams=params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out,businesses!inner(id)');
- offerParams.merchant_enabled='eq.true';offerParams.merchant_deleted_at='is.null';
+ offerParams.status='eq.approved';offerParams.merchant_enabled='eq.true';offerParams.merchant_deleted_at='is.null';
+ offerParams['businesses.status']='eq.approved';offerParams['businesses.paused']='eq.false';offerParams['businesses.deleted_at']='is.null';offerParams['businesses.mall_place_id']='is.null';
  const photoPromise=card?.photo?Promise.resolve(card.photo):typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id,{signal}):Promise.resolve(null);
  const loadExtras=async()=>{
   const [items,offers,photo,availability]=await Promise.all([
