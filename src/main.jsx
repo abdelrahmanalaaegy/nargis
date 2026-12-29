@@ -211,7 +211,7 @@ function AppShell({entryRole}={}) {
   useEffect(()=>{if(role!=='resident')return;let cancelled=false,directoryPromise=null,storePromise=null;
     const warmDirectory=()=>directoryPromise||(directoryPromise=Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(error=>{directoryPromise=null;throw error;}));
     const warmStore=()=>storePromise||(storePromise=import('./resident-store-workspace.jsx').catch(error=>{storePromise=null;throw error;}));
-    const warmFromIntent=event=>{const anchor=event.target?.closest?.('a[href]');if(!anchor)return;const href=anchor.getAttribute('href')||'';if(href==='#directory-ui')void warmDirectory().catch(()=>{});else if(/^#store\\/[^/]+/.test(href))void warmStore().catch(()=>{});};
+    const warmFromIntent=event=>{const anchor=event.target?.closest?.('a[href]');if(!anchor)return;const href=anchor.getAttribute('href')||'';if(href==='#directory-ui')void warmDirectory().catch(()=>{});else if(href.startsWith('#store/'))void warmStore().catch(()=>{});};
     document.addEventListener('pointerover',warmFromIntent,{passive:true});
     document.addEventListener('focusin',warmFromIntent);
     document.addEventListener('touchstart',warmFromIntent,{passive:true});
