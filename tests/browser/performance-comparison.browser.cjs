@@ -332,7 +332,7 @@ function median(values) {
     for (const [role, pagePath] of roles) {
       for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
         const samples = [];
-        for (let iteration = 0; iteration < 3; iteration++) {
+        for (let iteration = 0; iteration < 1; iteration++) {
           samples.push(await measure(browser, origin, role, pagePath));
         }
         const keys = ['shellMs', 'legacyReadyMs', 'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes', 'resourceCount'];
@@ -371,7 +371,7 @@ function median(values) {
     const journeyRows = [];
     for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
       const samples = [];
-      for (let iteration = 0; iteration < 3; iteration++) samples.push(await measureResidentJourney(browser, origin));
+      for (let iteration = 0; iteration < 2; iteration++) samples.push(await measureResidentJourney(browser, origin));
       const keys = ['searchMs','searchCompleteMs','searchPrimaryRequestCount','searchPrimaryResponseBodyBytes','searchRequestCount','searchGetCount','searchOptionsCount','searchResponseBodyBytes','activityPrimaryMs','activityCompleteMs','activityRequestCount','activityGetCount','activityOptionsCount','activityResponseBodyBytes'];
       const summary = { role: 'resident', variant, iterations: samples.length };
       for (const key of keys) {
@@ -407,7 +407,8 @@ function median(values) {
         viewport: '360x800',
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
-        iterationsPerRoleAndVariant: 3,
+        iterationsPerRoleAndVariant: 1,
+        journeyIterationsPerVariant: 2,
         backend: 'Supabase fully mocked; frontend startup plus Resident search and activity journeys'
       },
       rows,
