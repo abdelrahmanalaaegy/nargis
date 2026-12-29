@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 
-const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=30000,listingPhotoCacheMax=40;let listingPhotoCacheEpoch=0;
+const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=90000,listingPhotoCacheMax=100;let listingPhotoCacheEpoch=0;
+function readListingPhotoCache(key){const entry=listingPhotoCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=listingPhotoCacheTtlMs){listingPhotoCache.delete(key);return null;}listingPhotoCache.delete(key);listingPhotoCache.set(key,entry);return entry;}
 function clearListingPhotoCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&endpoint!=='/rest/v1/listing_photos_v5')return;listingPhotoCacheEpoch++;listingPhotoCache.clear();}
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-data-cache-invalidated',clearListingPhotoCache);
@@ -11,8 +12,8 @@ function rememberListingPhoto(key,value){
  listingPhotoCache.delete(key);listingPhotoCache.set(key,{value,at:Date.now()});
  while(listingPhotoCache.size>listingPhotoCacheMax)listingPhotoCache.delete(listingPhotoCache.keys().next().value);
 }
-export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt='',onOpen}) {
- const ref=useRef(null),[photo,setPhoto]=useState(null),[resolved,setResolved]=useState(false),[cacheRevision,setCacheRevision]=useState(0);
+export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt='',onOpen,loading='lazy'}) {
+ const ref=useRef(null),[photo,setPhoto]=useState(()=>{const cached=readListingPhotoCache(kind+':'+id+':'+(owner?'owner':'public'));return cached?{key:kind+':'+id+':'+(owner?'owner':'public'),src:cached.value}:null;}),[resolved,setResolved]=useState(()=>!!readListingPhotoCache(kind+':'+id+':'+(owner?'owner':'public'))),[cacheRevision,setCacheRevision]=useState(0);
  const key=kind+':'+id+':'+(owner?'owner':'public');
  useEffect(()=>{
   const invalidate=event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&endpoint!=='/rest/v1/listing_photos_v5')return;setPhoto(null);setResolved(false);setCacheRevision(value=>value+1);};
@@ -22,11 +23,10 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
   return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-auth-changed',invalidate);window.removeEventListener('nargis-demo-change',invalidate);};
  },[key]);
  useEffect(()=>{
+  const cached=readListingPhotoCache(key);
+  if(cached){setPhoto({key,src:cached.value});setResolved(true);return;}
   setPhoto(null);setResolved(false);
-  if(!id||!ref.current||typeof window.nargisListingPhotoV5!=='function'){setResolved(true);return;}
-  const cached=listingPhotoCache.get(key);
-  if(cached&&Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);setPhoto({key,src:cached.value});setResolved(true);return;}
-  if(cached)listingPhotoCache.delete(key);
+  if(!id||!ref.current||typeof window.nargisListingPhotoV5!=='function'){setPhoto({key,src:''});setResolved(true);return;}
   const controller=new AbortController();
   const load=()=>{
    const requestEpoch=listingPhotoCacheEpoch;
@@ -36,12 +36,12 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
     if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){rememberListingPhoto(key,'');setPhoto({key,src:''});setResolved(true);}
    });
   };
-  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:'120px'});observer.observe(ref.current);return()=>{controller.abort();observer.disconnect()};}
+  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:'280px'});observer.observe(ref.current);return()=>{controller.abort();observer.disconnect()};}
   load();return()=>controller.abort();
  },[kind,id,owner,key,cacheRevision]);
  const open=()=>{if(!onOpen||photo?.key!==key||!photo.src)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading="lazy" decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto({key,src:''});setResolved(true)}}/>:photo?.key===key&&resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<span className="listing-photo-pending" aria-hidden="true"/>}</span>;
+ return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto({key,src:''});setResolved(true)}}/>:photo?.key===key&&resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<span className="listing-photo-pending" aria-hidden="true"/>}</span>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
