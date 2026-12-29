@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {BackLink} from './smart-navigation.jsx';
+import {origins} from './navigation-core.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {useResidentFavoriteState,getResidentStoreCard} from './resident-catalog-shared.jsx';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
+
+function BackLink({fallback='#home'}){return <a className="form-back" href={origins.get(location.hash)||fallback}>‹ رجوع</a>}
 
 const publicSocialLabels={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',website:'الموقع الإلكتروني',whatsapp_group:'جروب واتساب'};
 const publicSocialHosts={facebook:['facebook.com','fb.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],youtube:['youtube.com','youtu.be'],whatsapp_group:['chat.whatsapp.com']};
