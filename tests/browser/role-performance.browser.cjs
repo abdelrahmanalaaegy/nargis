@@ -1,25 +1,60 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { brotliCompressSync, gzipSync } = require('node:zlib');
 const { chromium } = require('playwright');
 
 const origin = 'http://127.0.0.1:4175';
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
-  stdio: 'ignore',
-  env: process.env
-});
+const dist = path.resolve(process.cwd(), 'dist');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try {
-      const response = await fetch(origin);
-      if (response.ok) return;
-    } catch {}
-    await sleep(250);
+function mime(file) {
+  const ext = path.extname(file).toLowerCase();
+  return ({
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.json': 'application/json', '.webmanifest': 'application/manifest+json'
+  })[ext] || 'application/octet-stream';
+}
+const server = http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, origin).pathname); }
+  catch { res.writeHead(400).end(); return; }
+  if (pathname === '/') pathname = '/index.html';
+  const file = path.resolve(dist, '.' + pathname);
+  if (file !== dist && !file.startsWith(dist + path.sep)) { res.writeHead(403).end(); return; }
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end('Not found'); return; }
+  const contentType = mime(file);
+  const compressible = /^(?:text\\/|application\\/(?:javascript|json|manifest\\+json)|image\\/svg\\+xml)/i.test(contentType);
+  const accepted = String(req.headers['accept-encoding'] || '');
+  let body = fs.readFileSync(file), contentEncoding = '';
+  // Match Cloudflare Pages text compression instead of timing raw assets over simulated 4G.
+  if (compressible && /(?:^|,\\s*)br(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+    body = brotliCompressSync(body); contentEncoding = 'br';
+  } else if (compressible && /(?:^|,\\s*)gzip(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+    body = gzipSync(body); contentEncoding = 'gzip';
   }
-  throw new Error('Vite preview did not become ready');
+  const hashedAsset = /(?:^|\\/)[^/]+-[A-Za-z0-9_-]{8,}\\.(?:js|css|woff2?)$/.test(pathname);
+  const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && /\\.(?:js|css|woff2?)(?:\\?|$)/i.test(req.url);
+  const immutableAsset = pathname.startsWith('/build/') || hashedAsset || versionedLegacyAsset;
+  const headers = {
+    'content-type': contentType, 'content-length': body.length,
+    'cache-control': immutableAsset ? 'public, max-age=31536000, immutable' : 'no-store',
+    'access-control-allow-origin': '*', 'vary': 'Accept-Encoding'
+  };
+  if (contentEncoding) headers['content-encoding'] = contentEncoding;
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : body);
+});
+async function waitForServer() {
+  assert.ok(fs.existsSync(path.join(dist, 'index.html')), 'built dist directory must exist');
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(4175, '127.0.0.1', resolve);
+  });
 }
 
 async function inspectRole(browser, role, path) {
@@ -32,6 +67,41 @@ async function inspectRole(browser, role, path) {
   const requested = [];
   page.on('request', request => requested.push(new URL(request.url()).pathname));
   await page.addInitScript(() => {
+    window.__nargisLongTasks = [];
+    window.__nargisRolePerfMarks = {};
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) window.__nargisLongTasks.push(entry.duration);
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+    const role = location.pathname === '/business.html' ? 'business' : location.pathname === '/control.html' ? 'control' : 'resident';
+    const selectors = { resident: '.resident-category-grid .resident-category:not(.resident-category-skeleton)', business: '.owned-business', control: '.control-live-total' };
+    const markVisible = () => {
+      if (!window.__nargisRolePerfMarks[role] && document.querySelector(selectors[role])) window.__nargisRolePerfMarks[role] = performance.now();
+    };
+    new MutationObserver(markVisible).observe(document, { childList: true, subtree: true });
+    markVisible();
+    if (role === 'resident') {
+      let homeFeed, visibleSections;
+      Object.defineProperty(window, 'nargisHomeFeed', { configurable: true, get() { return homeFeed; }, set() {
+        homeFeed = async () => {
+          window.__residentFeedStartedAt = performance.now();
+          await new Promise(resolve => setTimeout(resolve, 350));
+          window.__residentFeedResolvedAt = performance.now();
+          return { rows: [], demo: false };
+        };
+      }});
+      Object.defineProperty(window, 'nargisVisibleSectionIds', { configurable: true, get() { return visibleSections; }, set(value) {
+        if (window.__residentSectionsMockInstalled) { visibleSections = value; return; }
+        window.__residentSectionsMockInstalled = true;
+        visibleSections = async () => {
+          window.__residentSectionsStartedAt = performance.now();
+          await new Promise(resolve => setTimeout(resolve, 350));
+          window.__residentSectionsResolvedAt = performance.now();
+          return ['services'];
+        };
+      }});
+    }
     // Merchant route profiling is an authenticated-user scenario. Supply a local-only
     // synthetic session so the shell does not correctly redirect this test to #account.
     if (location.pathname === '/business.html') {
@@ -126,6 +196,23 @@ async function inspectRole(browser, role, path) {
     let residentStoreLoadedOnRoute = null;
     if (role === 'resident') {
       await page.waitForSelector('.resident-home', { timeout: 10000 });
+      await page.waitForFunction(() => typeof window.__nargisRolePerfMarks.resident === 'number', null, { timeout: 10000 });
+      residentData = await page.evaluate(() => ({
+        sectionsStartedAt: window.__residentSectionsStartedAt,
+        sectionsResolvedAt: window.__residentSectionsResolvedAt,
+        feedStartedAt: window.__residentFeedStartedAt,
+        feedResolvedAt: window.__residentFeedResolvedAt,
+        dataVisibleAt: window.__nargisRolePerfMarks.resident,
+        pageLoadToDataVisibleMs: Number(window.__nargisRolePerfMarks.resident.toFixed(1)),
+        sectionsToVisibleMs: Number((window.__nargisRolePerfMarks.resident - window.__residentSectionsStartedAt).toFixed(1)),
+        feedToVisibleMs: Number((window.__nargisRolePerfMarks.resident - window.__residentFeedStartedAt).toFixed(1)),
+        longTaskCount: (window.__nargisLongTasks || []).length,
+        longTaskTotalMs: Number((window.__nargisLongTasks || []).reduce((sum, value) => sum + value, 0).toFixed(1)),
+        longTaskMaxMs: Number(Math.max(0, ...(window.__nargisLongTasks || [])).toFixed(1))
+      }));
+      residentData.primaryDataThresholdMs = 3000;
+      residentData.primaryDataThresholdPassed = residentData.pageLoadToDataVisibleMs < residentData.primaryDataThresholdMs;
+      process.stdout.write('PERF RESIDENT DATA ' + JSON.stringify(residentData) + '\\n');
       const legacyHomeAdsChunkLoaded = requested.some(url => url.includes('smart-navigation') && url.endsWith('.js'));
       assert.equal(legacyHomeAdsChunkLoaded, false, 'legacy HomeAds code must not load on the resident home after SmartPlacement migration');
       const smartAdsUiLoaded = requested.some(url => url.includes('smart-ads-ui') && url.endsWith('.js'));
@@ -158,6 +245,7 @@ async function inspectRole(browser, role, path) {
 
     let adminData = null;
     let businessData = null;
+    let residentData = null;
     let residentMaintenanceLoadedBeforeRoute = null;
     let residentMaintenanceLoadedOnRoute = null;
     let residentOffersLoadedBeforeRoute = null;
@@ -184,9 +272,13 @@ async function inspectRole(browser, role, path) {
 
     if (role === 'business') {
       await page.waitForSelector('.owned-business', { timeout: 10000 });
-      businessData = await page.evaluate(() => { const nav=document.querySelector('#nav'); return { feedStartedAt: window.__businessFeedStartedAt, feedResolvedAt: window.__businessFeedResolvedAt, dataVisibleAt: performance.now(), cardDisplay: getComputedStyle(document.querySelector('.owned-business')).display, bottomNavDisplay: nav?getComputedStyle(nav).display:'missing', navTargets: nav?[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')):[], addAction: document.querySelector('.merchant-page-heading>a')?.textContent?.trim() ?? null, scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }; });
+      businessData = await page.evaluate(() => { const nav=document.querySelector('#nav'); return { feedStartedAt: window.__businessFeedStartedAt, feedResolvedAt: window.__businessFeedResolvedAt, dataVisibleAt: window.__nargisRolePerfMarks.business ?? performance.now(), longTasks: window.__nargisLongTasks || [], cardDisplay: getComputedStyle(document.querySelector('.owned-business')).display, bottomNavDisplay: nav?getComputedStyle(nav).display:'missing', navTargets: nav?[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')):[], addAction: document.querySelector('.merchant-page-heading>a')?.textContent?.trim() ?? null, scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }; });
       businessData.feedToDataVisibleMs = Number((businessData.dataVisibleAt - businessData.feedStartedAt).toFixed(1));
       businessData.pageLoadToDataVisibleMs = Number(businessData.dataVisibleAt.toFixed(1));
+      businessData.longTaskCount = businessData.longTasks.length;
+      businessData.longTaskTotalMs = Number(businessData.longTasks.reduce((sum,value)=>sum+value,0).toFixed(1));
+      businessData.longTaskMaxMs = Number(Math.max(0,...businessData.longTasks).toFixed(1));
+      delete businessData.longTasks;
       assert.equal(businessData.cardDisplay, 'grid', 'business activity must be a grid card at 360px');
       assert.equal(businessData.bottomNavDisplay, 'flex', 'merchant navigation must remain in the mobile bottom bar');
       for (const href of ['#growth','#notices','#account']) assert.ok(businessData.navTargets.includes(href), 'merchant action must be available in bottom navigation: ' + href);
@@ -235,7 +327,8 @@ async function inspectRole(browser, role, path) {
       adminData = await page.evaluate(() => ({
         feedStartedAt: window.__adminFeedStartedAt,
         feedResolvedAt: window.__adminFeedResolvedAt,
-        dataVisibleAt: performance.now(),
+        dataVisibleAt: window.__nargisRolePerfMarks.control ?? performance.now(),
+        longTasks: window.__nargisLongTasks || [],
         visibleTotal: document.querySelector('.control-live-total b')?.textContent || null,
         visibleQueueCards: document.querySelectorAll('.control-queue-grid .control-queue').length,
         openAction: document.querySelector('.control-queue-open')?.textContent?.trim(),
@@ -248,6 +341,10 @@ async function inspectRole(browser, role, path) {
       assert.ok(adminData.feedStartedAt > 0 && adminData.feedResolvedAt >= adminData.feedStartedAt, 'admin feed timing should be captured');
       adminData.feedToDataVisibleMs = Number((adminData.dataVisibleAt - adminData.feedStartedAt).toFixed(1));
       adminData.pageLoadToDataVisibleMs = Number(adminData.dataVisibleAt.toFixed(1));
+      adminData.longTaskCount = adminData.longTasks.length;
+      adminData.longTaskTotalMs = Number(adminData.longTasks.reduce((sum,value)=>sum+value,0).toFixed(1));
+      adminData.longTaskMaxMs = Number(Math.max(0,...adminData.longTasks).toFixed(1));
+      delete adminData.longTasks;
       adminData.feedExecutionMs = Number((adminData.feedResolvedAt - adminData.feedStartedAt).toFixed(1));
       assert.ok(adminData.feedToDataVisibleMs >= 300, 'admin data timing must include the controlled 350ms feed delay');
       assert.ok(adminData.feedToDataVisibleMs < 5000, 'admin data should render promptly');
@@ -351,6 +448,7 @@ async function inspectRole(browser, role, path) {
       controlHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
+      residentData,
       businessData,
       adminData
     };
@@ -375,7 +473,7 @@ async function inspectRole(browser, role, path) {
     const control = results.find(result => result.role === 'control');
     assert.ok(control.adminData.feedToDataVisibleMs >= 300, 'admin startup measurement must reach visible data, not only the React shell');
     const thresholdBreaches = results.flatMap(result => {
-      const metrics = result.businessData || result.adminData;
+      const metrics = result.residentData || result.businessData || result.adminData;
       return metrics && metrics.primaryDataThresholdPassed === false
         ? [{ role: result.role, observedMs: metrics.pageLoadToDataVisibleMs, thresholdMs: metrics.primaryDataThresholdMs }]
         : [];
@@ -385,7 +483,7 @@ async function inspectRole(browser, role, path) {
     if (thresholdBreaches.length) process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
-    server.kill('SIGTERM');
+    await new Promise(resolve => server.close(resolve));
   }
 })().catch(error => {
   process.stderr.write((error && error.stack) || String(error));
