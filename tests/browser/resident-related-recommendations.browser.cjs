@@ -112,7 +112,7 @@ async function waitForServer() {
         window.nargisResidentStoreData = async (...args) => {
           const result = await storeData(...args);
           window.__recommendationTestTrace.storeResults.push({ state: result?.state, businessId: result?.business?.id, mallPlaceId: result?.business?.mall_place_id });
-          return result?.state === 'ready' ? { ...result, photoCover: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221200%22 height=%22900%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23a855f7%22/%3E%3C/svg%3E' } : result;
+          return result?.state === 'ready' ? { ...result, loadExtras: async () => ({ ...(typeof result.loadExtras === 'function' ? await result.loadExtras() : {}), photoCover: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221200%22 height=%22900%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23a855f7%22/%3E%3C/svg%3E' }) } : result;
         };
         window.nargisListingData = async (kind,id) => ({ id, title: 'منتج اختبار الصور', name: 'منتج اختبار الصور', kind: 'product', price: 120, description: 'وصف المنتج', business_id: '00000000-0000-4000-8000-000000000101', businesses: { name: 'نشاط اختبار التوصيات' } });
         window.nargisListingPhotoV5 = async () => ({ src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221200%22 height=%22900%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%230ea5e9%22/%3E%3C/svg%3E' });
