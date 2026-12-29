@@ -34,7 +34,7 @@ export function createResidentOffers(shared) {
     const lastSuccessfulLoad=React.useRef(0);
     const lastResumeRefresh=React.useRef(0);
     useEffect(()=>{
-      const changed=()=>setRefresh(x=>x+1);
+      const changed=()=>{residentOffersResultCache.clear();setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -54,10 +54,8 @@ export function createResidentOffers(shared) {
         const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
         if(!endpoint||endpoints.has(endpoint)){residentOffersResultCache.clear();setPage(0);setRefresh(value=>value+1);}
       };
-      const demoChanged=()=>{residentOffersResultCache.clear();setRefresh(value=>value+1);};
       window.addEventListener('nargis-data-cache-invalidated',invalidate);
-      window.addEventListener('nargis-demo-change',demoChanged);
-      return()=>{window.removeEventListener('nargis-data-cache-invalidated',invalidate);window.removeEventListener('nargis-demo-change',demoChanged);};
+      return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);
     },[]);
     useEffect(()=>{if(!active||!ready)return;const controller=new AbortController();const refreshTask=window.nargisRefreshTaskStarted?.();Promise.resolve().then(()=>window.nargisOfferCategories?.({signal:controller.signal})||[]).then(rows=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setOfferCategories(Array.isArray(rows)?rows:[]));}).catch(error=>{if(!controller.signal.aborted)window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});return()=>controller.abort();},[active,ready,refresh]);
     useEffect(()=>{
