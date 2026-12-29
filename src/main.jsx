@@ -205,14 +205,18 @@ function AppShell({entryRole}={}) {
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;
-    // Warm the resident navigation and first-screen route chunks while the legacy runtime boots.
-    // These imports load code and styles only; they do not start resident data reads.
-    void Promise.all([
-      import('./resident-routes.jsx'),import('./resident-home-workspace.jsx'),
-      import('./resident-directory-workspace.jsx'),import('./resident-discovery-v2.css'),
-      import('./resident-store-workspace.jsx'),
-    ]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{});
+    // Keep only the first-screen route on the startup path; discovery chunks stay on demand.
+    void Promise.all([import('./resident-routes.jsx'),import('./resident-home-workspace.jsx')]).catch(()=>{});
     Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
+  useEffect(()=>{if(role!=='resident')return;let cancelled=false,directoryPromise=null,storePromise=null;
+    const warmDirectory=()=>directoryPromise||(directoryPromise=Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(error=>{directoryPromise=null;throw error;}));
+    const warmStore=()=>storePromise||(storePromise=import('./resident-store-workspace.jsx').catch(error=>{storePromise=null;throw error;}));
+    const warmFromIntent=event=>{const anchor=event.target?.closest?.('a[href]');if(!anchor)return;const href=anchor.getAttribute('href')||'';if(href==='#directory-ui')void warmDirectory().catch(()=>{});else if(/^#store\\/[^/]+/.test(href))void warmStore().catch(()=>{});};
+    document.addEventListener('pointerover',warmFromIntent,{passive:true});
+    document.addEventListener('focusin',warmFromIntent);
+    document.addEventListener('touchstart',warmFromIntent,{passive:true});
+    return()=>{cancelled=true;document.removeEventListener('pointerover',warmFromIntent);document.removeEventListener('focusin',warmFromIntent);document.removeEventListener('touchstart',warmFromIntent);};
+  },[role]);
   useEffect(()=>{if(role!=='resident'||routeHash!=='#directory-ui')return;let cancelled=false;Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);});return()=>{cancelled=true;};},[role,routeHash]);
   useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'));performance.mark('nargis-react-shell-mounted');},[]);
   useEffect(()=>{const changed=()=>setRouteHash(location.hash||'#'+app.start);window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[app.start]);
