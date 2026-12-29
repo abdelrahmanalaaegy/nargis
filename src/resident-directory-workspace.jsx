@@ -97,7 +97,7 @@ export function createResidentDirectory(shared) {
       {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
       {result.state==='ready'&&result.extrasState==='loading'&&!result.items.length?<div className="directory-result-grid" role="status" aria-label="جاري تحميل بقية النتائج">{[0,1].map(i=><ContentSkeleton key={i}/>)}</div>:null}
       {result.state==='ready'&&result.extrasState==='loading'?<p className="directory-refresh-status" role="status">جاري تحميل بقية النتائج…</p>:null}
-      {result.state==='ready'&&result.extrasState==='error'?<p className="directory-refresh-status" role="status">تعذر تحميل بقية النتائج. <button type="button" className="btn secondary" onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></p>:null}
+      {result.state==='ready'&&result.extrasState==='error'?<p className="directory-refresh-status" role="status">تعذر تحميل بقية النتائج. <button type="button" className="btn secondary" disabled={result.refreshing||result.extrasState==='loading'} onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></p>:null}
       {result.refreshing?<p className="directory-refresh-status" role="status">جاري تحديث النتائج…</p>:null}
       {result.refreshError?<p className="directory-refresh-status" role="status">تعذر تحديث النتائج؛ بنعرض آخر نتائج متاحة. {result.errorMessage}</p>:null}
       {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>{result.errorMessage||'تعذر تحميل النتائج. حاول مرة أخرى.'}</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">حاول مرة تانية</button></section>:null}
