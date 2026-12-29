@@ -58,7 +58,8 @@ Existing RLS policies include public visibility constraints, owner/admin boundar
 - Start the business search and the independent catalog/offer/community/places searches concurrently, retaining existing filters, ranking, cursors, cancellation, and pagination.
 - Return the resident activity's essential business data as soon as that request finishes. Fetch products, offers, photos, and availability afterward in parallel; the related-business RPC remains independently loaded.
 - Limit the activity photo read to the relevant cover/legacy image rows and select only the fields the screen uses.
-- Add regression tests for the concurrent search path and progressive activity rendering.
+- Replace the remaining wildcard reads found in the runtime review/merchant tools with explicit per-table column lists.
+- Add regression tests for the concurrent search path, progressive activity rendering, and bounded review reads.
 
 ## Measurements still outstanding
 
@@ -66,7 +67,7 @@ Existing RLS policies include public visibility constraints, owner/admin boundar
 - Request count and transferred bytes for each of those three user journeys before/after this PR. The current 24-hour telemetry is aggregate and cannot be attributed to a single journey.
 - Fresh CI raw/gzip JS and CSS bundle sizes, image transfer sizes, and preview browser evidence.
 - EXPLAIN (ANALYZE, BUFFERS) for the actual search and detail SQL under safe, representative staging data.
-- Review of remaining `select: '*'` calls outside the resident search/activity path.
+- A complete repository-wide search for dynamically constructed wildcard projections; the runtime modules inspected so far no longer contain the identified literal `select: '*'` reads.
 - Visual and behavioral acceptance of the Resident, Business, and Admin flows.
 
 ## Safety
