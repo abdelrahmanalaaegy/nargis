@@ -133,9 +133,9 @@ async function inspectRole(browser, role, path) {
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
       residentStoreLoadedBeforeRoute = requested.some(url => url.includes('resident-store-workspace') && url.endsWith('.js'));
-      assert.equal(residentStoreLoadedBeforeRoute, true, 'resident store workspace must be warmed before a store route opens');
+      assert.equal(residentStoreLoadedBeforeRoute, false, 'resident store workspace must stay off the startup path');
       residentDirectoryLoadedBeforeRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
-      assert.equal(residentDirectoryLoadedBeforeRoute, true, 'resident directory workspace must be warmed before the directory route opens');
+      assert.equal(residentDirectoryLoadedBeforeRoute, false, 'resident directory workspace must stay off the startup path');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
       smartNavigationUiLoaded = requested.some(url => url.includes('smart-navigation') && url.endsWith('.js'));
@@ -290,17 +290,37 @@ async function inspectRole(browser, role, path) {
     const usedBytes = css.reduce((sum, entry) => sum + entry.usedBytes, 0);
     let residentDiscoveryCssLoadedOnRoute = null;
     if (role === 'resident') {
+      const directoryChunkRequest = page.waitForRequest(request => request.url().includes('resident-directory-workspace') && request.url().endsWith('.js'));
+      const directoryCssRequest = page.waitForRequest(request => /resident-discovery-v2/.test(request.url()));
+      await page.evaluate(() => {
+        const link = document.createElement('a');
+        link.href = '#directory-ui';
+        document.body.append(link);
+        link.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        link.remove();
+      });
+      await Promise.all([directoryChunkRequest, directoryCssRequest]);
+      residentDirectoryLoadedBeforeRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
+      assert.equal(residentDirectoryLoadedBeforeRoute, true, 'directory chunk must warm on pointer intent before route navigation');
       await page.evaluate(() => { location.hash = '#directory-ui'; });
-      await page.waitForSelector('.resident-directory', { timeout: 10000 });
       await page.waitForSelector('.resident-directory', { timeout: 10000 });
       residentDirectoryLoadedOnRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
       assert.equal(residentDirectoryLoadedOnRoute, true, 'resident directory workspace must load when its route opens');
+      const storeChunkRequest = page.waitForRequest(request => request.url().includes('resident-store-workspace') && request.url().endsWith('.js'));
+      await page.evaluate(() => {
+        const link = document.createElement('a');
+        link.href = '#store/11111111-1111-4111-8111-111111111111';
+        document.body.append(link);
+        link.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        link.remove();
+      });
+      await storeChunkRequest;
       const storeChunkRequestsBeforeRoute = requested.filter(url => url.includes('resident-store-workspace') && url.endsWith('.js')).length;
       await page.evaluate(() => { location.hash = '#store/11111111-1111-4111-8111-111111111111'; });
       await page.waitForSelector('.resident-store', { timeout: 10000 });
       residentStoreLoadedOnRoute = requested.some(url => url.includes('resident-store-workspace') && url.endsWith('.js'));
       assert.equal(residentStoreLoadedOnRoute, true, 'resident store workspace must be available when a store route opens');
-      assert.equal(requested.filter(url => url.includes('resident-store-workspace') && url.endsWith('.js')).length, storeChunkRequestsBeforeRoute, 'prewarmed resident store workspace must not be fetched again when its route opens');
+      assert.equal(requested.filter(url => url.includes('resident-store-workspace') && url.endsWith('.js')).length, storeChunkRequestsBeforeRoute, 'intent-prewarmed resident store workspace must not be fetched again when its route opens');
       residentDiscoveryCssLoadedOnRoute = requested.some(url => /resident-discovery-v2/.test(url));
       assert.equal(residentDiscoveryCssLoadedOnRoute, true, 'directory CSS must load when the directory route opens');
     }
