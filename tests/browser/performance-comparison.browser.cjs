@@ -141,6 +141,8 @@ async function measureResidentJourney(browser, origin) {
   const businessId = '00000000-0000-4000-8000-000000000001';
   const productId = '00000000-0000-4000-8000-000000000002';
   const offerId = '00000000-0000-4000-8000-000000000003';
+  const photoPayload = 'A'.repeat(94500);
+  const photoRows = ['card','cover','legacy'].map((photo_kind,index)=>({image_b64:photoPayload,business_id:businessId,photo_kind,created_at:new Date(Date.now()-index*1000).toISOString()}));
   const business = {
     id: businessId, name: 'متجر اختبار السرعة',
     description: 'نشاط تجريبي لقياس زمن البحث وفتح النشاط على اتصال ضعيف.',
@@ -217,7 +219,12 @@ async function measureResidentJourney(browser, origin) {
       if (!select.includes('businesses(')) delete row.businesses;
       return send(route, request, url, [row]);
     }
-    if (pathName === '/rest/v1/entity_photos' || pathName === '/rest/v1/business_availability') return send(route, request, url, []);
+    if (pathName === '/rest/v1/entity_photos') {
+      const select = String(url.searchParams.get('select') || 'image_b64,business_id,photo_kind,created_at').split(',').map(field => field.trim());
+      const limit = Number(url.searchParams.get('limit') || 20);
+      return send(route, request, url, photoRows.slice(0, limit).map(row => Object.fromEntries(select.map(field => [field, row[field] ?? null]))));
+    }
+    if (pathName === '/rest/v1/business_availability') return send(route, request, url, []);
     if (pathName === '/rest/v1/rpc/business_related_recommendations_v1' || pathName === '/rest/v1/rpc/business_rating_summaries' || pathName.includes('/rpc/')) return send(route, request, url, []);
     if (pathName === '/auth/v1/user') return send(route, request, url, { id: 'resident-performance-test-user' });
     if (pathName.startsWith('/rest/v1/')) return send(route, request, url, []);
