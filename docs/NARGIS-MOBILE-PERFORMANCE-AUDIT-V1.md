@@ -43,6 +43,46 @@ These are Supabase origin processing times from edge telemetry, not end-to-end m
 - The activity loader allowed up to 20 photo rows and selected extra metadata. A read-only aggregate of the current dataset found 63 photos across 47 businesses, an average of 1.34 photos per business and a maximum of 3; average base64 payload was about 94.5 KB per photo, maximum about 126 KB, with a maximum of about 359 KB per business. Therefore the current data does **not** support a claim that the 20-row limit is causing a 2 MB image burst. The change caps the query at the actual observed maximum, selects only the fields needed by the loader, and—most importantly—moves photo retrieval off the activity's first-render critical path.
 - The build already reports role-specific initial/deferred JS sizes through the Vite build output. A fresh CI build is needed to record the exact current bundle numbers for this branch.
 
+### Controlled browser before/after results
+
+The final CI comparison completed successfully on Chromium at a 360×800 mobile viewport with simulated 4G (80 ms RTT, 200 KiB/s down, 94 KiB/s up) and 4× CPU slowdown. Supabase responses were mocked with delays based on the observed endpoint latency bands. Sampling was one cold-load sample per role and two Resident journey samples per variant; treat these as controlled directional measurements, not real-device percentiles.
+
+| Journey | Main baseline | Performance branch | Change |
+|---|---:|---:|---:|
+| Resident React shell ready | 856.8 ms | 867.4 ms | +1.2% |
+| Resident legacy runtime ready | 1,719.9 ms | 1,724.2 ms | +0.3% |
+| Business React shell ready | 885.0 ms | 845.7 ms | -4.4% |
+| Business legacy runtime ready | 2,055.8 ms | 2,021.7 ms | -1.7% |
+| Admin React shell ready | 878.6 ms | 869.4 ms | -1.0% |
+| Admin legacy runtime ready | 1,758.8 ms | 1,758.3 ms | ~0% |
+| Resident first search result | 888 ms | 602 ms | -32.2% |
+| Resident all search groups ready | 911 ms | 815 ms | -10.5% |
+| Activity essential data visible | 817 ms | 499 ms | -38.9% |
+| Activity products/offers ready | 858 ms | 841 ms | -2.0% |
+
+Request and response-size comparison from the same mocked journeys:
+
+| Journey | Requests before → after | Response body bytes before → after |
+|---|---:|---:|
+| Search | 5 → 5 | 1,570 → 1,570 |
+| Activity detail | 9 → 9 | 285,527 → 285,090 (-437 bytes) |
+
+The search body-byte figure is fixture-specific and is not a production payload estimate. Activity bytes are dominated by the three photo payloads; the 437-byte reduction comes from narrower row projections. Request counts remain unchanged because the same content groups are still fetched.
+
+**Interpretation:** the user-visible first business result and essential activity content arrive materially earlier, while complete search is modestly faster. Full activity completion changes little because the secondary work still has to finish. App-shell and legacy-runtime readiness are effectively unchanged; this PR does not solve cold-start time.
+
+### Candidate asset profile
+
+| App | Initial JS raw / gzip | Initial CSS raw / gzip | Initial total raw |
+|---|---:|---:|---:|
+| Resident | 295,128 / 95,679 bytes | 177,476 / 34,303 bytes | 472,604 bytes |
+| Business | 254,874 / 79,968 bytes | 287,179 / 49,142 bytes | 542,053 bytes |
+| Admin | 254,873 / 79,967 bytes | 177,476 / 34,303 bytes | 432,349 bytes |
+
+The shared `legacy-runtime.js` is ~107.6 KB transferred and the main JS bundle is ~80.2 KB transferred. Route-level chunks are already present; the global legacy runtime remains on the startup path. CSS coverage profiling found substantial styles unused in the measured first view (Resident ~195.9 KB, Business ~578.6 KB, Admin ~198.2 KB), but these include styles that may be needed on other routes and must not be removed without route-by-route validation.
+
+**Remaining startup work:** a separate, carefully tested effort is needed to split or defer legacy runtime responsibilities and reduce route CSS without delaying required behavior. No dependency was removed because the audit did not establish a safe unused dependency. No additional code-splitting change was made in this PR.
+
 ### Read-only RLS query-plan inspection
 
 Representative `EXPLAIN (ANALYZE, BUFFERS)` runs were executed as the `anon` role inside rolled-back, read-only transactions:
@@ -80,7 +120,7 @@ Existing RLS policies include public visibility constraints, owner/admin boundar
 
 ## Measurements still outstanding
 
-- CI browser timings for cold app open, first and complete Resident search results, and primary/complete activity readiness on a mid-range mobile profile with weak-network throttling; the new journey measurements are pending their next CI run.
+- CI browser timings for cold app open, first and complete Resident search results, and primary/complete activity readiness on a mid-range mobile profile with weak-network throttling; final values are recorded in the controlled before/after section.
 - Real-device request count and transferred bytes for each of those three user journeys. CI captures mocked response-body bytes and request counts for search/detail, while the current 24-hour production telemetry is aggregate and cannot be attributed to a single journey.
 - Fresh CI raw/gzip JS and CSS bundle sizes, image transfer sizes, and preview browser evidence.
 - EXPLAIN (ANALYZE, BUFFERS) for the actual search and detail SQL under safe, representative staging data.
