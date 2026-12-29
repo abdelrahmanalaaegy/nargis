@@ -7,6 +7,8 @@ const origin = process.env.NARGIS_READ_ONLY_LIVE_URL || 'https://elnargis.pages.
 const appHost = new URL(origin).hostname;
 const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let failureStage = 'launch';
+let liveAudit = null;
 
 (async () => {
   let browser;
@@ -21,6 +23,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     contactClicks: [],
     interceptedAssignments: []
   };
+  liveAudit = audit;
 
   try {
     browser = await chromium.launch({ headless: true });
@@ -102,6 +105,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     });
 
     const page = await context.newPage();
+    failureStage = 'open-live-directory';
     await page.goto(origin + '/index.html#directory-ui', {
       waitUntil: 'domcontentloaded',
       timeout: 45000
@@ -116,6 +120,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     const cardCount = await cards.count();
     assert.ok(cardCount > 0, 'Live directory returned no public business cards to test.');
 
+    failureStage = 'select-public-activity';
     let chosen = null;
     for (let index = 0; index < Math.min(cardCount, 24); index++) {
       const card = cards.nth(index);
@@ -128,7 +133,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         chosen = {
           card,
           href,
-          name: await card.locator('.resident-business-copy b').innerText(),
+          name: await card.locator('.resident-business-copy b').first().innerText(),
           contactCount: phoneCount + whatsappCount
         };
       }
@@ -139,6 +144,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.ok(storeId && /^[0-9a-f-]{20,}$/i.test(storeId), 'Directory card did not expose a valid activity route.');
 
     const searchInput = page.locator('.resident-directory .directory-search input[type="search"]');
+    failureStage = 'search-public-activity';
+    const searchRequestStart = audit.allowedRequests.length;
     await searchInput.fill(chosen.name);
     await page.waitForFunction(targetHref => {
       const links = [...document.querySelectorAll('.resident-directory .directory-result-grid a[href^="#store/"]')];
@@ -150,16 +157,19 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     }, null, { timeout: 5000 }).catch(() => {});
     await sleep(900);
 
-    const searchGets = audit.allowedRequests.filter(item =>
+    const searchGets = audit.allowedRequests.slice(searchRequestStart).filter(item =>
       item.method === 'GET' && item.host === supabaseHost && item.path.startsWith('/rest/v1/')
     );
     assert.ok(searchGets.some(item => item.path === '/rest/v1/businesses'),
       'Search did not complete a live read from the businesses endpoint.');
 
+    failureStage = 'click-directory-contact';
     const cardPhone = page.locator('.resident-directory .directory-result-grid .resident-business-card a[href^="tel:"]').first();
     const cardWhatsapp = page.locator('.resident-directory .directory-result-grid .resident-business-card a[href^="https://wa.me/"]').first();
     if (await cardPhone.count()) await cardPhone.click();
     if (await cardWhatsapp.count()) await cardWhatsapp.click();
+    failureStage = 'open-activity-details';
+    const detailRequestStart = audit.allowedRequests.length;
     await page.locator('.resident-directory a[href="' + chosen.href + '"]').first().click();
     await page.locator('.resident-store h1').waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForFunction(expectedName => {
@@ -167,7 +177,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
       return heading && heading.textContent.trim() === expectedName;
     }, chosen.name, { timeout: 30000 });
 
-    const detailGets = audit.allowedRequests.filter(item =>
+    const detailGets = audit.allowedRequests.slice(detailRequestStart).filter(item =>
       item.method === 'GET' && item.host === supabaseHost && item.path.startsWith('/rest/v1/')
     );
     for (const endpoint of [
@@ -181,11 +191,13 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         'Activity detail did not issue the expected read-only request: ' + endpoint);
     }
 
+    failureStage = 'click-store-contact';
     const storePhone = page.locator('.resident-store-actions a[href^="tel:"]').first();
     const storeWhatsapp = page.locator('.resident-store-actions a[href^="https://wa.me/"]').first();
     if (await storePhone.count()) await storePhone.click();
     if (await storeWhatsapp.count()) await storeWhatsapp.click();
 
+    failureStage = 'verify-read-only-audit';
     const browserAudit = await page.evaluate(() => window.__nargisReadOnlyAudit);
     audit.searchInterestCalls = browserAudit.searchInterestCalls;
     audit.storeInteractionEvents = browserAudit.storeInteractionEvents;
@@ -226,6 +238,13 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     if (browser) await browser.close();
   }
 })().catch(error => {
+  process.stderr.write('READ-ONLY FLOW DIAGNOSTICS ' + JSON.stringify({
+    stage: failureStage,
+    allowedReadRequests: liveAudit?.allowedRequests.length || 0,
+    blockedWriteAttempts: liveAudit?.blockedMethods.length || 0,
+    blockedUploadAttempts: liveAudit?.blockedPaths.filter(path => path.includes('/storage/v1/object')).length || 0,
+    blockedExternalHosts: liveAudit?.blockedHosts.length || 0
+  }) + '\\n');
   process.stderr.write((error && error.stack) || String(error));
   process.exitCode = 1;
 });
