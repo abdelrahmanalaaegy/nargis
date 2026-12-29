@@ -28,7 +28,10 @@ test('all three role route trees retain route-level lazy loading', () => {
 
 test('resident search fans out independent result sources concurrently', () => {
   assert.match(referenceUi, /const shopsPromise=businessCursor===false\?Promise\.resolve\(\[\]\):videoDirectoryRows/);
-  assert.match(referenceUi, /const \[shops,products,offers,posts,places\]=await Promise\.all\(\[shopsPromise,/);
+  assert.match(referenceUi, /const secondaryPromise=Promise\.all\(\[listingQuery\('catalog_items','products'\),listingQuery\('offers','offers'\),postQuery\(\),placesQuery\(\)\]\)/);
+  assert.match(referenceUi, /const shops=await shopsPromise/);
+  assert.match(referenceUi, /const loadExtras=async/);
+  assert.match(referenceUi, /extrasState:'loading',loadExtras/);
 });
 
 test('resident activity paints its business shell before secondary data resolves', () => {
