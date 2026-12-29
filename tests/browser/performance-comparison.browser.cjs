@@ -408,7 +408,7 @@ function median(values) {
       afterActivityRequests: journeyAfter.activityRequestCount,
       beforeActivityResponseBytes: journeyBefore.activityResponseBodyBytes,
       afterActivityResponseBytes: journeyAfter.activityResponseBodyBytes
-    }) + '\\n');
+    }) + '\n');
     process.stdout.write('PERF COMPARISON REPORT ' + output + '\n');
   } finally {
     if (browser) await browser.close();
