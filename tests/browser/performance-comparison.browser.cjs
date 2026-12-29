@@ -46,7 +46,7 @@ async function serve(root, port) {
       res.writeHead(404).end('Not found');
       return;
     }
-    const immutableAsset = pathname.startsWith('/build/') || (/\\.js$/.test(pathname) && /[?&]v=[0-9a-f]{16}/.test(req.url));
+    const immutableAsset = pathname.startsWith('/build/') || (/\.js$/.test(pathname) && /[?&]v=[0-9a-f]{16}/.test(req.url));
     res.writeHead(200, {
       'content-type': mime(file),
       'cache-control': immutableAsset ? 'public, max-age=31536000, immutable' : 'no-store',
@@ -89,7 +89,7 @@ async function configurePage(browser, origin) {
   });
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
-  await page.route(/https:\\/\\/[^/]+\\.supabase\\.co\\/.*/, route => route.abort());
+  await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, route => route.abort());
   return { context, page };
 }
 
@@ -112,8 +112,8 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
     const legacy = performance.getEntriesByName('nargis-' + roleName + '-start-to-legacy-ready').at(-1);
     const lcp = performance.getEntriesByType('largest-contentful-paint').at(-1);
     const total = key => resources.reduce((sum, item) => sum + (Number(item[key]) || 0), 0);
-    const isJs = item => /\\.js(?:\\?|$)/.test(item.name);
-    const isCss = item => /\\.css(?:\\?|$)/.test(item.name);
+    const isJs = item => /\.js(?:\?|$)/.test(item.name);
+    const isCss = item => /\.css(?:\?|$)/.test(item.name);
     const slowestResources = [...resources]
       .sort((a, b) => b.duration - a.duration)
       .slice(0, 8)
