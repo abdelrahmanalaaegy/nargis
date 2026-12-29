@@ -40,7 +40,7 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
 }
 
 const residentStoreCardCache=new Map();
-const RESIDENT_STORE_CARD_CACHE_TTL_MS=15000,RESIDENT_STORE_CARD_CACHE_MAX=24;
+const RESIDENT_STORE_CARD_CACHE_TTL_MS=120000,RESIDENT_STORE_CARD_CACHE_MAX=32;
 export function rememberResidentStoreCard(row){if(!row||row.demo||!row.id)return;const photo=window.nargisCachedApprovedBusinessPhoto?.(String(row.id))||null;const value={id:String(row.id),name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo};residentStoreCardCache.delete(value.id);residentStoreCardCache.set(value.id,{value,at:Date.now()});while(residentStoreCardCache.size>RESIDENT_STORE_CARD_CACHE_MAX)residentStoreCardCache.delete(residentStoreCardCache.keys().next().value);}
 export function getResidentStoreCard(id){const key=String(id||''),entry=residentStoreCardCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_STORE_CARD_CACHE_TTL_MS){residentStoreCardCache.delete(key);return null;}residentStoreCardCache.delete(key);residentStoreCardCache.set(key,entry);return entry.value;}
 if(typeof window!=='undefined')window.nargisGetResidentStoreCard=getResidentStoreCard;
