@@ -6,6 +6,12 @@ const fs = require('node:fs');
 const main = fs.readFileSync('src/main.jsx', 'utf8');
 const styles = fs.readFileSync('reference-ui.css', 'utf8');
 
+test('guest state is declared before the login-only header condition is evaluated', () => {
+  const guestState = main.indexOf("const merchantGuest=role==='business'&&merchantAuth!=='authenticated';");
+  const loginHeaderState = main.indexOf("const merchantLoginRoute=role==='business'&&merchantGuest&&['#account','#profile'].includes(routeHash||'#account');");
+  assert.ok(guestState >= 0 && loginHeaderState > guestState, 'merchantGuest must be initialized before merchantLoginRoute');
+});
+
 test('merchant login view hides only the duplicate header sign-in action', () => {
   assert.match(main, /const merchantLoginRoute=role==='business'&&merchantGuest&&\['#account','#profile'\]\.includes\(routeHash\|\|'#account'\)/);
   assert.match(main, /role==='business'&&merchantGuest&&!merchantLoginRoute&&<a className="merchant-header-auth" href="#account">تسجيل الدخول \/ إنشاء حساب<\/a>/);
