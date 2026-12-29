@@ -182,7 +182,7 @@ async function measureResidentJourney(browser, origin) {
   };
   const send = async (route, request, url, payload, status = 200) => {
     const body = payload === null ? '' : JSON.stringify(payload);
-    observed.push({ method: request.method(), path: url.pathname, responseBodyBytes: Buffer.byteLength(body), status });
+    observed.push({ method: request.method(), path: url.pathname, query: url.search, responseBodyBytes: Buffer.byteLength(body), status });
     await route.fulfill({ status, contentType: 'application/json', headers: responseHeaders, body });
   };
 
