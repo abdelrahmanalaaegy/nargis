@@ -153,6 +153,10 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install chromium
+      - name: Verify live Resident search, activity details, and contact clicks with network writes blocked
+        env:
+          NARGIS_READ_ONLY_LIVE_URL: https://elnargis.pages.dev
+        run: node tests/browser/resident-live-readonly.browser.cjs
       - name: Profile role CSS usage and admin data startup in Chromium
         if: always() && !cancelled()
         run: node tests/browser/role-performance.browser.cjs
