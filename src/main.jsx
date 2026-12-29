@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -12,7 +12,7 @@ import './vibrant-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
 
-import {installNavigation} from './navigation-core.jsx';
+import {installNavigation,restoreNavigationPosition} from './navigation-core.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
@@ -161,6 +161,7 @@ function AppShell({entryRole}={}) {
   const role = Object.hasOwn(applications,entryRole) ? entryRole : (Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident');
   const navRef = useRef(null);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
+  useLayoutEffect(()=>{restoreNavigationPosition(routeHash);},[routeHash]);
   const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?'checking':'authenticated');
   const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?{state:'loading'}:{state:'accepted'});
   const [unreadCount,setUnreadCount]=useState(0);
