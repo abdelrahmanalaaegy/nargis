@@ -6,6 +6,28 @@ const { chromium } = require('playwright');
 const origin = process.env.NARGIS_READ_ONLY_LIVE_URL || 'https://elnargis.pages.dev';
 const appHost = new URL(origin).hostname;
 const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+const supabaseReadPaths = new Set([
+  '/rest/v1/businesses',
+  '/rest/v1/business_directory_sections',
+  '/rest/v1/business_subcategories',
+  '/rest/v1/entity_photos',
+  '/rest/v1/listing_photos_v5',
+  '/rest/v1/offers',
+  '/rest/v1/catalog_items',
+  '/rest/v1/business_availability',
+  '/rest/v1/categories',
+  '/rest/v1/important_places',
+  '/rest/v1/rpc/business_related_recommendations_v1',
+  '/rest/v1/rpc/business_rating_summaries',
+  '/rest/v1/rpc/get_business_directory_sections'
+]);
+const appStaticPathAllowed = pathname =>
+  pathname === '/' ||
+  pathname === '/index.html' ||
+  pathname === '/favicon.ico' ||
+  pathname.startsWith('/build/') ||
+  pathname.startsWith('/assets/') ||
+  /^\/(?:boot-mode|startup|legacy-runtime|legacy-resident)\.js$/.test(pathname);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 let failureStage = 'launch';
 let liveAudit = null;
@@ -18,6 +40,7 @@ let liveAudit = null;
     blockedMethods: [],
     blockedPaths: [],
     blockedHosts: [],
+    blockedWebSockets: 0,
     searchInterestCalls: 0,
     storeInteractionEvents: [],
     contactClicks: [],
@@ -32,6 +55,14 @@ let liveAudit = null;
       viewport: { width: 390, height: 844 },
       isMobile: true,
       hasTouch: true
+    });
+
+    if (typeof context.routeWebSocket !== 'function') {
+      throw new Error('Playwright WebSocket routing is unavailable; refusing to run without an explicit WebSocket deny rule.');
+    }
+    await context.routeWebSocket('**/*', webSocket => {
+      audit.blockedWebSockets++;
+      webSocket.close();
     });
 
     await context.addInitScript(() => {
@@ -86,7 +117,9 @@ let liveAudit = null;
 
       if (method === 'OPTIONS') {
         const requestedMethod = String(request.headers()['access-control-request-method'] || '').toUpperCase();
-        if (url.hostname === supabaseHost && (requestedMethod === 'GET' || requestedMethod === 'HEAD')) {
+        if (url.hostname === supabaseHost &&
+            supabaseReadPaths.has(url.pathname) &&
+            (requestedMethod === 'GET' || requestedMethod === 'HEAD')) {
           return route.continue();
         }
         audit.blockedMethods.push('OPTIONS:' + (requestedMethod || 'unspecified'));
@@ -96,6 +129,15 @@ let liveAudit = null;
 
       if (method !== 'GET' && method !== 'HEAD') {
         audit.blockedMethods.push(method);
+        audit.blockedPaths.push(url.pathname);
+        return route.abort('blockedbyclient');
+      }
+
+      if (url.hostname === supabaseHost && !supabaseReadPaths.has(url.pathname)) {
+        audit.blockedPaths.push(url.pathname);
+        return route.abort('blockedbyclient');
+      }
+      if (url.hostname === appHost && !appStaticPathAllowed(url.pathname)) {
         audit.blockedPaths.push(url.pathname);
         return route.abort('blockedbyclient');
       }
@@ -145,12 +187,33 @@ let liveAudit = null;
 
     const searchInput = page.locator('.resident-directory .directory-search input[type="search"]');
     failureStage = 'search-public-activity';
+    const beforeSearch = await cards.evaluateAll(nodes => nodes.map(node => ({
+      href: node.querySelector('a[href^="#store/"]')?.getAttribute('href') || '',
+      name: node.querySelector('.resident-business-copy b')?.textContent?.trim() || ''
+    })));
+    assert.ok(beforeSearch.length > 1, 'Cannot prove search filtering because the directory did not start with multiple activities.');
+    assert.ok(beforeSearch.some(item => item.href === chosen.href), 'Chosen activity was not present before search.');
     const searchRequestStart = audit.allowedRequests.length;
     await searchInput.fill(chosen.name);
-    await page.waitForFunction(targetHref => {
-      const links = [...document.querySelectorAll('.resident-directory .directory-result-grid a[href^="#store/"]')];
-      return links.some(link => link.getAttribute('href') === targetHref);
-    }, chosen.href, { timeout: 30000 });
+    await page.waitForFunction(({ targetHref, initialCount }) => {
+      const cards = [...document.querySelectorAll('.resident-directory .directory-result-grid .resident-business-card')];
+      const links = cards.map(card => card.querySelector('a[href^="#store/"]')?.getAttribute('href') || '');
+      return cards.length > 0 &&
+        cards.length < initialCount &&
+        links.includes(targetHref);
+    }, { targetHref: chosen.href, initialCount: beforeSearch.length }, { timeout: 30000 });
+    const filteredResults = await cards.evaluateAll(nodes => nodes.map(node => ({
+      href: node.querySelector('a[href^="#store/"]')?.getAttribute('href') || '',
+      name: node.querySelector('.resident-business-copy b')?.textContent?.trim() || ''
+    })));
+    const normalizedQuery = chosen.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+    assert.ok(filteredResults.some(item =>
+      item.href === chosen.href &&
+      item.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase() === normalizedQuery
+    ), 'Search did not retain the exact activity matching the entered full name.');
+    assert.ok(filteredResults.every(item =>
+      item.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase().includes(normalizedQuery)
+    ), 'Search results include an activity that does not match the entered full name.');
     await page.waitForFunction(() => {
       const state = window.__nargisReadOnlyAudit;
       return state && state.searchInterestCalls > 0;
@@ -208,13 +271,19 @@ let liveAudit = null;
       'No public phone or WhatsApp contact control was available to exercise.');
     assert.ok(audit.storeInteractionEvents.includes('contact'),
       'The contact interaction hook was not exercised by the click test.');
-    assert.ok(audit.interceptedAssignments.some(item => item.name === 'nargisRecordSearchInterest'),
+    const searchTrackingHookAssigned = audit.interceptedAssignments.some(item =>
+      item.name === 'nargisRecordSearchInterest'
+    );
+    assert.ok(searchTrackingHookAssigned,
       'Search tracking hook assignment was not intercepted.');
+    // This free-text directory search does not submit topic/area/session preferences.
+    // Keep the hook stubbed, but report zero calls honestly rather than invoking it synthetically.
     assert.ok(audit.interceptedAssignments.some(item => item.name === 'nargisRecordStoreInteraction'),
       'Store interaction hook assignment was not intercepted.');
 
     const unexpectedWriteMethods = audit.blockedMethods.filter(value => !/^(POST|PUT|PATCH|DELETE|OPTIONS:(POST|PUT|PATCH|DELETE))$/.test(value));
     assert.deepEqual(unexpectedWriteMethods, [], 'Unexpected non-read-only request method observed.');
+    assert.deepEqual(audit.blockedPaths, [], 'A request escaped the explicit read-path allowlist.');
     const completedMethods = audit.allowedRequests.map(item => item.method);
     assert.ok(completedMethods.every(method => method === 'GET' || method === 'HEAD'),
       'A non-read-only method passed the browser network guard.');
@@ -226,8 +295,14 @@ let liveAudit = null;
       detailSupabaseGetCount: detailGets.length,
       contactClicksExercised: audit.contactClicks,
       searchTrackingCallsSuppressed: audit.searchInterestCalls,
+      searchTrackingHookAssigned: searchTrackingHookAssigned,
+      searchTrackingHookInvokedByThisFlow: audit.searchInterestCalls > 0,
+      searchResultCount: filteredResults.length,
+      searchResultsMatchEnteredName: true,
       storeInteractionCallsSuppressed: audit.storeInteractionEvents.length,
       blockedWriteAttempts: audit.blockedMethods.length,
+      blockedWebSocketAttempts: audit.blockedWebSockets,
+      allowedSupabaseReadPaths: [...new Set(audit.allowedRequests.filter(item => item.host === supabaseHost).map(item => item.path))],
       blockedWriteMethods: [...new Set(audit.blockedMethods.map(value => value.split(':')[0]))],
       blockedUploadAttempts: audit.blockedPaths.filter(path => path.includes('/storage/v1/object')).length,
       externalHostsBlocked: audit.blockedHosts.length,
@@ -242,6 +317,7 @@ let liveAudit = null;
     stage: failureStage,
     allowedReadRequests: liveAudit?.allowedRequests.length || 0,
     blockedWriteAttempts: liveAudit?.blockedMethods.length || 0,
+    blockedWebSocketAttempts: liveAudit?.blockedWebSockets || 0,
     blockedUploadAttempts: liveAudit?.blockedPaths.filter(path => path.includes('/storage/v1/object')).length || 0,
     blockedExternalHosts: liveAudit?.blockedHosts.length || 0
   }) + '\\n');
