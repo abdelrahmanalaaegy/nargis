@@ -7,6 +7,7 @@ const main = fs.readFileSync('src/main.jsx', 'utf8');
 const directory = fs.readFileSync('src/resident-directory-workspace.jsx', 'utf8');
 const store = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
 const referenceUi = fs.readFileSync('reference-ui.js', 'utf8');
+const merchantRuntime = fs.readFileSync('n05.js', 'utf8');
 const routes = ['src/resident-routes.jsx', 'src/business-routes.jsx', 'src/control-routes.jsx']
   .map(file => fs.readFileSync(file, 'utf8'));
 
@@ -40,4 +41,11 @@ test('resident activity paints its business shell before secondary data resolves
   const loaders = referenceUi.slice(start, end);
   assert.doesNotMatch(loaders, /select:'\*'/);
   assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'2'/);
+});
+
+test('review and merchant reads use explicit column lists', () => {
+  assert.match(merchantRuntime, /reviewFields05\[t\]/);
+  assert.match(merchantRuntime, /business_verifications',\{select:'business_id,status'/);
+  assert.match(merchantRuntime, /loyalty_programs',\{select:'id,reward,target,status'/);
+  assert.doesNotMatch(merchantRuntime, /select:'\*'/);
 });
