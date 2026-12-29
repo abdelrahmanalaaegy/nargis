@@ -66,7 +66,7 @@ test('resident route chunks and discovery styles are warmed before navigation',(
  assert.match(shell,/import\('\.\/resident-directory-workspace\.jsx'\)/);
  assert.match(shell,/import\('\.\/resident-discovery-v2\.css'\)/);
  assert.match(shell,/import\('\.\/resident-store-workspace\.jsx'\)/);
- assert.match(shell,/import\('\.\/smart-navigation\.jsx'\)/);
+ assert.doesNotMatch(shell,/import\('\.\/smart-navigation\.jsx'\)/);
  assert.match(shell,/window\.nargisCachedApprovedBusinessPhoto=id=>readApprovedBusinessPhoto\(id\)/);
 });
 
