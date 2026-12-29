@@ -65,8 +65,8 @@ export function createResidentStore(shared) {
         setResult(data);
         if(data.state!=='ready')return;
         window.nargisRecordStoreInteraction?.(id,'view');
-        if(typeof window.nargisResidentStoreExtras!=='function'){setResult(old=>({...old,extrasState:'error'}));return;}
-        window.nargisResidentStoreExtras(id,itemPage,offerPage,{signal:controller.signal}).then(extras=>{
+        if(typeof data.loadExtras!=='function'){setResult(old=>({...old,extrasState:'error'}));return;}
+        data.loadExtras({signal:controller.signal}).then(extras=>{
           if(cancelled)return;
           setResult(old=>old.state==='ready'&&old.business?.id===id?{...old,...extras}:old);
           if(extras.items?.length||extras.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');
