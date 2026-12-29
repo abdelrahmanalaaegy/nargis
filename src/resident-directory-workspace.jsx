@@ -1,4 +1,5 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
+import {createResidentDirectoryRequestGate,mergeResidentDirectoryPage,runResidentDirectoryRequest,scheduleResidentDirectoryRequest} from './resident-directory-request.js';
 import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {SmartPlacement,useSmartPlacements,recordSearchInterest} from './smart-ads-ui.jsx';
@@ -9,11 +10,6 @@ const residentDirectoryCacheEndpoints=new Set(['/rest/v1/businesses','/rest/v1/b
 function readResidentDirectoryResult(key){const entry=residentDirectoryResultCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_DIRECTORY_CACHE_TTL_MS){residentDirectoryResultCache.delete(key);return null;}residentDirectoryResultCache.delete(key);residentDirectoryResultCache.set(key,entry);return entry.value;}
 function rememberResidentDirectoryResult(key,value){if(!value||value.state!=='ready')return;const safe={...value};delete safe.loadExtras;residentDirectoryResultCache.delete(key);residentDirectoryResultCache.set(key,{value:safe,at:Date.now()});while(residentDirectoryResultCache.size>RESIDENT_DIRECTORY_CACHE_MAX)residentDirectoryResultCache.delete(residentDirectoryResultCache.keys().next().value);}
 function clearResidentDirectoryResultCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!residentDirectoryCacheEndpoints.has(endpoint))return;residentDirectoryResultCache.clear();}
-function mergeResidentDirectoryPage(previous,next){
- if(!previous||previous.state!=='ready'||previous.scopeKey!==next.scopeKey||Number(next.page)<=Number(previous.page))return next;
- const merge=(a,b,keyOf)=>{const seen=new Set();return [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(item=>{const key=keyOf(item);if(seen.has(key))return false;seen.add(key);return true;});};
- return {...next,items:merge(previous.items,next.items,row=>String(row.id)),listings:merge(previous.listings,next.listings,row=>String(row.type)+':'+String(row.id)),posts:merge(previous.posts,next.posts,row=>String(row.id)),places:merge(previous.places,next.places,row=>String(row.id))};
-}
 if(typeof window!=='undefined'){window.addEventListener('nargis-data-cache-invalidated',clearResidentDirectoryResultCache);window.addEventListener('nargis-auth-changed',clearResidentDirectoryResultCache);window.addEventListener('nargis-demo-change',clearResidentDirectoryResultCache);}
 
 export function createResidentDirectory(shared) {
@@ -34,6 +30,8 @@ export function createResidentDirectory(shared) {
     const [taxonomyRetry,setTaxonomyRetry]=useState(0);
     const [result,setResult]=useState(()=>{const area=document.getElementById('region')?.value||'all';const key=JSON.stringify([initialSelection.q||'',initialSelection.cat||'',initialSelection.sort||'auto',Number(initialSelection.page)||0,area]);return readResidentDirectoryResult(key)||{state:'idle',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false};});
     const previousQuery=useRef('');
+    const directoryRequestGate=useRef(null);
+    if(!directoryRequestGate.current)directoryRequestGate.current=createResidentDirectoryRequestGate();
     const [refresh,setRefresh]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
     const lastSuccessfulLoad=useRef(0);
@@ -73,8 +71,7 @@ export function createResidentDirectory(shared) {
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
-      let cancelled=false;
-      const controller=new AbortController();
+      const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
       const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
@@ -85,25 +82,38 @@ export function createResidentDirectory(shared) {
           ?{...old,refreshing:true,refreshError:false}
           :cached?{...cached,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
           :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
-      const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false;
-      const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:(requestStarted=true,controller.signal)})
-        .then(data=>{
-          if(cancelled||!data)return null;
-          const {loadExtras,...initial}=data;
-          const initialResult={state:'ready',...initial,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
-          const stagedResult=mergeResidentDirectoryPage(result,{...initialResult,extrasState:typeof loadExtras==='function'?'loading':(initialResult.extrasState||'ready')});
-          rememberResidentDirectoryResult(requestKey,stagedResult);
-          window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult(stagedResult);});
-          if(typeof loadExtras!=='function')return null;
-          return loadExtras().then(extras=>{
-            if(cancelled||!extras)return null;
-            const complete=mergeResidentDirectoryPage(result,{...initialResult,...extras,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
-            rememberResidentDirectoryResult(requestKey,complete);
-            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?complete:old));
-          });
-        })
-        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}:cached?{...cached,queryKey:q,requestKey,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);}),delay);
-      return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.(refreshTask);window.nargisCancelDirectoryPage?.();};
+      const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false,refreshTaskDone=false;
+      const finishRefreshTask=()=>{if(refreshTask&&!refreshTaskDone){refreshTaskDone=true;window.nargisRefreshTaskDone?.(refreshTask);}};
+      const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
+        requestStarted=true;
+        void runResidentDirectoryRequest({
+          fetchPage:()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:request.signal}),
+          isCurrent:request.isCurrent,
+          signal:request.signal,
+          onBase:(initial,hasExtras)=>{
+            const initialResult={state:'ready',...initial,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
+            const stagedResult=mergeResidentDirectoryPage(result,{...initialResult,extrasState:hasExtras?'loading':(initialResult.extrasState||'ready')});
+            rememberResidentDirectoryResult(requestKey,stagedResult);
+            window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult(stagedResult);});
+          },
+          onComplete:(complete)=>{
+            const merged=mergeResidentDirectoryPage(result,{state:'ready',...complete,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
+            rememberResidentDirectoryResult(requestKey,merged);
+            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?merged:old));
+          },
+          onError:error=>{
+            const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
+            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}:cached?{...cached,queryKey:q,requestKey,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));
+            window.nargisRefreshError?.();
+          }
+        }).finally(finishRefreshTask);
+      },delay,{schedule:(callback,ms)=>window.setTimeout(callback,ms),cancel:timer=>window.clearTimeout(timer)});
+      return()=>{
+        request.cancel();
+        cancelScheduled();
+        window.nargisCancelDirectoryPage?.();
+        if(!requestStarted)finishRefreshTask();
+      };
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
     useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
     const ratingFeed=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);const ratings=ratingFeed.values;
