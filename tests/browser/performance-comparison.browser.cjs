@@ -272,9 +272,17 @@ async function measureResidentJourney(browser, origin) {
     const searchMs = Date.now() - searchStartedAt;
     const searchPrimaryStats = stats(observed.slice(searchStartIndex));
     await page.waitForFunction(() =>
-      document.querySelector('a[href="#listing/product/00000000-0000-4000-8000-000000000002"]') &&
-      document.querySelector('a[href="#listing/offer/00000000-0000-4000-8000-000000000003"]'),
+      ![...document.querySelectorAll('.directory-refresh-status')].some(node => (node.textContent || '').includes('جاري تحميل بقية النتائج')),
       null, { timeout: 20000 });
+    const searchListingCount = await page.locator('.v51-search-results article').count();
+    if (searchListingCount < 2) {
+      const debug = await page.evaluate(() => ({
+        status: [...document.querySelectorAll('.directory-refresh-status')].map(node => node.textContent),
+        listings: [...document.querySelectorAll('.v51-search-results article')].map(node => node.textContent),
+        businessCards: [...document.querySelectorAll('.directory-result-grid .resident-business-card')].map(node => node.textContent)
+      }));
+      throw new Error('Mock search did not render both product and offer results: ' + JSON.stringify({ debug, requests: observed.slice(searchStartIndex) }));
+    }
     const searchCompleteMs = Date.now() - searchStartedAt;
     const searchStats = stats(observed.slice(searchStartIndex));
     await sleep(180);
