@@ -66,6 +66,7 @@ async function inspectRole(browser, role, path) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 200 * 1024, uploadThroughput: 94 * 1024, connectionType: 'cellular4g' });
   const requested = [];
+  let residentData = null;
   page.on('request', request => requested.push(new URL(request.url()).pathname));
   await page.addInitScript(() => {
     window.__nargisLongTasks = [];
@@ -246,7 +247,6 @@ async function inspectRole(browser, role, path) {
 
     let adminData = null;
     let businessData = null;
-    let residentData = null;
     let residentMaintenanceLoadedBeforeRoute = null;
     let residentMaintenanceLoadedOnRoute = null;
     let residentOffersLoadedBeforeRoute = null;
