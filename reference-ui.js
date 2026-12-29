@@ -628,9 +628,9 @@ window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return Array.isArray(rows)?rows.filter(row=>row&&row.id&&row.id!==id).slice(0,10):[];
 };
-window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}={}){
+window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal,card=null}={}){
  if(!validId(id))return {state:'unavailable'};
- const card=window.nargisGetResidentStoreCard?.(id)||null;
+ const card=card||window.nargisGetResidentStoreCard?.(id)||null;
  const page=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=10000?Number(value):0;
  const ip=page(itemPage),op=page(offerPage);
  const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
