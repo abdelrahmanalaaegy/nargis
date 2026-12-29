@@ -210,7 +210,7 @@ async function measureResidentJourney(browser, origin) {
     if (pathName === '/rest/v1/catalog_items') {
       const select = String(url.searchParams.get('select') || '');
       const row = { ...product };
-      if (!select.includes('businesses(')) delete row.businesses;
+      if (!select.includes('businesses!inner(') && !select.includes('businesses(')) delete row.businesses;
       return send(route, request, url, [row]);
     }
     if (pathName === '/rest/v1/offers') {
