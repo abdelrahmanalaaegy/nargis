@@ -100,7 +100,6 @@ export function createResidentStore(shared) {
       });
       return()=>{cancelled=true;};
     },[active,ready,id,itemPage,offerPage,retry,areaVersion]);
-    },[active,ready,id,itemPage,offerPage,retry]);
     useEffect(()=>{
       if(!active||!ready||result.state!=='ready'||!result.business?.id||result.business.mall_place_id||typeof window.nargisResidentRelatedBusinesses!=='function'){
         setRelatedBusinesses({state:'idle',items:[]});return;
