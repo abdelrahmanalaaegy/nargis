@@ -82,7 +82,7 @@ test('loading another discovery page preserves prior cards and appends unique ro
  assert.match(directory,/old\.state==='ready'&&old\.scopeKey===scopeKey&&page>old\.page/);
  assert.match(directory,/merge\(previous\.items,next\.items,row=>String\(row\.id\)\)/);
  assert.match(directory,/merge\(previous\.listings,next\.listings,row=>String\(row\.type\)\+':'\+String\(row\.id\)\)/);
- assert.match(directory,/disabled=\{result\.refreshing\}/);
+ assert.match(directory,/disabled=\{result\.refreshing\|\|result\.extrasState==='loading'\}/);
 });
 
 test('resident routes show page-shaped fallbacks instead of a flower loader before content skeletons',()=>{
@@ -145,8 +145,8 @@ test('progressive activity details retain approval, deletion, and pause filters 
  assert.match(loader,/offerParams\.status='eq\.approved'/);
  assert.match(loader,/offerParams\.merchant_enabled='eq\.true'/);
  assert.match(loader,/offerParams\.merchant_deleted_at='is\.null'/);
- assert.match(loader,/businesses\.paused='eq\.false'/);
- assert.match(loader,/businesses\.deleted_at='is\.null'/);
+ assert.match(loader,/\['businesses\.paused'\]='eq\.false'/);
+ assert.match(loader,/\['businesses\.deleted_at'\]='is\.null'/);
  assert.match(loader,/const \[items,offers,photo,availability\]=await Promise\.all\(/);
  assert.match(loader,/extrasState:'loading',loadExtras/);
 });
