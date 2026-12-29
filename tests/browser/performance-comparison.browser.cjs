@@ -216,12 +216,18 @@ async function measureResidentJourney(browser, origin) {
       return send(route, request, url, [row]);
     }
     if (pathName === '/rest/v1/catalog_items') {
+      const isSearch = url.searchParams.has('or');
+      const isActivityDetail = url.searchParams.get('business_id') === 'eq.' + businessId;
+      if (!isSearch && !isActivityDetail) return send(route, request, url, []);
       const select = String(url.searchParams.get('select') || '');
       const row = { ...product };
       if (!select.includes('businesses!inner(') && !select.includes('businesses(')) delete row.businesses;
       return send(route, request, url, [row]);
     }
     if (pathName === '/rest/v1/offers') {
+      const isSearch = url.searchParams.has('or');
+      const isActivityDetail = url.searchParams.get('business_id') === 'eq.' + businessId;
+      if (!isSearch && !isActivityDetail) return send(route, request, url, []);
       const select = String(url.searchParams.get('select') || '');
       const row = { ...offer };
       if (!select.includes('businesses!inner(') && !select.includes('businesses(')) delete row.businesses;
