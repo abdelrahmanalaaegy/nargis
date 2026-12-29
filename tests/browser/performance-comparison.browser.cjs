@@ -12,7 +12,7 @@ const roles = [
   ['business', '/business.html'],
   ['control', '/control.html']
 ];
-const ITERATIONS = 10;
+const ITERATIONS = 20;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function mime(file) {
@@ -102,15 +102,55 @@ async function configurePage(browser, origin) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.addInitScript(() => {
     window.__nargisLongTasks = [];
+    window.__businessStartupEvents = [];
     try {
       new PerformanceObserver(list => {
         for (const entry of list.getEntries()) window.__nargisLongTasks.push(entry.duration);
       }).observe({ type: 'longtask', buffered: true });
     } catch {}
+    if (location.pathname === '/business.html') {
+      localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn', JSON.stringify({
+        access_token: 'synthetic-performance-comparison-access',
+        refresh_token: 'synthetic-performance-comparison-refresh',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: '00000000-0000-4000-8000-000000000093' }
+      }));
+      for (const [globalName, stage] of [
+        ['nargisMerchantSessionCheck', 'sessionCheck'],
+        ['nargisMerchantTermsStatus', 'termsStatus'],
+        ['nargisRoleHomeFeed', 'feed']
+      ]) {
+        let original;
+        Object.defineProperty(window, globalName, {
+          configurable: true,
+          get() { return original; },
+          set(value) {
+            if (typeof value !== 'function') { original = value; return; }
+            original = async function (...args) {
+              const startedAt = performance.now();
+              window.__businessStartupEvents.push({ stage, event: 'start', at: startedAt });
+              try { return await value.apply(this, args); }
+              finally { window.__businessStartupEvents.push({ stage, event: 'end', at: performance.now() }); }
+            };
+          }
+        });
+      }
+    }
   });
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
-  await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, route => route.abort());
+  await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1' && route.request().method() === 'POST') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' },
+        body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['synthetic terms'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' })
+      });
+    }
+    return route.abort();
+  });
   return { context, page };
 }
 
@@ -123,6 +163,13 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
   }
   await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 20000 });
   await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 25000 });
+  if (role === 'business') {
+    await page.waitForFunction(
+      () => (window.__businessStartupEvents || []).some(event => event.stage === 'feed' && event.event === 'start'),
+      null,
+      { timeout: 15000 }
+    );
+  }
   await sleep(150);
 
   const result = await page.evaluate(roleName => {
@@ -171,6 +218,7 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
       longTaskCount: tasks.length,
       longTaskTotalMs: tasks.reduce((sum, value) => sum + value, 0),
       longTaskMaxMs: tasks.length ? Math.max(...tasks) : 0,
+      businessStartupEvents: roleName === 'business' ? (window.__businessStartupEvents || []) : [],
       slowestResources
     };
   }, role);
@@ -231,13 +279,20 @@ function summarize(samples, role, variant, cacheMode) {
     ];
     for (const [role, pagePath] of roles) {
       const samplesByVariant = new Map(variantServers.map(([variant]) => [variant, { coldSamples: [], warmSamples: [] }]));
-      // Pair each baseline/candidate iteration and alternate which one runs first.
-      // This limits time-of-run drift without sharing browser cache between variants.
+      // Use a seeded shuffle of a balanced schedule: exactly half the pairs
+      // start with Main and half with the candidate, without a fixed periodic pattern.
       const executionOrder = [];
+      const firstVariantSchedule = Array.from({ length: ITERATIONS }, (_, index) => index < ITERATIONS / 2 ? 0 : 1);
+      let scheduleSeed = 2782026;
+      for (let index = firstVariantSchedule.length - 1; index > 0; index--) {
+        scheduleSeed = (scheduleSeed * 48271) % 2147483647;
+        const swapIndex = scheduleSeed % (index + 1);
+        [firstVariantSchedule[index], firstVariantSchedule[swapIndex]] = [firstVariantSchedule[swapIndex], firstVariantSchedule[index]];
+      }
       for (let iteration = 0; iteration < ITERATIONS; iteration++) {
-        const orderedVariants = iteration % 2 === 0 ? variantServers : [...variantServers].reverse();
-        for (const [variant, origin] of orderedVariants) {
-          executionOrder.push({ iteration: iteration + 1, variant });
+        const orderedVariants = firstVariantSchedule[iteration] === 0 ? variantServers : [...variantServers].reverse();
+        for (const [position, [variant, origin]] of orderedVariants.entries()) {
+          executionOrder.push({ iteration: iteration + 1, position: position + 1, variant });
           const { context, page } = await configurePage(browser, origin);
           try {
             samplesByVariant.get(variant).coldSamples.push(
@@ -294,7 +349,10 @@ function summarize(samples, role, variant, cacheMode) {
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
         iterationsPerRoleVariantCacheMode: ITERATIONS,
-        comparisonOrder: 'paired and interleaved; first variant alternates each iteration',
+        coldSamplesPerRoleVariant: ITERATIONS,
+        warmSamplesPerRoleVariant: ITERATIONS,
+        firstPositionCounts: { mainBaseline: firstVariantSchedule.filter(value => value === 0).length, performanceBranch: firstVariantSchedule.filter(value => value === 1).length },
+        comparisonOrder: 'paired and interleaved; seeded shuffled schedule with equal first-position counts for Main and candidate',
         cacheModes: ['cold', 'warm'],
         backend: 'Supabase and external font requests blocked; frontend startup only',
         serverCache: 'HTML no-store; /build assets, content-hashed JS/CSS/fonts, and version-query JS/CSS/fonts immutable; other assets no-store',
