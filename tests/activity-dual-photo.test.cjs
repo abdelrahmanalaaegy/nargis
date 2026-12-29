@@ -30,8 +30,10 @@ test('business photos publish immediately and update the matching photo kind wit
  assert.match(api,/method:existing\?'PATCH':'POST'/);
  assert.match(api,/existing\?\{image_b64,status:'approved'\}:\{business_id:id,photo_kind:kind,image_b64,status:'approved'\}/);
  assert.match(api,/rows\[0\]\.status!=='approved'/);
- assert.match(api,/photo_kind==='card'/);
- assert.match(api,/photo_kind==='cover'/);
+ assert.match(api,/const kind=row\.photo_kind\|\|'legacy',target=row\.status==='approved'\?approved:row\.status==='pending'\?pending:null/);
+ assert.match(api,/if\(kind==='card'&&!current\.card\)current\.card=src/);
+ assert.match(api,/if\(kind==='cover'&&!current\.cover\)current\.cover=src/);
+ assert.match(api,/\['card','cover'\]\.includes\(kind\)/);
  assert.match(api,/status==='approved'\?approved:row\.status==='pending'\?pending/);
 });
 
