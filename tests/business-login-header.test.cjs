@@ -9,7 +9,7 @@ const styles = fs.readFileSync('reference-ui.css', 'utf8');
 test('merchant login view hides only the duplicate header sign-in action', () => {
   assert.match(main, /const merchantLoginRoute=role==='business'&&merchantGuest&&\['#account','#profile'\]\.includes\(routeHash\|\|'#account'\)/);
   assert.match(main, /role==='business'&&merchantGuest&&!merchantLoginRoute&&<a className="merchant-header-auth" href="#account">تسجيل الدخول \/ إنشاء حساب<\/a>/);
-  assert.match(main, /role==='business'&&merchantGuest&&!merchantTermsGate&&<div className="brand"/);
+  assert.match(main, /role==='business'&&\(merchantGuest\|\|merchantTermsGate\)\?<div className="brand"/);
 });
 
 test('merchant recovery and callback routes retain the guest login entry point', () => {
