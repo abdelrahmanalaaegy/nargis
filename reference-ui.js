@@ -629,8 +629,8 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}
   const requestSignal=extraSignal||signal;
   const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
   const [items,offers,photos,availability]=await Promise.all([
-   api.rest('catalog_items',params('catalog_items',ip,'id,name,description,price,kind'),{signal:requestSignal}),
-   api.rest('offers',params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out'),{signal:requestSignal}),
+   api.rest('catalog_items',params('catalog_items',ip,'id,name,description,price,kind,businesses!inner(id)'),{signal:requestSignal}),
+   api.rest('offers',params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out,businesses!inner(id)'),{signal:requestSignal}),
    api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',or:'(photo_kind.in.(card,cover,legacy),photo_kind.is.null)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'3'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []}),
    api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []})
   ]);
