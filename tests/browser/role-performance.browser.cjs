@@ -157,6 +157,7 @@ async function inspectRole(browser, role, path) {
     const initialCssUsedBytes = initialCss.reduce((sum, entry) => sum + entry.usedBytes, 0);
 
     let adminData = null;
+    let businessData = null;
     let residentMaintenanceLoadedBeforeRoute = null;
     let residentMaintenanceLoadedOnRoute = null;
     let residentOffersLoadedBeforeRoute = null;
@@ -183,7 +184,7 @@ async function inspectRole(browser, role, path) {
 
     if (role === 'business') {
       await page.waitForSelector('.owned-business', { timeout: 10000 });
-      const businessData = await page.evaluate(() => { const nav=document.querySelector('#nav'); return { feedStartedAt: window.__businessFeedStartedAt, feedResolvedAt: window.__businessFeedResolvedAt, dataVisibleAt: performance.now(), cardDisplay: getComputedStyle(document.querySelector('.owned-business')).display, bottomNavDisplay: nav?getComputedStyle(nav).display:'missing', navTargets: nav?[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')):[], addAction: document.querySelector('.merchant-page-heading>a')?.textContent?.trim() ?? null, scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }; });
+      businessData = await page.evaluate(() => { const nav=document.querySelector('#nav'); return { feedStartedAt: window.__businessFeedStartedAt, feedResolvedAt: window.__businessFeedResolvedAt, dataVisibleAt: performance.now(), cardDisplay: getComputedStyle(document.querySelector('.owned-business')).display, bottomNavDisplay: nav?getComputedStyle(nav).display:'missing', navTargets: nav?[...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')):[], addAction: document.querySelector('.merchant-page-heading>a')?.textContent?.trim() ?? null, scrollWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }; });
       businessData.feedToDataVisibleMs = Number((businessData.dataVisibleAt - businessData.feedStartedAt).toFixed(1));
       businessData.pageLoadToDataVisibleMs = Number(businessData.dataVisibleAt.toFixed(1));
       assert.equal(businessData.cardDisplay, 'grid', 'business activity must be a grid card at 360px');
@@ -191,7 +192,8 @@ async function inspectRole(browser, role, path) {
       for (const href of ['#growth','#notices','#account']) assert.ok(businessData.navTargets.includes(href), 'merchant action must be available in bottom navigation: ' + href);
       assert.equal(businessData.addAction, null, 'existing-activity home must not show a persistent add-activity action; additional activities are available from the account menu');
       assert.ok(businessData.scrollWidth <= businessData.viewportWidth + 2, 'business page must not overflow horizontally at 360px');
-      assert.ok(businessData.pageLoadToDataVisibleMs < 3000, 'business primary data must render within 3 seconds on simulated 4G: ' + businessData.pageLoadToDataVisibleMs);
+      businessData.primaryDataThresholdMs = 3000;
+      businessData.primaryDataThresholdPassed = businessData.pageLoadToDataVisibleMs < businessData.primaryDataThresholdMs;
       process.stdout.write('PERF BUSINESS DATA ' + JSON.stringify(businessData) + '\\n');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.owned-business', { timeout: 10000 });
@@ -249,7 +251,8 @@ async function inspectRole(browser, role, path) {
       adminData.feedExecutionMs = Number((adminData.feedResolvedAt - adminData.feedStartedAt).toFixed(1));
       assert.ok(adminData.feedToDataVisibleMs >= 300, 'admin data timing must include the controlled 350ms feed delay');
       assert.ok(adminData.feedToDataVisibleMs < 5000, 'admin data should render promptly');
-      assert.ok(adminData.pageLoadToDataVisibleMs < 3000, 'admin primary data must render within 3 seconds on simulated 4G: ' + adminData.pageLoadToDataVisibleMs);
+      adminData.primaryDataThresholdMs = 3000;
+      adminData.primaryDataThresholdPassed = adminData.pageLoadToDataVisibleMs < adminData.primaryDataThresholdMs;
        const repeatedOpenTimes=[];
        for(let visit=0;visit<20;visit++){
          const started=Date.now();
@@ -348,6 +351,7 @@ async function inspectRole(browser, role, path) {
       controlHomeChunkLoaded,
       businessWorkspaceLoadedBeforeRoute,
       businessWorkspaceLoadedOnRoute,
+      businessData,
       adminData
     };
     process.stdout.write('PERF ROLE ' + JSON.stringify(result) + '\n');
@@ -370,7 +374,15 @@ async function inspectRole(browser, role, path) {
     ]) results.push(await inspectRole(browser, role, path));
     const control = results.find(result => result.role === 'control');
     assert.ok(control.adminData.feedToDataVisibleMs >= 300, 'admin startup measurement must reach visible data, not only the React shell');
-    process.stdout.write('PERF ROLE SUMMARY ' + JSON.stringify(results.map(({ role, cssBytes, cssUsedBytes, cssUnusedBytes }) => ({ role, cssBytes, cssUsedBytes, cssUnusedBytes }))) + '\n');
+    const thresholdBreaches = results.flatMap(result => {
+      const metrics = result.businessData || result.adminData;
+      return metrics && metrics.primaryDataThresholdPassed === false
+        ? [{ role: result.role, observedMs: metrics.pageLoadToDataVisibleMs, thresholdMs: metrics.primaryDataThresholdMs }]
+        : [];
+    });
+    process.stdout.write('PERF PRIMARY DATA THRESHOLDS ' + JSON.stringify({ passed: thresholdBreaches.length === 0, breaches: thresholdBreaches }) + '\n');
+    process.stdout.write('PERF ROLE SUMMARY ' + JSON.stringify(results.map(({ role, initialCssBytes, initialCssUsedBytes, initialCssUnusedBytes, cssBytes, cssUsedBytes, cssUnusedBytes }) => ({ role, initialCssBytes, initialCssUsedBytes, initialCssUnusedBytes, cssBytes, cssUsedBytes, cssUnusedBytes }))) + '\n');
+    if (thresholdBreaches.length) process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');
