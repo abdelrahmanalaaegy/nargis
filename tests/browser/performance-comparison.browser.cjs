@@ -11,6 +11,7 @@ const roles = [
   ['business', '/business.html'],
   ['control', '/control.html']
 ];
+const ITERATIONS = 10;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function mime(file) {
@@ -45,9 +46,10 @@ async function serve(root, port) {
       res.writeHead(404).end('Not found');
       return;
     }
+    const immutableAsset = pathname.startsWith('/build/') || (/\\.js$/.test(pathname) && /[?&]v=[0-9a-f]{16}/.test(req.url));
     res.writeHead(200, {
       'content-type': mime(file),
-      'cache-control': 'no-store',
+      'cache-control': immutableAsset ? 'public, max-age=31536000, immutable' : 'no-store',
       'access-control-allow-origin': '*'
     });
     fs.createReadStream(file).pipe(res);
@@ -59,7 +61,7 @@ async function serve(root, port) {
   return { server, origin: 'http://127.0.0.1:' + port };
 }
 
-async function measure(browser, origin, role, pagePath) {
+async function configurePage(browser, origin) {
   const context = await browser.newContext({
     serviceWorkers: 'block',
     viewport: { width: 360, height: 800 },
@@ -77,15 +79,30 @@ async function measure(browser, origin, role, pagePath) {
     connectionType: 'cellular4g'
   });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.addInitScript(() => {
+    window.__nargisLongTasks = [];
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) window.__nargisLongTasks.push(entry.duration);
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+  });
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
-  await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, route => route.abort());
+  await page.route(/https:\\/\\/[^/]+\\.supabase\\.co\\/.*/, route => route.abort());
+  return { context, page };
+}
 
+async function measureNavigation(page, origin, role, pagePath, cacheMode) {
   const startedAt = Date.now();
-  await page.goto(origin + pagePath, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  if (cacheMode === 'cold') {
+    await page.goto(origin + pagePath, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  } else {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  }
   await page.waitForFunction(() => document.body.hasAttribute('data-react-shell-ready'), null, { timeout: 20000 });
   await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), null, { timeout: 25000 });
-  await sleep(300);
+  await sleep(150);
 
   const result = await page.evaluate(roleName => {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -95,30 +112,78 @@ async function measure(browser, origin, role, pagePath) {
     const legacy = performance.getEntriesByName('nargis-' + roleName + '-start-to-legacy-ready').at(-1);
     const lcp = performance.getEntriesByType('largest-contentful-paint').at(-1);
     const total = key => resources.reduce((sum, item) => sum + (Number(item[key]) || 0), 0);
+    const isJs = item => /\\.js(?:\\?|$)/.test(item.name);
+    const isCss = item => /\\.css(?:\\?|$)/.test(item.name);
+    const slowestResources = [...resources]
+      .sort((a, b) => b.duration - a.duration)
+      .slice(0, 8)
+      .map(item => ({
+        asset: item.name.split('/').pop().slice(0, 110),
+        type: item.initiatorType,
+        startMs: Number(item.startTime.toFixed(1)),
+        durationMs: Number(item.duration.toFixed(1)),
+        responseStartMs: Number(item.responseStart.toFixed(1)),
+        responseEndMs: Number(item.responseEnd.toFixed(1)),
+        transferBytes: Number(item.transferSize) || 0,
+        encodedBytes: Number(item.encodedBodySize) || 0,
+        renderBlockingStatus: item.renderBlockingStatus || null
+      }));
+    const cssResources = resources.filter(isCss);
+    const jsResources = resources.filter(isJs);
+    const tasks = window.__nargisLongTasks || [];
     return {
       shellMs: shell ? shell.duration : null,
       legacyReadyMs: legacy ? legacy.duration : null,
+      responseStartMs: nav ? nav.responseStart : null,
+      domInteractiveMs: nav ? nav.domInteractive : null,
       domContentLoadedMs: nav ? nav.domContentLoadedEventEnd : null,
       loadMs: nav ? nav.loadEventEnd : null,
       fcpMs: paints.find(item => item.name === 'first-contentful-paint')?.startTime ?? null,
       lcpMs: lcp?.startTime ?? null,
+      cssReadyMs: cssResources.length ? Math.max(...cssResources.map(item => item.responseEnd)) : null,
+      jsReadyMs: jsResources.length ? Math.max(...jsResources.map(item => item.responseEnd)) : null,
       transferBytes: total('transferSize'),
       encodedBytes: total('encodedBodySize'),
-      jsBytes: resources.filter(item => /\.js(?:\?|$)/.test(item.name)).reduce((sum, item) => sum + (Number(item.encodedBodySize) || 0), 0),
-      cssBytes: resources.filter(item => /\.css(?:\?|$)/.test(item.name)).reduce((sum, item) => sum + (Number(item.encodedBodySize) || 0), 0),
-      resourceCount: resources.length
+      jsBytes: jsResources.reduce((sum, item) => sum + (Number(item.encodedBodySize) || 0), 0),
+      cssBytes: cssResources.reduce((sum, item) => sum + (Number(item.encodedBodySize) || 0), 0),
+      resourceCount: resources.length,
+      longTaskCount: tasks.length,
+      longTaskTotalMs: tasks.reduce((sum, value) => sum + value, 0),
+      longTaskMaxMs: tasks.length ? Math.max(...tasks) : 0,
+      slowestResources
     };
   }, role);
   result.wallMs = Date.now() - startedAt;
-  assert.equal(typeof result.shellMs, 'number', role + ' shell timing missing');
-  assert.equal(typeof result.legacyReadyMs, 'number', role + ' legacy readiness timing missing');
-  await context.close();
+  result.cacheMode = cacheMode;
+  assert.equal(typeof result.shellMs, 'number', role + ' shell timing missing (' + cacheMode + ')');
+  assert.equal(typeof result.legacyReadyMs, 'number', role + ' legacy readiness timing missing (' + cacheMode + ')');
   return result;
 }
 
-function median(values) {
+function percentile(values, fraction) {
   const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
+  if (!sorted.length) return null;
+  const rank = Math.max(0, Math.ceil(fraction * sorted.length) - 1);
+  return sorted[rank];
+}
+
+function summarize(samples, role, variant, cacheMode) {
+  const keys = [
+    'shellMs', 'legacyReadyMs', 'responseStartMs', 'domInteractiveMs',
+    'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'cssReadyMs',
+    'jsReadyMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes',
+    'resourceCount', 'longTaskCount', 'longTaskTotalMs', 'longTaskMaxMs', 'wallMs'
+  ];
+  const summary = { role, variant, cacheMode, iterations: samples.length };
+  for (const key of keys) {
+    const values = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
+    summary[key] = values.length ? Number(percentile(values, 0.5).toFixed(2)) : null;
+    summary[key + 'P75'] = values.length ? Number(percentile(values, 0.75).toFixed(2)) : null;
+    summary[key + 'Min'] = values.length ? Number(Math.min(...values).toFixed(2)) : null;
+    summary[key + 'Max'] = values.length ? Number(Math.max(...values).toFixed(2)) : null;
+  }
+  summary.slowestResources = samples[0]?.slowestResources || [];
+  return summary;
 }
 
 (async () => {
@@ -131,31 +196,36 @@ function median(values) {
   try {
     browser = await chromium.launch({ headless: true });
     const rows = [];
+    const rawSamples = [];
     for (const [role, pagePath] of roles) {
       for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
-        const samples = [];
-        for (let iteration = 0; iteration < 3; iteration++) {
-          samples.push(await measure(browser, origin, role, pagePath));
+        const coldSamples = [];
+        const warmSamples = [];
+        for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+          const { context, page } = await configurePage(browser, origin);
+          try {
+            coldSamples.push(await measureNavigation(page, origin, role, pagePath, 'cold'));
+            warmSamples.push(await measureNavigation(page, origin, role, pagePath, 'warm'));
+          } finally {
+            await context.close();
+          }
         }
-        const keys = ['shellMs', 'legacyReadyMs', 'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes', 'resourceCount'];
-        const summary = { role, variant, iterations: samples.length };
-        for (const key of keys) {
-          const valid = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
-          summary[key] = valid.length ? Number(median(valid).toFixed(2)) : null;
-        }
-        rows.push(summary);
+        rows.push(summarize(coldSamples, role, variant, 'cold'));
+        rows.push(summarize(warmSamples, role, variant, 'warm'));
+        rawSamples.push({ role, variant, coldSamples, warmSamples });
       }
     }
 
-    const comparisons = roles.map(([role]) => {
-      const before = rows.find(row => row.role === role && row.variant === 'main-baseline');
-      const after = rows.find(row => row.role === role && row.variant === 'performance-branch');
+    const comparisons = roles.flatMap(([role]) => ['cold', 'warm'].map(cacheMode => {
+      const before = rows.find(row => row.role === role && row.variant === 'main-baseline' && row.cacheMode === cacheMode);
+      const after = rows.find(row => row.role === role && row.variant === 'performance-branch' && row.cacheMode === cacheMode);
       const delta = key => {
         if (typeof before[key] !== 'number' || typeof after[key] !== 'number' || before[key] === 0) return null;
         return Number((((after[key] - before[key]) / before[key]) * 100).toFixed(1));
       };
       return {
         role,
+        cacheMode,
         baseline: before,
         candidate: after,
         changePercent: {
@@ -165,10 +235,13 @@ function median(values) {
           lcpMs: delta('lcpMs'),
           transferBytes: delta('transferBytes'),
           jsBytes: delta('jsBytes'),
-          cssBytes: delta('cssBytes')
+          cssBytes: delta('cssBytes'),
+          cssReadyMs: delta('cssReadyMs'),
+          jsReadyMs: delta('jsReadyMs'),
+          longTaskTotalMs: delta('longTaskTotalMs')
         }
       };
-    });
+    }));
 
     const report = {
       generatedAt: new Date().toISOString(),
@@ -176,17 +249,22 @@ function median(values) {
         viewport: '360x800',
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
-        iterationsPerRoleAndVariant: 3,
-        backend: 'Supabase and external font requests blocked; frontend startup only'
+        iterationsPerRoleVariantCacheMode: ITERATIONS,
+        cacheModes: ['cold', 'warm'],
+        backend: 'Supabase and external font requests blocked; frontend startup only',
+        serverCache: 'HTML no-store; build assets and versioned legacy runtime immutable for warm reloads',
+        statistics: 'median, p75, min, max'
       },
       rows,
-      comparisons
+      comparisons,
+      rawSamples
     };
     const output = path.join(process.env.GITHUB_WORKSPACE || process.cwd(), 'nargis-performance-comparison.json');
     fs.writeFileSync(output, JSON.stringify(report, null, 2));
     for (const item of comparisons) {
       process.stdout.write('PERF BEFORE AFTER ' + JSON.stringify({
         role: item.role,
+        cacheMode: item.cacheMode,
         beforeShellMs: item.baseline.shellMs,
         afterShellMs: item.candidate.shellMs,
         shellChangePercent: item.changePercent.shellMs,
@@ -195,7 +273,10 @@ function median(values) {
         legacyChangePercent: item.changePercent.legacyReadyMs,
         beforeTransferBytes: item.baseline.transferBytes,
         afterTransferBytes: item.candidate.transferBytes,
-        transferChangePercent: item.changePercent.transferBytes
+        transferChangePercent: item.changePercent.transferBytes,
+        beforeCssBytes: item.baseline.cssBytes,
+        afterCssBytes: item.candidate.cssBytes,
+        cssChangePercent: item.changePercent.cssBytes
       }) + '\n');
     }
     process.stdout.write('PERF COMPARISON REPORT ' + output + '\n');
