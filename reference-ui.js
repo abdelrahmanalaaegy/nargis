@@ -630,7 +630,7 @@ window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
 };
 window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal,card=null}={}){
  if(!validId(id))return {state:'unavailable'};
- const card=card||window.nargisGetResidentStoreCard?.(id)||null;
+ card=card||window.nargisGetResidentStoreCard?.(id)||null;
  const page=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=10000?Number(value):0;
  const ip=page(itemPage),op=page(offerPage);
  const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
