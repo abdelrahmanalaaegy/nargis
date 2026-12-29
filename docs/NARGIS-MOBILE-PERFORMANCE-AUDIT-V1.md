@@ -40,7 +40,7 @@ These are Supabase origin processing times from edge telemetry, not end-to-end m
 - Resident directory search already has a 400 ms debounce, AbortController cancellation, server-side query filters, and 24-row pagination. Re-adding these mechanisms would duplicate existing behavior.
 - Before this change, a text search waited for the business directory request before starting four independent searches (catalog, offers, community posts, and important places). This serialized the critical path.
 - Before this change, opening a resident activity waited for the business row and then for products, offers, photos, and availability before the React screen received any data. The business name, description, and contact details were therefore blocked by secondary content.
-- The activity loader requested up to 20 photo rows including image base64, although the resident activity view uses the cover image. This can transfer far more image data than the first screen needs.
+- The activity loader allowed up to 20 photo rows and selected extra metadata. A read-only aggregate of the current dataset found 63 photos across 47 businesses, an average of 1.34 photos per business and a maximum of 3; average base64 payload was about 94.5 KB per photo, maximum about 126 KB, with a maximum of about 359 KB per business. Therefore the current data does **not** support a claim that the 20-row limit is causing a 2 MB image burst. The change caps the query at the actual observed maximum, selects only the fields needed by the loader, and—most importantly—moves photo retrieval off the activity's first-render critical path.
 - The build already reports role-specific initial/deferred JS sizes through the Vite build output. A fresh CI build is needed to record the exact current bundle numbers for this branch.
 
 ### Existing database safeguards
@@ -60,11 +60,12 @@ Existing RLS policies include public visibility constraints, owner/admin boundar
 - Limit the activity photo read to the relevant cover/legacy image rows and select only the fields the screen uses.
 - Replace the remaining wildcard reads found in the runtime review/merchant tools with explicit per-table column lists.
 - Add regression tests for the concurrent search path, progressive activity rendering, and bounded review reads.
+- Extend the Chromium before/after harness to measure Resident search and activity primary/complete readiness, request counts, OPTIONS counts, and mocked response-body bytes over three iterations on simulated 4G and 4x CPU.
 
 ## Measurements still outstanding
 
-- Real browser timings for cold app open, a representative search, and opening a resident activity on a mid-range mobile profile with weak-network throttling.
-- Request count and transferred bytes for each of those three user journeys before/after this PR. The current 24-hour telemetry is aggregate and cannot be attributed to a single journey.
+- CI browser timings for cold app open, a representative search, and opening a resident activity on a mid-range mobile profile with weak-network throttling; the new search/detail journey measurements are pending their next CI run.
+- Real-device request count and transferred bytes for each of those three user journeys. CI captures mocked response-body bytes and request counts for search/detail, while the current 24-hour production telemetry is aggregate and cannot be attributed to a single journey.
 - Fresh CI raw/gzip JS and CSS bundle sizes, image transfer sizes, and preview browser evidence.
 - EXPLAIN (ANALYZE, BUFFERS) for the actual search and detail SQL under safe, representative staging data.
 - A complete repository-wide search for dynamically constructed wildcard projections; the runtime modules inspected so far no longer contain the identified literal `select: '*'` reads.
