@@ -35,6 +35,7 @@ test('cache keys isolate search, category, page, and area; only successful enabl
 });
 
 const listing=fs.readFileSync('src/smart-navigation.jsx','utf8');
+const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const listingPhotos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const catalog=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
@@ -67,6 +68,8 @@ test('resident route chunks and discovery styles are warmed before navigation',(
  assert.match(shell,/import\('\.\/resident-discovery-v2\.css'\)/);
  assert.match(shell,/import\('\.\/resident-store-workspace\.jsx'\)/);
  assert.doesNotMatch(shell,/import\('\.\/smart-navigation\.jsx'\)/);
+ assert.match(store,/import \{origins\} from '\.\/navigation-core\.jsx'/);
+ assert.doesNotMatch(store,/from '\.\/smart-navigation\.jsx'/);
  assert.match(shell,/window\.nargisCachedApprovedBusinessPhoto=id=>readApprovedBusinessPhoto\(id\)/);
 });
 
