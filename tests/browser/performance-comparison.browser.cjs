@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { brotliCompressSync, gzipSync } = require('node:zlib');
 
 const roles = [
   ['resident', '/index.html'],
@@ -46,15 +47,32 @@ async function serve(root, port) {
       res.writeHead(404).end('Not found');
       return;
     }
-    const hashedAsset = /(?:^|\/)[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?)$/.test(pathname);
-    const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && /\.(?:js|css|woff2?)(?:\?|$)/i.test(req.url);
+    const hashedAsset = /(?:^|\\/)[^/]+-[A-Za-z0-9_-]{8,}\\.(?:js|css|woff2?)$/.test(pathname);
+    const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && /\\.(?:js|css|woff2?)(?:\\?|$)/i.test(req.url);
     const immutableAsset = pathname.startsWith('/build/') || hashedAsset || versionedLegacyAsset;
-    res.writeHead(200, {
-      'content-type': mime(file),
+    const contentType = mime(file);
+    const compressible = /^(?:text\\/|application\\/(?:javascript|json|manifest\\+json)|image\\/svg\\+xml)/i.test(contentType);
+    const accepted = String(req.headers['accept-encoding'] || '');
+    let body = fs.readFileSync(file);
+    let contentEncoding = '';
+    // Match Cloudflare Pages text compression in the throttled local benchmark.
+    if (compressible && /(?:^|,\\s*)br(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+      body = brotliCompressSync(body);
+      contentEncoding = 'br';
+    } else if (compressible && /(?:^|,\\s*)gzip(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+      body = gzipSync(body);
+      contentEncoding = 'gzip';
+    }
+    const headers = {
+      'content-type': contentType,
+      'content-length': body.length,
       'cache-control': immutableAsset ? 'public, max-age=31536000, immutable' : 'no-store',
-      'access-control-allow-origin': '*'
-    });
-    fs.createReadStream(file).pipe(res);
+      'access-control-allow-origin': '*',
+      'vary': 'Accept-Encoding'
+    };
+    if (contentEncoding) headers['content-encoding'] = contentEncoding;
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
