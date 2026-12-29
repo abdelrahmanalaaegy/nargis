@@ -2,6 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 
 const offers=fs.readFileSync('src/resident-offers.jsx','utf8');
+const navigation=fs.readFileSync('src/navigation-core.jsx','utf8');
+const shell=fs.readFileSync('src/main.jsx','utf8');
 
 test('resident offers restore the matching list from a bounded in-memory cache',()=>{
  assert.match(offers,/const residentOffersResultCache=new Map\(\)/);
@@ -30,3 +32,5 @@ test('cache keys isolate search, category, page, and area; only successful enabl
  assert.match(offers,/feed\.state!=='ready'\|\|feed\.disabled/);
  assert.match(offers,/while\(residentOffersResultCache\.size>RESIDENT_OFFERS_CACHE_MAX\)/);
 });
+
+test('route scroll is restored synchronously in the layout phase before the first paint',()=>{\n assert.match(navigation,/pendingRestore=\\{hash:next,top,token\\}/);\n assert.match(navigation,/export function restoreNavigationPosition\\(hash\\)/);\n assert.match(shell,/useLayoutEffect\\(\\(\\)=>\\{restoreNavigationPosition\\(routeHash\\);\\},\\[routeHash\\]\\)/);\n});\n
