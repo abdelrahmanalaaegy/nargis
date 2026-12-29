@@ -341,3 +341,11 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .activity-cover.review-photo-cover{aspect-ratio:4/3;height:auto;max-height:320px}
 
 .shell .owned-business-photo{width:48px;height:48px;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
+
+/* Resident activity navigation: stable image boxes while real photos resolve. */
+.resident-business-photo-pending,.listing-photo-pending{display:block;width:100%;height:100%;min-height:inherit;background:#f5f1ec;border-radius:inherit}
+.resident-store-photo-pending{display:block;width:100%;height:clamp(145px,44vw,225px);aspect-ratio:4/3;border-radius:16px;background:#f5f1ec}
+.resident-store .offers-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.resident-store .offers-grid>.offer-card{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow:hidden;padding:10px}
+.resident-store .offers-grid>.offer-card>.offer-card-photo.listing-photo-v5{display:block;grid-column:1;width:100%;height:144px;min-height:144px;aspect-ratio:16/9;border-radius:12px;overflow:hidden}
+.resident-store .offers-grid>.offer-card>.offer-card-photo>img,.resident-store .offers-grid>.offer-card>.offer-card-photo .lock-category-image{display:block;width:100%;height:100%;object-fit:cover}

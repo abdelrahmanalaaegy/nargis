@@ -109,17 +109,22 @@ function BrandLock({role,large=false}) {
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading="lazy" decoding="async"/>;}
 function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
-  const [photo,setPhoto]=useState(null);
+  const [photo,setPhoto]=useState(null),[resolved,setResolved]=useState(!businessId);
   useEffect(()=>{
+    setPhoto(null);setResolved(!businessId);
     if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
     const target=card.current;if(!target)return;const controller=new AbortController();
-    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(photo=>{if(!controller.signal.aborted&&photo?.src)setPhoto({id:businessId,...photo});}).catch(()=>{});
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(value=>{
+      if(!controller.signal.aborted){setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}
+    }).catch(()=>{if(!controller.signal.aborted)setResolved(true);});
     if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'64px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
     load();return()=>controller.abort();
   },[businessId]);
-  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
-  return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
+  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{setPhoto(null);setResolved(true);}}/>;
+  if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"/>;
+  return <span ref={card} className={className+' resident-business-photo-fallback tone-'+(index%6+1)}><ReferenceCategoryArt name={art}/></span>;
 }
+
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
 }

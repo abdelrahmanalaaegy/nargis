@@ -3,30 +3,39 @@ import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResid
 import React, { useEffect, useRef, useState } from 'react';
 import {SmartPlacement,useSmartPlacements,recordSearchInterest} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
+const residentDirectoryResultCache=new Map();
+const RESIDENT_DIRECTORY_CACHE_TTL_MS=30000,RESIDENT_DIRECTORY_CACHE_MAX=8;
+const residentDirectoryCacheEndpoints=new Set(['/rest/v1/businesses','/rest/v1/business_directory_sections','/rest/v1/business_subcategories','/rest/v1/offers','/rest/v1/catalog_items','/rest/v1/community_posts','/rest/v1/important_places','/rest/v1/app_sections']);
+function readResidentDirectoryResult(key){const entry=residentDirectoryResultCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_DIRECTORY_CACHE_TTL_MS){residentDirectoryResultCache.delete(key);return null;}residentDirectoryResultCache.delete(key);residentDirectoryResultCache.set(key,entry);return entry.value;}
+function rememberResidentDirectoryResult(key,value){if(!value||value.state!=='ready')return;const safe={...value};delete safe.loadExtras;residentDirectoryResultCache.delete(key);residentDirectoryResultCache.set(key,{value:safe,at:Date.now()});while(residentDirectoryResultCache.size>RESIDENT_DIRECTORY_CACHE_MAX)residentDirectoryResultCache.delete(residentDirectoryResultCache.keys().next().value);}
+function clearResidentDirectoryResultCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!residentDirectoryCacheEndpoints.has(endpoint))return;residentDirectoryResultCache.clear();}
+if(typeof window!=='undefined'){window.addEventListener('nargis-data-cache-invalidated',clearResidentDirectoryResultCache);window.addEventListener('nargis-auth-changed',clearResidentDirectoryResultCache);window.addEventListener('nargis-demo-change',clearResidentDirectoryResultCache);}
 
 export function createResidentDirectory(shared) {
   const {Icon,ApprovedBusinessPhoto,ContentSkeleton}=shared;
   const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   const CommerceFilters=props=><ResidentCommerceFilters {...props} Icon={Icon} CommerceCategoryArt={CommerceCategoryArt} homeCategories={homeCategories}/>;
   function ResidentDirectory({active,ready}) {
-    const [q,setQ]=useState('');
-    const [cat,setCat]=useState('');
-    const [sort,setSort]=useState('auto');
-    const [page,setPage]=useState(0);
+    const [initialSelection]=useState(()=>window.nargisDirectorySelection?.()||{});
+    const [q,setQ]=useState(initialSelection.q||'');
+    const [cat,setCat]=useState(initialSelection.cat||'');
+    const [sort,setSort]=useState(initialSelection.sort||'auto');
+    const [page,setPage]=useState(Number(initialSelection.page)||0);
     const [filters,setFilters]=useState([]);
     const [filtersState,setFiltersState]=useState('loading');
     const [filtersRetry,setFiltersRetry]=useState(0);
     const [specialties,setSpecialties]=useState([]);
     const [taxonomyState,setTaxonomyState]=useState('loading');
     const [taxonomyRetry,setTaxonomyRetry]=useState(0);
-    const [result,setResult]=useState({state:'idle',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false});
+    const [result,setResult]=useState(()=>{const area=document.getElementById('region')?.value||'all';const key=JSON.stringify([initialSelection.q||'',initialSelection.cat||'',initialSelection.sort||'auto',Number(initialSelection.page)||0,area]);return readResidentDirectoryResult(key)||{state:'idle',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false};});
     const previousQuery=useRef('');
     const [refresh,setRefresh]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
     const lastSuccessfulLoad=useRef(0);
     const lastResumeRefresh=useRef(0);
     useEffect(()=>{
-      const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      const changed=()=>{clearResidentDirectoryResultCache();setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      const invalidated=event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!residentDirectoryCacheEndpoints.has(endpoint))return;clearResidentDirectoryResultCache();if(active)setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -35,9 +44,11 @@ export function createResidentDirectory(shared) {
       };
       const visible=()=>{if(document.visibilityState==='visible')refreshOnResume();};
       window.addEventListener('nargis-demo-change',changed);
+      window.addEventListener('nargis-data-cache-invalidated',invalidated);
+      window.addEventListener('nargis-auth-changed',invalidated);
       window.addEventListener('focus',refreshOnResume);
       document.addEventListener('visibilitychange',visible);
-      return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('focus',refreshOnResume);document.removeEventListener('visibilitychange',visible);};
+      return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('nargis-data-cache-invalidated',invalidated);window.removeEventListener('nargis-auth-changed',invalidated);window.removeEventListener('focus',refreshOnResume);document.removeEventListener('visibilitychange',visible);};
     },[]);
     useEffect(()=>{
       const region=document.getElementById('region');if(!region)return;
@@ -62,22 +73,28 @@ export function createResidentDirectory(shared) {
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]);
       const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
+      const cached=readResidentDirectoryResult(requestKey);
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
+        :cached?{...cached,queryKey:q,requestKey,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey});
       const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false;
       const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:(requestStarted=true,controller.signal)})
         .then(data=>{
           if(cancelled||!data)return null;
           const {loadExtras,...initial}=data;
-          window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...initial,queryKey:q,requestKey,refreshing:false,refreshError:false});});
+          const initialResult={state:'ready',...initial,queryKey:q,requestKey,refreshing:false,refreshError:false};
+          if(typeof loadExtras!=='function')rememberResidentDirectoryResult(requestKey,initialResult);
+          window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult(initialResult);});
           if(typeof loadExtras!=='function')return null;
           return loadExtras().then(extras=>{
             if(cancelled||!extras)return null;
-            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,...extras,queryKey:q,requestKey,refreshing:false,refreshError:false}:old));
+            const complete={...initialResult,...extras,queryKey:q,requestKey,refreshing:false,refreshError:false};
+            rememberResidentDirectoryResult(requestKey,complete);
+            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?complete:old));
           });
         })
-        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}:{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);}),delay);
+        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}:cached?{...cached,queryKey:q,requestKey,refreshing:false,refreshError:true,errorMessage}:{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);}),delay);
       return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.(refreshTask);window.nargisCancelDirectoryPage?.();};
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
     useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
