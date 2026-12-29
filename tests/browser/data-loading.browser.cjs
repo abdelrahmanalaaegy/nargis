@@ -792,9 +792,17 @@ async function cacheInvalidationImpact(browser) {
     // Warm lazy home reads before measuring the effect of writes.
     await returnHome();
     await sleep(700);
-    const noWriteBefore = observed.homeReads.length;
-    await returnHome();
-    const noWriteDelta = delta(noWriteBefore);
+    const noWriteDeltas = [];
+    for (let i = 0; i < 3; i++) {
+      const noWriteBefore = observed.homeReads.length;
+      await returnHome();
+      noWriteDeltas.push(delta(noWriteBefore));
+    }
+    const noWriteDelta = {
+      total: Math.max(...noWriteDeltas.map(value => value.total)),
+      gets: Math.max(...noWriteDeltas.map(value => value.gets)),
+      endpoints: [...new Set(noWriteDeltas.flatMap(value => value.endpoints))]
+    };
 
     const impressionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
