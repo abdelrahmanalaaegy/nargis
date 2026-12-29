@@ -28,17 +28,18 @@ const server = http.createServer((req, res) => {
   if (file !== dist && !file.startsWith(dist + path.sep)) { res.writeHead(403).end(); return; }
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end('Not found'); return; }
   const contentType = mime(file);
-  const compressible = /^(?:text\\/|application\\/(?:javascript|json|manifest\\+json)|image\\/svg\\+xml)/i.test(contentType);
+    const compressible = contentType.startsWith('text/') || contentType.startsWith('application/javascript') || contentType.startsWith('application/json') || contentType.startsWith('application/manifest+json') || contentType === 'image/svg+xml';
   const accepted = String(req.headers['accept-encoding'] || '');
   let body = fs.readFileSync(file), contentEncoding = '';
   // Match Cloudflare Pages text compression instead of timing raw assets over simulated 4G.
-  if (compressible && /(?:^|,\\s*)br(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+    if (compressible && accepted.split(',').some(value => value.trim().split(';')[0] === 'br')) {
     body = brotliCompressSync(body); contentEncoding = 'br';
-  } else if (compressible && /(?:^|,\\s*)gzip(?:\\s*;|\\s*,|$)/i.test(accepted)) {
+    } else if (compressible && accepted.split(',').some(value => value.trim().split(';')[0] === 'gzip')) {
     body = gzipSync(body); contentEncoding = 'gzip';
   }
-  const hashedAsset = /(?:^|\\/)[^/]+-[A-Za-z0-9_-]{8,}\\.(?:js|css|woff2?)$/.test(pathname);
-  const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && /\\.(?:js|css|woff2?)(?:\\?|$)/i.test(req.url);
+    const extension = path.extname(pathname).toLowerCase();
+    const hashedAsset = /-[A-Za-z0-9_-]{8,}$/.test(path.basename(pathname, extension)) && ['.js', '.css', '.woff', '.woff2'].includes(extension);
+    const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && ['.js', '.css', '.woff', '.woff2'].includes(extension);
   const immutableAsset = pathname.startsWith('/build/') || hashedAsset || versionedLegacyAsset;
   const headers = {
     'content-type': contentType, 'content-length': body.length,
