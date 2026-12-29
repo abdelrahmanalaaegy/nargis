@@ -12,6 +12,8 @@ const roles = [
   ['business', '/business.html'],
   ['control', '/control.html']
 ];
+const selectedRoles = process.env.NARGIS_PERF_ROLE ? roles.filter(([role]) => role === process.env.NARGIS_PERF_ROLE) : roles;
+assert.ok(selectedRoles.length > 0, 'NARGIS_PERF_ROLE must match a configured role');
 const ITERATIONS = 20;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -255,6 +257,7 @@ function summarize(samples, role, variant, cacheMode) {
     const values = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
     summary[key] = values.length ? Number(median(values).toFixed(2)) : null;
     summary[key + 'P75'] = values.length ? Number(percentile(values, 0.75).toFixed(2)) : null;
+    summary[key + 'P95'] = values.length ? Number(percentile(values, 0.95).toFixed(2)) : null;
     summary[key + 'Min'] = values.length ? Number(Math.min(...values).toFixed(2)) : null;
     summary[key + 'Max'] = values.length ? Number(Math.max(...values).toFixed(2)) : null;
   }
@@ -277,7 +280,7 @@ function summarize(samples, role, variant, cacheMode) {
       ['main-baseline', baselineServer.origin],
       ['performance-branch', candidateServer.origin]
     ];
-    for (const [role, pagePath] of roles) {
+    for (const [role, pagePath] of selectedRoles) {
       const samplesByVariant = new Map(variantServers.map(([variant]) => [variant, { coldSamples: [], warmSamples: [] }]));
       // Use a seeded shuffle of a balanced schedule: exactly half the pairs
       // start with Main and half with the candidate, without a fixed periodic pattern.
@@ -315,7 +318,7 @@ function summarize(samples, role, variant, cacheMode) {
       rawSamples.push({ role, pairedExecutionOrder: executionOrder });
     }
 
-    const comparisons = roles.flatMap(([role]) => ['cold', 'warm'].map(cacheMode => {
+    const comparisons = selectedRoles.flatMap(([role]) => ['cold', 'warm'].map(cacheMode => {
       const before = rows.find(row => row.role === role && row.variant === 'main-baseline' && row.cacheMode === cacheMode);
       const after = rows.find(row => row.role === role && row.variant === 'performance-branch' && row.cacheMode === cacheMode);
       const delta = key => {
@@ -356,7 +359,8 @@ function summarize(samples, role, variant, cacheMode) {
         cacheModes: ['cold', 'warm'],
         backend: 'Supabase and external font requests blocked; frontend startup only',
         serverCache: 'HTML no-store; /build assets, content-hashed JS/CSS/fonts, and version-query JS/CSS/fonts immutable; other assets no-store',
-        statistics: 'median, p75, min, max'
+        statistics: 'median, p75, p95, min, max',
+        roleFilter: process.env.NARGIS_PERF_ROLE || 'all'
       },
       rows,
       comparisons,
