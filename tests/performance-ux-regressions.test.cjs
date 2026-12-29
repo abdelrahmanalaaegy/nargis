@@ -32,6 +32,9 @@ test('resident search fans out independent result sources concurrently', () => {
   assert.match(referenceUi, /const shops=await shopsPromise/);
   assert.match(referenceUi, /const loadExtras=async/);
   assert.match(referenceUi, /extrasState:'loading',loadExtras/);
+  assert.match(directory, /data\.loadExtras/);
+  assert.match(directory, /result\.extrasState==='loading'/);
+  assert.match(directory, /result\.extrasState==='error'/);
 });
 
 test('resident activity paints its business shell before secondary data resolves', () => {
@@ -44,6 +47,7 @@ test('resident activity paints its business shell before secondary data resolves
   const loaders = referenceUi.slice(start, end);
   assert.doesNotMatch(loaders, /select:'\*'/);
   assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'3'/);
+  assert.match(loaders, /businesses!inner\(id\)/);
 });
 
 test('review and merchant reads use explicit column lists', () => {
