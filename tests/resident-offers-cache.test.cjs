@@ -232,11 +232,11 @@ test('directory page results append unique records while a later page resolves a
  let accumulated=await page0;
  second.resolve(laterResult);
  accumulated=merge(accumulated,await page1);
- assert.deepEqual(accumulated.items.map(x=>x.id),['a','b']);
- assert.deepEqual(accumulated.listings.map(x=>x.id),['x','y']);
- assert.deepEqual(accumulated.posts.map(x=>x.id),['p','q']);
- assert.deepEqual(accumulated.places.map(x=>x.id),['z','w']);
+ assert.deepEqual([...accumulated.items].map(x=>x.id),['a','b']);
+ assert.deepEqual([...accumulated.listings].map(x=>x.id),['x','y']);
+ assert.deepEqual([...accumulated.posts].map(x=>x.id),['p','q']);
+ assert.deepEqual([...accumulated.places].map(x=>x.id),['z','w']);
  const changedSearch={...laterResult,scopeKey:'["tea","","auto","n1"]',page:0,items:[{id:'tea-only'}],listings:[],posts:[],places:[]};
  const isolated=merge(accumulated,changedSearch);
- assert.deepEqual(isolated.items.map(x=>x.id),['tea-only']);
+ assert.deepEqual([...isolated.items].map(x=>x.id),['tea-only']);
 });
