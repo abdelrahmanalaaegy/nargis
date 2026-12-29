@@ -39,6 +39,7 @@ let liveAudit = null;
     allowedRequests: [],
     blockedMethods: [],
     blockedPaths: [],
+    blockedReadPaths: [],
     blockedHosts: [],
     blockedWebSockets: 0,
     searchInterestCalls: 0,
@@ -134,11 +135,11 @@ let liveAudit = null;
       }
 
       if (url.hostname === supabaseHost && !supabaseReadPaths.has(url.pathname)) {
-        audit.blockedPaths.push(url.pathname);
+        audit.blockedReadPaths.push(url.pathname);
         return route.abort('blockedbyclient');
       }
       if (url.hostname === appHost && !appStaticPathAllowed(url.pathname)) {
-        audit.blockedPaths.push(url.pathname);
+        audit.blockedReadPaths.push(url.pathname);
         return route.abort('blockedbyclient');
       }
 
@@ -283,7 +284,7 @@ let liveAudit = null;
 
     const unexpectedWriteMethods = audit.blockedMethods.filter(value => !/^(POST|PUT|PATCH|DELETE|OPTIONS:(POST|PUT|PATCH|DELETE))$/.test(value));
     assert.deepEqual(unexpectedWriteMethods, [], 'Unexpected non-read-only request method observed.');
-    assert.deepEqual(audit.blockedPaths, [], 'A request escaped the explicit read-path allowlist.');
+    assert.deepEqual(audit.blockedReadPaths, [], 'A GET/HEAD request escaped the explicit read-path allowlist.');
     const completedMethods = audit.allowedRequests.map(item => item.method);
     assert.ok(completedMethods.every(method => method === 'GET' || method === 'HEAD'),
       'A non-read-only method passed the browser network guard.');
