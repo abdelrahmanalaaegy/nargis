@@ -21,7 +21,7 @@ class RouteChunkBoundary extends React.Component {
   static getDerivedStateFromError(){return {failed:true};}
   render(){return this.state.failed?<main className="smart-page"><section className="resident-empty"><h2>تعذر تحميل الصفحة</h2><p>تحقق من الاتصال ثم حاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>location.reload()}>إعادة المحاولة</button></section></main>:this.props.children;}
 }
-function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
+function LazyRoute({children,fallback}){return <RouteChunkBoundary><React.Suspense fallback={fallback||<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
 const deferredInstallPrompt={current:null};
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt.current=event;});
@@ -84,6 +84,8 @@ function selectedNav(role,hash) {
   const page=String(hash||'').replace(/^#/,'').split('/')[0];
   if(role==='resident'){
     if(page==='home')return '#home';
+    // Offers and listing details are discovery destinations; Explore is their parent tab.
+    if(page==='offers-ui'||page==='category'||page==='listing')return '#directory-ui';
     if(['publish','new-post'].includes(page))return '#publish';
     if(page==='favorites')return '#favorites';
     if(['account','recover','reset-password','auth-return','my-reports','account-export','loyalty','loyalty-history','my-groups','activity','account-requests','my-posts','my-appeals'].includes(page))return '#account';
@@ -142,14 +144,16 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     setResolved(false);
     if(typeof window.nargisApprovedBusinessPhoto!=='function'){setResolved(true);return;}
     const target=card.current;if(!target)return;const controller=new AbortController();
-    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(value=>{
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(async value=>{
+      if(controller.signal.aborted)return;
+      if(value?.src){const image=new Image();image.src=value.src;try{await image.decode();}catch{}}
       if(!controller.signal.aborted){if(value?.src)rememberApprovedBusinessPhoto(businessId,value);setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}
     }).catch(()=>{if(!controller.signal.aborted)setResolved(true);});
-    if(index>=4&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'280px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
+    if(index>=4&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'700px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
     load();return()=>controller.abort();
   },[businessId,index]);
-  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'low'} decoding="async" onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setResolved(true);}}/>;
-  if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"/>;
+  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setResolved(true);}}/>;
+  if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"><ReferenceCategoryArt name={art}/></span>;
   return <span ref={card} className={className+' resident-business-photo-fallback tone-'+(index%6+1)}><ReferenceCategoryArt name={art}/></span>;
 }
 

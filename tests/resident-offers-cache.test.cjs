@@ -74,3 +74,38 @@ test('route scroll is restored synchronously in the layout phase before the firs
  assert.match(navigation,/export function restoreNavigationPosition\(hash\)/);
  assert.match(shell,/useLayoutEffect\(\(\)=>\{restoreNavigationPosition\(routeHash\);\},\[routeHash\]\)/);
 });
+
+
+test('loading another discovery page preserves prior cards and appends unique rows',()=>{
+ const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
+ assert.match(directory,/function mergeResidentDirectoryPage\(previous,next\)/);
+ assert.match(directory,/old\.state==='ready'&&old\.scopeKey===scopeKey&&page>old\.page/);
+ assert.match(directory,/merge\(previous\.items,next\.items,row=>String\(row\.id\)\)/);
+ assert.match(directory,/merge\(previous\.listings,next\.listings,row=>String\(row\.type\)\+':'\+String\(row\.id\)\)/);
+ assert.match(directory,/disabled=\{result\.refreshing\}/);
+});
+
+test('resident routes show page-shaped fallbacks instead of a flower loader before content skeletons',()=>{
+ const routes=fs.readFileSync('src/resident-routes.jsx','utf8');
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(main,/function LazyRoute\(\{children,fallback\}\)/);
+ assert.match(routes,/fallback=\{<main className="smart-page resident-directory"/);
+ assert.match(routes,/fallback=\{<main className="smart-page resident-offers"/);
+ assert.match(routes,/fallback=\{<main className="smart-page listing-detail"/);
+});
+
+test('business photos are prefetched earlier and decoded before replacing their stable placeholders',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(main,/rootMargin:'700px'/);
+ assert.match(main,/await image\.decode\(\)/);
+ assert.match(main,/resident-business-photo-pending[^<]*<ReferenceCategoryArt name=\{art\}/);
+ assert.match(photos,/rootMargin:'600px'/);
+ assert.match(photos,/loading=\{loading===\'lazy\'\?'eager':loading\}/);
+});
+
+test('offers and offer detail intentionally keep Explore selected in the bottom navigation',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(main,/Offers and listing details are discovery destinations; Explore is their parent tab/);
+ assert.match(main,/page==='offers-ui'\|\|page==='category'\|\|page==='listing'/);
+});

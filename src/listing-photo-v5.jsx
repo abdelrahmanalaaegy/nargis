@@ -30,18 +30,20 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
   const controller=new AbortController();
   const load=()=>{
    const requestEpoch=listingPhotoCacheEpoch;
-   window.nargisListingPhotoV5(kind,id,owner,{signal:controller.signal}).then(row=>{
-    if(!controller.signal.aborted&&requestEpoch===listingPhotoCacheEpoch){const value=row?.src||'';rememberListingPhoto(key,value);setPhoto({key,src:value});setResolved(true);}
+   window.nargisListingPhotoV5(kind,id,owner,{signal:controller.signal}).then(async row=>{
+    const value=row?.src||'';
+    if(value){const image=new Image();image.src=value;try{await image.decode();}catch{}}
+    if(!controller.signal.aborted&&requestEpoch===listingPhotoCacheEpoch){rememberListingPhoto(key,value);setPhoto({key,src:value});setResolved(true);}
    }).catch(error=>{
     if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){rememberListingPhoto(key,'');setPhoto({key,src:''});setResolved(true);}
    });
   };
-  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:'280px'});observer.observe(ref.current);return()=>{controller.abort();observer.disconnect()};}
+  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:'600px'});observer.observe(ref.current);return()=>{controller.abort();observer.disconnect()};}
   load();return()=>controller.abort();
  },[kind,id,owner,key,cacheRevision]);
  const open=()=>{if(!onOpen||photo?.key!==key||!photo.src)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto({key,src:''});setResolved(true)}}/>:photo?.key===key&&resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<span className="listing-photo-pending" aria-hidden="true"/>}</span>;
+ return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto({key,src:''});setResolved(true)}}/>:photo?.key===key&&resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<span className="listing-photo-pending" aria-hidden="true"/>}</span>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
