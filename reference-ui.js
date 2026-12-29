@@ -589,18 +589,26 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
   if(scope!=='all')p.area_id='eq.'+scope;if(cursor)nargisApplyCursorParams(p,cursor,'id');
   const rows=await api.rest('community_posts',p,{signal});rememberDirectoryCursor(cursors,'posts',safePage,rows);return rows;
  };
- const [shops,products,offers,posts,places]=await Promise.all([shopsPromise,listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]);
+ const secondaryPromise=Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]).then(value=>({value}),error=>({error}));
+ const shops=await shopsPromise;
  if(!stillCurrent())return null;
  rememberDirectoryCursor(cursors,'businesses',safePage,shops);
  const rankedShops=smartSearchRankV51(shops,term,['name','description']);
- const rankedProducts=smartSearchRankV51(products,term,['name','description']);
- const rankedOffers=smartSearchRankV51(offers,term,['title','description']);
- const rankedPosts=smartSearchRankV51(posts,term,['title','description']);
- const rankedPlaces=smartSearchRankV51(places,term,['name','description','address','category']);
- const found=new Map(rankedShops.slice(0,24).map(x=>[x.id,shopResult(x)]));
- const listings=[...rankedProducts.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...rankedOffers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
- for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
- return {demo:false,hasMore:[shops,products,offers,posts,places].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:rankedPosts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)})),places:rankedPlaces.slice(0,24).map(x=>({id:x.id,category:x.category,name:x.name,description:x.description,address:x.address,phone:x.phone,hoursText:x.hours_text}))};
+ const loadExtras=async()=>{
+  const settled=await secondaryPromise;
+  if(settled.error)throw settled.error;
+  if(!stillCurrent()||signal?.aborted)return null;
+  const [products,offers,posts,places]=settled.value;
+  const rankedProducts=smartSearchRankV51(products,term,['name','description']);
+  const rankedOffers=smartSearchRankV51(offers,term,['title','description']);
+  const rankedPosts=smartSearchRankV51(posts,term,['title','description']);
+  const rankedPlaces=smartSearchRankV51(places,term,['name','description','address','category']);
+  const found=new Map(rankedShops.slice(0,24).map(x=>[x.id,shopResult(x)]));
+  const listings=[...rankedProducts.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...rankedOffers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
+  for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
+  return {hasMore:[shops,products,offers,posts,places].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:rankedPosts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)})),places:rankedPlaces.slice(0,24).map(x=>({id:x.id,category:x.category,name:x.name,description:x.description,address:x.address,phone:x.phone,hoursText:x.hours_text})),extrasState:'ready'};
+ };
+ return {demo:false,hasMore:shops.length>24,items:rankedShops.slice(0,24).map(shopResult),listings:[],posts:[],places:[],extrasState:'loading',loadExtras};
 };
 window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){
  const [offerSection]=await api.rest('app_sections',{select:'id,is_enabled',id:'eq.offers',limit:'1'},{signal});if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}if(!offerSection?.is_enabled)return {disabled:true,demo:false,hasMore:false,offers:[]};
