@@ -475,3 +475,24 @@ body[data-app-role] .install-entry>#install-app{display:flex;align-items:center;
 
 /* Scoped notification preferences, consistent with existing panels. */
 #notice-prefs-controls-v2{display:grid;gap:10px;margin:12px 0}#notice-prefs-controls-v2 label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}#notice-prefs-controls-v2 input{width:20px;height:20px;accent-color:var(--primary,#0055bf);flex:none}#notice-prefs-controls-v2 p{margin:0;color:inherit;font-size:12px}
+
+
+/* Resident listing detail loading state mirrors the final cover, information and actions layout. */
+.ux-listing-skeleton{display:grid;gap:16px;padding:16px;border:1px solid var(--lock-outline,#eee8f4);border-radius:24px;background:#fff;overflow:hidden}
+.ux-listing-skeleton-cover{width:100%;aspect-ratio:508/320;border-radius:16px;background:linear-gradient(100deg,#efedf2 25%,#f8f7fa 48%,#efedf2 65%);background-size:200% 100%;animation:resident-shimmer 1.5s linear infinite}
+.ux-listing-skeleton-copy{display:grid;gap:10px;padding:2px 4px}
+.ux-listing-skeleton-copy i,.ux-listing-skeleton-actions i{display:block;height:13px;border-radius:9px;background:linear-gradient(100deg,#efedf2 25%,#f8f7fa 48%,#efedf2 65%);background-size:200% 100%;animation:resident-shimmer 1.5s linear infinite}
+.ux-listing-skeleton-copy i.title{width:68%;height:27px}
+.ux-listing-skeleton-copy i:nth-child(3){width:92%}
+.ux-listing-skeleton-copy i.short{width:42%;height:20px}
+.ux-listing-skeleton-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.ux-listing-skeleton-actions i{height:44px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.ux-listing-skeleton :is(.ux-listing-skeleton-cover,.ux-listing-skeleton-copy i,.ux-listing-skeleton-actions i){animation:none!important}}
+
+/* Higher-contrast, landscape detail skeleton: recognizable cover, copy and action controls. */
+.ux-listing-skeleton{gap:14px;padding:14px;border-radius:20px}
+.ux-listing-skeleton-cover{aspect-ratio:16/9;max-height:190px;background:linear-gradient(100deg,#e4e0e9 20%,#f2eff5 48%,#e4e0e9 72%);background-size:200% 100%}
+.ux-listing-skeleton-copy i{height:14px;background:linear-gradient(100deg,#ded9e4 20%,#eeeaf2 48%,#ded9e4 72%);background-size:200% 100%}
+.ux-listing-skeleton-copy i.title{height:25px;background:linear-gradient(100deg,#d8d2df 20%,#ebe7ef 48%,#d8d2df 72%);background-size:200% 100%}
+.ux-listing-skeleton-actions{grid-template-columns:minmax(0,1.35fr) minmax(88px,.8fr)}
+.ux-listing-skeleton-actions i{height:46px;border:1px solid #d8d2df;background:linear-gradient(100deg,#e2dde8 20%,#f1eef4 48%,#e2dde8 72%);background-size:200% 100%}

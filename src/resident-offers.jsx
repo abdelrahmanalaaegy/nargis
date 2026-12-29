@@ -2,18 +2,39 @@ import React, { useEffect, useState } from 'react';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 
+const residentOffersResultCache=new Map();
+const RESIDENT_OFFERS_CACHE_TTL_MS=60000,RESIDENT_OFFERS_CACHE_MAX=12;
+function residentOffersCacheKey(query,category,page,area){
+  return JSON.stringify([String(query||'').trim(),String(category||''),Number(page)||0,String(area||'all')]);
+}
+function readResidentOffersResult(key){
+  const entry=residentOffersResultCache.get(key);
+  if(!entry)return null;
+  if(Date.now()-entry.at>=RESIDENT_OFFERS_CACHE_TTL_MS){residentOffersResultCache.delete(key);return null;}
+  residentOffersResultCache.delete(key);residentOffersResultCache.set(key,entry);
+  return entry.feed;
+}
+function rememberResidentOffersResult(key,feed){
+  if(!feed||feed.state!=='ready'||feed.disabled)return;
+  residentOffersResultCache.delete(key);
+  residentOffersResultCache.set(key,{feed,at:Date.now()});
+  while(residentOffersResultCache.size>RESIDENT_OFFERS_CACHE_MAX)residentOffersResultCache.delete(residentOffersResultCache.keys().next().value);
+}
+
 export function createResidentOffers(shared) {
   const {Icon,ContentSkeleton,ReferenceCategoryArt}=shared;
   function ResidentOffers({active,ready}) {
-    const [feed,setFeed]=useState({state:'loading',offers:[],demo:false});
-    const [refresh,setRefresh]=useState(0);
     const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[page,setPage]=useState(0);
     const [offerCategories,setOfferCategories]=useState([]);
     const [areaVersion,setAreaVersion]=useState(0);
+    const initialArea=document.getElementById('region')?.value||'all';
+    const initialCacheKey=residentOffersCacheKey(query,cat,page,initialArea);
+    const [feed,setFeed]=useState(()=>readResidentOffersResult(initialCacheKey)||{state:'loading',offers:[],demo:false});
+    const [refresh,setRefresh]=useState(0);
     const lastSuccessfulLoad=React.useRef(0);
     const lastResumeRefresh=React.useRef(0);
     useEffect(()=>{
-      const changed=()=>setRefresh(x=>x+1);
+      const changed=()=>{residentOffersResultCache.clear();setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -31,7 +52,7 @@ export function createResidentOffers(shared) {
       const endpoints=new Set(['/rest/v1/offers','/rest/v1/businesses','/rest/v1/catalog_items','/rest/v1/app_sections','/rest/v1/rpc/admin_set_app_section_visibility','/rest/v1/rpc/merchant_soft_delete_business','/rest/v1/rpc/merchant_restore_business','/rest/v1/rpc/set_business_control_v1']);
       const invalidate=event=>{
         const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
-        if(!endpoint||endpoints.has(endpoint)){setPage(0);setRefresh(value=>value+1);}
+        if(!endpoint||endpoints.has(endpoint)){residentOffersResultCache.clear();setPage(0);setRefresh(value=>value+1);}
       };
       window.addEventListener('nargis-data-cache-invalidated',invalidate);
       return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);
@@ -39,9 +60,13 @@ export function createResidentOffers(shared) {
     useEffect(()=>{if(!active||!ready)return;const controller=new AbortController();const refreshTask=window.nargisRefreshTaskStarted?.();Promise.resolve().then(()=>window.nargisOfferCategories?.({signal:controller.signal})||[]).then(rows=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>setOfferCategories(Array.isArray(rows)?rows:[]));}).catch(error=>{if(!controller.signal.aborted)window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});return()=>controller.abort();},[active,ready,refresh]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisOffersFeed!=='function')return;
-      const controller=new AbortController();setFeed(old=>{const fallbackState=old.offers?.length?'ready':'loading';return {...old,state:old.state==='ready'?'ready':fallbackState};});
-      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setFeed({state:'ready',...data});});})
-        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{const fallback=old.offers?.length?old:{state:'error',offers:[],demo:false};return old.state==='ready'?old:fallback;}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},180);
+      const area=document.getElementById('region')?.value||'all';
+      const requestKey=residentOffersCacheKey(query,cat,page,area);
+      const cached=readResidentOffersResult(requestKey);
+      const controller=new AbortController();
+      setFeed(cached||{state:'loading',offers:[],demo:false});
+      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();const nextFeed={state:'ready',...data};rememberResidentOffersResult(requestKey,nextFeed);setFeed(nextFeed);});})
+        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{if(old.state==='ready')return old;return {state:'error',offers:[],demo:false};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},180);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
