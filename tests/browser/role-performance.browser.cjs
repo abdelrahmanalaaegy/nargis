@@ -133,9 +133,9 @@ async function inspectRole(browser, role, path) {
       residentHomeChunkLoaded = requested.some(url => url.includes('resident-home-workspace') && url.endsWith('.js'));
       assert.equal(residentHomeChunkLoaded, true, 'resident home workspace must load for the resident application');
       residentStoreLoadedBeforeRoute = requested.some(url => url.includes('resident-store-workspace') && url.endsWith('.js'));
-      assert.equal(residentStoreLoadedBeforeRoute, false, 'resident store workspace must wait until a store route opens');
+      assert.equal(residentStoreLoadedBeforeRoute, true, 'resident store workspace must be warmed before a store route opens');
       residentDirectoryLoadedBeforeRoute = requested.some(url => url.includes('resident-directory-workspace') && url.endsWith('.js'));
-      assert.equal(residentDirectoryLoadedBeforeRoute, false, 'resident directory workspace must wait until its route opens');
+      assert.equal(residentDirectoryLoadedBeforeRoute, true, 'resident directory workspace must be warmed before the directory route opens');
     } else {
       await page.waitForSelector('.role-home', { timeout: 10000 });
       smartNavigationUiLoaded = requested.some(url => url.includes('smart-navigation') && url.endsWith('.js'));
