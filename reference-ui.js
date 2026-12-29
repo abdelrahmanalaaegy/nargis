@@ -635,7 +635,7 @@ window.nargisResidentStoreExtras=async function(id,itemPage=0,offerPage=0,{signa
  const [items,offers,photos,availability]=await Promise.all([
   api.rest('catalog_items',params('catalog_items',ip,'id,name,description,price,kind'),{signal}),
   api.rest('offers',params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out'),{signal}),
-  api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',photo_kind:'in.(cover,legacy)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'2'},{signal}).catch(error=>{if(signal?.aborted)throw error;return []}),
+  api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',or:'(photo_kind.in.(cover,legacy),photo_kind.is.null)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'2'},{signal}).catch(error=>{if(signal?.aborted)throw error;return []}),
   api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal}).catch(error=>{if(signal?.aborted)throw error;return []})
  ]);
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
