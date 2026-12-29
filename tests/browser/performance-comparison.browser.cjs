@@ -236,6 +236,7 @@ async function measureResidentJourney(browser, origin) {
   try {
     await page.goto(origin + '/index.html#directory-ui', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForSelector('.resident-directory .directory-result-grid .resident-business-card', { timeout: 20000 });
+    await sleep(180);
 
     const searchStartIndex = observed.length;
     const searchStartedAt = Date.now();
@@ -247,6 +248,7 @@ async function measureResidentJourney(browser, origin) {
     }, null, { timeout: 20000 });
     const searchMs = Date.now() - searchStartedAt;
     const searchStats = stats(observed.slice(searchStartIndex));
+    await sleep(180);
 
     const activityStartIndex = observed.length;
     const activityStartedAt = Date.now();
@@ -365,7 +367,7 @@ function median(values) {
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
         iterationsPerRoleAndVariant: 3,
-        backend: 'Supabase and external font requests blocked; frontend startup only'
+        backend: 'Supabase fully mocked; frontend startup plus Resident search and activity journeys'
       },
       rows,
       comparisons,
