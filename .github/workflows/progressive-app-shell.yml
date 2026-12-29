@@ -159,6 +159,14 @@ jobs:
       - name: Compare main vs. performance branch under 4G and 4x CPU
         if: always() && !cancelled()
         run: node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist dist
+      - name: Upload raw performance baseline and CSS profiling report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nargis-performance-baseline
+          path: nargis-performance-comparison.json
+          retention-days: 14
+          if-no-files-found: error
       - name: Upload before-after mobile screenshots
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
