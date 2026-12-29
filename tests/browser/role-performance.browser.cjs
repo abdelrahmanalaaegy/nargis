@@ -144,6 +144,18 @@ async function inspectRole(browser, role, path) {
       assert.equal(residentHomeChunkLoaded, false, 'resident home workspace must not load in business or control applications');
     }
 
+    if (role === 'business') await page.waitForSelector('.owned-business', { timeout: 10000 });
+    if (role === 'control') await page.waitForSelector('.control-live-total', { timeout: 10000 });
+    await sleep(150);
+    const initialCoverage = await page.coverage.stopCSSCoverage();
+    await page.coverage.startCSSCoverage({ resetOnNavigation: false });
+    const initialCss = initialCoverage.map(entry => {
+      const used = entry.ranges.reduce((sum, range) => sum + range.end - range.start, 0);
+      return { url: entry.url, bytes: Buffer.byteLength(entry.text), usedBytes: Math.round(used), unusedBytes: Math.max(0, Buffer.byteLength(entry.text) - Math.round(used)) };
+    }).filter(entry => entry.bytes > 0);
+    const initialCssBytes = initialCss.reduce((sum, entry) => sum + entry.bytes, 0);
+    const initialCssUsedBytes = initialCss.reduce((sum, entry) => sum + entry.usedBytes, 0);
+
     let adminData = null;
     let residentMaintenanceLoadedBeforeRoute = null;
     let residentMaintenanceLoadedOnRoute = null;
@@ -309,6 +321,11 @@ async function inspectRole(browser, role, path) {
     assert.equal(requested.some(url => /supabase\.co/.test(url)), false, 'browser profiling must not contact any Supabase host');
     const result = {
       role,
+      initialCssFiles: initialCss.length,
+      initialCssBytes,
+      initialCssUsedBytes,
+      initialCssUnusedBytes: Math.max(0, initialCssBytes - initialCssUsedBytes),
+      initialCssByFile: initialCss.map(({ url, bytes, usedBytes, unusedBytes }) => ({ file: new URL(url).pathname.split('/').pop(), bytes, usedBytes, unusedBytes })),
       cssFiles: css.length,
       cssBytes: totalBytes,
       cssUsedBytes: usedBytes,
