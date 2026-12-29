@@ -71,7 +71,7 @@ test('resident directory factory receives all extracted filter dependencies',()=
 test('shared React shell excludes resident-only ads, ratings and media modules',()=>{
   const source=read('src/main.jsx');
   for(const path of ["from './smart-ads-ui.jsx'","from './ratings.jsx'","from './listing-photo-v5.jsx'","from './smart-navigation.jsx'"]) assert.equal(source.includes(path),false,path+' must stay out of the common entry');
-  assert.match(source,/import \{installNavigation\} from '\.\/navigation-core\.jsx'/);
+  assert.match(source,/import \\{installNavigation,restoreNavigationPosition\\} from '\\.\\/navigation-core\\.jsx'/);
   assert.match(read('src/resident-routes.jsx'),/React\.lazy\(\(\)=>import\('\.\/smart-navigation\.jsx'\)/);
   for(const role of ['resident','business','control']) assert.ok(source.includes(`import('./${role}-routes.jsx')`),role+' route module must be a separate dynamic chunk');
 });
