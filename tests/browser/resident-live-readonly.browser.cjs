@@ -1,0 +1,233 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const origin = process.env.NARGIS_READ_ONLY_LIVE_URL || 'https://elnargis.pages.dev';
+const appHost = new URL(origin).hostname;
+const supabaseHost = 'tvjghotcgsdzafnkeudn.supabase.co';
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+(async () => {
+  let browser;
+  let context;
+  const audit = {
+    allowedRequests: [],
+    blockedMethods: [],
+    blockedPaths: [],
+    blockedHosts: [],
+    searchInterestCalls: 0,
+    storeInteractionEvents: [],
+    contactClicks: [],
+    interceptedAssignments: []
+  };
+
+  try {
+    browser = await chromium.launch({ headless: true });
+    context = await browser.newContext({
+      serviceWorkers: 'block',
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    });
+
+    await context.addInitScript(() => {
+      const state = window.__nargisReadOnlyAudit = {
+        searchInterestCalls: 0,
+        storeInteractionEvents: [],
+        contactClicks: [],
+        interceptedAssignments: []
+      };
+      const noSearchWrite = () => {
+        state.searchInterestCalls++;
+        return Promise.resolve(false);
+      };
+      const noInteractionWrite = (_id, eventName) => {
+        state.storeInteractionEvents.push(String(eventName || 'unknown'));
+        return Promise.resolve(false);
+      };
+      Object.defineProperty(window, 'nargisRecordSearchInterest', {
+        configurable: true,
+        get: () => noSearchWrite,
+        set: value => { state.interceptedAssignments.push({ name: 'nargisRecordSearchInterest', assigned: typeof value }); }
+      });
+      Object.defineProperty(window, 'nargisRecordStoreInteraction', {
+        configurable: true,
+        get: () => noInteractionWrite,
+        set: value => { state.interceptedAssignments.push({ name: 'nargisRecordStoreInteraction', assigned: typeof value }); }
+      });
+      window.addEventListener('click', event => {
+        const anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        if (!anchor) return;
+        const href = anchor.getAttribute('href') || '';
+        if (/^tel:/i.test(href)) {
+          event.preventDefault();
+          state.contactClicks.push('phone');
+        } else if (/^https:\/\/wa\.me\//i.test(href)) {
+          event.preventDefault();
+          state.contactClicks.push('whatsapp');
+        }
+      }, true);
+    });
+
+    await context.route('**/*', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const method = request.method().toUpperCase();
+      const allowedHost = url.hostname === appHost || url.hostname === supabaseHost;
+
+      if (!allowedHost) {
+        audit.blockedHosts.push(url.hostname);
+        return route.abort('blockedbyclient');
+      }
+
+      if (method === 'OPTIONS') {
+        const requestedMethod = String(request.headers()['access-control-request-method'] || '').toUpperCase();
+        if (url.hostname === supabaseHost && (requestedMethod === 'GET' || requestedMethod === 'HEAD')) {
+          return route.continue();
+        }
+        audit.blockedMethods.push('OPTIONS:' + (requestedMethod || 'unspecified'));
+        audit.blockedPaths.push(url.pathname);
+        return route.abort('blockedbyclient');
+      }
+
+      if (method !== 'GET' && method !== 'HEAD') {
+        audit.blockedMethods.push(method);
+        audit.blockedPaths.push(url.pathname);
+        return route.abort('blockedbyclient');
+      }
+
+      audit.allowedRequests.push({ method, host: url.hostname, path: url.pathname });
+      return route.continue();
+    });
+
+    const page = await context.newPage();
+    await page.goto(origin + '/index.html#directory-ui', {
+      waitUntil: 'domcontentloaded',
+      timeout: 45000
+    });
+    await page.locator('.resident-directory .directory-search input[type="search"]').waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
+
+    const cards = page.locator('.resident-directory .directory-result-grid .resident-business-card');
+    await cards.first().waitFor({ state: 'visible', timeout: 30000 });
+    const cardCount = await cards.count();
+    assert.ok(cardCount > 0, 'Live directory returned no public business cards to test.');
+
+    let chosen = null;
+    for (let index = 0; index < Math.min(cardCount, 24); index++) {
+      const card = cards.nth(index);
+      const storeLink = card.locator('a[href^="#store/"]').first();
+      const href = await storeLink.getAttribute('href');
+      if (!href) continue;
+      const phoneCount = await card.locator('a[href^="tel:"]').count();
+      const whatsappCount = await card.locator('a[href^="https://wa.me/"]').count();
+      if (!chosen || phoneCount + whatsappCount > chosen.contactCount) {
+        chosen = {
+          card,
+          href,
+          name: await card.locator('.resident-business-copy b').innerText(),
+          contactCount: phoneCount + whatsappCount
+        };
+      }
+      if (phoneCount + whatsappCount > 0) break;
+    }
+    assert.ok(chosen && chosen.href, 'Could not identify a public activity in the live directory.');
+    const storeId = decodeURIComponent(chosen.href.split('/').slice(1).join('/'));
+    assert.ok(storeId && /^[0-9a-f-]{20,}$/i.test(storeId), 'Directory card did not expose a valid activity route.');
+
+    const searchInput = page.locator('.resident-directory .directory-search input[type="search"]');
+    await searchInput.fill(chosen.name);
+    await page.waitForFunction(targetHref => {
+      const links = [...document.querySelectorAll('.resident-directory .directory-result-grid a[href^="#store/"]')];
+      return links.some(link => link.getAttribute('href') === targetHref);
+    }, chosen.href, { timeout: 30000 });
+    await page.waitForFunction(() => {
+      const state = window.__nargisReadOnlyAudit;
+      return state && state.searchInterestCalls > 0;
+    }, null, { timeout: 5000 }).catch(() => {});
+    await sleep(900);
+
+    const searchGets = audit.allowedRequests.filter(item =>
+      item.method === 'GET' && item.host === supabaseHost && item.path.startsWith('/rest/v1/')
+    );
+    assert.ok(searchGets.some(item => item.path === '/rest/v1/businesses'),
+      'Search did not complete a live read from the businesses endpoint.');
+
+    const cardPhone = chosen.card.locator('a[href^="tel:"]').first();
+    const cardWhatsapp = chosen.card.locator('a[href^="https://wa.me/"]').first();
+    if (await cardPhone.count()) await cardPhone.click();
+    if (await cardWhatsapp.count()) await cardWhatsapp.click();
+
+    await page.locator('.resident-directory a[href^="#store/"]').filter({ has: page.locator('img') }).first().count().catch(() => 0);
+    await page.locator('.resident-directory a[href="' + chosen.href + '"]').first().click();
+    await page.locator('.resident-store h1').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForFunction(expectedName => {
+      const heading = document.querySelector('.resident-store h1');
+      return heading && heading.textContent.trim() === expectedName;
+    }, chosen.name, { timeout: 30000 });
+
+    const detailGets = audit.allowedRequests.filter(item =>
+      item.method === 'GET' && item.host === supabaseHost && item.path.startsWith('/rest/v1/')
+    );
+    for (const endpoint of [
+      '/rest/v1/businesses',
+      '/rest/v1/catalog_items',
+      '/rest/v1/offers',
+      '/rest/v1/entity_photos',
+      '/rest/v1/business_availability'
+    ]) {
+      assert.ok(detailGets.some(item => item.path === endpoint),
+        'Activity detail did not issue the expected read-only request: ' + endpoint);
+    }
+
+    const storePhone = page.locator('.resident-store-actions a[href^="tel:"]').first();
+    const storeWhatsapp = page.locator('.resident-store-actions a[href^="https://wa.me/"]').first();
+    if (await storePhone.count()) await storePhone.click();
+    if (await storeWhatsapp.count()) await storeWhatsapp.click();
+
+    const browserAudit = await page.evaluate(() => window.__nargisReadOnlyAudit);
+    audit.searchInterestCalls = browserAudit.searchInterestCalls;
+    audit.storeInteractionEvents = browserAudit.storeInteractionEvents;
+    audit.contactClicks = browserAudit.contactClicks;
+    audit.interceptedAssignments = browserAudit.interceptedAssignments;
+
+    assert.ok(audit.contactClicks.length > 0,
+      'No public phone or WhatsApp contact control was available to exercise.');
+    assert.ok(audit.storeInteractionEvents.includes('contact'),
+      'The contact interaction hook was not exercised by the click test.');
+    assert.ok(audit.interceptedAssignments.some(item => item.name === 'nargisRecordSearchInterest'),
+      'Search tracking hook assignment was not intercepted.');
+    assert.ok(audit.interceptedAssignments.some(item => item.name === 'nargisRecordStoreInteraction'),
+      'Store interaction hook assignment was not intercepted.');
+
+    const unexpectedWriteMethods = audit.blockedMethods.filter(value => !/^(POST|PUT|PATCH|DELETE|OPTIONS:(POST|PUT|PATCH|DELETE))$/.test(value));
+    assert.deepEqual(unexpectedWriteMethods, [], 'Unexpected non-read-only request method observed.');
+    const completedMethods = audit.allowedRequests.map(item => item.method);
+    assert.ok(completedMethods.every(method => method === 'GET' || method === 'HEAD'),
+      'A non-read-only method passed the browser network guard.');
+
+    process.stdout.write('READ-ONLY LIVE RESIDENT FLOW ' + JSON.stringify({
+      result: 'passed',
+      directoryCardsAvailable: cardCount,
+      searchSupabaseGetCount: searchGets.length,
+      detailSupabaseGetCount: detailGets.length,
+      contactClicksExercised: audit.contactClicks,
+      searchTrackingCallsSuppressed: audit.searchInterestCalls,
+      storeInteractionCallsSuppressed: audit.storeInteractionEvents.length,
+      blockedWriteAttempts: audit.blockedMethods.length,
+      blockedWriteMethods: [...new Set(audit.blockedMethods.map(value => value.split(':')[0]))],
+      blockedUploadAttempts: audit.blockedPaths.filter(path => path.includes('/storage/v1/object')).length,
+      externalHostsBlocked: audit.blockedHosts.length,
+      readOnlyMethodsAllowed: [...new Set(completedMethods)]
+    }) + '\n');
+  } finally {
+    if (context) await context.close();
+    if (browser) await browser.close();
+  }
+})().catch(error => {
+  process.stderr.write((error && error.stack) || String(error));
+  process.exitCode = 1;
+});
