@@ -201,6 +201,12 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
     const cssResources = resources.filter(isCss);
     const jsResources = resources.filter(isJs);
     const tasks = window.__nargisLongTasks || [];
+    const startupEvents = roleName === 'business' ? (window.__businessStartupEvents || []) : [];
+    const eventAt = (stage, event) => startupEvents.find(item => item.stage === stage && item.event === event)?.at ?? null;
+    const legacyReadyMark = performance.getEntriesByName('nargis-legacy-ready').at(-1);
+    const legacyReadyAtMs = legacyReadyMark ? legacyReadyMark.startTime : null;
+    const feedStartedAtMs = eventAt('feed', 'start');
+    const termsEndedAtMs = eventAt('termsStatus', 'end');
     return {
       shellMs: shell ? shell.duration : null,
       legacyReadyMs: legacy ? legacy.duration : null,
@@ -220,7 +226,12 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
       longTaskCount: tasks.length,
       longTaskTotalMs: tasks.reduce((sum, value) => sum + value, 0),
       longTaskMaxMs: tasks.length ? Math.max(...tasks) : 0,
-      businessStartupEvents: roleName === 'business' ? (window.__businessStartupEvents || []) : [],
+      businessStartupEvents: startupEvents,
+      legacyReadyAtMs,
+      feedStartedAtMs,
+      legacyReadyToFeedStartMs: legacyReadyAtMs !== null && feedStartedAtMs !== null ? feedStartedAtMs - legacyReadyAtMs : null,
+      termsEndedAtMs,
+      termsEndToFeedStartMs: termsEndedAtMs !== null && feedStartedAtMs !== null ? feedStartedAtMs - termsEndedAtMs : null,
       slowestResources
     };
   }, role);
@@ -250,7 +261,8 @@ function summarize(samples, role, variant, cacheMode) {
     'shellMs', 'legacyReadyMs', 'responseStartMs', 'domInteractiveMs',
     'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'cssReadyMs',
     'jsReadyMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes',
-    'resourceCount', 'longTaskCount', 'longTaskTotalMs', 'longTaskMaxMs', 'wallMs'
+    'resourceCount', 'longTaskCount', 'longTaskTotalMs', 'longTaskMaxMs',
+    'legacyReadyAtMs', 'feedStartedAtMs', 'legacyReadyToFeedStartMs', 'termsEndedAtMs', 'termsEndToFeedStartMs', 'wallMs'
   ];
   const summary = { role, variant, cacheMode, iterations: samples.length };
   for (const key of keys) {
