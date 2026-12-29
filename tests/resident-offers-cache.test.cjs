@@ -150,3 +150,93 @@ test('progressive activity details retain approval, deletion, and pause filters 
  assert.match(loader,/const \[items,offers,photo,availability\]=await Promise\.all\(/);
  assert.match(loader,/extrasState:'loading',loadExtras/);
 });
+
+
+const vm=require('node:vm');
+function deferred(){
+ let resolve,reject;
+ const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
+ return {promise,resolve,reject};
+}
+function residentStoreHarness({businessRows=[{id:'activity-1',name:'Verified activity'}],failItems=false}={}){
+ const calls=[],business=deferred(),photoCalls=[];
+ const context={
+  validId:value=>/^activity-[0-9]+$/.test(String(value)),
+  region:{value:'n1'},
+  queryParams:()=>({}),
+  availabilityText12:()=> 'متاح',
+  api:{rest:(table,params,options)=>{calls.push({table,params,options});if(table==='businesses')return business.promise;if(table==='catalog_items'&&failItems)return Promise.reject(new Error('catalog read failed'));return Promise.resolve(table==='catalog_items'?[{id:'item-1'}]:[]);}},
+  window:{
+   nargisGetResidentStoreCard:()=>null,
+   nargisApprovedBusinessPhoto:(id,options)=>{photoCalls.push({id,options});return Promise.resolve({src:'/photo.webp'});}
+  },
+  Date,Promise,Set,Array,String,Number,Math,Error,Object
+ };
+ const source=referenceUi.slice(referenceUi.indexOf('window.nargisResidentStoreData=async function'),referenceUi.indexOf('// Restore the approved loyalty workflow',referenceUi.indexOf('window.nargisResidentStoreData=async function')));
+ vm.runInNewContext(source,context);
+ return {load:context.window.nargisResidentStoreData,calls,photoCalls,business};
+}
+const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+
+test('resident store starts only the verified base read before the screen requests extras',async()=>{
+ const h=residentStoreHarness();
+ const pending=h.load('activity-1');
+ await Promise.resolve();
+ assert.deepEqual(h.calls.map(x=>x.table),['businesses']);
+ assert.equal(h.photoCalls.length,0);
+ h.business.resolve([{id:'activity-1',name:'Verified activity'}]);
+ const base=await pending;
+ assert.equal(base.state,'ready');
+ assert.deepEqual(h.calls.map(x=>x.table),['businesses']);
+ assert.equal(h.photoCalls.length,0);
+ const extras=await base.loadExtras();
+ assert.deepEqual(h.calls.map(x=>x.table).sort(),['businesses','business_availability','catalog_items','offers'].sort());
+ assert.equal(h.photoCalls.length,1);
+ assert.equal(extras.photoCard,'/photo.webp');
+ assert.equal(extras.items.length,1);
+});
+
+test('unavailable activities never start product, offer, availability, or photo reads',async()=>{
+ const h=residentStoreHarness({businessRows:[]});
+ const pending=h.load('activity-1');
+ h.business.resolve([]);
+ const base=await pending;
+ assert.equal(base.state,'unavailable');
+ assert.deepEqual(h.calls.map(x=>x.table),['businesses']);
+ assert.equal(h.photoCalls.length,0);
+});
+
+test('resident extras run concurrently after verification and propagate a failed extras read without invalidating the base record',async()=>{
+ const h=residentStoreHarness({failItems:true});
+ const pending=h.load('activity-1');
+ h.business.resolve([{id:'activity-1',name:'Verified activity'}]);
+ const base=await pending;
+ assert.equal(base.state,'ready');
+ await assert.rejects(base.loadExtras(),/catalog read failed/);
+ assert.deepEqual(h.calls.map(x=>x.table).sort(),['businesses','business_availability','catalog_items','offers'].sort());
+ assert.equal(h.photoCalls.length,1);
+});
+
+test('directory page results append unique records while a later page resolves and isolate a changed search scope',async()=>{
+ const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
+ const start=directory.indexOf('function mergeResidentDirectoryPage(');
+ const end=directory.indexOf('\nif(typeof window',start);
+ assert.ok(start>=0&&end>start);
+ const merge=vm.runInNewContext('('+directory.slice(start,end).trim().replace(/^function mergeResidentDirectoryPage/,'function')+')');
+ const first=deferred(),second=deferred();
+ const firstResult={state:'ready',scopeKey:'["coffee","","auto","n1"]',page:0,items:[{id:'a'}],listings:[{type:'offer',id:'x'}],posts:[{id:'p'}],places:[{id:'z'}]};
+ const laterResult={state:'ready',scopeKey:'["coffee","","auto","n1"]',page:1,items:[{id:'b'},{id:'a'}],listings:[{type:'offer',id:'y'},{type:'offer',id:'x'}],posts:[{id:'q'}],places:[{id:'w'}]};
+ const page0=first.promise.then(value=>value);
+ const page1=second.promise.then(value=>value);
+ first.resolve(firstResult);
+ let accumulated=await page0;
+ second.resolve(laterResult);
+ accumulated=merge(accumulated,await page1);
+ assert.deepEqual(accumulated.items.map(x=>x.id),['a','b']);
+ assert.deepEqual(accumulated.listings.map(x=>x.id),['x','y']);
+ assert.deepEqual(accumulated.posts.map(x=>x.id),['p','q']);
+ assert.deepEqual(accumulated.places.map(x=>x.id),['z','w']);
+ const changedSearch={...laterResult,scopeKey:'["tea","","auto","n1"]',page:0,items:[{id:'tea-only'}],listings:[],posts:[],places:[]};
+ const isolated=merge(accumulated,changedSearch);
+ assert.deepEqual(isolated.items.map(x=>x.id),['tea-only']);
+});
