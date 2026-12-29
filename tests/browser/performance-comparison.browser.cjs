@@ -225,23 +225,39 @@ function summarize(samples, role, variant, cacheMode) {
     browser = await chromium.launch({ headless: true });
     const rows = [];
     const rawSamples = [];
+    const variantServers = [
+      ['main-baseline', baselineServer.origin],
+      ['performance-branch', candidateServer.origin]
+    ];
     for (const [role, pagePath] of roles) {
-      for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
-        const coldSamples = [];
-        const warmSamples = [];
-        for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+      const samplesByVariant = new Map(variantServers.map(([variant]) => [variant, { coldSamples: [], warmSamples: [] }]));
+      // Pair each baseline/candidate iteration and alternate which one runs first.
+      // This limits time-of-run drift without sharing browser cache between variants.
+      const executionOrder = [];
+      for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+        const orderedVariants = iteration % 2 === 0 ? variantServers : [...variantServers].reverse();
+        for (const [variant, origin] of orderedVariants) {
+          executionOrder.push({ iteration: iteration + 1, variant });
           const { context, page } = await configurePage(browser, origin);
           try {
-            coldSamples.push(await measureNavigation(page, origin, role, pagePath, 'cold'));
-            warmSamples.push(await measureNavigation(page, origin, role, pagePath, 'warm'));
+            samplesByVariant.get(variant).coldSamples.push(
+              await measureNavigation(page, origin, role, pagePath, 'cold')
+            );
+            samplesByVariant.get(variant).warmSamples.push(
+              await measureNavigation(page, origin, role, pagePath, 'warm')
+            );
           } finally {
             await context.close();
           }
         }
+      }
+      for (const [variant] of variantServers) {
+        const { coldSamples, warmSamples } = samplesByVariant.get(variant);
         rows.push(summarize(coldSamples, role, variant, 'cold'));
         rows.push(summarize(warmSamples, role, variant, 'warm'));
         rawSamples.push({ role, variant, coldSamples, warmSamples });
       }
+      rawSamples.push({ role, pairedExecutionOrder: executionOrder });
     }
 
     const comparisons = roles.flatMap(([role]) => ['cold', 'warm'].map(cacheMode => {
@@ -277,7 +293,7 @@ function summarize(samples, role, variant, cacheMode) {
         viewport: '360x800',
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
-        iterationsPerRoleVariantCacheMode: ITERATIONS,
+        iterationsPerRoleVariantCacheMode: ITERATIONS,\n        comparisonOrder: 'paired and interleaved; first variant alternates each iteration',
         cacheModes: ['cold', 'warm'],
         backend: 'Supabase and external font requests blocked; frontend startup only',
         serverCache: 'HTML no-store; /build assets, content-hashed JS/CSS/fonts, and version-query JS/CSS/fonts immutable; other assets no-store',
