@@ -160,6 +160,13 @@ async function measureNavigation(page, origin, role, pagePath, cacheMode) {
   return result;
 }
 
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
 function percentile(values, fraction) {
   const sorted = [...values].sort((a, b) => a - b);
   if (!sorted.length) return null;
@@ -177,7 +184,7 @@ function summarize(samples, role, variant, cacheMode) {
   const summary = { role, variant, cacheMode, iterations: samples.length };
   for (const key of keys) {
     const values = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
-    summary[key] = values.length ? Number(percentile(values, 0.5).toFixed(2)) : null;
+    summary[key] = values.length ? Number(median(values).toFixed(2)) : null;
     summary[key + 'P75'] = values.length ? Number(percentile(values, 0.75).toFixed(2)) : null;
     summary[key + 'Min'] = values.length ? Number(Math.min(...values).toFixed(2)) : null;
     summary[key + 'Max'] = values.length ? Number(Math.max(...values).toFixed(2)) : null;
