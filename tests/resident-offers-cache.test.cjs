@@ -109,3 +109,44 @@ test('offers and offer detail intentionally keep Explore selected in the bottom 
  assert.match(main,/Offers and listing details are discovery destinations; Explore is their parent tab/);
  assert.match(main,/page==='offers-ui'\|\|page==='category'\|\|page==='listing'/);
 });
+
+
+const directoryWorkspace=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
+const referenceUi=fs.readFileSync('reference-ui.js','utf8');
+
+test('progressive directory search keeps cache and secondary result groups intact before pagination',()=>{
+ assert.match(directoryWorkspace,/const cached=readResidentDirectoryResult\(requestKey\)/);
+ assert.match(directoryWorkspace,/rememberResidentDirectoryResult\(requestKey,stagedResult\)/);
+ assert.match(directoryWorkspace,/rememberResidentDirectoryResult\(requestKey,complete\)/);
+ assert.match(directoryWorkspace,/function mergeResidentDirectoryPage\(previous,next\)/);
+ assert.match(directoryWorkspace,/merge\(previous\.listings,next\.listings,row=>String\(row\.type\)\+':'\+String\(row\.id\)\)/);
+ assert.match(directoryWorkspace,/disabled=\{result\.refreshing\|\|result\.extrasState==='loading'\}/);
+});
+
+test('resident activity cache waits for progressive extras and shares in-flight reads',()=>{
+ assert.match(store,/const residentStoreDataCache=new Map\(\),residentStoreInflight=new Map\(\)/);
+ assert.match(store,/value\.state!=='ready'\|\|value\.extrasState!=='ready'/);
+ assert.match(store,/if\(existing\)return existing/);
+ assert.match(store,/task\.basePromise=.*?task\.completePromise=/);
+ assert.match(store,/const \{loadExtras,\.\.\.base\}=data/);
+ assert.match(store,/const extras=typeof loadExtras==='function'\?await loadExtras\(\):\{\}/);
+ assert.match(store,/rememberResidentStoreData\(key,complete\)/);
+ assert.match(store,/for\(const task of residentStoreInflight\.values\(\)\)task\.controller\.abort\(\)/);
+});
+
+test('progressive activity details retain approval, deletion, and pause filters while loading extras in parallel',()=>{
+ const start=referenceUi.indexOf('window.nargisResidentStoreData=async function');
+ const end=referenceUi.indexOf('// Restore the approved loyalty workflow',start);
+ assert.ok(start>=0&&end>start);
+ const loader=referenceUi.slice(start,end);
+ assert.match(loader,/itemParams\.status='eq\.approved'/);
+ assert.match(loader,/itemParams\.merchant_deleted_at='is\.null'/);
+ assert.match(loader,/itemParams\.admin_deleted_at='is\.null'/);
+ assert.match(loader,/offerParams\.status='eq\.approved'/);
+ assert.match(loader,/offerParams\.merchant_enabled='eq\.true'/);
+ assert.match(loader,/offerParams\.merchant_deleted_at='is\.null'/);
+ assert.match(loader,/businesses\.paused='eq\.false'/);
+ assert.match(loader,/businesses\.deleted_at='is\.null'/);
+ assert.match(loader,/const \[items,offers,photo,availability\]=await Promise\.all\(/);
+ assert.match(loader,/extrasState:'loading',loadExtras/);
+});
