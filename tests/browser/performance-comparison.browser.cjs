@@ -196,8 +196,16 @@ async function measureResidentJourney(browser, origin) {
       await sleep(25);
       return send(route, request, url, null, 204);
     }
-    await sleep(110);
     const pathName = url.pathname;
+    const requestDelay = pathName === '/rest/v1/businesses' ? 120
+      : pathName === '/rest/v1/catalog_items' ? 205
+      : pathName === '/rest/v1/offers' ? 180
+      : pathName === '/rest/v1/entity_photos' ? 190
+      : pathName === '/rest/v1/community_posts' ? 100
+      : pathName === '/rest/v1/important_places' ? 90
+      : pathName === '/rest/v1/business_availability' ? 100
+      : pathName.includes('/rpc/') ? 130 : 80;
+    await sleep(requestDelay);
     if (pathName === '/rest/v1/app_sections') {
       return send(route, request, url, [{ id: 'shops', is_enabled: true }, { id: 'services', is_enabled: true }, { id: 'offers', is_enabled: true }]);
     }
@@ -256,6 +264,12 @@ async function measureResidentJourney(browser, origin) {
       return heading.includes('نتائج البحث عن') && card?.textContent?.includes('متجر اختبار السرعة');
     }, null, { timeout: 20000 });
     const searchMs = Date.now() - searchStartedAt;
+    const searchPrimaryStats = stats(observed.slice(searchStartIndex));
+    await page.waitForFunction(() =>
+      document.querySelector('a[href="#listing/product/00000000-0000-4000-8000-000000000002"]') &&
+      document.querySelector('a[href="#listing/offer/00000000-0000-4000-8000-000000000003"]'),
+      null, { timeout: 20000 });
+    const searchCompleteMs = Date.now() - searchStartedAt;
     const searchStats = stats(observed.slice(searchStartIndex));
     await sleep(180);
 
@@ -271,7 +285,10 @@ async function measureResidentJourney(browser, origin) {
     const activityStats = stats(observed.slice(activityStartIndex));
 
     return {
-      searchMs, searchRequestCount: searchStats.requestCount,
+      searchMs, searchCompleteMs,
+      searchPrimaryRequestCount: searchPrimaryStats.requestCount,
+      searchPrimaryResponseBodyBytes: searchPrimaryStats.responseBodyBytes,
+      searchRequestCount: searchStats.requestCount,
       searchGetCount: searchStats.getCount, searchOptionsCount: searchStats.optionsCount,
       searchResponseBodyBytes: searchStats.responseBodyBytes, searchEndpoints: searchStats.endpoints,
       activityPrimaryMs, activityCompleteMs, activityRequestCount: activityStats.requestCount,
@@ -341,7 +358,7 @@ function median(values) {
     for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
       const samples = [];
       for (let iteration = 0; iteration < 3; iteration++) samples.push(await measureResidentJourney(browser, origin));
-      const keys = ['searchMs','searchRequestCount','searchGetCount','searchOptionsCount','searchResponseBodyBytes','activityPrimaryMs','activityCompleteMs','activityRequestCount','activityGetCount','activityOptionsCount','activityResponseBodyBytes'];
+      const keys = ['searchMs','searchCompleteMs','searchPrimaryRequestCount','searchPrimaryResponseBodyBytes','searchRequestCount','searchGetCount','searchOptionsCount','searchResponseBodyBytes','activityPrimaryMs','activityCompleteMs','activityRequestCount','activityGetCount','activityOptionsCount','activityResponseBodyBytes'];
       const summary = { role: 'resident', variant, iterations: samples.length };
       for (const key of keys) {
         const valid = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
@@ -362,6 +379,7 @@ function median(values) {
       candidate: journeyAfter,
       changePercent: {
         searchMs: journeyDelta('searchMs'),
+        searchCompleteMs: journeyDelta('searchCompleteMs'),
         activityPrimaryMs: journeyDelta('activityPrimaryMs'),
         activityCompleteMs: journeyDelta('activityCompleteMs'),
         searchResponseBodyBytes: journeyDelta('searchResponseBodyBytes'),
@@ -401,6 +419,9 @@ function median(values) {
     process.stdout.write('PERF RESIDENT JOURNEYS ' + JSON.stringify({
       beforeSearchMs: journeyBefore.searchMs,
       afterSearchMs: journeyAfter.searchMs,
+      beforeSearchCompleteMs: journeyBefore.searchCompleteMs,
+      afterSearchCompleteMs: journeyAfter.searchCompleteMs,
+      searchCompleteChangePercent: residentJourneyComparison.changePercent.searchCompleteMs,
       searchChangePercent: residentJourneyComparison.changePercent.searchMs,
       beforeSearchRequests: journeyBefore.searchRequestCount,
       afterSearchRequests: journeyAfter.searchRequestCount,
