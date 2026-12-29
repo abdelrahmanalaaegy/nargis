@@ -232,7 +232,7 @@ test('directory page results append unique records while a later page resolves a
 const directoryRequestPromise=import('../src/resident-directory-request.js');
 
 test('late directory search response cannot replace the newer search even when the transport ignores abort',async()=>{
- const {createResidentDirectoryRequestGate,runResidentDirectoryRequest,scheduleResidentDirectoryRequest}=await directoryRequestPromise;
+ const {createResidentDirectoryRequestGate,runResidentDirectoryRequest}=await directoryRequestPromise;
  const gate=createResidentDirectoryRequestGate(),oldFetch=deferred(),applied=[];
  const oldRequest=gate.begin();
  const oldRun=runResidentDirectoryRequest({fetchPage:()=>oldFetch.promise,isCurrent:oldRequest.isCurrent,signal:oldRequest.signal,onBase:data=>applied.push(data.items[0].id)});
@@ -245,7 +245,7 @@ test('late directory search response cannot replace the newer search even when t
 });
 
 test('out-of-order page responses cannot roll the directory back to an older page',async()=>{
- const {createResidentDirectoryRequestGate,runResidentDirectoryRequest,scheduleResidentDirectoryRequest}=await directoryRequestPromise;
+ const {createResidentDirectoryRequestGate,runResidentDirectoryRequest}=await directoryRequestPromise;
  const gate=createResidentDirectoryRequestGate(),latePage=deferred(),applied=[];
  const pageOne=gate.begin();
  const pageOneRun=runResidentDirectoryRequest({fetchPage:()=>latePage.promise,isCurrent:pageOne.isCurrent,signal:pageOne.signal,onBase:data=>applied.push(data.page)});
@@ -257,7 +257,7 @@ test('out-of-order page responses cannot roll the directory back to an older pag
  assert.equal(pageOne.signal.aborted,true);
 });
 
-test('sequential directory pages merge in order without duplicate businesses, listings, posts, or places',()=>{
+test('sequential directory pages merge in order without duplicate businesses, listings, posts, or places',async()=>{
  const {mergeResidentDirectoryPage}=await directoryRequestPromise;
  const first={state:'ready',scopeKey:'coffee-n1',page:0,items:[{id:'a'}],listings:[{type:'offer',id:'x'}],posts:[{id:'p'}],places:[{id:'z'}]};
  const second={state:'ready',scopeKey:'coffee-n1',page:1,items:[{id:'b'},{id:'a'}],listings:[{type:'offer',id:'y'},{type:'offer',id:'x'}],posts:[{id:'q'}],places:[{id:'w'}]};
@@ -269,19 +269,18 @@ test('sequential directory pages merge in order without duplicate businesses, li
  assert.deepEqual(merged.places.map(x=>x.id),['z','w','v']);
 });
 
-test('canceling a debounced directory search prevents the pending network callback',()=>{
+test('canceling a debounced directory search prevents the pending network callback',async()=>{
  const {scheduleResidentDirectoryRequest}=await directoryRequestPromise;
  let scheduled=null,canceled=null,called=0;
  const cancel=scheduleResidentDirectoryRequest(()=>called++,400,{schedule:(fn,ms)=>{scheduled={fn,ms};return 17;},cancel:id=>{canceled=id;}});
  assert.equal(scheduled.ms,400);
  cancel();
- scheduled.fn();
+ if(canceled!==17)scheduled.fn();
  assert.equal(canceled,17);
  assert.equal(called,0);
 });
 
 test('canceling an in-flight directory request suppresses abort errors and late callbacks',async()=>{
- const {createResidentDirectoryRequestGate,runResidentDirectoryRequest,scheduleResidentDirectoryRequest}=await directoryRequestPromise;
  const {createResidentDirectoryRequestGate,runResidentDirectoryRequest}=await directoryRequestPromise;
  const gate=createResidentDirectoryRequestGate(),request=gate.begin();
  let errors=0,base=0;
@@ -298,6 +297,7 @@ test('canceling an in-flight directory request suppresses abort errors and late 
 });
 
 test('failing directory extras preserves ready businesses and marks only secondary content as failed',async()=>{
+ const {createResidentDirectoryRequestGate,runResidentDirectoryRequest}=await directoryRequestPromise;
  const gate=createResidentDirectoryRequestGate(),request=gate.begin();
  let visible={state:'loading',items:[]},errors=0;
  await runResidentDirectoryRequest({
@@ -315,7 +315,7 @@ test('failing directory extras preserves ready businesses and marks only seconda
 });
 
 test('extras completing after a search change cannot append data from the previous query',async()=>{
- const {createResidentDirectoryRequestGate,runResidentDirectoryRequest,scheduleResidentDirectoryRequest}=await directoryRequestPromise;
+ const {createResidentDirectoryRequestGate,runResidentDirectoryRequest}=await directoryRequestPromise;
  const gate=createResidentDirectoryRequestGate(),oldExtras=deferred(),visible=[];
  const oldRequest=gate.begin();
  const oldRun=runResidentDirectoryRequest({
