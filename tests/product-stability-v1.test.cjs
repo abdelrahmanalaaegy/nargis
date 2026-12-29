@@ -5,8 +5,8 @@ const source=fs.readFileSync('src/resident-routes.jsx','utf8');
 const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 test('directory resets pagination when region or demo mode changes',()=>{
-  assert.match(directory,/const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setRefresh/);
-  assert.match(directory,/const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setAreaVersion/);
+  assert.match(directory,/const changed=\(\)=>\{clearResidentDirectoryResultCache\(\);setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setRefresh\(x=>x\+1\);\}/);
+  assert.match(directory,/const changed=\(\)=>\{setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{page:0\}\);setAreaVersion\(x=>x\+1\);\}/);
 });
 test('directory explicitly retries identical searches and caps pagination to backend limit',()=>{
   assert.match(directory,/onSubmit=\{e=>\{e\.preventDefault\(\);setPage\(0\);window\.nargisDirectoryUpdate\?\.\(\{q,cat,sort,page:0\}\);setRefresh/);
