@@ -5,6 +5,8 @@ const fs = require('node:fs');
 
 const main = fs.readFileSync('src/main.jsx', 'utf8');
 const directory = fs.readFileSync('src/resident-directory-workspace.jsx', 'utf8');
+const store = fs.readFileSync('src/resident-store-workspace.jsx', 'utf8');
+const referenceUi = fs.readFileSync('reference-ui.js', 'utf8');
 const routes = ['src/resident-routes.jsx', 'src/business-routes.jsx', 'src/control-routes.jsx']
   .map(file => fs.readFileSync(file, 'utf8'));
 
@@ -21,4 +23,21 @@ test('directory search remains debounced and results remain paginated', () => {
 
 test('all three role route trees retain route-level lazy loading', () => {
   for (const source of routes) assert.match(source, /React\.lazy|import\(/);
+});
+
+test('resident search fans out independent result sources concurrently', () => {
+  assert.match(referenceUi, /const shopsPromise=businessCursor===false\?Promise\.resolve\(\[\]\):videoDirectoryRows/);
+  assert.match(referenceUi, /const \[shops,products,offers,posts,places\]=await Promise\.all\(\[shopsPromise,/);
+});
+
+test('resident activity paints its business shell before secondary data resolves', () => {
+  assert.match(referenceUi, /window\.nargisResidentStoreExtras=async function/);
+  assert.match(store, /setResult\(data\);[\s\S]*?window\.nargisResidentStoreExtras/);
+  assert.match(store, /result\.extrasState==='loading'/);
+  const start = referenceUi.indexOf('window.nargisResidentStoreData=async function');
+  const end = referenceUi.indexOf('// Restore the approved loyalty workflow', start);
+  assert.ok(start >= 0 && end > start);
+  const loaders = referenceUi.slice(start, end);
+  assert.doesNotMatch(loaders, /select:'\*'/);
+  assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'2'/);
 });
