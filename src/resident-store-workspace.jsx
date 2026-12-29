@@ -20,7 +20,7 @@ function visibleBusinessSocialLinks(value){
  });
 }
 const residentStoreDataCache=new Map(),residentStoreInflight=new Map();
-const RESIDENT_STORE_DATA_CACHE_TTL_MS=30000,RESIDENT_STORE_DATA_CACHE_MAX=6;
+const RESIDENT_STORE_DATA_CACHE_TTL_MS=120000,RESIDENT_STORE_DATA_CACHE_MAX=12;
 const residentStoreCacheEndpoints=new Set(['/rest/v1/businesses','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/entity_photos','/rest/v1/business_availability','/rest/v1/listing_photos_v5']);
 function residentStoreCacheKey(id,itemPage,offerPage,area){return JSON.stringify([String(id),itemPage,offerPage,area||'all']);}
 function readResidentStoreData(key){const entry=residentStoreDataCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_STORE_DATA_CACHE_TTL_MS){residentStoreDataCache.delete(key);return null;}residentStoreDataCache.delete(key);residentStoreDataCache.set(key,entry);return entry.value;}
