@@ -243,7 +243,7 @@ async function waitForServer() {
     const rpcCountBeforeMall = rpcRequests.length;
     mode = 'recommendations';
     mallSource = true;
-    await page.evaluate(() => { location.hash = '#directory-ui'; });
+    await page.evaluate(() => { window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/businesses'}})); location.hash = '#directory-ui'; });
     await page.waitForTimeout(250);
     await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
     await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
