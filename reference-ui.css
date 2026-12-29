@@ -188,3 +188,6 @@ body:has(.video-sheet[open]){overflow:hidden}
 @media(min-width:620px){.video-editorial{height:380px}.video-directory-results>.feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.video-merchant .video-editorial{height:290px}.video-moods{gap:20px}}
 @media(max-width:360px){#main{padding-inline:4%}.video-directory-search{gap:5px}#main .video-directory-search .btn{padding-inline:7px}.video-directory-results>.feature-grid{gap:8px}.video-editorial{height:260px}.video-editorial-caption{width:76%}.video-editorial-label{padding:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Collapse the unused header-actions slot on the merchant Google sign-in view. */
+body[data-app-role="business"][data-merchant-auth-view="auth"] #ref-head-actions:empty{display:none}
