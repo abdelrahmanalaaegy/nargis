@@ -62,10 +62,17 @@ test('activity cards and complete activity details remain available for quick re
  assert.match(store,/ReferenceCategoryArt name="store"/);
 });
 
-test('resident route chunks and discovery styles are warmed before navigation',()=>{
- assert.match(shell,/import\('\.\/resident-directory-workspace\.jsx'\)/);
- assert.match(shell,/import\('\.\/resident-discovery-v2\.css'\)/);
- assert.match(shell,/import\('\.\/resident-store-workspace\.jsx'\)/);
+test('resident discovery chunks stay off startup and warm only from navigation intent',()=>{
+ const startup=shell.slice(shell.indexOf("useEffect(()=>{if(role!=='resident')return"),shell.indexOf("useEffect(()=>{window.dispatchEvent(new Event('nargis-react-shell-ready'))"));
+ assert.doesNotMatch(startup,/import\('\.\/resident-directory-workspace\.jsx'\)/);
+ assert.doesNotMatch(startup,/import\('\.\/resident-discovery-v2\.css'\)/);
+ assert.doesNotMatch(startup,/import\('\.\/resident-store-workspace\.jsx'\)/);
+ assert.match(shell,/document\.addEventListener\('pointerover',warmFromIntent/);
+ assert.match(shell,/document\.addEventListener\('focusin',warmFromIntent/);
+ assert.match(shell,/document\.addEventListener\('touchstart',warmFromIntent/);
+ assert.match(shell,/if\(href==='#directory-ui'\)void warmDirectory\(\)/);
+ assert.match(shell,/else if\(\/\^#store\\\\\/\[\^\/\]\+\/\.test\(href\)\)void warmStore\(\)/);
+ assert.match(shell,/routeHash!=='#directory-ui'/);
  assert.doesNotMatch(shell,/import\('\.\/resident-offers\.jsx'\)/);
  assert.doesNotMatch(shell,/import\('\.\/smart-navigation\.jsx'\)/);
  assert.match(store,/import \{origins\} from '\.\/navigation-core\.jsx'/);
