@@ -234,7 +234,9 @@ async function measureResidentJourney(browser, origin) {
   });
 
   try {
-    await page.goto(origin + '/index.html#directory-ui', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('.resident-business-card', { timeout: 20000 });
+    await page.evaluate(() => { location.hash = '#directory-ui'; });
     await page.waitForSelector('.resident-directory .directory-result-grid .resident-business-card', { timeout: 20000 });
     await sleep(180);
 
