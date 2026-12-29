@@ -765,7 +765,8 @@ async function cacheInvalidationImpact(browser) {
     await page.evaluate(() => { location.hash = '#home'; });
     await page.waitForSelector('.resident-home', { timeout: 10000 });
     await page.waitForFunction(() => document.querySelectorAll('.resident-category-grid button').length > 0, null, { timeout: 10000 });
-    await sleep(350);
+    // Allow effects triggered by returning home to finish before measuring the next write delta.
+    await sleep(900);
   }
   function delta(before) {
     const added = observed.homeReads.slice(before);
