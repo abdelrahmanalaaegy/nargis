@@ -37,7 +37,6 @@ test('cache keys isolate search, category, page, and area; only successful enabl
 const listing=fs.readFileSync('src/smart-navigation.jsx','utf8');
 const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const listingPhotos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
-const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const catalog=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
 
 test('listing detail paints a cached record immediately and refreshes it in the background',()=>{
