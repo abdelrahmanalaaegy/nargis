@@ -156,12 +156,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.ok(searchGets.some(item => item.path === '/rest/v1/businesses'),
       'Search did not complete a live read from the businesses endpoint.');
 
-    const cardPhone = chosen.card.locator('a[href^="tel:"]').first();
-    const cardWhatsapp = chosen.card.locator('a[href^="https://wa.me/"]').first();
+    const cardPhone = page.locator('.resident-directory .directory-result-grid .resident-business-card a[href^="tel:"]').first();
+    const cardWhatsapp = page.locator('.resident-directory .directory-result-grid .resident-business-card a[href^="https://wa.me/"]').first();
     if (await cardPhone.count()) await cardPhone.click();
     if (await cardWhatsapp.count()) await cardWhatsapp.click();
-
-    await page.locator('.resident-directory a[href^="#store/"]').filter({ has: page.locator('img') }).first().count().catch(() => 0);
     await page.locator('.resident-directory a[href="' + chosen.href + '"]').first().click();
     await page.locator('.resident-store h1').waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForFunction(expectedName => {
