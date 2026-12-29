@@ -112,7 +112,8 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const [photo,setPhoto]=useState(null),[resolved,setResolved]=useState(!businessId);
   useEffect(()=>{
     setPhoto(null);setResolved(!businessId);
-    if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
+    if(!businessId)return;
+    if(typeof window.nargisApprovedBusinessPhoto!=='function'){setResolved(true);return;}
     const target=card.current;if(!target)return;const controller=new AbortController();
     const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(value=>{
       if(!controller.signal.aborted){setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}

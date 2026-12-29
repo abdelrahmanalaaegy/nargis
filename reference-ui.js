@@ -166,8 +166,10 @@ window.nargisImportantPlacesFeed=async function({signal}={}){
 const approvedBusinessPhotoCache=new Map(),approvedBusinessPhotoQueue=new Map(),approvedBusinessPhotoInFlight=new Map();
 let approvedBusinessPhotoTimer=null,approvedBusinessPhotoEpoch=0;
 function approvedBusinessPhotoData(data){if(typeof data!=='string'||data.length<16||data.length>128000||data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))return '';const type=data.startsWith('/9j/')?'jpeg':data.startsWith('UklGR')?'webp':null;return type?'data:image/'+type+';base64,'+data:'';}
+const APPROVED_BUSINESS_PHOTO_CACHE_TTL_MS=30000;
 function rememberApprovedBusinessPhoto(id,value){
- approvedBusinessPhotoCache.delete(id);approvedBusinessPhotoCache.set(id,value);
+ const cached=value&&typeof value==='object'?{...value,cachedAt:Date.now()}:{src:'',cachedAt:Date.now()};
+ approvedBusinessPhotoCache.delete(id);approvedBusinessPhotoCache.set(id,cached);
  while(approvedBusinessPhotoCache.size>30)approvedBusinessPhotoCache.delete(approvedBusinessPhotoCache.keys().next().value);
 }
 function settleApprovedBusinessPhotoConsumer(consumer,value){
@@ -238,7 +240,7 @@ if(typeof window!=='undefined'){
 }
 window.nargisApprovedBusinessPhoto=async function(id,{signal}={}){
  if(demoOn()||!validId(id)||signal?.aborted)return '';
- if(approvedBusinessPhotoCache.has(id)){const value=approvedBusinessPhotoCache.get(id);approvedBusinessPhotoCache.delete(id);approvedBusinessPhotoCache.set(id,value);return value;}
+ if(approvedBusinessPhotoCache.has(id)){const value=approvedBusinessPhotoCache.get(id);if(value?.cachedAt&&Date.now()-value.cachedAt>=APPROVED_BUSINESS_PHOTO_CACHE_TTL_MS)approvedBusinessPhotoCache.delete(id);else{approvedBusinessPhotoCache.delete(id);approvedBusinessPhotoCache.set(id,value);return value;}}
  return new Promise(resolve=>{
   const consumer={resolve,signal,onAbort:null,settled:false,entry:null};
   const existing=approvedBusinessPhotoInFlight.get(id);
@@ -253,7 +255,7 @@ window.nargisApprovedBusinessPhoto=async function(id,{signal}={}){
   if(!entry.batch&&!approvedBusinessPhotoTimer)approvedBusinessPhotoTimer=setTimeout(flushApprovedBusinessPhotos,30);
  });
 };
-window.nargisCachedApprovedBusinessPhoto=id=>{if(!validId(id))return null;const value=approvedBusinessPhotoCache.get(id);return value?.src?value:null;};
+window.nargisCachedApprovedBusinessPhoto=id=>{if(!validId(id))return null;const value=approvedBusinessPhotoCache.get(id);if(value?.cachedAt&&Date.now()-value.cachedAt>=APPROVED_BUSINESS_PHOTO_CACHE_TTL_MS){approvedBusinessPhotoCache.delete(id);return null;}return value?.src?value:null;};
 // V5 listing photographs are fetched independently of shop photographs.
 function listingPhotoKeyV5(kind){return kind==='product'?'catalog_id':kind==='offer'?'offer_id':null;}
 window.nargisListingPhotoV5=async function(kind,id,owner=false,{signal,forceRefresh=false}={}){

@@ -84,7 +84,7 @@ export function createResidentDirectory(shared) {
           if(cancelled||!data)return null;
           const {loadExtras,...initial}=data;
           const initialResult={state:'ready',...initial,queryKey:q,requestKey,refreshing:false,refreshError:false};
-          if(typeof loadExtras!=='function')rememberResidentDirectoryResult(requestKey,initialResult);
+          rememberResidentDirectoryResult(requestKey,{...initialResult,extrasState:typeof loadExtras==='function'?'loading':(initialResult.extrasState||'ready')});
           window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult(initialResult);});
           if(typeof loadExtras!=='function')return null;
           return loadExtras().then(extras=>{
