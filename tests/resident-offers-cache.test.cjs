@@ -33,4 +33,8 @@ test('cache keys isolate search, category, page, and area; only successful enabl
  assert.match(offers,/while\(residentOffersResultCache\.size>RESIDENT_OFFERS_CACHE_MAX\)/);
 });
 
-test('route scroll is restored synchronously in the layout phase before the first paint',()=>{\n assert.match(navigation,/pendingRestore=\\{hash:next,top,token\\}/);\n assert.match(navigation,/export function restoreNavigationPosition\\(hash\\)/);\n assert.match(shell,/useLayoutEffect\\(\\(\\)=>\\{restoreNavigationPosition\\(routeHash\\);\\},\\[routeHash\\]\\)/);\n});\n
+test('route scroll is restored synchronously in the layout phase before the first paint',()=>{
+ assert.match(navigation,/pendingRestore=\{hash:next,top,token\}/);
+ assert.match(navigation,/export function restoreNavigationPosition\(hash\)/);
+ assert.match(shell,/useLayoutEffect\(\(\)=>\{restoreNavigationPosition\(routeHash\);\},\[routeHash\]\)/);
+});
