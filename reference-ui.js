@@ -640,8 +640,10 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal,
  const offerParams=params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out,businesses!inner(id)');
  offerParams.status='eq.approved';offerParams.merchant_enabled='eq.true';offerParams.merchant_deleted_at='is.null';
  offerParams['businesses.status']='eq.approved';offerParams['businesses.paused']='eq.false';offerParams['businesses.deleted_at']='is.null';offerParams['businesses.mall_place_id']='is.null';
- const photoPromise=card?.photo?Promise.resolve(card.photo):typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id,{signal}):Promise.resolve(null);
  const loadExtras=async()=>{
+  // Secondary reads and photo decoding start only after the primary business is verified
+  // and the resident detail screen explicitly requests its progressive extras.
+  const photoPromise=card?.photo?Promise.resolve(card.photo):typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id,{signal}):Promise.resolve(null);
   const [items,offers,photo,availability]=await Promise.all([
    api.rest('catalog_items',itemParams,{signal,forceRefresh:true}),
    api.rest('offers',offerParams,{signal,forceRefresh:true}),
@@ -652,13 +654,12 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal,
   const primary=photo&&photo.src?photo:null,cover=photo?.cover||((photo?.kind==='cover'||photo?.kind==='legacy')?photo:primary),cardPhoto=photo?.card||((photo?.kind==='card')?photo:primary);
   return {items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photoCard:cardPhoto?.src||null,photoCardLegacy:!!cardPhoto?.legacy,photoCover:cover?.src||primary?.src||null,photoCoverLegacy:!!(cover?.legacy??primary?.legacy),availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):'',extrasState:'ready'};
  };
- const extrasPromise=loadExtras();extrasPromise.catch(()=>{});
  const fields=Array.from(new Set('id,name,description,category_id,area_id,public_phone,social_links,public_location,hours_text'.split(',').concat('mall_place_id'))).join(',');
  const businesses=await api.rest('businesses',{select:fields,id:'eq.'+id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'1'},{signal,forceRefresh:true});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- if(!businesses.length){extrasPromise.catch(()=>{});return {state:'unavailable'};}
+ if(!businesses.length)return {state:'unavailable'};
  const initialPhoto=card?.photo||null;
- return {state:'ready',business:businesses[0],items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:ip,offerPage:op,photoCard:initialPhoto?.card?.src||initialPhoto?.src||null,photoCardLegacy:!!(initialPhoto?.card?.legacy??initialPhoto?.legacy),photoCover:initialPhoto?.cover?.src||initialPhoto?.src||null,photoCoverLegacy:!!(initialPhoto?.cover?.legacy??initialPhoto?.legacy),availabilityText:'',extrasState:'loading',loadExtras:()=>extrasPromise};
+ return {state:'ready',business:businesses[0],items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:ip,offerPage:op,photoCard:initialPhoto?.card?.src||initialPhoto?.src||null,photoCardLegacy:!!(initialPhoto?.card?.legacy??initialPhoto?.legacy),photoCover:initialPhoto?.cover?.src||initialPhoto?.src||null,photoCoverLegacy:!!(initialPhoto?.cover?.legacy??initialPhoto?.legacy),availabilityText:'',extrasState:'loading',loadExtras};
 };
 
 // Restore the approved loyalty workflow on the React-owned store.
