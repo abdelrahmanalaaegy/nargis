@@ -112,7 +112,6 @@ test('offers and offer detail intentionally keep Explore selected in the bottom 
 
 
 const directoryWorkspace=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
-const referenceUi=fs.readFileSync('reference-ui.js','utf8');
 
 test('progressive directory search keeps cache and secondary result groups intact before pagination',()=>{
  assert.match(directoryWorkspace,/const cached=readResidentDirectoryResult\(requestKey\)/);
@@ -158,7 +157,7 @@ function deferred(){
  const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
  return {promise,resolve,reject};
 }
-function residentStoreHarness({businessRows=[{id:'activity-1',name:'Verified activity'}],failItems=false}={}){
+function residentStoreHarness({failItems=false}={}){
  const calls=[],business=deferred(),photoCalls=[];
  const context={
   validId:value=>/^activity-[0-9]+$/.test(String(value)),
@@ -197,7 +196,7 @@ test('resident store starts only the verified base read before the screen reques
 });
 
 test('unavailable activities never start product, offer, availability, or photo reads',async()=>{
- const h=residentStoreHarness({businessRows:[]});
+ const h=residentStoreHarness();
  const pending=h.load('activity-1');
  h.business.resolve([]);
  const base=await pending;
