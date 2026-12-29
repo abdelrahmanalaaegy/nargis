@@ -222,8 +222,8 @@ function AppShell({entryRole}={}) {
     return()=>{alive=false;window.removeEventListener('nargis-auth-changed',load);};
   },[role,legacyReady,merchantAuth]);
   const merchantAuthRoute=new RegExp('^#(?:account|profile|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
-  const merchantLoginRoute=role==='business'&&merchantGuest&&['#account','#profile'].includes(routeHash||'#account');
   const merchantGuest=role==='business'&&merchantAuth!=='authenticated';
+  const merchantLoginRoute=role==='business'&&merchantGuest&&['#account','#profile'].includes(routeHash||'#account');
   const merchantTermsGate=role==='business'&&merchantAuth==='authenticated'&&merchantTerms.state!=='accepted';
   useEffect(()=>{
     if(role!=='business')return;
