@@ -29,7 +29,7 @@ export function createResidentOffers(shared) {
     const [areaVersion,setAreaVersion]=useState(0);
     const initialArea=document.getElementById('region')?.value||'all';
     const initialCacheKey=residentOffersCacheKey(query,cat,page,initialArea);
-    const [feed,setFeed]=useState(()=>readResidentOffersResult(initialCacheKey)||{state:'loading',offers:[],demo:false});
+    const [feed,setFeed]=useState(()=>readResidentOffersResult(initialCacheKey)||{state:'loading',offers:[],demo:false,requestKey:initialCacheKey});
     const [refresh,setRefresh]=useState(0);
     const lastSuccessfulLoad=React.useRef(0);
     const lastResumeRefresh=React.useRef(0);
@@ -64,9 +64,9 @@ export function createResidentOffers(shared) {
       const requestKey=residentOffersCacheKey(query,cat,page,area);
       const cached=readResidentOffersResult(requestKey);
       const controller=new AbortController();
-      setFeed(cached||{state:'loading',offers:[],demo:false});
-      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();const nextFeed={state:'ready',...data};rememberResidentOffersResult(requestKey,nextFeed);setFeed(nextFeed);});})
-        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{if(old.state==='ready')return old;return {state:'error',offers:[],demo:false};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},180);
+      setFeed(old=>cached?{...cached,requestKey}:old.state==='ready'&&old.requestKey===requestKey?old:{state:'loading',offers:[],demo:false,requestKey});
+      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();const nextFeed={state:'ready',...data,requestKey};rememberResidentOffersResult(requestKey,nextFeed);setFeed(nextFeed);});})
+        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{if(old.state==='ready'&&old.requestKey===requestKey)return old;return {state:'error',offers:[],demo:false,requestKey};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},180);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
