@@ -7,7 +7,7 @@ test('lazy listing photo cache is bounded, expires, and rejects stale responses 
  assert.match(photos,/listingPhotoCacheTtlMs=90000/);
  assert.match(photos,/listingPhotoCacheMax=100/);
  assert.match(photos,/while\(listingPhotoCache\.size>listingPhotoCacheMax\)/);
- assert.match(photos,/Date\.now\(\)-cached\.at<listingPhotoCacheTtlMs/);
+ assert.match(photos,/Date\.now\(\)-entry\.at>=listingPhotoCacheTtlMs/);
  assert.match(photos,/requestEpoch===listingPhotoCacheEpoch/);
  assert.match(photos,/nargis-data-cache-invalidated/);
  assert.match(photos,/nargis-auth-changed/);
@@ -26,7 +26,7 @@ test('resident offers refresh after changes to offer, listing, section, or busin
 test('resident product photo link has a measurable box and failed images return to the fallback',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(commerce,/\.shell \.resident-store-item-icon\{[^}]*display:grid/);
- assert.match(photos,/onError=\{\(\)=>\{listingPhotoCache\.delete\(key\);setPhoto\(\{key,src:''\}\);setResolved\(true\);\}\}/);
+ assert.match(photos,/onError=\{\(\)=>\{listingPhotoCache\.delete\(key\);setPhoto\(\{key,src:''\}\);setResolved\(true\)\}\}/);
 });
 
 
