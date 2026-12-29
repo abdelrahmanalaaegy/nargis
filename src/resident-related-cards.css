@@ -1,0 +1,28 @@
+/* Resident activity detail: keep the related rail as the final content above fixed navigation. */
+.resident-related-section{width:100%;max-width:100%;min-width:0;overflow:hidden;margin-top:22px}
+.resident-related-section .resident-section-head{margin-bottom:10px}
+.resident-related-section .resident-section-head h2{margin:0}
+.resident-related-grid{display:flex;flex-flow:row nowrap;align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;direction:rtl;touch-action:pan-x;scroll-snap-type:x mandatory;scroll-padding-inline:2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.resident-related-grid::-webkit-scrollbar{display:none}
+.resident-related-card{position:relative;display:block;flex:0 0 128px;width:128px;min-width:128px;max-width:128px;min-height:0;overflow:hidden;scroll-snap-align:start;border:1px solid #eceaf2;border-radius:16px;background:#fff;box-shadow:0 5px 14px #17132112}
+.resident-related-card-link{display:flex;height:100%;min-width:0;flex-direction:column;color:inherit;text-decoration:none}
+.resident-related-photo{display:block;width:100%;height:126px;max-height:126px;aspect-ratio:1/1;flex:0 0 126px;object-fit:cover;background:#f4e8ff}
+.resident-related-card-copy{display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:4px;padding:8px}
+.resident-related-card-copy>b{display:block;width:100%;overflow:hidden;color:#241b2b;font-size:12px;font-weight:800;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
+.resident-related-card-copy>span:not(.rating-summary){display:block;width:100%;overflow:hidden;color:#716b79;font-size:10px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.resident-related-card-copy .rating-summary{display:flex;max-width:100%;align-items:center;gap:3px;font-size:10px;line-height:1.3;white-space:nowrap}
+.resident-related-card-copy .rating-summary .rating-stars{font-size:10px;letter-spacing:-1px}
+.resident-related-card-copy .rating-summary small{display:none}
+.resident-related-favorite{position:absolute;inset:7px 7px auto auto;display:grid;width:28px;height:28px;min-height:28px;place-items:center;padding:0;border:0;border-radius:50%;background:#fffF;color:#6b245e;box-shadow:0 2px 8px #17132124}
+.resident-related-favorite.saved{background:#fff;color:#e11d48}
+.resident-related-favorite:disabled{opacity:.85}
+.resident-related-card .resident-business-photo-fallback{display:grid;width:100%;height:126px;place-items:center;aspect-ratio:1/1;flex:0 0 126px;overflow:hidden}
+.resident-related-card .resident-business-photo-fallback .category-art{width:72px;height:72px}
+@media(max-width:420px){.resident-related-card{flex-basis:128px;width:128px;min-width:128px;max-width:128px}}
+
+/* One layout owner: cancel the generic shell gap and leave only a small safe-area-aware gap below related cards. */
+#root .shell:has(.resident-store){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0!important}
+#root .shell:has(.resident-store)>.resident-route-stage{display:flex!important;flex:1 0 auto;flex-direction:column;width:100%;min-width:0;min-height:0}
+#root .shell:has(.resident-store) .resident-store{display:flex;flex:1 0 auto;flex-direction:column;align-self:stretch;width:100%;min-width:0;min-height:calc(100dvh - 68px);box-sizing:border-box;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#root .shell:has(.resident-store) .resident-store>*{min-width:0;max-width:100%;box-sizing:border-box}
+#root .shell:has(.resident-store) .resident-related-section{margin-top:auto;margin-bottom:0}

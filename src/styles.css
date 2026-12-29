@@ -1,0 +1,26 @@
+html{background:#fff;scroll-behavior:smooth}body{margin:0;background:#fff;color:#171321}#root{min-height:100vh}.header-action{display:flex;align-items:center;gap:6px;padding:8px;color:inherit}.header-action svg{color:#9200ff}.switch-resident{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:999px;background:#f2e5ff;color:#6400b5;font-weight:800}.boot-fallback{padding:22px;text-align:center;color:#737082}.app-splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(145deg,#fff 28%,#f6eaff 78%,#fff5f8);color:#383149;animation:splash-in .2s ease-out}.app-splash img{width:min(72vw,370px);height:auto;max-height:140px;object-fit:contain;animation:logo-pop .38s cubic-bezier(.2,.8,.2,1)}.app-splash span{font-size:15px;font-weight:700}.app-splash .btn{margin-top:8px}@keyframes splash-in{from{opacity:.55}to{opacity:1}}@keyframes logo-pop{from{transform:scale(.94);opacity:.5}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.app-splash,.app-splash img{animation:none}}
+
+
+/* Rating data loading placeholders; preserves the existing layout while reads are pending. */
+.quality-loading-skeleton,.rating-loading-skeleton{display:grid;gap:10px;padding:14px;border:1px solid var(--line,#e7e5ef);border-radius:14px;background:var(--surface,#fff)}
+.quality-loading-skeleton{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rating-loading-skeleton{grid-template-columns:1fr}
+.quality-loading-skeleton i,.rating-loading-skeleton i{display:block;min-height:16px;border-radius:8px;background:linear-gradient(90deg,#efedf5 25%,#f8f7fb 50%,#efedf5 75%);background-size:200% 100%;animation:nargis-rating-shimmer 1.25s ease-in-out infinite}
+.quality-loading-skeleton i{min-height:76px}
+.rating-loading-skeleton i{min-height:58px}
+@keyframes nargis-rating-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.quality-loading-skeleton i,.rating-loading-skeleton i{animation:none}}
+
+
+/* Route chunk loading uses the same flower-only indicator as app refresh. */
+.nargis-route-loading{display:grid;min-height:100vh;place-items:center;background:transparent!important;}
+.nargis-route-loading__flower{display:block;width:64px;height:64px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2248%2048%2064%2064%22%3E%3Cg%20transform%3D%22translate(80%2080)%22%3E%3Cellipse%20cy%3D%22-13%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cy%3D%2213%22%20rx%3D%228%22%20ry%3D%2215%22%20fill%3D%22%239200ff%22%2F%3E%3Cellipse%20cx%3D%22-13%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23ff008a%22%2F%3E%3Cellipse%20cx%3D%2213%22%20rx%3D%2215%22%20ry%3D%228%22%20fill%3D%22%23c8ff00%22%2F%3E%3Ccircle%20r%3D%228%22%20fill%3D%22%23ffe000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:center;background-size:contain;animation:nargis-route-flower-spin .9s linear infinite;}
+@keyframes nargis-route-flower-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nargis-route-loading__flower{animation:none}}
+
+/* Keep browser-native pull-to-refresh from navigating/reloading the document. */
+html,body,#main,#root,.shell{overscroll-behavior-y:none}
+.nargis-pull-refresh{height:24px;min-height:24px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;overflow:hidden}
+.nargis-pull-refresh__flower{width:20px;height:20px;flex:0 0 20px;animation-duration:1s}
+.smart-ad-reserved .home-ad-frame{aspect-ratio:2.5;min-height:0;background:#f2eaff;}
+.nargis-pull-refresh-message{position:fixed;z-index:10000;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);max-width:min(92vw,420px);margin:0;padding:7px 12px;border-radius:20px;background:#fff;color:#51465d;box-shadow:0 3px 14px #17132120;font-size:11px;text-align:center;pointer-events:none}
