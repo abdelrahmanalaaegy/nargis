@@ -17,7 +17,9 @@ test('offscreen category artwork uses native lazy loading and async decoding', (
 });
 
 test('directory search remains debounced and results remain paginated', () => {
-  assert.match(directory, /setTimeout\(\(\)=>window\.nargisDirectoryPage/);
+  assert.match(directory, /scheduleResidentDirectoryRequest\(/);
+  assert.match(directory, /runResidentDirectoryRequest\(/);
+  assert.match(directory, /fetchPage:\(\)=>window\.nargisDirectoryPage\(\{q,cat,sort,page,area,signal:request\.signal\}\)/);
   assert.match(directory, /const delay=q\.trim\(\)&&q!==previousQuery\.current\?400:0/);
   assert.match(directory, /result\.hasMore/);
 });
@@ -32,22 +34,30 @@ test('resident search fans out independent result sources concurrently', () => {
   assert.match(referenceUi, /const shops=await shopsPromise/);
   assert.match(referenceUi, /const loadExtras=async/);
   assert.match(referenceUi, /extrasState:'loading',loadExtras/);
-  assert.match(directory, /const \{loadExtras,\.\.\.initial\}=data/);
-  assert.match(directory, /return loadExtras\(\)\.then/);
+  assert.match(directory, /onBase:\(initial,hasExtras\)=>/);
+  assert.match(directory, /onComplete:\(complete\)=>/);
+  assert.match(directory, /fetchPage:\(\)=>window\.nargisDirectoryPage/);
+  assert.match(directory, /onBase:\(initial,hasExtras\)=>/);
+  assert.match(directory, /onComplete:\(complete\)=>/);
+  assert.match(directory, /fetchPage:\(\)=>window\.nargisDirectoryPage/);
   assert.match(directory, /result\.extrasState==='loading'/);
   assert.match(directory, /result\.extrasState==='error'/);
 });
 
 test('resident activity paints its business shell before secondary data resolves', () => {
   assert.match(referenceUi, /const loadExtras=async/);
-  assert.match(store, /setResult\(data\);[\s\S]*?data\.loadExtras/);
+  assert.match(store, /task\.basePromise\.then\(data=>/);
+  assert.match(store, /task\.completePromise\.then\(data=>/);
+  assert.match(store, /const \{loadExtras,\.\.\.base\}=data/);
+  assert.match(store, /const extras=typeof loadExtras==='function'\?await loadExtras\(\):\{\}/);
   assert.match(store, /result\.extrasState==='loading'/);
   const start = referenceUi.indexOf('window.nargisResidentStoreData=async function');
   const end = referenceUi.indexOf('// Restore the approved loyalty workflow', start);
   assert.ok(start >= 0 && end > start);
   const loaders = referenceUi.slice(start, end);
   assert.doesNotMatch(loaders, /select:'\*'/);
-  assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'3'/);
+  assert.match(loaders, /const photoPromise=card\?\.photo\?Promise\.resolve\(card\.photo\):typeof window\.nargisApprovedBusinessPhoto==='function'\?window\.nargisApprovedBusinessPhoto\(id,\{signal\}\):Promise\.resolve\(null\)/);
+  assert.match(loaders, /const \[items,offers,photo,availability\]=await Promise\.all\(/);
   assert.match(loaders, /businesses!inner\(id\)/);
 });
 
