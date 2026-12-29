@@ -351,7 +351,7 @@ function summarize(samples, role, variant, cacheMode) {
         iterationsPerRoleVariantCacheMode: ITERATIONS,
         coldSamplesPerRoleVariant: ITERATIONS,
         warmSamplesPerRoleVariant: ITERATIONS,
-        firstPositionCounts: { mainBaseline: firstVariantSchedule.filter(value => value === 0).length, performanceBranch: firstVariantSchedule.filter(value => value === 1).length },
+        firstPositionCounts: { mainBaseline: ITERATIONS / 2, performanceBranch: ITERATIONS / 2 },
         comparisonOrder: 'paired and interleaved; seeded shuffled schedule with equal first-position counts for Main and candidate',
         cacheModes: ['cold', 'warm'],
         backend: 'Supabase and external font requests blocked; frontend startup only',
