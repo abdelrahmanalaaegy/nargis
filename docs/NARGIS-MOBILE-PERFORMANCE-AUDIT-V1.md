@@ -1,0 +1,76 @@
+# Nargis mobile performance — baseline and first remediation
+
+Date: 2026-12-29  
+Base: `main` at `8f510ee3294b7e0929340460922f33b3103a4c67`  
+Work branch: `perf/nargis-mobile-performance-v2`
+
+## Baseline evidence collected before code changes
+
+### Supabase request telemetry
+
+Read-only aggregation of the last 24 hours of Unified Logs on the existing Nargis project. No rows, accounts, phone numbers, tokens, or other user payloads were inspected.
+
+| Signal | Count |
+|---|---:|
+| Edge log entries | 30,309 |
+| Postgres log entries | 3,856 |
+| Function log entries | 1,003 |
+| Function edge log entries | 681 |
+| Auth log entries | 524 |
+| PostgREST log entries | 29 |
+
+Highest-volume Data API paths and origin time (milliseconds):
+
+| Request | Count | Average origin | P95 origin | 5xx |
+|---|---:|---:|---:|---:|
+| GET /businesses | 2,861 | 119.2 | 274 | 0 |
+| OPTIONS /businesses | 2,735 | 2.4 | 9 | 0 |
+| POST /rpc/notification_unread_count_v3 | 2,699 | 101.5 | 227.1 | 0 |
+| GET /listing_photos_v5 | 1,448 | 123.7 | 256.3 | 0 |
+| GET /profiles | 1,055 | 98.0 | 214 | 0 |
+| GET /offers | 799 | 179.8 | 382 | 0 |
+| GET /catalog_items | 635 | 203.3 | 457 | 0 |
+| GET /entity_photos | 617 | 192.2 | 464 | 0 |
+| GET /app_sections | 308 | 120.2 | 341.1 | 0 |
+
+These are Supabase origin processing times from edge telemetry, not end-to-end mobile timings. They exclude device rendering, download time, and the full multi-request critical path. The high OPTIONS volume is separately visible and should be considered when counting requests on mobile networks.
+
+### Source-level findings
+
+- Resident directory search already has a 400 ms debounce, AbortController cancellation, server-side query filters, and 24-row pagination. Re-adding these mechanisms would duplicate existing behavior.
+- Before this change, a text search waited for the business directory request before starting four independent searches (catalog, offers, community posts, and important places). This serialized the critical path.
+- Before this change, opening a resident activity waited for the business row and then for products, offers, photos, and availability before the React screen received any data. The business name, description, and contact details were therefore blocked by secondary content.
+- The activity loader requested up to 20 photo rows including image base64, although the resident activity view uses the cover image. This can transfer far more image data than the first screen needs.
+- The build already reports role-specific initial/deferred JS sizes through the Vite build output. A fresh CI build is needed to record the exact current bundle numbers for this branch.
+
+### Existing database safeguards
+
+Read-only catalog inspection found existing indexes for:
+- Business discovery and name/description trigram search.
+- Catalog item name/description trigram search and business feed ordering.
+- Offer title/description trigram search and business feed ordering.
+- Community post title/description trigram search.
+
+Existing RLS policies include public visibility constraints, owner/admin boundaries, and the active-session restrictive guard. No policy was changed or weakened. No index or schema change is proposed in this PR based on the current evidence; query plans still need to be checked against the exact live search predicates before any index recommendation.
+
+## First remediation in this PR
+
+- Start the business search and the independent catalog/offer/community/places searches concurrently, retaining existing filters, ranking, cursors, cancellation, and pagination.
+- Return the resident activity's essential business data as soon as that request finishes. Fetch products, offers, photos, and availability afterward in parallel; the related-business RPC remains independently loaded.
+- Limit the activity photo read to the relevant cover/legacy image rows and select only the fields the screen uses.
+- Add regression tests for the concurrent search path and progressive activity rendering.
+
+## Measurements still outstanding
+
+- Real browser timings for cold app open, a representative search, and opening a resident activity on a mid-range mobile profile with weak-network throttling.
+- Request count and transferred bytes for each of those three user journeys before/after this PR. The current 24-hour telemetry is aggregate and cannot be attributed to a single journey.
+- Fresh CI raw/gzip JS and CSS bundle sizes, image transfer sizes, and preview browser evidence.
+- EXPLAIN (ANALYZE, BUFFERS) for the actual search and detail SQL under safe, representative staging data.
+- Review of remaining `select: '*'` calls outside the resident search/activity path.
+- Visual and behavioral acceptance of the Resident, Business, and Admin flows.
+
+## Safety
+
+- No production migration, SQL write, RLS change, Supabase configuration change, Cloudflare configuration change, manual deploy, or merge.
+- No paid service or new dependency.
+- Existing app layout, role gates, filters, ranking, and publication rules are retained.
