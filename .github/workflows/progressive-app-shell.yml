@@ -226,12 +226,13 @@ jobs:
           ];
           for (const [key, title] of [['mainVsMain', 'Phase 1 — Main vs identical Main'], ['mainVsBranch', 'Phase 2 — Main vs performance branch']]) {
             const phase = report.phases[key];
-            lines.push('### ' + title, '', '| Cache | Main p50 / p75 / p95 (ms) | Comparison p50 / p75 / p95 (ms) | Median delta |', '|---|---:|---:|---:|');
+            lines.push('### ' + title, '', '| Cache | Metric | Main p50 / p75 / p95 (ms) | Comparison p50 / p75 / p95 (ms) | Median delta |', '|---|---|---:|---:|---:|');
             for (const mode of ['cold', 'warm']) {
               const item = phase.comparisons.find(row => row.role === 'business' && row.cacheMode === mode);
               if (!item) continue;
               const a = item.baseline, b = item.candidate;
-              lines.push('| ' + mode + ' | ' + [a.shellMs,a.shellMsP75,a.shellMsP95].map(fmt).join(' / ') + ' | ' + [b.shellMs,b.shellMsP75,b.shellMsP95].map(fmt).join(' / ') + ' | ' + fmt(item.changePercent.shellMs) + '% |');
+              lines.push('| ' + mode + ' | Shell | ' + [a.shellMs,a.shellMsP75,a.shellMsP95].map(fmt).join(' / ') + ' | ' + [b.shellMs,b.shellMsP75,b.shellMsP95].map(fmt).join(' / ') + ' | ' + fmt(item.changePercent.shellMs) + '% |');
+              lines.push('| ' + mode + ' | Legacy → Feed | ' + [a.legacyReadyToFeedStartMs,a.legacyReadyToFeedStartMsP75,a.legacyReadyToFeedStartMsP95].map(fmt).join(' / ') + ' | ' + [b.legacyReadyToFeedStartMs,b.legacyReadyToFeedStartMsP75,b.legacyReadyToFeedStartMsP95].map(fmt).join(' / ') + ' | — |');
             }
             lines.push('');
           }
