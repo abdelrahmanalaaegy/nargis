@@ -32,15 +32,15 @@ test('resident search fans out independent result sources concurrently', () => {
 });
 
 test('resident activity paints its business shell before secondary data resolves', () => {
-  assert.match(referenceUi, /window\.nargisResidentStoreExtras=async function/);
-  assert.match(store, /setResult\(data\);[\s\S]*?window\.nargisResidentStoreExtras/);
+  assert.match(referenceUi, /const loadExtras=async/);
+  assert.match(store, /setResult\(data\);[\s\S]*?data\.loadExtras/);
   assert.match(store, /result\.extrasState==='loading'/);
   const start = referenceUi.indexOf('window.nargisResidentStoreData=async function');
   const end = referenceUi.indexOf('// Restore the approved loyalty workflow', start);
   assert.ok(start >= 0 && end > start);
   const loaders = referenceUi.slice(start, end);
   assert.doesNotMatch(loaders, /select:'\*'/);
-  assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'2'/);
+  assert.match(loaders, /select:'image_b64,photo_kind'.*?limit:'3'/);
 });
 
 test('review and merchant reads use explicit column lists', () => {
