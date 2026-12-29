@@ -30,7 +30,8 @@ test('business photos are requested only after their card intersects and failure
   assert.match(reference,/function approvedBusinessPhotoBatchCanAbort\(batch\)/);
   assert.match(reference,/batch\.controller\.abort\(\)/);
   assert.match(reference,/signal\.addEventListener\('abort',consumer\.onAbort,\{once:true\}\)/);
-  assert.match(main,/onError=\{\(\)=>setPhoto\(null\)\}/);
+  assert.match(main,/onError=\{\(\)=>\{approvedBusinessPhotoCache\.delete\(String\(businessId\)\);setPhoto\(null\);setResolved\(true\);\}\}/);
+  assert.match(main,/photo\?\.id===businessId&&photo\.src/);
 });
 
 test('merchant feed errors show a safe Arabic reason and retry triggers a new feed cycle',()=>{
