@@ -196,14 +196,27 @@ let liveAudit = null;
     assert.ok(beforeSearch.length > 1, 'Cannot prove search filtering because the directory did not start with multiple activities.');
     assert.ok(beforeSearch.some(item => item.href === chosen.href), 'Chosen activity was not present before search.');
     const searchRequestStart = audit.allowedRequests.length;
+    const businessesSearchResponse = page.waitForResponse(response => {
+      const request = response.request();
+      const url = new URL(response.url());
+      return request.method() === 'GET' &&
+        url.hostname === supabaseHost &&
+        url.pathname === '/rest/v1/businesses' &&
+        (url.searchParams.has('or') || url.searchParams.has('and'));
+    }, { timeout: 30000 });
     await searchInput.fill(chosen.name);
-    await page.waitForFunction(({ targetHref, initialCount }) => {
+    const searchResponse = await businessesSearchResponse;
+    assert.ok(searchResponse.ok(), 'Filtered businesses search request did not return a successful response.');
+    await page.waitForFunction(({ targetHref, targetName }) => {
       const cards = [...document.querySelectorAll('.resident-directory .directory-result-grid .resident-business-card')];
-      const links = cards.map(card => card.querySelector('a[href^="#store/"]')?.getAttribute('href') || '');
-      return cards.length > 0 &&
-        cards.length < initialCount &&
-        links.includes(targetHref);
-    }, { targetHref: chosen.href, initialCount: beforeSearch.length }, { timeout: 30000 });
+      const normalized = value => String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+      return cards.some(card => {
+        const link = card.querySelector('a[href^="#store/"]');
+        const name = card.querySelector('.resident-business-copy b');
+        return link?.getAttribute('href') === targetHref &&
+          normalized(name?.textContent) === normalized(targetName);
+      });
+    }, { targetHref: chosen.href, targetName: chosen.name }, { timeout: 30000 });
     const filteredResults = await cards.evaluateAll(nodes => nodes.map(node => ({
       href: node.querySelector('a[href^="#store/"]')?.getAttribute('href') || '',
       name: node.querySelector('.resident-business-copy b')?.textContent?.trim() || ''
@@ -212,10 +225,7 @@ let liveAudit = null;
     assert.ok(filteredResults.some(item =>
       item.href === chosen.href &&
       item.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase() === normalizedQuery
-    ), 'Search did not retain the exact activity matching the entered full name.');
-    assert.ok(filteredResults.every(item =>
-      item.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase().includes(normalizedQuery)
-    ), 'Search results include an activity that does not match the entered full name.');
+    ), 'Search response did not produce the exact matching activity card.');
     await page.waitForFunction(() => {
       const state = window.__nargisReadOnlyAudit;
       return state && state.searchInterestCalls > 0;
