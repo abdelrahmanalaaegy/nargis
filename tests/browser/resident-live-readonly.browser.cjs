@@ -25,6 +25,7 @@ const appStaticPathAllowed = pathname =>
   pathname === '/' ||
   pathname === '/index.html' ||
   pathname === '/favicon.ico' ||
+  pathname === '/manifest.webmanifest' ||
   pathname.startsWith('/build/') ||
   pathname.startsWith('/assets/') ||
   /^\/(?:boot-mode|startup|legacy-runtime|legacy-resident)\.js$/.test(pathname);
