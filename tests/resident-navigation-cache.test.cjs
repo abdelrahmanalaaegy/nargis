@@ -33,8 +33,14 @@ test('activity opens from the selected card summary while one shared refresh val
 });
 
 test('store refresh excludes disabled and deleted offers and reuses the photo request',()=>{
+ assert.match(runtime,/itemParams\.status='eq.approved'/);
+ assert.match(runtime,/itemParams\.merchant_deleted_at='is.null'/);
+ assert.match(runtime,/itemParams\.admin_deleted_at='is.null'/);
+ assert.match(runtime,/itemParams\['businesses\.paused'\]='eq.false'/);
+ assert.match(runtime,/offerParams\.status='eq.approved'/);
  assert.match(runtime,/offerParams\.merchant_enabled='eq.true'/);
  assert.match(runtime,/offerParams\.merchant_deleted_at='is.null'/);
+ assert.match(runtime,/offerParams\['businesses\.paused'\]='eq.false'/);
  assert.match(runtime,/window\.nargisApprovedBusinessPhoto\(id,\{signal\}\)/);
  assert.match(runtime,/window\.nargisCachedApprovedBusinessPhoto/);
  assert.match(runtime,/limit:'24'/);
