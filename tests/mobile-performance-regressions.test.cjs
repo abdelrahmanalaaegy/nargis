@@ -27,8 +27,8 @@ test('approved shop photos are loaded in small batches and cached',()=>{
  const main=read('src/main.jsx');
  assert.match(reference,/approvedBusinessPhotoQueue\.keys\(\)\]\.slice\(0,8\)/);
  assert.match(backend,/resource==='entity_photos'.*return 300000/);
- assert.match(main,/rootMargin:'64px'/);
- assert.match(main,/fetchPriority=\{index<3\?'high':'low'\}/);
+ assert.match(main,/rootMargin:'700px'/);
+ assert.match(main,/fetchPriority=\{index<4\?'high':'auto'\}/);
 });
 
 test('written rating comments stay private without triggering public comment reads',()=>{
