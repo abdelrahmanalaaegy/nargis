@@ -46,7 +46,9 @@ async function serve(root, port) {
       res.writeHead(404).end('Not found');
       return;
     }
-    const immutableAsset = pathname.startsWith('/build/') || (/\.js$/.test(pathname) && /[?&]v=[0-9a-f]{16}/.test(req.url));
+    const hashedAsset = /(?:^|\/)[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?)$/.test(pathname);
+    const versionedLegacyAsset = /[?&]v=[0-9a-f]{16}/i.test(req.url) && /\.(?:js|css|woff2?)(?:\?|$)/i.test(req.url);
+    const immutableAsset = pathname.startsWith('/build/') || hashedAsset || versionedLegacyAsset;
     res.writeHead(200, {
       'content-type': mime(file),
       'cache-control': immutableAsset ? 'public, max-age=31536000, immutable' : 'no-store',
@@ -259,7 +261,7 @@ function summarize(samples, role, variant, cacheMode) {
         iterationsPerRoleVariantCacheMode: ITERATIONS,
         cacheModes: ['cold', 'warm'],
         backend: 'Supabase and external font requests blocked; frontend startup only',
-        serverCache: 'HTML no-store; build assets and versioned legacy runtime immutable for warm reloads',
+        serverCache: 'HTML no-store; /build assets, content-hashed JS/CSS/fonts, and version-query JS/CSS/fonts immutable; other assets no-store',
         statistics: 'median, p75, min, max'
       },
       rows,
