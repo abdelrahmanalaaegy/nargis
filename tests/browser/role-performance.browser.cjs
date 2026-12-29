@@ -7,7 +7,7 @@ const path = require('node:path');
 const { brotliCompressSync, gzipSync } = require('node:zlib');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:4175';
+let origin = '';
 const dist = path.resolve(process.cwd(), 'dist');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function mime(file) {
@@ -54,7 +54,10 @@ async function waitForServer() {
   assert.ok(fs.existsSync(path.join(dist, 'index.html')), 'built dist directory must exist');
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(4175, '127.0.0.1', resolve);
+    server.listen(0, '127.0.0.1', () => {
+      origin = 'http://127.0.0.1:' + server.address().port;
+      resolve();
+    });
   });
 }
 
