@@ -547,11 +547,13 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
  if(demo){const rows=await videoDirectoryRows(state,stillCurrent,signal);if(!stillCurrent())return null;return {demo,hasMore:rows.length>24,items:rows.slice(0,24).map(shopResult),listings:[],posts:[]};}
  const cursorKey=JSON.stringify([term,safeCat,state.sort,scope]),cursors=directoryCursorState(cursorKey);
  const businessCursor=directoryCursorFor(cursors,'businesses',safePage);
- const shops=businessCursor===false?[]:await videoDirectoryRows({...state,cursor:businessCursor},stillCurrent,signal);
- if(!stillCurrent())return null;
- rememberDirectoryCursor(cursors,'businesses',safePage,shops);
- if(!term)return {demo:false,hasMore:shops.length>24,items:shops.slice(0,24).map(shopResult),listings:[],posts:[],places:[]};
- const rankedShops=smartSearchRankV51(shops,term,['name','description']);
+ const shopsPromise=businessCursor===false?Promise.resolve([]):videoDirectoryRows({...state,cursor:businessCursor},stillCurrent,signal);
+ if(!term){
+  const shops=await shopsPromise;
+  if(!stillCurrent())return null;
+  rememberDirectoryCursor(cursors,'businesses',safePage,shops);
+  return {demo:false,hasMore:shops.length>24,items:shops.slice(0,24).map(shopResult),listings:[],posts:[],places:[]};
+ }
  // Search products and offers independently of matching business names. Category filtering
  // is already applied through the embedded business category in queryParams().
  const productIntent=personalInterestSearchTopicsV1(term).includes('products');
@@ -587,16 +589,26 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
   if(scope!=='all')p.area_id='eq.'+scope;if(cursor)nargisApplyCursorParams(p,cursor,'id');
   const rows=await api.rest('community_posts',p,{signal});rememberDirectoryCursor(cursors,'posts',safePage,rows);return rows;
  };
- const [products,offers,posts,places]=await Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]);
+ const secondaryPromise=Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]).then(value=>({value}),error=>({error}));
+ const shops=await shopsPromise;
  if(!stillCurrent())return null;
- const rankedProducts=smartSearchRankV51(products,term,['name','description']);
- const rankedOffers=smartSearchRankV51(offers,term,['title','description']);
- const rankedPosts=smartSearchRankV51(posts,term,['title','description']);
- const rankedPlaces=smartSearchRankV51(places,term,['name','description','address','category']);
- const found=new Map(rankedShops.slice(0,24).map(x=>[x.id,shopResult(x)]));
- const listings=[...rankedProducts.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...rankedOffers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
- for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
- return {demo:false,hasMore:[shops,products,offers,posts,places].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:rankedPosts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)})),places:rankedPlaces.slice(0,24).map(x=>({id:x.id,category:x.category,name:x.name,description:x.description,address:x.address,phone:x.phone,hoursText:x.hours_text}))};
+ rememberDirectoryCursor(cursors,'businesses',safePage,shops);
+ const rankedShops=smartSearchRankV51(shops,term,['name','description']);
+ const loadExtras=async()=>{
+  const settled=await secondaryPromise;
+  if(settled.error)throw settled.error;
+  if(!stillCurrent()||signal?.aborted)return null;
+  const [products,offers,posts,places]=settled.value;
+  const rankedProducts=smartSearchRankV51(products,term,['name','description']);
+  const rankedOffers=smartSearchRankV51(offers,term,['title','description']);
+  const rankedPosts=smartSearchRankV51(posts,term,['title','description']);
+  const rankedPlaces=smartSearchRankV51(places,term,['name','description','address','category']);
+  const found=new Map(rankedShops.slice(0,24).map(x=>[x.id,shopResult(x)]));
+  const listings=[...rankedProducts.slice(0,24).map(x=>({...x,type:'product',title:x.name})),...rankedOffers.slice(0,24).map(x=>({...x,type:'offer'}))].filter(x=>validId(x.id)&&x.businesses&&validId(x.businesses.id));
+  for(const x of listings){const shop=x.businesses,existing=found.get(shop.id)||shopResult(shop);existing.matches=[...new Set([...(existing.matches||[]),x.title])].slice(0,5);found.set(shop.id,existing);}
+  return {hasMore:[shops,products,offers,posts,places].some(x=>x.length>24),items:[...found.values()],listings:listings.map(x=>({id:x.id,type:x.type,title:x.title,description:x.description,price:x.price,businessId:x.business_id,business:x.businesses.name})),posts:rankedPosts.slice(0,24).map(x=>({id:x.id,title:x.title,kind:communityKinds[x.kind]||'منشور',area:areaName(x.area_id)})),places:rankedPlaces.slice(0,24).map(x=>({id:x.id,category:x.category,name:x.name,description:x.description,address:x.address,phone:x.phone,hoursText:x.hours_text})),extrasState:'ready'};
+ };
+ return {demo:false,hasMore:shops.length>24,items:rankedShops.slice(0,24).map(shopResult),listings:[],posts:[],places:[],extrasState:'loading',loadExtras};
 };
 window.nargisOffersFeed=async function({q='',cat='',page=0,signal}={}){
  const [offerSection]=await api.rest('app_sections',{select:'id,is_enabled',id:'eq.offers',limit:'1'},{signal});if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}if(!offerSection?.is_enabled)return {disabled:true,demo:false,hasMore:false,offers:[]};
@@ -616,12 +628,25 @@ window.nargisResidentRelatedBusinesses=async function(id,{signal}={}){
 window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}={}){
  if(!validId(id))return {state:'unavailable'};
  const page=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0&&Number(value)<=10000?Number(value):0;
- const ip=page(itemPage),op=page(offerPage),storeBusinessFields=Array.from(new Set(String(businessFields).split(',').map(field=>field.trim()).filter(Boolean).concat('mall_place_id'))).join(','),businesses=await api.rest('businesses',{select:storeBusinessFields,id:'eq.'+id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'1'},{signal});
+ const ip=page(itemPage),op=page(offerPage);
+ const fields=Array.from(new Set('id,name,description,category_id,area_id,public_phone,social_links,public_location,hours_text'.split(',').concat('mall_place_id'))).join(',');
+ const businesses=await api.rest('businesses',{select:fields,id:'eq.'+id,status:'eq.approved',paused:'eq.false',deleted_at:'is.null',limit:'1'},{signal});
+ if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  if(!businesses.length)return {state:'unavailable'};
- const params=(type,offset)=>({...queryParams(type,{area:region?.value||'all'}),business_id:'eq.'+id,status:'eq.approved',limit:'25',offset:String(offset*24)});
- const [items,offers,photos,availability]=await Promise.all([api.rest('catalog_items',params('catalog_items',ip),{signal}),api.rest('offers',params('offers',op),{signal}),api.rest('entity_photos',{select:'image_b64,business_id,photo_kind,created_at',business_id:'eq.'+id,status:'eq.approved',order:'created_at.desc,id.desc',limit:'20'},{signal}).catch(error=>{if(signal?.aborted)throw error;return []}),api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal}).catch(error=>{if(signal?.aborted)throw error;return []})]);
- const legacy=photos.find(row=>(row.photo_kind||'legacy')==='legacy'),card=photos.find(row=>row.photo_kind==='card')||legacy,cover=photos.find(row=>row.photo_kind==='cover')||legacy;
- return {state:'ready',business:businesses[0],items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photoCard:card?photoDataURL(card.image_b64):null,photoCardLegacy:!!card&&((card.photo_kind||'legacy')==='legacy'),photoCover:cover?photoDataURL(cover.image_b64):null,photoCoverLegacy:!!cover&&((cover.photo_kind||'legacy')==='legacy'),availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):''};
+ const loadExtras=async({signal:extraSignal}={})=>{
+  const requestSignal=extraSignal||signal;
+  const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
+  const [items,offers,photos,availability]=await Promise.all([
+   api.rest('catalog_items',params('catalog_items',ip,'id,name,description,price,kind,businesses!inner(id)'),{signal:requestSignal}),
+   api.rest('offers',params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out,businesses!inner(id)'),{signal:requestSignal}),
+   api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',or:'(photo_kind.in.(card,cover,legacy),photo_kind.is.null)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'3'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []}),
+   api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []})
+  ]);
+  if(requestSignal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
+  const legacy=photos.find(row=>!row.photo_kind||row.photo_kind==='legacy'),card=photos.find(row=>row.photo_kind==='card')||legacy,cover=photos.find(row=>row.photo_kind==='cover')||legacy;
+  return {items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photoCard:card?photoDataURL(card.image_b64):null,photoCardLegacy:!!card&&((card.photo_kind||'legacy')==='legacy'),photoCover:cover?photoDataURL(cover.image_b64):null,photoCoverLegacy:!!cover&&((cover.photo_kind||'legacy')==='legacy'),availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):'',extrasState:'ready'};
+ };
+ return {state:'ready',business:businesses[0],items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:ip,offerPage:op,photoCover:null,photoCoverLegacy:false,availabilityText:'',extrasState:'loading',loadExtras};
 };
 // Restore the approved loyalty workflow on the React-owned store.
 window.nargisStoreLoyalty=async function(id){
