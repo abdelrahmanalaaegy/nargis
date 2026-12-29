@@ -20,8 +20,8 @@ test('home feeds and role dashboards retain their previous visible data during r
  assert.match(home,/old\.state==='ready'\?'ready':fallbackState/);
  assert.match(role,/const invalidate=\(\)=>\{setReload/);
  assert.doesNotMatch(role,/nargis-data-cache-invalidated', clearRoleHomeMemoryCache/);
- assert.match(offers,/old\.state==='ready'\?'ready':fallbackState/);
- assert.match(offers,/old\.offers\?\.length\?old:/);
+ assert.match(offers,/setFeed\(old=>cached\?\{\.\.\.cached,requestKey\}:old\.state==='ready'&&old\.requestKey===requestKey\?old:/);
+ assert.match(offers,/old\.state==='ready'&&old\.requestKey===requestKey\?old:/);
 });
 
 test('resident ad slots exist only for active campaigns with preloaded creatives',()=>{
@@ -36,7 +36,7 @@ test('resident ad slots exist only for active campaigns with preloaded creatives
 test('directory and offers refresh paths report completion and retain existing offers on failure',()=>{
  assert.match(read('src/resident-directory-workspace.jsx'),/nargisRefreshTaskDone/);
  assert.match(read('src/resident-offers.jsx'),/nargisRefreshTaskDone/);
- assert.match(read('src/resident-offers.jsx'),/old\.offers\?\.length\?old:/);
+ assert.match(read('src/resident-offers.jsx'),/old\.state==='ready'&&old\.requestKey===requestKey\?old:/);
 });
 
 test('resume startup does not flash the obsolete tiny centered refresh glyph',()=>{
