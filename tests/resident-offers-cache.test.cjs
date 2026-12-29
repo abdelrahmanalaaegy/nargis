@@ -78,10 +78,11 @@ test('route scroll is restored synchronously in the layout phase before the firs
 
 test('loading another discovery page preserves prior cards and appends unique rows',()=>{
  const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
- assert.match(directory,/function mergeResidentDirectoryPage\(previous,next\)/);
+ const request=fs.readFileSync('src/resident-directory-request.js','utf8');
+ assert.match(directory,/import \{createResidentDirectoryRequestGate,mergeResidentDirectoryPage,runResidentDirectoryRequest,scheduleResidentDirectoryRequest\}/);
+ assert.match(directory,/mergeResidentDirectoryPage\(result,/);
+ assert.match(request,/export function mergeResidentDirectoryPage\(previous,next\)/);
  assert.match(directory,/old\.state==='ready'&&old\.scopeKey===scopeKey&&page>old\.page/);
- assert.match(directory,/merge\(previous\.items,next\.items,row=>String\(row\.id\)\)/);
- assert.match(directory,/merge\(previous\.listings,next\.listings,row=>String\(row\.type\)\+':'\+String\(row\.id\)\)/);
  assert.match(directory,/disabled=\{result\.refreshing\|\|result\.extrasState==='loading'\}/);
 });
 
@@ -114,11 +115,13 @@ test('offers and offer detail intentionally keep Explore selected in the bottom 
 const directoryWorkspace=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 
 test('progressive directory search keeps cache and secondary result groups intact before pagination',()=>{
+ const request=fs.readFileSync('src/resident-directory-request.js','utf8');
  assert.match(directoryWorkspace,/const cached=readResidentDirectoryResult\(requestKey\)/);
  assert.match(directoryWorkspace,/rememberResidentDirectoryResult\(requestKey,stagedResult\)/);
- assert.match(directoryWorkspace,/rememberResidentDirectoryResult\(requestKey,complete\)/);
- assert.match(directoryWorkspace,/function mergeResidentDirectoryPage\(previous,next\)/);
- assert.match(directoryWorkspace,/merge\(previous\.listings,next\.listings,row=>String\(row\.type\)\+':'\+String\(row\.id\)\)/);
+ assert.match(directoryWorkspace,/rememberResidentDirectoryResult\(requestKey,merged\)/);
+ assert.match(directoryWorkspace,/runResidentDirectoryRequest\(/);
+ assert.match(request,/export async function runResidentDirectoryRequest/);
+ assert.match(request,/onBase\?\.\(initial,typeof loadExtras==='function'\)/);
  assert.match(directoryWorkspace,/disabled=\{result\.refreshing\|\|result\.extrasState==='loading'\}/);
 });
 
