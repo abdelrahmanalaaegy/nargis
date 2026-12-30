@@ -32,6 +32,8 @@ test('merchant authentication, terms, and profile gates are bypassed only in exp
 test('demo dashboard uses synthetic merchant records and never persists them to the role-home cache', () => {
   const feed = read('src/role-home-feed.jsx');
   assert.match(feed, /business\|preview-demo/);
+  assert.match(feed, /window\.nargisRoleHomeFeed!=='function'&&window\.nargisBusinessPreviewDemo!==true/);
+  assert.match(feed, /role==='business'&&window\.nargisBusinessPreviewDemo===true/);
   assert.match(feed, /preview-demo-business-01/);
   assert.match(feed, /preview-demo-business-02/);
   assert.match(feed, /preview-demo-business-03/);
