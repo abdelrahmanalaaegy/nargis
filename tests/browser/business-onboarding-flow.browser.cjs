@@ -175,7 +175,7 @@ async function waitForProfile(page) {
       await complete.page.waitForFunction(() => document.querySelector('.business-name-check')?.textContent.includes('الاسم متاح مبدئيًا'), null, { timeout: 10000 });
       await complete.page.getByRole('button', { name: 'اختيار تخصص النشاط' }).click();
       await complete.page.getByRole('button', { name: /بقالة/ }).click();
-      await complete.page.locator('[name="description"]').fill('وصف تجريبي واضح للنشاط');
+      await complete.page.locator('.business-form-card [name="description"]').fill('وصف تجريبي واضح للنشاط');
       const publicPhone = complete.page.locator('[name="public_phone"]');
       await publicPhone.waitFor({ state: 'visible' });
       assert.equal(await publicPhone.inputValue(), '01012345678', 'public phone must be prefilled from the merchant profile');
