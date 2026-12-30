@@ -16,7 +16,7 @@ test('resident offers restore the matching list from a bounded in-memory cache',
 test('returning to offers paints cached rows before starting a background refresh',()=>{
  const effect=offers.slice(offers.indexOf('const requestKey=residentOffersCacheKey'),offers.indexOf('},[active,ready,refresh,areaVersion,query,cat,page]);'));
  assert.ok(effect.indexOf('const cached=readResidentOffersResult(requestKey)')<effect.indexOf('setFeed(old=>cached?'));
- assert.ok(effect.indexOf('setFeed(cached||')<effect.indexOf('setTimeout('));
+ assert.ok(effect.indexOf('setFeed(old=>cached?')<effect.indexOf('setTimeout('));
  assert.match(effect,/setFeed\(old=>cached\?/);
  assert.match(effect,/rememberResidentOffersResult\(requestKey,pageFeed\)/);
  assert.match(offers,/feed\.state==='loading'\?/);
