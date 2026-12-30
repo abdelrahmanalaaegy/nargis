@@ -22,6 +22,12 @@ function testAccessToken(userId = 'browser-test-user') {
     exp: Math.floor(Date.now() / 1000) + 3600
   }) + '.test-signature';
 }
+function tokenSubjectFromAuthorization(value) {
+  const match = /^Bearer\\s+([^.]+\\.([^.]+)\\.[^.]*)$/i.exec(String(value || ''));
+  if (!match) return null;
+  try { return JSON.parse(Buffer.from(match[2], 'base64url').toString('utf8')).sub || null; }
+  catch { return null; }
+}
 
 // Serve this test's exact dist directory in-process on an OS-assigned port.
 // Avoid fixed-port collisions with Vite/other browser jobs, which could silently
@@ -575,10 +581,9 @@ async function businessStartup(browser) {
   const timing = {
     userStartedAt: 0,
     userRespondedAt: 0,
-    profileStartedAt: 0,
+    profileRequests: [],
     businessesStartedAt: 0,
     businessesRequestCount: 0,
-    profileRespondedAt: 0,
     businessesRespondedAt: 0,
     forbiddenHosts: []
   };
@@ -611,10 +616,17 @@ async function businessStartup(browser) {
       return reply(route, 200, { id: 'business-test-user', email: 'business@example.invalid' });
     }
     if (path === '/rest/v1/profiles') {
-      timing.profileStartedAt ||= Date.now();
+      const profileRequest = {
+        startedAt: Date.now(),
+        select: url.searchParams.get('select') || '',
+        userId: url.searchParams.get('id')?.replace(/^eq\\./, '') || null,
+        tokenSubject: tokenSubjectFromAuthorization(request.headers().authorization)
+      };
+      timing.profileRequests.push(profileRequest);
       await sleep(350);
-      timing.profileRespondedAt = Date.now();
+      profileRequest.respondedAt = Date.now();
       return reply(route, 200, [{
+        id: profileRequest.userId,
         display_name: 'أحمد محمد',
         contact_phone: '01012345678',
         area_id: 'n1',
@@ -624,6 +636,8 @@ async function businessStartup(browser) {
     if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
       timing.businessesRequestCount++;
       timing.businessesStartedAt ||= Date.now();
+      timing.businessesUserId = url.searchParams.get('owner_id')?.replace(/^eq\\./, '') || null;
+      timing.businessesTokenSubject = tokenSubjectFromAuthorization(request.headers().authorization);
       await sleep(350);
       timing.businessesRespondedAt = Date.now();
       return reply(route, 200, [{
@@ -693,13 +707,21 @@ async function businessStartup(browser) {
     }
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
-    const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
-    assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated user lookup must complete first');
-    assert.ok(timing.profileStartedAt >= timing.userRespondedAt, 'profile query must start after api.user resolves');
-    assert.ok(timing.businessesStartedAt >= timing.userRespondedAt, 'business query must start after api.user resolves');
-    assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
+    const earlyProfile = timing.profileRequests.find(item => item.select === 'display_name,contact_phone,area_id,building_number');
+    const verifiedProfile = timing.profileRequests.find(item => item.select === 'id,display_name,area_id,contact_phone,building_number');
+    assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated api.user lookup must complete');
+    assert.ok(earlyProfile, 'sessionUser dashboard prefetch must issue its distinct profile query');
+    assert.ok(verifiedProfile, 'api.user profile-status check must issue its distinct profile query');
+    assert.ok(earlyProfile.startedAt > 0 && earlyProfile.respondedAt > earlyProfile.startedAt, 'sessionUser profile prefetch must complete');
+    assert.ok(earlyProfile.userId && earlyProfile.userId === earlyProfile.tokenSubject, 'early profile query id must match the authenticated JWT sub');
+    assert.ok(verifiedProfile.startedAt >= timing.userRespondedAt, 'api.user profile-status query must start only after /auth/v1/user resolves');
+    assert.ok(verifiedProfile.userId && verifiedProfile.userId === verifiedProfile.tokenSubject, 'api.user profile query id must match the authenticated JWT sub');
+    assert.ok(timing.businessesStartedAt > 0 && timing.businessesStartedAt < timing.businessesRespondedAt, 'businesses prefetch must complete');
+    assert.equal(timing.businessesUserId, timing.businessesTokenSubject, 'businesses owner_id must match the authenticated JWT sub');
+    const startSkew = Math.abs(earlyProfile.startedAt - timing.businessesStartedAt);
+    assert.ok(startSkew < 150, 'sessionUser profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
     assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
-    assert.ok(timing.profileRespondedAt > 0 && timing.businessesRespondedAt > 0, 'both startup resources must complete');
+    assert.ok(timing.businessesRespondedAt > 0, 'businesses startup request must complete');
     assert.ok(elapsed >= 300, 'business startup timing must include delayed data requests');
     assert.ok(elapsed < 5000, 'business data should become visible promptly; elapsed=' + elapsed + 'ms');
     assert.match(await page.locator('.owned-business').innerText(), /نشاط اختبار التوازي/);
@@ -707,8 +729,10 @@ async function businessStartup(browser) {
     process.stdout.write('PERF BUSINESS ' + JSON.stringify({
       userToBusinessDataMs: elapsed,
       profileBusinessesStartSkewMs: startSkew,
-      profileRequestMs: timing.profileRespondedAt - timing.profileStartedAt,
-      businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt
+      earlyProfileRequestMs: earlyProfile.respondedAt - earlyProfile.startedAt,
+      verifiedProfileRequestMs: verifiedProfile.respondedAt - verifiedProfile.startedAt,
+      businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt,
+      profileQueries: timing.profileRequests.map(item => ({ select: item.select, userId: item.userId, tokenSubject: item.tokenSubject, startedAt: item.startedAt }))
     }) + '\n');
   } finally {
     await context.close();
