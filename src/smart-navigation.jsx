@@ -27,10 +27,10 @@ export function HomeAds({ready}){const [ads,setAds]=useState([]),[index,setIndex
 export function ListingDetail({ready,hash}){
  const [,kind,id]=hash.slice(1).split('/');
  const detailCacheKey=kind+':'+id;
- const [row,setRow]=useState(()=>readListingDetail(detailCacheKey)||undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0),[shareNotice,setShareNotice]=useState(''),[openImage,setOpenImage]=useState(null);
+ const [row,setRow]=useState(()=>readListingDetail(detailCacheKey)||readPrefetchedListingDetail(kind,id)||undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0),[shareNotice,setShareNotice]=useState(''),[openImage,setOpenImage]=useState(null);
  useEffect(()=>{
   if(!ready)return;
-  const controller=new AbortController(),cached=readListingDetail(detailCacheKey);
+  const controller=new AbortController(),cached=readListingDetail(detailCacheKey)||readPrefetchedListingDetail(kind,id);
   if(cached){setRow(cached);setError(false);}else{setRow(undefined);setError(false);}
   Promise.resolve().then(()=>window.nargisListingData(kind,id,{signal:controller.signal}))
    .then(r=>{if(!controller.signal.aborted){if(r&&typeof r==='object')rememberListingDetail(detailCacheKey,r);setRow(r||null);setError(false);}})
