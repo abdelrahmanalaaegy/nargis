@@ -16,7 +16,7 @@ test('resident offers restore the matching list from a bounded in-memory cache',
 test('returning to offers paints cached rows before starting a background refresh',()=>{
  const effect=offers.slice(offers.indexOf('const requestKey=residentOffersCacheKey'),offers.indexOf('},[active,ready,refresh,areaVersion,query,cat,page]);'));
  assert.ok(effect.indexOf('const cached=readResidentOffersResult(requestKey)')<effect.indexOf('setFeed(old=>cached?'));
- assert.ok(effect.indexOf('setFeed(old=>cached?')<effect.indexOf('setTimeout('));
+ assert.ok(effect.indexOf('setFeed(old=>{if(cached)')<effect.indexOf('setTimeout('));
  assert.match(effect,/setFeed\(old=>cached\?/);
  assert.match(effect,/rememberResidentOffersResult\(requestKey,pageFeed\)/);
  assert.match(offers,/feed\.state==='loading'\?/);
@@ -436,13 +436,13 @@ test('activity hero keeps category artwork visible until the real cover image lo
  assert.match(store,/resident-store-photo-stack/);
  assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
  assert.match(store,/onLoad=\{\(\)=>setLoadedCoverSrc\(result\.photoCover\)\}/);
- assert.match(store,/resident-store-photo-stack.*is-loaded/);
+ assert.match(store,/resident-store-photo-stack/);\n assert.match(store,/coverLoaded\?' is-loaded'/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
 });
 test('resident store product pages append in place and remove the previous-page control',()=>{
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- assert.match(store,/appendUniqueStoreItems\(old\.items,data\.items\)/);
- assert.match(store,/appendUniqueStoreItems\(old\.items,base\.items\)/);
+ assert.match(store,/mergeResidentStorePages\(/);
+ assert.match(store,/readResidentStoreAggregate\(aggregateKey\)/);
  assert.match(store,/result\.hasMoreItems\?<div className="directory-pagination"><a className="btn" href=\{pageLink\(true,result\.itemPage\+1\)\}>نتائج أكثر<\/a>/);
  assert.doesNotMatch(store.match(/\{result\.hasMoreItems\?[\s\S]*?\n        <\/section>/)?.[0]||'',/السابق/);
 });
