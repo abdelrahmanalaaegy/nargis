@@ -1,9 +1,10 @@
 import {useEffect,useState} from 'react';
+import {createSharedRequestRegistry,normalizeRoleHomePreloadResult} from './role-home-feed-request.js';
 
 const roleHomeCache = new Map();
 let roleHomeRequestSequence = 0;
 const roleHomeRequestIds = new Map();
-const roleHomeInflight = new Map();
+const roleHomeInflight = createSharedRequestRegistry();
 const roleHomePrefetched = new Set();
 let roleHomeCacheEpoch = 0;
 const ROLE_HOME_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -16,10 +17,8 @@ const roleHomeKey = role => {
   return String(role || 'unknown') + '|' + identity;
 };
 function requestRoleHomeFeed(role,signal) {
-  const key=roleHomeKey(role),existing=roleHomeInflight.get(key);
-  if(existing)return existing.promise;
-  const epoch=roleHomeCacheEpoch;
-  const promise=Promise.resolve(window.nargisRoleHomeFeed(role,{signal})).then(result=>{
+  const key=roleHomeKey(role),epoch=roleHomeCacheEpoch;
+  return roleHomeInflight.request(key,signal,sharedSignal=>Promise.resolve(window.nargisRoleHomeFeed(role,{signal:sharedSignal})).then(result=>{
     if(epoch===roleHomeCacheEpoch&&roleHomeKey(role)===key&&result?.state==='ready'){
       const entry={at:Date.now(),value:result};
       roleHomeCache.set(key,entry);
@@ -27,9 +26,7 @@ function requestRoleHomeFeed(role,signal) {
       roleHomePrefetched.add(key);
     }
     return result;
-  }).finally(()=>{if(roleHomeInflight.get(key)?.promise===promise)roleHomeInflight.delete(key);});
-  roleHomeInflight.set(key,{promise});
-  return promise;
+  }));
 }
 export async function preloadRoleHomeFeed(role) {
   if(role!=='business'||typeof window==='undefined'||typeof window.nargisRoleHomeFeed!=='function')return {state:'skipped'};
@@ -50,7 +47,7 @@ export async function preloadRoleHomeFeed(role) {
       },ROLE_HOME_TIMEOUT_MS);
     });
     const value=await Promise.race([request,timeout]);
-    return {state:'ready',value,cached:false};
+    return normalizeRoleHomePreloadResult(value);
   } catch(error) {
     if(!timedOut&&(error?.name==='AbortError'||error?.code==='NARGIS_ABORTED'))return {state:'cancelled',error};
     return {state:'error',error:timedOut?Object.assign(new Error('FEED_TIMEOUT'),{code:'FEED_TIMEOUT'}):error};
