@@ -233,10 +233,6 @@ function AppShell({entryRole}={}) {
     return()=>{alive=false;window.removeEventListener('nargis-auth-changed',load);};
   },[role,legacyReady,merchantAuth]);
   useEffect(()=>{
-    if(role!=='business'||!legacyReady||merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'||routeHash!=='#mine')return;
-    void import('./role-home-feed.jsx').then(module=>module.preloadRoleHomeFeed('business')).catch(()=>{});
-  },[role,legacyReady,merchantAuth,merchantTerms.state,routeHash]);
-  useEffect(()=>{
     if(role!=='business')return;
     if(merchantAuth==='guest'||merchantTerms.state==='required'||merchantTerms.state==='error')merchantProfileRouteInitialized.current=false;
     if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){setMerchantProfile('checking');return;}
@@ -248,7 +244,14 @@ function AppShell({entryRole}={}) {
         // verified profile lookup. The shared inflight guard prevents duplicate reads.
         if(location.hash==='#mine'){
           const homeFeed=await import('./role-home-feed.jsx');
-          try { void homeFeed.preloadRoleHomeFeed('business').catch(() => {}); } catch {}
+          const reportPreloadFailure=error=>{
+            const detail={task:'business-home-prefetch',error};
+            window.dispatchEvent(new CustomEvent('nargis-background-task-error',{detail}));
+            console.error('[NARGIS background task] Business home prefetch failed',error);
+          };
+          void homeFeed.preloadRoleHomeFeed('business').then(result=>{
+            if(result?.state==='error')reportPreloadFailure(result.error);
+          },reportPreloadFailure);
         }
         const state=await window.nargisMerchantProfileStatus?.();
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
