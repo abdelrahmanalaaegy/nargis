@@ -9,8 +9,13 @@ const shell=fs.readFileSync('src/main.jsx','utf8');
 
 test('cover and search image inputs are part of the business create/edit form',()=>{
  assert.match(form,/business-activity-photos/);
- assert.match(form,/\["cover","صورة الكوفر","4:3"\]/);
- assert.match(form,/\["card","صورة النشاط في البحث","1:1"\]/);
+ assert.match(form,/width:1200,height:1200/);
+ assert.match(form,/width:800,height:800/);
+ assert.match(form,/مقاس مربع 1:1/);
+ assert.match(form,/ActivityPhotoField kind="cover"/);
+ assert.match(form,/ActivityPhotoField kind="card"/);
+ assert.match(form,/إلغاء اختيار الصورة/);
+ assert.match(form,/useActivityPhotoPreview/);
  assert.match(form,/encodeActivityPhoto\(photoFiles\[kind\],kind\)/);
  assert.match(form,/photos\}\);/);
  assert.match(api,/business\.activity_photos=\{\}/);
