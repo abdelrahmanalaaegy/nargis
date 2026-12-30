@@ -34,6 +34,19 @@ test('complete merchants reach the dashboard without hijacking other destination
   assert.equal(merchantProfileRouteDecision('complete', '#business/new'), null);
 });
 
+test('a resumed incomplete profile redirects away from dashboard routes', async () => {
+  const { merchantProfileRouteDecision } = await decisionModule;
+  assert.equal(merchantProfileRouteDecision('incomplete', '#merchant-terms'), '#profile');
+  assert.equal(merchantProfileRouteDecision('incomplete', '#merchant-terms', true), null);
+});
+
+test('legacy merchant home routes profile-required state to the direct form', () => {
+  const home = read('src/business-home-workspace.jsx');
+  assert.match(home, /feed\.state!=='profile-required'/);
+  assert.match(home, /location\.replace\('#profile'\)/);
+  assert.doesNotMatch(home, /استكمال البيانات/);
+});
+
 test('failed profile verification remains blocked and offers retry', () => {
   const main = read('src/main.jsx');
   assert.match(main, /تعذر التحقق من بيانات حسابك/);
