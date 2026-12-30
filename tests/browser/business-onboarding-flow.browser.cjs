@@ -90,11 +90,15 @@ async function waitForProfile(page) {
     try {
       await fresh.page.getByRole('heading', { name: 'شروط وأحكام التجار' }).waitFor({ timeout: 15000 });
       assert.equal(await fresh.page.locator('#main').evaluate(el => getComputedStyle(el).display), 'none', 'hidden legacy account content must not add blank page height under terms');
+      await fresh.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const termsBottom = await fresh.page.evaluate(() => ({ y: window.scrollY, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
+      assert.ok(Math.abs(termsBottom.y - termsBottom.max) <= 1, 'terms page must stop at its last content without hidden legacy-page overflow');
       const accept = fresh.page.getByRole('button', { name: 'موافق ومتابعة' });
       assert.equal(await accept.isDisabled(), true, 'consent must be explicit');
       await fresh.page.locator('.merchant-terms-consent input').check();
       await accept.click();
       await waitForProfile(fresh.page);
+      assert.equal(await fresh.page.evaluate(() => window.scrollY), 0, 'new profile page must open at the top');
       assert.equal(fresh.state.acceptCalls, 1);
       assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links a[href="#merchant-terms"]').count(), 1);
       assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links a[href="#account-requests/0"]').count(), 1);
