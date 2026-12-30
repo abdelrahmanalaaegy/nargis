@@ -102,7 +102,7 @@ async function waitForProfile(page) {
       assert.equal(fresh.state.acceptCalls, 1);
       assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links a[href="#merchant-terms"]').count(), 1);
       assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links a[href="#account-requests/0"]').count(), 1);
-      assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links #logout').count(), 1);
+      assert.equal(await fresh.page.locator('#main .merchant-profile-quick-links #logout-profile').count(), 1);
       assert.equal(await fresh.page.locator('#main .account-menu16:visible').count(), 0, 'account menu must stay hidden on the completion form');
 
       // Simulate a mobile keyboard shrinking the usable viewport while a field is focused.
