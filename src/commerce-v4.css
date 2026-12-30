@@ -474,3 +474,11 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
  position:static!important;inset:auto!important;align-self:flex-end;flex:0 0 28px;
  margin:0 8px 8px;width:28px;height:28px;min-height:28px;
 }
+
+
+/* Override the legacy 4:3 auto-height rule on activity detail covers. */
+.shell .resident-store-hero .resident-square-media>.resident-store-photo{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ aspect-ratio:auto!important;max-width:none!important;max-height:none!important;
+ object-fit:contain!important;object-position:center center!important;
+}
