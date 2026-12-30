@@ -248,7 +248,7 @@ function AppShell({entryRole}={}) {
         // verified profile lookup. The shared inflight guard prevents duplicate reads.
         if(location.hash==='#mine'){
           const homeFeed=await import('./role-home-feed.jsx');
-          void homeFeed.preloadRoleHomeFeed('business');
+          try { void homeFeed.preloadRoleHomeFeed('business').catch(() => {}); } catch {}
         }
         const state=await window.nargisMerchantProfileStatus?.();
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
