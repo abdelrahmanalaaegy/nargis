@@ -691,11 +691,11 @@ async function businessStartup(browser) {
     }
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
-    const profileToBusinessDelay = timing.businessesStartedAt - timing.profileRespondedAt;
+    const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
     assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated user lookup must complete first');
     assert.ok(timing.profileStartedAt >= timing.userRespondedAt, 'profile query must start after api.user resolves');
     assert.ok(timing.businessesStartedAt >= timing.userRespondedAt, 'business query must start after api.user resolves');
-    assert.ok(profileToBusinessDelay >= 0 && profileToBusinessDelay < 1000, 'businesses must start promptly after profile completion is verified; delay=' + profileToBusinessDelay + 'ms');
+    assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
     assert.ok(timing.profileRespondedAt > 0 && timing.businessesRespondedAt > 0, 'both startup resources must complete');
     assert.ok(elapsed >= 300, 'business startup timing must include delayed data requests');
     assert.ok(elapsed < 5000, 'business data should become visible promptly; elapsed=' + elapsed + 'ms');
@@ -703,7 +703,7 @@ async function businessStartup(browser) {
     assert.deepEqual(timing.forbiddenHosts, [], 'browser test must never contact Supabase Production or another host');
     process.stdout.write('PERF BUSINESS ' + JSON.stringify({
       userToBusinessDataMs: elapsed,
-      profileToBusinessDelayMs: profileToBusinessDelay,
+      profileBusinessesStartSkewMs: startSkew,
       profileRequestMs: timing.profileRespondedAt - timing.profileStartedAt,
       businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt
     }) + '\n');
