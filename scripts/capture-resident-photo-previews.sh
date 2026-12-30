@@ -16,7 +16,8 @@ for attempt in $(seq 1 36); do
         /*) asset_url="$PREVIEW_URL$asset" ;;
         *) asset_url="$PREVIEW_URL/$asset" ;;
       esac
-      if curl -fsS "$asset_url" 2>/dev/null | grep -q 'resident-square-media'; then
+      asset_content="$(curl -fsS "$asset_url" 2>/dev/null || true)"
+      if [[ "$asset_content" == *"resident-square-media"* ]]; then
         ready=1
         break
       fi
