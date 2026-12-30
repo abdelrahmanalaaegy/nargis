@@ -23,6 +23,15 @@ async function openMerchant(browser, { complete = false, accepted = true, profil
   const userId = '00000000-0000-4000-8000-000000000093';
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   await context.addInitScript(({ userId }) => {
+    window.__nargisBackgroundTaskErrors=[];
+    window.addEventListener('nargis-background-task-error',event=>{
+      const error=event.detail?.error;
+      window.__nargisBackgroundTaskErrors.push({
+        task:event.detail?.task||'unknown',
+        status:Number(error?.status||0),
+        message:String(error?.message||error||'')
+      });
+    });
     localStorage.setItem('nargis-demo', 'false');
     const claims = btoa(JSON.stringify({ iss: 'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1', ref: 'tvjghotcgsdzafnkeudn', sub: userId, session_id: '92000000-0000-4000-8000-000000000001' }));
     localStorage.setItem('nargis-session-v2', JSON.stringify({ access_token: 'e30.' + claims + '.synthetic-signature', refresh_token: 'synthetic-onboarding-refresh', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: userId, email: 'merchant-onboarding@example.invalid' } }));
@@ -197,6 +206,8 @@ async function waitForProfile(page) {
       assert.equal(await failed.page.locator('#main').evaluate(el => getComputedStyle(el).display), 'none');
       assert.equal(await failed.page.locator('#main .account-menu16:visible').count(), 0);
       assert.equal(await failed.page.locator('.merchant-terms-page button').count(), 1, 'retry must be available after profile status failure');
+      const preloadErrors=await failed.page.evaluate(()=>window.__nargisBackgroundTaskErrors||[]);
+      assert.ok(preloadErrors.some(item=>item.task==='business-home-prefetch'&&(item.status===503||item.message)), 'failed optional preload must be reported as a structured background error');
       assert.equal(failed.state.errors.length, 0, failed.state.errors.join(' | '));
     } finally { await failed.context.close(); }
 
