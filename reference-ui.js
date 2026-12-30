@@ -267,7 +267,8 @@ window.nargisListingPhotoV5=async function(kind,id,owner=false,{signal,forceRefr
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  if(!row)return null;
  const src=photoDataURL(row.image_b64);
- return src?{id:row.id,src,status:row.status,revision:row.review_revision}:null;
+ if(!src)throw Error('Invalid listing photo data');
+ return {id:row.id,src,status:row.status,revision:row.review_revision};
 };
 window.nargisPrepareListingPhotoV5=async file=>photoDataURL(await compressPhoto(file));
 window.nargisSaveListingPhotoV5=async function(kind,id,src){
