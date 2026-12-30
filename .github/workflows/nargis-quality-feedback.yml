@@ -1,7 +1,7 @@
 name: Nargis quality feedback isolated acceptance
 on:
   pull_request:
-    paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql','supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql','scripts/v10-quality-feedback-integration.sql','tests/rating-ux-contract.test.cjs','backend.js','n02.js','reference-ui.js','src/ratings.jsx','src/rating-feedback.jsx','src/main.jsx','src/business-home-workspace.jsx','src/business-workspace.jsx','src/merchant-redesign.css','src/control-routes.jsx','src/commerce-v4.css','tests/private-ratings.test.cjs','tests/rating-ux-contract.test.cjs','tests/merchant-guided-form.cjs','tests/resident-navigation-cache.test.cjs','src/resident-directory-workspace.jsx','src/resident-store-workspace.jsx','src/listing-photo-v5.jsx','src/business-photo-workspace.jsx','src/business-photo-workspace.css','src/business-activity-photos.css','tests/activity-dual-photo.test.cjs','tests/business-photos-in-activity-form.test.cjs','n03.js','tests/resident-offers-cache.test.cjs','tests/resident-search-quality.test.cjs']
+    paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql','supabase/migrations/20261227190000_nargis_rating_privacy_reports_v1.sql','scripts/v10-quality-feedback-integration.sql','tests/rating-ux-contract.test.cjs','backend.js','n02.js','reference-ui.js','src/ratings.jsx','src/rating-feedback.jsx','src/main.jsx','src/business-home-workspace.jsx','src/business-workspace.jsx','src/merchant-redesign.css','src/control-routes.jsx','src/commerce-v4.css','tests/private-ratings.test.cjs','tests/rating-ux-contract.test.cjs','tests/merchant-guided-form.cjs','tests/resident-navigation-cache.test.cjs','src/resident-directory-workspace.jsx','src/resident-store-workspace.jsx','src/listing-photo-v5.jsx','src/business-photo-workspace.jsx','src/business-photo-workspace.css','src/business-activity-photos.css','tests/activity-dual-photo.test.cjs','tests/business-photos-in-activity-form.test.cjs','n03.js','tests/resident-offers-cache.test.cjs','tests/resident-search-quality.test.cjs','src/resident-square-media.jsx','src/resident-catalog-shared.jsx','src/resident-related-cards.css','tests/resident-square-media.test.cjs','scripts/capture-resident-photo-previews.sh']
   push:
     branches: [integration/nargis-quality-v1]
     paths: ['.github/workflows/nargis-quality-feedback.yml','supabase/v5/008_quality_feedback.sql','supabase/migrations/20261211023019_nargis_quality_feedback_v1.sql','scripts/v10-quality-feedback-integration.sql','backend.js','src/ratings.jsx','src/rating-feedback.jsx','src/main.jsx','src/business-home-workspace.jsx','src/control-routes.jsx','src/commerce-v4.css','tests/private-ratings.test.cjs']
@@ -15,7 +15,7 @@ env:
 jobs:
   quality-feedback:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 22
     permissions:
       contents: read
     services:
@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install dependencies and run resident UI/runtime regression tests
-        run: npm ci && node --test tests/private-ratings.test.cjs tests/rating-ux-contract.test.cjs tests/merchant-guided-form.cjs tests/resident-offers-cache.test.cjs tests/resident-navigation-cache.test.cjs tests/resident-search-quality.test.cjs tests/activity-dual-photo.test.cjs tests/business-photos-in-activity-form.test.cjs
+        run: npm ci && node --test tests/private-ratings.test.cjs tests/rating-ux-contract.test.cjs tests/merchant-guided-form.cjs tests/resident-offers-cache.test.cjs tests/resident-navigation-cache.test.cjs tests/resident-search-quality.test.cjs tests/activity-dual-photo.test.cjs tests/business-photos-in-activity-form.test.cjs tests/resident-square-media.test.cjs
       - name: Build and validate all three Nargis application entries
         run: |
           set -euo pipefail
@@ -44,6 +44,20 @@ jobs:
           node --check dist/legacy-business.js
           node --check dist/legacy-control.js
           node --check dist/sw.js
+      - name: Install Chromium for mobile Preview screenshots
+        run: npx --yes playwright@1.56.1 install chromium --with-deps
+      - name: Capture real stored Resident photos at 360px and 390px
+        run: bash scripts/capture-resident-photo-previews.sh
+        env:
+          NARGIS_RESIDENT_PREVIEW_URL: https://fix-resident-inline-more-brand-photo-bg-v1.elnargis.pages.dev
+      - name: Save real-photo mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nargis-resident-real-photo-mobile-screenshots
+          path: artifacts/resident-photo-screenshots/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Prepare static transfer payload for the three isolated Pages projects
         run: |
           set -euo pipefail
