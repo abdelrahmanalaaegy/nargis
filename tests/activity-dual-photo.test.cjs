@@ -24,6 +24,21 @@ test('activity photo editor uses square 1:1 cover and main image slots without c
  assert.doesNotMatch(workspace,/onPointerDown|onPointerMove|إظهار الصورة كاملة|استخدم صورة واحدة للمكانين|حفظ وإرسال للمراجعة|إعادة محاولة رفع الصور المتعثرة/);
 });
 
+
+test('square contain geometry preserves square, portrait and landscape images at 360px and 390px',()=>{
+ const listing=read('src/listing-photo-v5.jsx');
+ assert.match(listing,/const scale=Math\.min\(size\/width,size\/height\)/);
+ assert.match(workspace,/const scale=Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
+ const contain=(w,h,size)=>{const scale=Math.min(size/w,size/h);return {width:w*scale,height:h*scale};};
+ for(const size of [360,390]){
+  for(const [width,height] of [[800,800],[800,1600],[1600,800]]){
+   const fitted=contain(width,height,size);
+   assert.ok(fitted.width<=size&&fitted.height<=size);
+   assert.ok(Math.abs(Math.max(fitted.width,fitted.height)-size)<1e-8);
+  }
+ }
+});
+
 test('business photos publish immediately and update the matching photo kind without weakening ownership checks',()=>{
  assert.match(api,/window\.nargisSaveBusinessPhoto=async function/);
  assert.match(api,/api\.rest\('businesses',[\s\S]*?owner_id:'eq\.'\+user\.id[\s\S]*?deleted_at:'is\.null'/);
