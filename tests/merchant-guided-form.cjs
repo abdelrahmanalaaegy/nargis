@@ -13,14 +13,15 @@ test('merchant home has no redundant inline add-activity action', () => {
   assert.match(styles, /\.merchant-header-add\{display:none!important\}/);
 });
 
-test('merchant activity form is split into four guided steps', () => {
+test('merchant activity form is one screen with required core fields and optional extras', () => {
   const form = read('src/business-workspace.jsx');
-  assert.match(form, /الخطوة "\+step\+" من 4/);
-  for (const step of [1, 2, 3, 4]) {
-    assert.match(form, new RegExp('data-step="' + step + '"'));
-  }
-  assert.match(form, /if\(step!==4\|\|saving\|\|partialSaved\)return/);
-  assert.match(form, /if\(editId\)moveStep\(index\+1\)/);
+  assert.doesNotMatch(form, /business-step-indicator|hidden={step!==/);
+  for (const step of [1, 2, 3, 4]) assert.match(form, new RegExp('data-step="' + step + '"'));
+  assert.match(form, /business-optional-details/);
+  assert.match(form, /business-contact-optional/);
+  assert.match(form, /if\(saving\|\|partialSaved\)return/);
+  assert.match(form, /name="contact_consent" required/);
+  assert.match(form, /public_phone:data\.business\.public_phone\|\|window\.nargisMerchantContactPhone/);
 });
 
 test('directory evidence stays automatic and is not exposed as a merchant field', () => {
