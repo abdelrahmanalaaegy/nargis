@@ -68,6 +68,9 @@ assert.equal(parsedPreview.hostname, 'fix-nargis-business-onboardi.nargis-busine
     assert.ok(screen.activities.some(value => value.includes('متجر البيت الجميل')));
     assert.equal(screen.loginPrompt, false, 'preview must open after the sign-in screen');
 
+    const dismissInstallOffer = page.getByRole('button', { name: 'مش دلوقتي' });
+    if (await dismissInstallOffer.isVisible().catch(() => false)) await dismissInstallOffer.click();
+
     await page.getByRole('button', { name: 'قيد المراجعة' }).click();
     assert.equal(await page.locator('.merchant-home-business').count(), 1, 'local demo filters should work');
     await page.getByRole('button', { name: 'الكل' }).click();
