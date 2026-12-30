@@ -105,17 +105,30 @@ function smartSearchRankV51(rows,q,fields=['name','description']){
  const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
  const aliases=personalInterestSearchTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
  return (rows||[]).map((row,index)=>{
-  const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' ');
+  const nameFields=fields.filter(field=>field==='name'||field==='title');
+  const descriptionFields=fields.filter(field=>!nameFields.includes(field));
+  const words=values=>values.flatMap(value=>value.split(' ').filter(Boolean));
+  const names=nameFields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean);
+  const descriptions=descriptionFields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean);
+  const nameWords=words(names),descriptionWords=words(descriptions);
   let score=0;
-  if(query&&values.some(value=>value===query))score+=120;
-  else if(query&&values.some(value=>value.startsWith(query)))score+=90;
-  else if(query&&joined.includes(query))score+=65;
-  const rowTokens=joined.split(' ').filter(Boolean);
+  if(query&&names.some(value=>value===query))score=1400;
+  else if(query&&nameWords.includes(query))score=1300;
+  else if(query&&nameWords.some(word=>word.startsWith(query)))score=1050;
+  else if(query&&names.some(value=>value.startsWith(query)))score=950;
+  else if(query&&query.length>=4&&nameWords.some(word=>personalInterestWithinOneEditV1(query,word)))score=820;
+  else if(query&&names.some(value=>value.includes(query)))score=650;
+  else if(query&&descriptions.some(value=>value===query||words([value]).includes(query)))score=520;
+  else if(query&&descriptionWords.some(word=>word.startsWith(query)))score=420;
+  else if(query&&descriptions.some(value=>value.includes(query)))score=300;
   for(const token of tokens){
-   if(joined.includes(token))score+=18;
-   else if(token.length>=4&&rowTokens.some(candidate=>candidate.length>=4&&personalInterestWithinOneEditV1(token,candidate)))score+=14;
+   if(nameWords.includes(token))score+=35;
+   else if(nameWords.some(word=>word.startsWith(token)))score+=22;
+   else if(token.length>=4&&nameWords.some(word=>personalInterestWithinOneEditV1(token,word)))score+=16;
+   else if(descriptionWords.includes(token))score+=8;
+   else if(descriptions.some(value=>value.includes(token)))score+=3;
   }
-  for(const alias of aliases)if(values.some(value=>value===alias||value.includes(alias)))score+=12;
+  for(const alias of aliases)if(names.some(value=>value===alias||value.includes(alias)))score+=10;
   return {row,index,score};
  }).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.row);
 }
