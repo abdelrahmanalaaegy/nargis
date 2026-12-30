@@ -577,6 +577,7 @@ async function businessStartup(browser) {
     userRespondedAt: 0,
     profileStartedAt: 0,
     businessesStartedAt: 0,
+    businessesRequestCount: 0,
     profileRespondedAt: 0,
     businessesRespondedAt: 0,
     forbiddenHosts: []
@@ -621,6 +622,7 @@ async function businessStartup(browser) {
       }]);
     }
     if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
+      timing.businessesRequestCount++;
       timing.businessesStartedAt ||= Date.now();
       await sleep(350);
       timing.businessesRespondedAt = Date.now();
@@ -696,6 +698,7 @@ async function businessStartup(browser) {
     assert.ok(timing.profileStartedAt >= timing.userRespondedAt, 'profile query must start after api.user resolves');
     assert.ok(timing.businessesStartedAt >= timing.userRespondedAt, 'business query must start after api.user resolves');
     assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
+    assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
     assert.ok(timing.profileRespondedAt > 0 && timing.businessesRespondedAt > 0, 'both startup resources must complete');
     assert.ok(elapsed >= 300, 'business startup timing must include delayed data requests');
     assert.ok(elapsed < 5000, 'business data should become visible promptly; elapsed=' + elapsed + 'ms');
