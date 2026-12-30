@@ -115,6 +115,29 @@ test('request runner publishes base results before extras and then completes', a
   assert.deepEqual(result, { ...initial, ...extras });
 });
 
+
+test('request runner does not start extras when onBase cancels the request', async () => {
+  const { createResidentDirectoryRequestGate, runResidentDirectoryRequest } = await loadRequestEngine();
+  const gate = createResidentDirectoryRequestGate();
+  const request = gate.begin();
+  let extrasStarted = false;
+  const result = await runResidentDirectoryRequest({
+    fetchPage: async () => ({
+      items: [],
+      loadExtras: async () => {
+        extrasStarted = true;
+        return { posts: [] };
+      }
+    }),
+    isCurrent: request.isCurrent,
+    signal: request.signal,
+    onBase: () => request.cancel()
+  });
+
+  assert.equal(result, null);
+  assert.equal(extrasStarted, false);
+});
+
 test('request runner ignores a late base response after cancellation', async () => {
   const { runResidentDirectoryRequest } = await loadRequestEngine();
   let resolvePage;
