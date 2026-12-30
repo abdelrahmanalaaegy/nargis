@@ -389,10 +389,11 @@ test('new listing uploads crop edge-to-edge and resident product/offer media use
  assert.match(commerce,/ux-listing-cover>\.listing-photo-v5\{display:block;width:100%;height:auto;aspect-ratio:1\/1\}/);
 });
 
-test('activity photo art stays visible until the approved image itself has loaded',()=>{
+test('activity photo art stays visible until the approved image loads without eager-loading offscreen fallbacks',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
  assert.match(main,/resident-business-photo-frame/);
- assert.match(main,/<ReferenceCategoryArt name=\{art\} loading="eager"/);
+ assert.match(main,/<ReferenceCategoryArt name=\{art\} loading=\{index<4\?'eager':'lazy'\}/);
+ assert.match(main,/decoding="async"/);
  assert.match(main,/onLoad=\{\(\)=>setPhotoLoaded\(true\)\}/);
  assert.match(main,/resident-business-photo-image.*photoLoaded\?' is-loaded'/);
  assert.doesNotMatch(main,/if\(!resolved\)return <span/);
