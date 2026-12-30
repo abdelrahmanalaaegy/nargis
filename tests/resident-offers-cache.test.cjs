@@ -446,3 +446,34 @@ test('resident store product pages append in place and remove the previous-page 
  assert.match(store,/result\.hasMoreItems\?<div className="directory-pagination"><a className="btn" href=\{pageLink\(true,result\.itemPage\+1\)\}>نتائج أكثر<\/a>/);
  assert.doesNotMatch(store.match(/\{result\.hasMoreItems\?[\s\S]*?\n        <\/section>/)?.[0]||'',/السابق/);
 });
+
+
+test('store cover placeholder fills the cover and distinguishes missing photos from failed image loads',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const css=fs.readFileSync('src/commerce-v4.css','utf8');
+ assert.match(store,/failedCoverSrc/);
+ assert.match(store,/تعذر تحميل صورة الغلاف/);
+ assert.match(store,/لا توجد صورة منشورة/);
+ assert.match(css,/resident-store-photo-stack>\.resident-store-photo\{height:100%!important;aspect-ratio:auto!important;object-fit:cover!important/);
+});
+
+test('store product pages restore the accumulated catalog after opening an item and returning',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/residentStoreAggregateCache/);
+ assert.match(store,/readResidentStoreAggregate\(aggregateKey\)/);
+ assert.match(store,/mergeResidentStorePages\(/);
+ assert.match(store,/rememberResidentStoreAggregate\(aggregateKey,merged\)/);
+});
+
+test('offers restore query, page and all appended results after opening an offer and returning',()=>{
+ assert.match(offers,/residentOffersSessionCache/);
+ assert.match(offers,/restoredSession\?\.feed/);
+ assert.match(offers,/rememberResidentOffersSession\(/);
+ assert.match(offers,/appendUniqueOffers\(old\.offers,pageFeed\.offers\)/);
+});
+
+test('activity offer photo has one square image box with no extra trailing area',()=>{
+ const css=fs.readFileSync('src/commerce-v4.css','utf8');
+ assert.match(css,/resident-store \.offers-grid>\.offer-card>\.offer-card-photo\.listing-photo-v5\{position:relative;display:block;width:100%;height:auto;min-height:0;aspect-ratio:1\/1;overflow:hidden\}/);
+ assert.match(css,/resident-store \.offers-grid>\.offer-card>\.offer-card-photo\.listing-photo-v5>img/);
+});
