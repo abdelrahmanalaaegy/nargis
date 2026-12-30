@@ -16,9 +16,10 @@ test('preview demo is enabled only on the exact Business PR alias over HTTPS', (
 
 test('preview demo intercepts Supabase fetches locally and rejects every write method', () => {
   const demo = read('business-preview-demo.js');
-  assert.match(demo, /url\.hostname !== 'tvjghotcgsdzafnkeudn\.supabase\.co'/);
+  assert.match(demo, /url\.hostname !== 'supabase\.co' && !url\.hostname\.endsWith\('\.supabase\.co'\)/);
   assert.match(demo, /new Response\('\[\]'/);
   assert.match(demo, /NARGIS_PREVIEW_READ_ONLY/);
+  assert.match(demo, /isolationPolicy\.content = "connect-src 'self';"/);
   assert.match(demo, /status: 403/);
   assert.match(demo, /window\.fetch = \(input, init = \{\}\)/);
 });
