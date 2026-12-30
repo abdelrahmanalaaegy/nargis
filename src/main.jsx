@@ -153,7 +153,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     load();return()=>controller.abort();
   },[businessId,index]);
   if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setResolved(true);}}/>;
-  if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"><ReferenceCategoryArt name={art}/></span>;
+  if(!resolved)return <span ref={card} className={className+' resident-business-photo-pending tone-'+(index%6+1)} aria-hidden="true"/>;
   return <span ref={card} className={className+' resident-business-photo-fallback tone-'+(index%6+1)}><ReferenceCategoryArt name={art}/></span>;
 }
 
@@ -208,10 +208,11 @@ function AppShell({entryRole}={}) {
     // Keep only the first-screen route on the startup path; discovery chunks stay on demand.
     void Promise.all([import('./resident-routes.jsx'),import('./resident-home-workspace.jsx')]).catch(()=>{});
     Promise.all([import('./resident-home.css'),import('./startup-community.css')]).then(()=>{if(!cancelled){performance.mark('nargis-resident-styles-ready');performance.measure('nargis-resident-react-shell-to-styles','nargis-react-shell-mounted','nargis-resident-styles-ready');setResidentStylesReady(true);}}).catch(()=>{if(!cancelled)setResidentStylesReady(true);});return()=>{cancelled=true;};},[role]);
-  useEffect(()=>{if(role!=='resident')return;let cancelled=false,directoryPromise=null,storePromise=null;
+  useEffect(()=>{if(role!=='resident')return;let cancelled=false,directoryPromise=null,storePromise=null,offersPromise=null;
     const warmDirectory=()=>directoryPromise||(directoryPromise=Promise.all([import('./resident-discovery-v2.css'),import('./resident-directory-workspace.jsx')]).then(()=>{if(!cancelled)setResidentDiscoveryStylesReady(true);}).catch(error=>{directoryPromise=null;throw error;}));
     const warmStore=()=>storePromise||(storePromise=import('./resident-store-workspace.jsx').catch(error=>{storePromise=null;throw error;}));
-    const warmFromIntent=event=>{const anchor=event.target?.closest?.('a[href]');if(!anchor)return;const href=anchor.getAttribute('href')||'';if(href==='#directory-ui')void warmDirectory().catch(()=>{});else if(href.startsWith('#store/'))void warmStore().catch(()=>{});};
+    const warmOffers=()=>offersPromise||(offersPromise=import('./resident-offers.jsx').catch(error=>{offersPromise=null;throw error;}));
+    const warmFromIntent=event=>{const anchor=event.target?.closest?.('a[href]');if(!anchor)return;const href=anchor.getAttribute('href')||'';if(href==='#directory-ui')void warmDirectory().catch(()=>{});else if(href.startsWith('#store/'))void warmStore().catch(()=>{});else if(href==='#offers-ui'||href==='#category/offers')void warmOffers().catch(()=>{});};
     document.addEventListener('pointerover',warmFromIntent,{passive:true});
     document.addEventListener('focusin',warmFromIntent);
     document.addEventListener('touchstart',warmFromIntent,{passive:true});
