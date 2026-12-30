@@ -8,10 +8,22 @@ mkdir -p "$OUT"
 ready=0
 for attempt in $(seq 1 36); do
   html="$(curl -LfsS "$PREVIEW_URL" 2>/dev/null || true)"
-  if [[ "$html" == *"/assets/"* ]]; then
-    ready=1
-    break
+  if [[ -n "$html" ]]; then
+    assets="$(printf '%s' "$html" | grep -oE '(src|href)="[^"]+\\.(js|css)(\\?[^"]*)?"' | cut -d '"' -f2 || true)"
+    for asset in $assets; do
+      case "$asset" in
+        http*) asset_url="$asset" ;;
+        /*) asset_url="$PREVIEW_URL$asset" ;;
+        *) asset_url="$PREVIEW_URL/$asset" ;;
+      esac
+      asset_content="$(curl -LfsS "$asset_url" 2>/dev/null || true)"
+      if [[ "$asset_content" == *"resident-square-media"* ]]; then
+        ready=1
+        break
+      fi
+    done
   fi
+  [[ "$ready" -eq 1 ]] && break
   sleep 10
 done
 
