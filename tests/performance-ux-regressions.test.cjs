@@ -17,7 +17,8 @@ test('offscreen category artwork uses native lazy loading and async decoding', (
 });
 
 test('directory search remains debounced and results remain paginated', () => {
-  assert.match(directory, /setTimeout\(\(\)=>window\.nargisDirectoryPage/);
+  assert.match(directory, /scheduleResidentDirectoryRequest\(\(\)=>\{/);
+  assert.match(directory, /fetchPage:\(\)=>window\.nargisDirectoryPage\(\{q,cat,sort,page,area,signal:request\.signal\}\)/);
   assert.match(directory, /const delay=q\.trim\(\)&&q!==previousQuery\.current\?400:0/);
   assert.match(directory, /result\.hasMore/);
 });
@@ -32,8 +33,10 @@ test('resident search fans out independent result sources concurrently', () => {
   assert.match(referenceUi, /const shops=await shopsPromise/);
   assert.match(referenceUi, /const loadExtras=async/);
   assert.match(referenceUi, /extrasState:'loading',loadExtras/);
-  assert.match(directory, /const \{loadExtras,\.\.\.initial\}=data/);
-  assert.match(directory, /return loadExtras\(\)\.then/);
+  assert.match(directory, /runResidentDirectoryRequest\(\{/);
+  assert.match(directory, /onBase:\(initial,hasExtras\)=>/);
+  assert.match(directory, /onComplete:\(complete\)=>/);
+  assert.match(directory, /mergeResidentDirectoryPage\(result,/);
   assert.match(directory, /result\.extrasState==='loading'/);
   assert.match(directory, /result\.extrasState==='error'/);
 });
