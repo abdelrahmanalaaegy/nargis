@@ -1,0 +1,39 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+test('preview demo is enabled only on the two exact Business Preview hosts over HTTPS', () => {
+  const html = read('business.html');
+  assert.match(html, /new Set\(\['fb042de0\.nargis-business\.pages\.dev','fix-nargis-business-onboarding-flow-v1\.nargis-business\.pages\.dev'\]\)/);
+  assert.match(html, /location\.protocol!=='https:'/);
+  assert.match(html, /window\.nargisBusinessPreviewDemo=true/);
+  assert.doesNotMatch(html, /\.nargis-business\.pages\.dev['"]/);
+});
+
+test('preview demo intercepts all Supabase traffic locally and rejects every write method', () => {
+  const html = read('business.html');
+  assert.match(html, /url\.hostname!=='tvjghotcgsdzafnkeudn\.supabase\.co'/);
+  assert.match(html, /new Response\('\[\]'/);
+  assert.match(html, /NARGIS_PREVIEW_READ_ONLY/);
+  assert.match(html, /status:403/);
+  assert.match(html, /window\.fetch=\(input,init=\{\}\)/);
+});
+
+test('merchant authentication, terms, and profile gates are bypassed only in explicit demo mode', () => {
+  const main = read('src/main.jsx');
+  assert.match(main, /window\.nargisBusinessPreviewDemo===true\?'authenticated':'checking'/);
+  assert.match(main, /window\.nargisBusinessPreviewDemo===true\?\{state:'accepted'/);
+  assert.match(main, /window\.nargisBusinessPreviewDemo===true\?'complete':'checking'/);
+  assert.match(main, /role!=='business'\|\|window\.nargisBusinessPreviewDemo===true\|\|!legacyReady/);
+});
+
+test('demo dashboard uses synthetic merchant records and never persists them to the role-home cache', () => {
+  const feed = read('src/role-home-feed.jsx');
+  assert.match(feed, /business\|preview-demo/);
+  assert.match(feed, /preview-demo-business-01/);
+  assert.match(feed, /preview-demo-business-02/);
+  assert.match(feed, /preview-demo-business-03/);
+  assert.match(feed, /result\?\.state==='ready'&&\!\(role==='business'&&window\.nargisBusinessPreviewDemo===true\)/);
+});
