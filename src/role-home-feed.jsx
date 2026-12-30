@@ -130,7 +130,8 @@ function useRoleHomeFeed(role,active,ready) {
     const refreshTask=window.nargisRefreshTaskStarted?.();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
-    Promise.race([requestRoleHomeFeed(role,controller.signal),timeout]).then(result=>{
+    const feedRequest=role==='business'?requestRoleHomeFeed(role,controller.signal):Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal}));
+    Promise.race([feedRequest,timeout]).then(result=>{
       if(role==='business')roleHomePrefetched.delete(key);
       if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
       if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)window.nargisStageRefresh?.(()=>setFeed(result));
