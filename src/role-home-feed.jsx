@@ -38,7 +38,7 @@ function requestRoleHomeFeed(role,signal) {
   return promise;
 }
 export function preloadRoleHomeFeed(role) {
-  if(role!=='business'||typeof window==='undefined'||typeof window.nargisRoleHomeFeed!=='function')return Promise.resolve(null);
+  if(role!=='business'||typeof window==='undefined'||(typeof window.nargisRoleHomeFeed!=='function'&&window.nargisBusinessPreviewDemo!==true))return Promise.resolve(null);
   const key=roleHomeKey(role),cached=roleHomeCache.get(key);
   if(cached&&Date.now()-cached.at<5000){roleHomePrefetched.add(key);return Promise.resolve(cached.value);}
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ROLE_HOME_TIMEOUT_MS);
@@ -129,7 +129,7 @@ function useRoleHomeFeed(role,active,ready) {
   useEffect(()=>{
     if(!active||!ready)return;
     const key=roleHomeKey(role),cached=roleHomeCache.get(key)||(role==='business'?readRoleHomePersistentCache(key):null);
-    if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
+    if(typeof window.nargisRoleHomeFeed!=='function'&&!(role==='business'&&window.nargisBusinessPreviewDemo===true)){setFeed({state:'error'});return;}
     if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
     if(role==='business'&&roleHomePrefetched.has(key)&&cached){roleHomePrefetched.delete(key);return;}
     let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
