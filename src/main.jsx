@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
-import {preloadRoleHomeFeed} from './role-home-feed.jsx';
+
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -233,7 +233,7 @@ function AppShell({entryRole}={}) {
   },[role,legacyReady,merchantAuth]);
   useEffect(()=>{
     if(role!=='business'||!legacyReady||merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'||routeHash!=='#mine')return;
-    void preloadRoleHomeFeed('business').catch(()=>{});
+    void import('./role-home-feed.jsx').then(module=>module.preloadRoleHomeFeed('business')).catch(()=>{});
   },[role,legacyReady,merchantAuth,merchantTerms.state,routeHash]);
   useEffect(()=>{
     if(role!=='business')return;
