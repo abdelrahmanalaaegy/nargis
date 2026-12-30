@@ -98,7 +98,8 @@ test('loading another discovery page preserves prior cards and appends unique ro
  assert.match(directory,/import \{createResidentDirectoryRequestGate,mergeResidentDirectoryPage,runResidentDirectoryRequest,scheduleResidentDirectoryRequest\}/);
  assert.match(directory,/mergeResidentDirectoryPage\(result,/);
  assert.match(request,/export function mergeResidentDirectoryPage\(previous,next\)/);
- assert.match(directory,/old\.state==='ready'&&old\.scopeKey===scopeKey&&page>old\.page/);
+ assert.match(directory,/setResult\(old=>old\.state==='ready'/);
+ assert.match(directory,/result\.state==='ready'&&result\.scopeKey===scopeKey&&Number\(result\.page\)===page/);
  assert.match(directory,/disabled=\{result\.refreshing\|\|result\.extrasState==='loading'\}/);
 });
 
@@ -368,10 +369,11 @@ test('product detail cards prefill the detail cache before route navigation',()=
  assert.match(store,/primeListingDetail\('product',item\.id/);
 });
 
-test('listing photo failures are not cached as confirmed missing photos and pending cards show a fallback',()=>{
+test('listing photo failures are not cached as missing photos and pending cards use a neutral skeleton',()=>{
  assert.match(listingPhotos,/setPhoto\(\{key,src:''\}\);setResolved\(true\);/);
  assert.doesNotMatch(listingPhotos,/rememberListingPhoto\(key,''\)/);
- assert.match(listingPhotos,/listing-photo-placeholder/);
+ assert.match(listingPhotos,/listing-photo-pending/);
+ assert.doesNotMatch(listingPhotos,/listing-photo-placeholder/);
  const runtime=fs.readFileSync('reference-ui.js','utf8');
  assert.match(runtime,/if\(!src\)throw Error\('Invalid listing photo data'\)/);
 });
@@ -388,7 +390,7 @@ test('activity cards show neutral skeletons while approved photos load',()=>{
   const main=fs.readFileSync('src/main.jsx','utf8');
   assert.match(main,/hasPhoto\?<><span className=\{'resident-business-photo-skeleton'/);
   assert.match(main,/showCategoryArt\?<ReferenceCategoryArt/);
-  assert.match(photos,/rootMargin:'600px'/);
+  assert.match(listingPhotos,/rootMargin:'600px'/);
  });
 
 

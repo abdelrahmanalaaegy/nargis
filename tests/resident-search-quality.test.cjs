@@ -7,6 +7,7 @@ const runtime=fs.readFileSync('n03.js','utf8');
 const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
 const shell=fs.readFileSync('src/main.jsx','utf8');
 const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
 const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
 const css=fs.readFileSync('src/commerce-v4.css','utf8');
 const rankStart=runtime.indexOf('function smartSearchRankV51(');
