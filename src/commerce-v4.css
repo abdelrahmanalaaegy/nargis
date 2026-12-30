@@ -353,3 +353,15 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 /* Pending business photos keep a meaningful visual surface while the approved image is prefetched. */
 .resident-business-photo-pending{display:grid;place-items:center;overflow:hidden;background:#f5f1ec}
 .resident-business-photo-pending .lock-category-image{display:block;width:100%;height:100%;object-fit:cover;opacity:.78}
+
+
+/* Resident listing media: keep product and offer imagery square from list to detail. */
+.listing-photo-placeholder{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.listing-photo-placeholder .lock-category-image{display:block;width:100%;height:100%;object-fit:contain}
+.listing-photo-pending{position:absolute;inset:0;background:transparent;pointer-events:none}
+.offer-card-photo.listing-photo-v5{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1/1}
+.ux-listing-cover>.listing-photo-v5{display:block;width:100%;height:auto;aspect-ratio:1/1}
+.shell .resident-offers .offer-card-photo{height:auto;min-height:0;width:100%;aspect-ratio:1/1}
+.resident-store .offers-grid>.offer-card>.offer-card-photo.listing-photo-v5{height:auto;min-height:0;aspect-ratio:1/1}
+.shell .resident-store-item-icon{height:auto;min-height:0;aspect-ratio:1/1}
+.shell .resident-store-item-icon>.listing-photo-v5{height:100%;aspect-ratio:1/1}
