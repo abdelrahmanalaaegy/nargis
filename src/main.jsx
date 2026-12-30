@@ -260,7 +260,7 @@ function AppShell({entryRole}={}) {
     const legacyMain=document.getElementById('main');
     if(legacyMain){legacyMain.style.visibility='';legacyMain.style.display=merchantAuth==='checking'||merchantTermsGate||merchantProfileLocked||merchantProfileRouting||(merchantAuth==='guest'&&!merchantAuthRoute)?'none':'';}
     if(merchantAuth==='guest'&&!merchantAuthRoute){location.replace('#account');setRouteHash('#account');}
-  },[role,merchantAuth,merchantAuthRoute,merchantTermsGate]);
+  },[role,merchantAuth,merchantAuthRoute,merchantTermsGate,merchantProfileLocked,merchantProfileRouting]);
   useEffect(()=>{if(role==='business')window.scrollTo(0,0);},[role,routeHash]);
   useEffect(() => {
     const updateCurrent = () => {
