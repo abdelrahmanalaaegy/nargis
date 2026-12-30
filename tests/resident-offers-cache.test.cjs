@@ -378,8 +378,8 @@ test('listing photo failures are not cached as missing photos and pending cards 
  assert.match(runtime,/if\(!src\)throw Error\('Invalid listing photo data'\)/);
 });
 
-test('new listing uploads crop edge-to-edge and resident product/offer media uses square frames',()=>{
- assert.match(listingPhotos,/const scale=Math\.max\(size\/width,size\/height\)/);
+test('new listing uploads preserve full image content and resident product/offer media uses square frames',()=>{
+ assert.match(listingPhotos,/const scale=Math\.min\(size\/width,size\/height\)/);
  assert.doesNotMatch(listingPhotos,/size\*\.045/);
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(commerce,/offer-card-photo\.listing-photo-v5\{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1\/1\}/);
@@ -413,11 +413,12 @@ test('resident directory keeps inline load-more and has no previous-page control
  assert.doesNotMatch(directoryWorkspace,/السابق/);
 });
 
-test('resident listing photo surfaces and new image canvases retain their original white treatment',()=>{
+test('resident listing photo surfaces use the approved soft square contain treatment',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
- assert.doesNotMatch(commerce,/background-color:#f7eaf8/);
+ assert.match(commerce,/Unified resident media[\s\S]*aspect-ratio:1\/1/);
+ assert.match(commerce,/object-fit:contain!important/);
  const photo=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
- assert.match(photo,/ctx\.fillStyle='#fff'/);
+ assert.match(photo,/ctx\.fillStyle='#f7eaf8'/);
 });
 
 test('activity hero image and category fallback are prioritized on first open',()=>{
@@ -445,13 +446,14 @@ test('resident store product pages append in place and remove the previous-page 
 });
 
 
-test('store cover placeholder fills the cover and distinguishes missing photos from failed image loads',()=>{
+test('store cover uses square category fallback and removes empty-photo messaging',()=>{
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  const css=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(store,/failedCoverSrc/);
- assert.match(store,/تعذر تحميل صورة الغلاف/);
- assert.match(store,/لا توجد صورة منشورة/);
- assert.match(css,/resident-store-photo-stack>\.resident-store-photo\{height:100%!important;aspect-ratio:auto!important;object-fit:cover!important/);
+ assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
+ assert.doesNotMatch(store,/لا توجد صورة منشورة/);
+ assert.match(css,/Unified resident media[\s\S]*resident-store-photo-stack[\s\S]*aspect-ratio:1\/1/);
+ assert.match(css,/object-fit:contain!important/);
 });
 
 test('store product pages restore the accumulated catalog after opening an item and returning',()=>{

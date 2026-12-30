@@ -46,7 +46,7 @@ test('dedicated business photo workspace stylesheet contains only active compone
  assert.match(styles,/\.activity-photo-slot/);
  assert.match(styles,/\.activity-photo-file-picker/);
  assert.match(styles,/\.activity-photo-source/);
- assert.match(styles,/aspect-ratio:1\\/1/);
+ assert.match(styles,new RegExp('aspect-ratio:1/1'));
  assert.match(styles,/object-fit:contain/);
  assert.doesNotMatch(styles,/activity-photo-current|activity-photo-upload|activity-photo-controls|activity-photo-crop-hint|activity-photo-blur|activity-photo-editors|activity-photo-separate/);
 });
