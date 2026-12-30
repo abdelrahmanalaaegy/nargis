@@ -32,8 +32,8 @@ assert.equal(parsedPreview.hostname, 'fix-nargis-business-onboardi.nargis-busine
 
   try {
     await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await page.waitForFunction(() => window.nargisBusinessPreviewDemo === true, { timeout: 15000 });
-    await page.waitForFunction(() => document.querySelectorAll('.merchant-home-business').length === 3, { timeout: 20000 });
+    await page.waitForFunction(() => window.nargisBusinessPreviewDemo === true, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('.merchant-home-business').length === 3, null, { timeout: 20000 });
 
     const screen = await page.evaluate(() => ({
       role: document.body.dataset.appRole,
