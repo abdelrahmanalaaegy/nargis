@@ -38,6 +38,7 @@ export async function runResidentDirectoryRequest({fetchPage,isCurrent,signal,on
   if(!isCurrent()||signal?.aborted||!data)return null;
   const {loadExtras,...initial}=data;
   onBase?.(initial,typeof loadExtras==='function');
+  if(!isCurrent()||signal?.aborted)return null;
   if(typeof loadExtras!=='function')return initial;
   const extras=await loadExtras({signal});
   if(!isCurrent()||signal?.aborted||!extras)return null;
