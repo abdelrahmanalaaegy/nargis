@@ -84,4 +84,5 @@ test('terms screen removes hidden legacy content from layout and resets route sc
   assert.match(main, /window\.scrollTo\(0,0\)/);
   assert.match(main, /merchantTermsGate,merchantProfileLocked,merchantProfileRouting/);
   assert.match(main, /merchantAuth==='guest'\|\|merchantTerms\.state==='required'\|\|merchantTerms\.state==='error'/);
+  assert.match(main, /else\{legacyMain\.style\.display='';legacyMain\.style\.visibility=merchantAuth==='checking'/);
 });
