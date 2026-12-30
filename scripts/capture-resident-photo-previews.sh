@@ -9,7 +9,7 @@ ready=0
 for attempt in $(seq 1 36); do
   html="$(curl -LfsS "$PREVIEW_URL" 2>/dev/null || true)"
   if [[ -n "$html" ]]; then
-    assets="$(printf '%s' "$html" | grep -oE '(src|href)="[^"]+\\.(js|css)(\\?[^"]*)?"' | cut -d '"' -f2 || true)"
+    assets="$(printf '%s' "$html" | grep -oE '(src|href)="[^"]+\.(js|css)(\?[^"]*)?"' | cut -d '"' -f2 || true)"
     for asset in $assets; do
       case "$asset" in
         http*) asset_url="$asset" ;;
