@@ -712,11 +712,13 @@ async function businessStartup(browser) {
     assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated api.user lookup must complete');
     assert.ok(earlyProfile, 'sessionUser dashboard prefetch must issue its distinct profile query');
     assert.ok(verifiedProfile, 'api.user profile-status check must issue its distinct profile query');
-    assert.ok(earlyProfile.startedAt > 0 && earlyProfile.respondedAt > earlyProfile.startedAt, 'sessionUser profile prefetch must complete');
+    assert.ok(earlyProfile.startedAt > 0 && earlyProfile.startedAt < timing.userRespondedAt, 'sessionUser profile prefetch must start independently before /auth/v1/user resolves');
+    assert.ok(earlyProfile.respondedAt > earlyProfile.startedAt, 'sessionUser profile prefetch must complete');
     assert.ok(earlyProfile.userId && earlyProfile.userId === earlyProfile.tokenSubject, 'early profile query id must match the authenticated JWT sub');
     assert.ok(verifiedProfile.startedAt >= timing.userRespondedAt, 'api.user profile-status query must start only after /auth/v1/user resolves');
     assert.ok(verifiedProfile.userId && verifiedProfile.userId === verifiedProfile.tokenSubject, 'api.user profile query id must match the authenticated JWT sub');
     assert.ok(timing.businessesStartedAt > 0 && timing.businessesStartedAt < timing.businessesRespondedAt, 'businesses prefetch must complete');
+    assert.ok(timing.businessesUserId && timing.businessesTokenSubject, 'businesses prefetch must carry an owner_id and authenticated JWT');
     assert.equal(timing.businessesUserId, timing.businessesTokenSubject, 'businesses owner_id must match the authenticated JWT sub');
     const startSkew = Math.abs(earlyProfile.startedAt - timing.businessesStartedAt);
     assert.ok(startSkew < 150, 'sessionUser profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
