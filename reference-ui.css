@@ -191,3 +191,9 @@ body:has(.video-sheet[open]){overflow:hidden}
 
 /* Collapse the unused header-actions slot on the merchant Google sign-in view. */
 body[data-app-role="business"][data-merchant-auth-view="auth"] #ref-head-actions:empty{display:none}
+
+/* Merchant onboarding: keep account actions available without reopening the account menu. */
+#main[data-account-view="profile"] .account-menu16{display:none!important}
+#main[data-account-view="profile"] .merchant-profile-quick-links{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid #e5e7eb}
+#main[data-account-view="profile"] .merchant-profile-quick-links a{color:#9a3412;font-weight:700;text-decoration:none;padding:8px 0}
+#main[data-account-view="profile"] .merchant-profile-quick-links .btn{width:100%}
