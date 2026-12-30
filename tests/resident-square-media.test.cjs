@@ -25,6 +25,7 @@ test('square images and category fallbacks fill the frame, contain, and stay cen
  assert.match(css,/max-height:none!important/);
  assert.match(css,/object-fit:contain!important;object-position:center center!important/);
  assert.match(css,/\.shell \.resident-square-media>\.lock-category-image/);
+ assert.match(css,/\.shell \.resident-store-hero \.resident-square-media>\.resident-store-photo\{[\s\S]*height:100%!important[\s\S]*object-position:center center!important/);
 });
 
 test('store favorite and share actions are outside the image frame',()=>{
