@@ -23,6 +23,7 @@ test('activity photo editor uses square 1:1 cover and main image slots without c
  assert.match(workspace,/useExternalAsCover=kind==='cover'&&!data\.approved\?\.cover&&!!data\.approved\?\.card/);
  assert.match(workspace,/useExternalAsCover\?data\.approved\.card:null/);
  assert.match(workspace,/style=\{\{aspectRatio:'1 \/ 1'\}\}/);
+ assert.ok(workspace.indexOf('<PhotoSlot kind="card"')<workspace.indexOf('<PhotoSlot kind="cover"'));
  assert.match(workspace,/تم حفظ الصورة ونشرها مباشرة/);
  assert.doesNotMatch(workspace,/onPointerDown|onPointerMove|إظهار الصورة كاملة|استخدم صورة واحدة للمكانين|حفظ وإرسال للمراجعة|إعادة محاولة رفع الصور المتعثرة/);
 });
