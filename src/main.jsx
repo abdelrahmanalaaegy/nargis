@@ -15,6 +15,7 @@ import './visual-lock-inner.css';
 import {installNavigation,restoreNavigationPosition} from './navigation-core.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
+import {ResidentSquareMedia} from './resident-square-media.jsx';
 if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
 class RouteChunkBoundary extends React.Component {
   constructor(props){super(props);this.state={failed:false};}
@@ -155,9 +156,9 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   },[businessId,index]);
   const hasPhoto=photo?.id===businessId&&!!photo.src;
   const showCategoryArt=resolved&&!hasPhoto;
-  return <span ref={card} className={className+' resident-business-photo-frame tone-'+(index%6+1)+(hasPhoto?' has-approved-photo':'')+(showCategoryArt?' resident-business-photo-fallback':'')} aria-hidden="true">
-    {hasPhoto?<><span className={'resident-business-photo-skeleton'+(photoLoaded?' is-hidden':'')}/><img className={'resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')+(photoLoaded?' is-loaded':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onLoad={()=>{approvedBusinessPhotoLoaded.add(String(businessId));setPhotoLoaded(true);}} onError={()=>{approvedBusinessPhotoLoaded.delete(String(businessId));approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setPhotoLoaded(false);setResolved(true);}}/></>:showCategoryArt?<ReferenceCategoryArt name={art} loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'auto'}/>:<span className="resident-business-photo-skeleton"/>}
-  </span>;
+  return <ResidentSquareMedia ref={card} className={className+' resident-business-photo-frame tone-'+(index%6+1)+(hasPhoto?' has-approved-photo':'')+(showCategoryArt?' resident-business-photo-fallback':'')} aria-hidden="true">
+    {hasPhoto?<><span className={'resident-business-photo-skeleton'+(photoLoaded?' is-hidden':'')}/><img className={'resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')+(photoLoaded?' is-loaded':'')} src={photo.src} alt="" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onLoad={()=>{approvedBusinessPhotoLoaded.add(String(businessId));setPhotoLoaded(true);}} onError={()=>{approvedBusinessPhotoLoaded.delete(String(businessId));approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setPhotoLoaded(false);setResolved(true);}}/></>:showCategoryArt?<ReferenceCategoryArt name={art} loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'auto'}/>:<span className="resident-business-photo-skeleton"/>}
+  </ResidentSquareMedia>;
 }
 
 function ContentSkeleton({kind='card'}) {
