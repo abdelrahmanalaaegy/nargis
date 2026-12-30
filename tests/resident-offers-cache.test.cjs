@@ -400,3 +400,30 @@ test('related activity cards prime the resident activity snapshot before navigat
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  assert.match(store,/rememberResidentStoreCard\(row\)/);
 });
+
+
+test('offers load more appends unique pages in place and removes backward pagination',()=>{
+ assert.match(offers,/residentOffersScopeKey\(query,cat,area\)/);
+ assert.match(offers,/appendUniqueOffers\(old\.offers,pageFeed\.offers\)/);
+ assert.match(offers,/loadingMore\?\'جاري تحميل نتائج أكثر…\':\'نتائج أكثر\'/);
+ assert.doesNotMatch(offers,/السابق/);
+});
+
+test('resident directory keeps inline load-more and has no previous-page control',()=>{
+ assert.match(directoryWorkspace,/result\.hasMore&&page<100/);
+ assert.match(directoryWorkspace,/نتائج أكثر/);
+ assert.doesNotMatch(directoryWorkspace,/السابق/);
+});
+
+test('resident listing image surfaces and transparent upload canvas use the brand lavender tint',()=>{
+ const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
+ assert.match(commerce,/\.listing-photo-v5,[\\s\\S]*background-color:#f7eaf8/);
+ const photo=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(photo,/ctx\.fillStyle='#f7eaf8'/);
+});
+
+test('activity without a published cover uses category artwork after its record is ready',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/resident-store-photo-fallback"><ReferenceCategoryArt name="store"\/>/);
+ assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
+});
