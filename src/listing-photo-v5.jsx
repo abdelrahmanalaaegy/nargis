@@ -66,7 +66,7 @@ export async function prepareSquareListingPhoto(file){
   const qualities=[.84,.68,.52,.36];
   for(const size of sizes){
    canvas.width=size;canvas.height=size;
-   ctx.fillStyle='#f7eaf8';ctx.fillRect(0,0,size,size);
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
    const scale=Math.max(size/width,size/height);
    const drawWidth=Math.max(1,width*scale),drawHeight=Math.max(1,height*scale);
    ctx.drawImage(source,(size-drawWidth)/2,(size-drawHeight)/2,drawWidth,drawHeight);

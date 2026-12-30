@@ -111,11 +111,13 @@ test('resident routes show page-shaped fallbacks instead of a flower loader befo
  assert.match(routes,/fallback=\{<main className="smart-page listing-detail"/);
 });
 
-test('business photos are prefetched earlier and decoded before replacing their stable placeholders',()=>{
+test('business photos are exposed immediately when their approved URL resolves without waiting for image decode',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
  const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
  assert.match(main,/rootMargin:'700px'/);
- assert.match(main,/await image\.decode\(\)/);
+ assert.doesNotMatch(main,/await image\.decode\(\)/);
+ assert.match(main,/if\(value\?\.src\)rememberApprovedBusinessPhoto\(businessId,value\);\s*setPhoto\(value\?\.src\?\{id:businessId,\.\.\.value\}:null\);setResolved\(true\);/);
+ assert.match(main,/function ReferenceCategoryArt\(\{name,loading='lazy',fetchPriority\}\)/);
  assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending/);
  assert.doesNotMatch(main.match(/if\(!resolved\)return <span[^;]+;/)?.[0]||'',/ReferenceCategoryArt/);
  assert.match(photos,/rootMargin:'600px'/);
@@ -415,11 +417,17 @@ test('resident directory keeps inline load-more and has no previous-page control
  assert.doesNotMatch(directoryWorkspace,/السابق/);
 });
 
-test('resident listing image surfaces and transparent upload canvas use the brand lavender tint',()=>{
+test('resident listing photo surfaces and new image canvases retain their original white treatment',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
- assert.ok(commerce.includes('.listing-photo-v5,')&&commerce.includes('background-color:#f7eaf8'));
+ assert.doesNotMatch(commerce,/background-color:#f7eaf8/);
  const photo=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
- assert.match(photo,/ctx\.fillStyle='#f7eaf8'/);
+ assert.match(photo,/ctx\.fillStyle='#fff'/);
+});
+
+test('activity hero image and category fallback are prioritized on first open',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/loading="eager" fetchPriority="high" decoding="async"/);
+ assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
 });
 
 test('activity without a published cover uses category artwork after its record is ready',()=>{

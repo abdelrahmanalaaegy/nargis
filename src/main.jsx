@@ -108,7 +108,7 @@ function BrandLock({role,large=false}) {
  const app=applications[role];
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
-function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading="lazy" decoding="async"/>;}
+function ReferenceCategoryArt({name,loading='lazy',fetchPriority}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading={loading} fetchPriority={fetchPriority} decoding={loading==='eager'?'sync':'async'}/>;}
 const approvedBusinessPhotoCache=new Map();
 const APPROVED_BUSINESS_PHOTO_TTL_MS=120000,APPROVED_BUSINESS_PHOTO_MAX=100;
 function readApprovedBusinessPhoto(id){
@@ -144,10 +144,10 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     setResolved(false);
     if(typeof window.nargisApprovedBusinessPhoto!=='function'){setResolved(true);return;}
     const target=card.current;if(!target)return;const controller=new AbortController();
-    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(async value=>{
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(value=>{
       if(controller.signal.aborted)return;
-      if(value?.src){const image=new Image();image.src=value.src;try{await image.decode();}catch{}}
-      if(!controller.signal.aborted){if(value?.src)rememberApprovedBusinessPhoto(businessId,value);setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);}
+      if(value?.src)rememberApprovedBusinessPhoto(businessId,value);
+      setPhoto(value?.src?{id:businessId,...value}:null);setResolved(true);
     }).catch(()=>{if(!controller.signal.aborted)setResolved(true);});
     if(index>=4&&'IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'700px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
     load();return()=>controller.abort();

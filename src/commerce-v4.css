@@ -366,11 +366,3 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .shell .resident-store-item-icon{height:auto;min-height:0;aspect-ratio:1/1}
 .shell .resident-store-item-icon>.listing-photo-v5{height:100%;aspect-ratio:1/1}
 
-
-/* Resident media surfaces use a quiet identity tint instead of stark white. */
-body[data-app-role=resident] .listing-photo-v5,
-body[data-app-role=resident] .listing-photo-placeholder,
-body[data-app-role=resident] .resident-store-photo-fallback,
-body[data-app-role=resident] .resident-store-photo-pending,
-body[data-app-role=resident] .resident-business-photo-pending,
-body[data-app-role=resident] .resident-business-photo-fallback{background-color:#f7eaf8}
