@@ -5,6 +5,6 @@ export function merchantProfileRouteDecision(state, hash, allowSupportRoutes = f
     if (allowSupportRoutes && (route.startsWith('#merchant-terms') || route.startsWith('#account-requests'))) return null;
     return '#profile';
   }
-  if (state === 'complete' && !allowSupportRoutes && (route === '#profile' || route === '#account')) return '#mine';
+  if (state === 'complete' && !allowSupportRoutes && route !== '#mine') return '#mine';
   return null;
 }
