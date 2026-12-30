@@ -11,16 +11,22 @@ const ROLE_HOME_STORAGE_PREFIX = 'nargis:role-home-feed:v1:';
 const ROLE_HOME_TIMEOUT_MS = 22000;
 const ADMIN_REVIEW_TIMEOUT_MS = 10000;
 const roleHomeKey = role => {
+  if(role==='business'&&window.nargisBusinessPreviewDemo===true)return 'business|preview-demo';
   let identity = 'anon';
   try { identity = window.nargisIdentityKey?.() || identity; } catch {}
   return String(role || 'unknown') + '|' + identity;
 };
 function requestRoleHomeFeed(role,signal) {
+  if(role==='business'&&window.nargisBusinessPreviewDemo===true)return Promise.resolve({state:'ready',demo:true,complianceIssues:[],compliancePending:false,complianceError:false,businesses:[
+    {id:'preview-demo-business-01',name:'مخبز النرجس التجريبي',area:'النرجس 1',category:'مأكولات ومشروبات',status:'approved',paused:false,deletedAt:null},
+    {id:'preview-demo-business-02',name:'زهرة النرجس للخدمات',area:'النرجس 2',category:'خدمات',status:'pending',paused:false,deletedAt:null},
+    {id:'preview-demo-business-03',name:'متجر البيت الجميل',area:'النرجس 1',category:'متاجر',status:'approved',paused:true,deletedAt:null}
+  ]});
   const key=roleHomeKey(role),existing=roleHomeInflight.get(key);
   if(existing)return existing.promise;
   const epoch=roleHomeCacheEpoch;
   const promise=Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal})).then(result=>{
-    if(epoch===roleHomeCacheEpoch&&roleHomeKey(role)===key&&result?.state==='ready'){
+    if(epoch===roleHomeCacheEpoch&&roleHomeKey(role)===key&&result?.state==='ready'&&!(role==='business'&&window.nargisBusinessPreviewDemo===true)){
       const entry={at:Date.now(),value:result};
       roleHomeCache.set(key,entry);
       if(role==='business')writeRoleHomePersistentCache(key,result);
