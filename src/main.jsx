@@ -171,9 +171,9 @@ function AppShell({entryRole}={}) {
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
   useEffect(()=>{if(role!=='business')return;
-    // Warm the merchant route and dashboard modules while auth/terms are checked.
-    // These imports load code only; data reads begin when the hidden route mounts.
-    Promise.all([import('./business-routes.jsx'),import('./business-home-workspace.jsx')]).catch(()=>{});
+    // Warm the exact lazy home component promise before profile verification finishes.
+    // This loads code only; the feed request still starts when the hidden dashboard mounts.
+    import('./business-routes.jsx').then(module=>module.preloadBusinessHome({applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto})).catch(()=>{});
   },[role]);
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;
     // Warm the resident route and home-feed chunks while the legacy runtime boots.
