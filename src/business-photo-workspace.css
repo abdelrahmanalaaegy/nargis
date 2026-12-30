@@ -14,3 +14,6 @@
 .activity-photo-source{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
 .business-photo-page [role=status]{min-height:22px;color:#5d5368;font-size:12px;line-height:1.6}
 @media(max-width:600px){.business-photo-page{padding:8px 12px 126px}}
+
+.activity-photo-stage{aspect-ratio:1/1!important;background:#f7eaf8;}
+.activity-photo-source{object-fit:contain!important;background:#f7eaf8;}

@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
- const spec=kind==='cover'?{width:1200,height:900}:{width:800,height:800},url=URL.createObjectURL(file);
+ const spec={width:800,height:800},url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('أبعاد الصورة كبيرة جدًا.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة.');
   canvas.width=spec.width;canvas.height=spec.height;
-  const scale=Math.max(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
-  ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
+  const scale=Math.min(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+  ctx.fillStyle='#f7eaf8';ctx.fillRect(0,0,spec.width,spec.height);ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('تعذر تجهيز الصورة.')),'image/webp',quality));
    if(blob.type!=='image/webp')throw Error('المتصفح لا يدعم صيغة WebP.');
@@ -24,6 +24,7 @@ async function encodeActivityPhoto(file,kind){
  }finally{URL.revokeObjectURL(url);}
 }
 
+function BusinessActivityPhotoPreview({file,saved,label}){const [url,setUrl]=useState('');useEffect(()=>{if(!file){setUrl('');return;}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);},[file]);const src=url||saved;return src?<div className="business-activity-photo-preview"><img src={src} alt={'معاينة '+label}/></div>:null;}
 import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
 import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 
@@ -175,7 +176,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       </div>
       <div className="business-form-step" data-step="3" hidden={step!==3}>
         <div className="lock-form-section"><Icon name="image" size={20}/><h2>صور النشاط والعنوان</h2></div>
-              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أضف الصور مع بيانات النشاط؛ تظهر الصور مباشرة بعد الحفظ دون مراجعة منفصلة.</p>{[["cover","صورة الكوفر","4:3"],["card","صورة النشاط في البحث","1:1"]].map(([kind,label,ratio])=><label className="business-activity-photo-field" key={kind}><span><b>{label}</b><small>المقاس {ratio} · WebP تلقائيًا</small></span><input type="file" accept="image/*" onChange={e=>setPhotoFiles(current=>({...current,[kind]:e.target.files?.[0]||null}))}/><small>{photoFiles[kind]?.name||(form.activity_photos?.[kind]?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>{form.activity_photos?.[kind]?.src&&!photoFiles[kind]?<img src={form.activity_photos[kind].src} alt={label}/>:null}</label>)}</section>
+              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أضف الصور مع بيانات النشاط؛ تظهر الصور مباشرة بعد الحفظ دون مراجعة منفصلة.</p>{[["cover","صورة غلاف النشاط","1:1"],["card","الصورة الرئيسية للنشاط","1:1"]].map(([kind,label,ratio])=><label className="business-activity-photo-field" key={kind}><span><b>{label}</b><small>المقاس {ratio} · WebP تلقائيًا</small></span><input type="file" accept="image/*" onChange={e=>setPhotoFiles(current=>({...current,[kind]:e.target.files?.[0]||null}))}/><small>{photoFiles[kind]?.name||(form.activity_photos?.[kind]?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small><BusinessActivityPhotoPreview file={photoFiles[kind]} saved={form.activity_photos?.[kind]?.src} label={label}/></label>)}</section>
               <section className="business-form-address"><div className="lock-form-section"><Icon name="home" size={20}/><h3>العنوان ومواعيد العمل</h3></div><div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div></section>
         <div className="business-form-step-actions"><button type="button" className="btn secondary business-prev" onClick={()=>moveStep(2)}>السابق</button><button type="button" className="btn business-next" onClick={()=>moveStep(4)}>التالي: بيانات التواصل</button></div>
       </div>

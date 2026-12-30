@@ -4,7 +4,7 @@ import './business-photo-workspace.css';
 const PHOTO_LIMIT=128000;
 const LIMITS={
  card:{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'},
- cover:{width:1200,height:900,label:'صورة الكوفر',ratio:'4:3'}
+ cover:{width:800,height:800,label:'صورة غلاف النشاط',ratio:'1:1'}
 };
 function useObjectUrl(file){
  const [url,setUrl]=useState('');
@@ -19,9 +19,9 @@ async function encodePhoto(file,kind){
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('أبعاد الصورة كبيرة جدًا.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة.');
   canvas.width=spec.width;canvas.height=spec.height;
-  const scale=Math.max(spec.width/image.naturalWidth,spec.height/image.naturalHeight);
+  const scale=Math.min(spec.width/image.naturalWidth,spec.height/image.naturalHeight);
   const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
-  ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
+  ctx.fillStyle='#f7eaf8';ctx.fillRect(0,0,spec.width,spec.height);ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
    const encoded=canvas.toDataURL('image/webp',quality);
    if(!encoded.startsWith('data:image/webp;base64,'))throw Error('المتصفح لا يدعم صيغة WebP.');
@@ -38,7 +38,7 @@ function PhotoSlot({kind,data,file,onFile,onSave,busy,message}){
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
   <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input type="file" accept="image/*" aria-label={spec.label} onChange={e=>onFile(e.target.files?.[0]||null)}/></label>
-  {url?<div className="activity-photo-stage" style={{aspectRatio:kind==='card'?'1 / 1':'4 / 3'}}><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage" style={{aspectRatio:kind==='card'?'1 / 1':'4 / 3'}}><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
+  {url?<div className="activity-photo-stage" style={{aspectRatio:'1 / 1'}}><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage" style={{aspectRatio:kind==='card'?'1 / 1':'4 / 3'}}><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
   <button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الحفظ…':exists?'تعديل':'حفظ'}</button>
   {message?<p role="status" aria-live="polite">{message}</p>:null}
  </section>;
