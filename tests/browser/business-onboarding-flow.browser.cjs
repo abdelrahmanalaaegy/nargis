@@ -136,6 +136,10 @@ async function waitForProfile(page) {
       await incomplete.page.getByRole('heading', { name: 'شروط وأحكام التجار' }).waitFor({ timeout: 10000 });
       await incomplete.page.locator('.merchant-terms-back').click();
       await waitForProfile(incomplete.page);
+      await incomplete.page.locator('#main .merchant-profile-quick-links a[href="#account-requests/0"]').click();
+      await incomplete.page.waitForFunction(() => location.hash === '#account-requests/0', null, { timeout: 10000 });
+      await incomplete.page.evaluate(() => { location.hash = '#account'; });
+      await waitForProfile(incomplete.page);
       assert.equal(incomplete.state.errors.length, 0, incomplete.state.errors.join(' | '));
     } finally { await incomplete.context.close(); }
 
