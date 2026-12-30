@@ -243,15 +243,19 @@ function AppShell({entryRole}={}) {
         // Start the session-backed dashboard prefetch before api.user performs its
         // verified profile lookup. The shared inflight guard prevents duplicate reads.
         if(location.hash==='#mine'){
-          const homeFeed=await import('./role-home-feed.jsx');
           const reportPreloadFailure=error=>{
             const detail={task:'business-home-prefetch',error};
             window.dispatchEvent(new CustomEvent('nargis-background-task-error',{detail}));
             console.error('[NARGIS background task] Business home prefetch failed',error);
           };
-          void homeFeed.preloadRoleHomeFeed('business').then(result=>{
-            if(result?.state==='error')reportPreloadFailure(result.error);
-          },reportPreloadFailure);
+          // Start loading the prefetch module without blocking the verified profile
+          // lookup. Both requests must progress independently during business startup.
+          void import('./role-home-feed.jsx')
+            .then(homeFeed=>homeFeed.preloadRoleHomeFeed('business'))
+            .then(result=>{
+              if(result?.state==='error')reportPreloadFailure(result.error);
+            })
+            .catch(reportPreloadFailure);
         }
         const state=await window.nargisMerchantProfileStatus?.();
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
