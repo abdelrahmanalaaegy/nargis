@@ -244,14 +244,19 @@ function AppShell({entryRole}={}) {
     void verify();
     window.addEventListener('nargis-merchant-profile-saved',verify);
     return()=>{alive=false;window.removeEventListener('nargis-merchant-profile-saved',verify);};
-  },[role,merchantAuth,merchantTerms.state,merchantProfileRetry,routeHash]);
+  },[role,merchantAuth,merchantTerms.state,merchantProfileRetry]);
+  useEffect(()=>{
+    if(role!=='business'||merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'||merchantProfile!=='incomplete'||!merchantProfileRouteInitialized.current)return;
+    const destination=merchantProfileRouteDecision('incomplete',routeHash,true);
+    if(destination)location.replace(destination);
+  },[role,merchantAuth,merchantTerms.state,merchantProfile,routeHash]);
   const merchantAuthRoute=new RegExp('^#(?:account|profile|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
   const merchantGuest=role==='business'&&merchantAuth!=='authenticated';
   const merchantLoginRoute=role==='business'&&merchantGuest&&['#account','#profile'].includes(routeHash||'#account');
   const merchantTermsGate=role==='business'&&merchantAuth==='authenticated'&&merchantTerms.state!=='accepted';
   const merchantProfileIncomplete=role==='business'&&merchantAuth==='authenticated'&&merchantTerms.state==='accepted'&&merchantProfile==='incomplete';
   const merchantProfileLocked=role==='business'&&merchantAuth==='authenticated'&&merchantTerms.state==='accepted'&&!['complete','incomplete'].includes(merchantProfile);
-  const merchantProfileRouting=merchantProfileIncomplete&&(routeHash||'')!=='#profile';
+  const merchantProfileRouting=merchantProfileIncomplete&&merchantProfileRouteDecision('incomplete',routeHash,true)!==null;
   const merchantProfileRestricted=merchantProfileLocked||merchantProfileIncomplete||merchantProfileRouting;
   useEffect(()=>{
     if(role!=='business')return;
