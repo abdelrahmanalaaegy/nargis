@@ -17,3 +17,6 @@
 
 .activity-photo-stage{aspect-ratio:1/1!important;background:#f7eaf8;}
 .activity-photo-source{object-fit:contain!important;background:#f7eaf8;}
+
+.activity-photo-pending{display:grid;gap:8px;margin-top:12px;padding:10px;border:1px dashed #d7c4df;border-radius:12px;background:#fcf8fd}
+.activity-photo-pending>small{color:#765487;font-size:11px;font-weight:800;line-height:1.6}
