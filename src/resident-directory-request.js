@@ -19,8 +19,12 @@ export function createResidentDirectoryRequestGate(){
 }
 
 export function scheduleResidentDirectoryRequest(callback,delay,{schedule=(fn,ms)=>setTimeout(fn,ms),cancel=timer=>clearTimeout(timer)}={}){
- const timer=schedule(callback,delay);
  let pending=true;
+ const timer=schedule(()=>{
+  if(!pending)return;
+  pending=false;
+  callback();
+ },delay);
  return ()=>{
   if(!pending)return;
   pending=false;
@@ -30,13 +34,13 @@ export function scheduleResidentDirectoryRequest(callback,delay,{schedule=(fn,ms
 
 export async function runResidentDirectoryRequest({fetchPage,isCurrent,signal,onBase,onComplete,onError}){
  try{
-  const data=await fetchPage();
-  if(!isCurrent()||!data)return null;
+  const data=await fetchPage({signal});
+  if(!isCurrent()||signal?.aborted||!data)return null;
   const {loadExtras,...initial}=data;
   onBase?.(initial,typeof loadExtras==='function');
   if(typeof loadExtras!=='function')return initial;
-  const extras=await loadExtras();
-  if(!isCurrent()||!extras)return null;
+  const extras=await loadExtras({signal});
+  if(!isCurrent()||signal?.aborted||!extras)return null;
   const complete={...initial,...extras};
   onComplete?.(complete,initial);
   return complete;
@@ -48,7 +52,26 @@ export async function runResidentDirectoryRequest({fetchPage,isCurrent,signal,on
 }
 
 export function mergeResidentDirectoryPage(previous,next){
- if(!previous||previous.state!=='ready'||previous.scopeKey!==next.scopeKey||Number(next.page)<=Number(previous.page))return next;
- const merge=(a,b,keyOf)=>{const seen=new Set();return [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(item=>{const key=keyOf(item);if(seen.has(key))return false;seen.add(key);return true;});};
- return {...next,items:merge(previous.items,next.items,row=>String(row.id)),listings:merge(previous.listings,next.listings,row=>String(row.type)+':'+String(row.id)),posts:merge(previous.posts,next.posts,row=>String(row.id)),places:merge(previous.places,next.places,row=>String(row.id))};
+ const previousPage=Number(previous?.page),nextPage=Number(next?.page);
+ const hasMatchingScope=typeof previous?.scopeKey==='string'&&previous.scopeKey.length>0&&previous.scopeKey===next?.scopeKey;
+ if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage)||nextPage!==previousPage+1)return next;
+ const merge=(a,b,keyOf)=>{
+  const seen=new Set(),result=[];
+  for(const item of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
+   const key=keyOf(item);
+   if(key!==null&&seen.has(key))continue;
+   if(key!==null)seen.add(key);
+   result.push(item);
+  }
+  return result;
+ };
+ const idKey=row=>row&&row.id!==null&&row.id!==undefined?String(row.id):null;
+ const listingKey=row=>row&&row.type!==null&&row.type!==undefined&&row.id!==null&&row.id!==undefined?JSON.stringify([String(row.type),String(row.id)]):null;
+ return {
+  ...next,
+  items:merge(previous.items,next.items,idKey),
+  listings:merge(previous.listings,next.listings,listingKey),
+  posts:merge(previous.posts,next.posts,idKey),
+  places:merge(previous.places,next.places,idKey)
+ };
 }
