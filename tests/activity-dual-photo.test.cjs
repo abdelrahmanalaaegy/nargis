@@ -29,6 +29,18 @@ test('activity photo editor uses square 1:1 cover and main image slots without c
 });
 
 
+test('pending cover never replaces the approved resident-visible cover fallback',()=>{
+ assert.match(workspace,/function resolvePhotoSlotState\(kind,data\)/);
+ const resolver=workspace.slice(workspace.indexOf('function resolvePhotoSlotState'),workspace.indexOf('function PhotoSlot'));
+ assert.match(resolver,/const approved=data\.approved\?\.\[kind\]\|\|null/);
+ assert.match(resolver,/current=approved\|\|\(kind==='cover'&&data\.approved\?\.card\)\|\|data\.approved\?\.legacy\|\|null/);
+ assert.match(resolver,/pending:data\.pending\?\.\[kind\]\|\|null/);
+ assert.doesNotMatch(resolver,/data\.pending\?\.\[kind\].*current/);
+ assert.match(workspace,/pending\?\.src\?/);
+ assert.match(workspace,/صورة جديدة بانتظار المراجعة — لم تُعتمد بعد/);
+ assert.match(workspace,/src=\{pending\.src\}/);
+});
+ 
 test('square contain geometry preserves square, portrait and landscape images at 360px and 390px',()=>{
  const listing=read('src/listing-photo-v5.jsx');
  assert.match(listing,/const scale=Math\.min\(size\/width,size\/height\)/);
