@@ -26,19 +26,23 @@ test('public business pages expose the saved group link safely',()=>{
  assert.match(resident,/url\.hostname!=='chat\.whatsapp\.com'/);
 });
 
-test('merchant contact is public by default and accepts an optional second WhatsApp number',()=>{
+test('merchant contact requires explicit consent and accepts an optional second WhatsApp number',()=>{
  const form=read('src/business-workspace.jsx'),runtime=read('reference-ui.js'),backend=read('backend.js'),cards=read('n02.js');
- assert.match(form,/contact_consent:true/);
- assert.doesNotMatch(form,/أوافق على نشر رقم التواصل/);
+ assert.match(form,/contact_consent:false/);
+ assert.match(form,/name="contact_consent" required/);
+ assert.match(form,/أوافق على ظهور رقم التواصل/);
  assert.match(form,/name="whatsapp_phone"/);
  assert.match(form,/form\.social_links\?\.whatsapp_phone/);
+ assert.match(runtime,/contact_consent:false/);
+ assert.match(runtime,/form\.contact_consent!==true/);
+ assert.match(runtime,/contact_consent:form\.contact_consent===true/);
  assert.match(runtime,/source\.whatsapp_phone/);
  assert.match(runtime,/result\.whatsapp_phone=whatsappPhone/);
- assert.doesNotMatch(runtime,/if\(!form\.contact_consent\)/);
  assert.match(backend,/function nargisPublicContactLinks\(value,whatsappValue=''/);
  assert.match(cards,/contact\.whatsappAlternate/);
  assert.match(cards,/واتساب إضافي/);
 });
+
 test('merchant optional place, hours and social groups use matching collapsed accordions',()=>{
  const form=read('src/business-workspace.jsx'),styles=read('src/business-experiences-v2.css');
  assert.equal((form.match(/business-form-accordion/g)||[]).length,1);
