@@ -155,6 +155,7 @@ function NotificationBell({ready,routeHash,onRouteChange,role,onCountChange}){
 function AppShell({entryRole}={}) {
   const role = Object.hasOwn(applications,entryRole) ? entryRole : (Object.hasOwn(applications,document.body.dataset.appRole) ? document.body.dataset.appRole : 'resident');
   const navRef = useRef(null);
+  const merchantProfileRouteInitialized=useRef(false);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
   const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?'checking':'authenticated');
   const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?{state:'loading'}:{state:'accepted'});
@@ -226,7 +227,7 @@ function AppShell({entryRole}={}) {
   },[role,legacyReady,merchantAuth]);
   useEffect(()=>{
     if(role!=='business')return;
-    if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){setMerchantProfile('checking');return;}
+    if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){merchantProfileRouteInitialized.current=false;setMerchantProfile('checking');return;}
     let alive=true;
     const verify=async()=>{
       setMerchantProfile('checking');
@@ -235,7 +236,8 @@ function AppShell({entryRole}={}) {
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
         if(!alive)return;
         setMerchantProfile(state);
-        const destination=merchantProfileRouteDecision(state,location.hash);
+        const destination=merchantProfileRouteDecision(state,location.hash,merchantProfileRouteInitialized.current);
+        merchantProfileRouteInitialized.current=true;
         if(destination)location.replace(destination);
       }catch{if(alive)setMerchantProfile('error');}
     };
