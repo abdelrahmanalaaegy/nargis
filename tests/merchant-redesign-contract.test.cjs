@@ -71,7 +71,8 @@ test('legacy merchant pages remain in normal document flow beside the persistent
 test('legacy business routes mount their own content without an empty React main pushing it below the viewport',()=>{
   assert.match(shell,/const businessReactRoute=role==='business'&&window\.nargisReactOwnsRoute\?\.\(\)===true/);
   assert.match(shell,/merchant-shell-legacy/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&\(!merchantProfileRestricted\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&merchantAuth==='authenticated'&&merchantTerms\.state==='accepted'&&\(!merchantProfileRestricted\|\|merchantProfile==='checking'\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/style=\{\{display:merchantProfile==='checking'&&routeHash!=='#merchant-terms'\?'none':''\}\}/);
   const ownership=shell.slice(shell.indexOf('window.nargisReactOwnsRoute='));
   assert.match(ownership,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'/);
   assert.doesNotMatch(ownership,/role==='business'&&\([^;]*#notices/);
@@ -129,7 +130,7 @@ test('guest deep links and app prompts are gated behind in-app authentication',(
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&<NotificationBell/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&\(!merchantProfileRestricted\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&merchantAuth==='authenticated'&&merchantTerms\.state==='accepted'&&\(!merchantProfileRestricted\|\|merchantProfile==='checking'\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
   assert.match(shell,/href="#account"/);
 });
 
