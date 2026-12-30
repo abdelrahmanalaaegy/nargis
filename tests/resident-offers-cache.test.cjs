@@ -41,7 +41,7 @@ const catalog=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
 
 test('listing detail paints a cached record immediately and refreshes it in the background',()=>{
  assert.match(listing,/const listingDetailCache=new Map\(\),LISTING_DETAIL_CACHE_TTL_MS=120000/);
- assert.match(listing,/useState\(\(\)=>readListingDetail\(detailCacheKey\)\|\|undefined\)/);
+ assert.match(listing,/useState\(\(\)=>readListingDetail\(detailCacheKey\)\|\|readPrefetchedListingDetail\(kind,id\)\|\|undefined\)/);
  assert.match(listing,/if\(cached\)\{setRow\(cached\);setError\(false\);\}/);
  assert.match(listing,/rememberListingDetail\(detailCacheKey,r\)/);
  assert.match(listing,/listingDetailCacheEndpoints/);
@@ -76,7 +76,9 @@ test('resident discovery chunks stay off startup and warm only from navigation i
  assert.match(shell,/if\(href==='#directory-ui'\)void warmDirectory\(\)/);
  assert.match(shell,/href\.startsWith\('#store\/'\)/);
  assert.match(shell,/routeHash!=='#directory-ui'/);
- assert.doesNotMatch(shell,/import\('\.\/resident-offers\.jsx'\)/);
+ assert.doesNotMatch(startup,/import\('\.\/resident-offers\.jsx'\)/);
+ assert.match(shell,/const warmOffers=\(\)=>offersPromise\|\|\(offersPromise=import\('\.\/resident-offers\.jsx'\)/);
+ assert.match(shell,/href==='#offers-ui'\|\|href==='#category\/offers'\)void warmOffers\(\)/);
  assert.doesNotMatch(shell,/import\('\.\/smart-navigation\.jsx'\)/);
  assert.match(store,/import \{origins\} from '\.\/navigation-core\.jsx'/);
  assert.doesNotMatch(store,/from '\.\/smart-navigation\.jsx'/);
@@ -114,7 +116,8 @@ test('business photos are prefetched earlier and decoded before replacing their 
  const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
  assert.match(main,/rootMargin:'700px'/);
  assert.match(main,/await image\.decode\(\)/);
- assert.match(main,/resident-business-photo-pending[^<]*<ReferenceCategoryArt name=\{art\}/);
+ assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending/);
+ assert.doesNotMatch(main.match(/if\(!resolved\)return <span[^;]+;/)?.[0]||'',/ReferenceCategoryArt/);
  assert.match(photos,/rootMargin:'600px'/);
  assert.match(photos,/loading=\{loading===\'lazy\'\?'eager':loading\}/);
 });
@@ -379,6 +382,7 @@ test('listing photo failures are not cached as confirmed missing photos and pend
 test('new listing uploads crop edge-to-edge and resident product/offer media uses square frames',()=>{
  assert.match(listingPhotos,/const scale=Math\.max\(size\/width,size\/height\)/);
  assert.doesNotMatch(listingPhotos,/size\*\.045/);
+ const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(commerce,/offer-card-photo\.listing-photo-v5\{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1\/1\}/);
  assert.match(commerce,/ux-listing-cover>\.listing-photo-v5\{display:block;width:100%;height:auto;aspect-ratio:1\/1\}/);
 });
@@ -386,6 +390,7 @@ test('new listing uploads crop edge-to-edge and resident product/offer media use
 test('activity photo fallback art is withheld until the approved photo request resolves',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
  assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending tone-\'/);
- const pending=main.slice(main.indexOf('if(!resolved)return <span ref={card} className={className+\' resident-business-photo-pending'),main.indexOf('function ContentSkeleton'));
+ const pending=main.match(/if\(!resolved\)return <span[^;]+;/)?.[0]||'';
+ assert.ok(pending);
  assert.doesNotMatch(pending,/ReferenceCategoryArt/);
 });
