@@ -16,7 +16,7 @@ const runtimeSourceFiles = [
  ];
 // Only the combined runtime is shipped; classic source modules remain available for development and tests.
 const staticShellFiles = [
-  'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','_headers'
+  'startup.js','boot-mode.js','sw.js','icon.svg','manifest.webmanifest','business.webmanifest','control.webmanifest','business-preview-lab.html','business-preview-lab.css','business-preview-lab.js','business-preview-approved.svg','business-preview-pending.svg','_headers'
 ];
 
 // Every Cloudflare, preview, and local build is deliberately pinned to the
