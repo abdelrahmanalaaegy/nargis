@@ -123,6 +123,7 @@ async function interceptSupabase(page){
   await dedicatedInput.setInputFiles({name:'wide-cover.png',mimeType:'image/png',buffer:Buffer.from(widePng,'base64')});
   await page.waitForFunction(()=>document.querySelector('.activity-photo-stage img')?.src.startsWith('blob:'),null,{timeout:10000});
   await photoSlots.first().getByRole('button',{name:'إلغاء اختيار الصورة'}).click();
+  await page.waitForFunction(expected=>document.querySelector('.activity-photo-slot .activity-photo-source')?.getAttribute('src')===expected,savedPhotoSrc,{timeout:10000});
   assert.equal(await photoSlots.first().locator('.activity-photo-source').getAttribute('src'),savedPhotoSrc,'cancel must restore the saved image in the dedicated photo route');
   await dedicatedInput.setInputFiles({name:'wide-cover.png',mimeType:'image/png',buffer:Buffer.from(widePng,'base64')});
   await photoSlots.first().getByRole('button',{name:'تعديل'}).click();
