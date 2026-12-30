@@ -607,7 +607,7 @@ async function businessStartup(browser) {
     if (path === '/auth/v1/user') {
       timing.userStartedAt ||= Date.now();
       await sleep(50);
-      timing.userRespondedAt = Date.now();
+      timing.userRespondedAt ||= Date.now();
       return reply(route, 200, { id: 'business-test-user', email: 'business@example.invalid' });
     }
     if (path === '/rest/v1/profiles') {
