@@ -78,4 +78,5 @@ test('terms screen removes hidden legacy content from layout and resets route sc
   const main = read('src/main.jsx');
   assert.match(main, /legacyMain\.style\.display=.*?'none'/);
   assert.match(main, /window\.scrollTo\(0,0\)/);
+  assert.match(main, /merchantTermsGate,merchantProfileLocked,merchantProfileRouting/);
 });
