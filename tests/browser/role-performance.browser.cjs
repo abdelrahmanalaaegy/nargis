@@ -95,8 +95,15 @@ async function inspectRole(browser, role, path) {
     const url = new URL(route.request().url());
     if (url.hostname.includes('googleapis.com') || url.hostname.includes('gstatic.com')) return route.abort();
     if (url.hostname.endsWith('.supabase.co')) {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+      if (role === 'business' && url.pathname === '/auth/v1/user' && route.request().method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000093' }) });
+      }
+      if (role === 'business' && url.pathname === '/rest/v1/profiles' && route.request().method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify([{ id: '00000000-0000-4000-8000-000000000093', display_name: 'تاجر اختبار مكتمل', contact_phone: '01012345678', area_id: 'n1', building_number: '12' }]) });
+      }
       if (url.pathname === '/rest/v1/rpc/merchant_terms_status_v1' && route.request().method() === 'POST') {
-        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }, body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
+        return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' }) });
       }
       return route.abort();
     }

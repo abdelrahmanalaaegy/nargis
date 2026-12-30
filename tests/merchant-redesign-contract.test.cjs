@@ -71,7 +71,8 @@ test('legacy merchant pages remain in normal document flow beside the persistent
 test('legacy business routes mount their own content without an empty React main pushing it below the viewport',()=>{
   assert.match(shell,/const businessReactRoute=role==='business'&&window\.nargisReactOwnsRoute\?\.\(\)===true/);
   assert.match(shell,/merchant-shell-legacy/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&merchantAuth==='authenticated'&&merchantTerms\.state==='accepted'&&\(!merchantProfileRestricted\|\|merchantProfile==='checking'\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/style=\{\{display:merchantProfile==='checking'&&routeHash!=='#merchant-terms'\?'none':''\}\}/);
   const ownership=shell.slice(shell.indexOf('window.nargisReactOwnsRoute='));
   assert.match(ownership,/role==='business'&&\(!hash\|\|hash==='#mine'\|\|hash==='#growth'/);
   assert.doesNotMatch(ownership,/role==='business'&&\([^;]*#notices/);
@@ -86,7 +87,7 @@ test('merchant navigation keeps dashboard, promotion, notices and account in the
   assert.match(shell,/business: \{[^\n]*nav: \[\['#mine','لوحة النشاط','shop'\],\['#growth','الترويج','megaphone'\],\['#notices','الإشعارات','bell'\],\['#account','الحساب','user'\]\]/);
   assert.match(shell,/if\(role==='business'\)return null/);
   assert.doesNotMatch(shell,/business: \{[^\n]*nav: \[[^\n]*#business\/new/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<a className="merchant-header-add" href="#business\/new"/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<a className="merchant-header-add" href="#business\/new"/);
   assert.match(styles,/@media\(max-width:760px\)[\s\S]*?\.merchant-sidebar \{ display:none; \}/);
   assert.match(styles,/\.merchant-shell #nav \{ display:flex; position:fixed/);
   assert.match(styles,/padding:18px 14px calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
@@ -110,26 +111,29 @@ test('product, offer, campaign and review pages receive page-specific responsive
 test('merchant guest state is verified before merchant actions are exposed',()=>{
   assert.match(backend,/window\.nargisMerchantSessionCheck=async\(\)=>Boolean\(await api\.sessionUser\(/);
   assert.match(shell,/useState\(\(\)=>role==='business'\?'checking':'authenticated'\)/);
+  assert.match(shell,/useState\(\(\)=>role==='business'\?\{state:'loading'\}:\{state:'accepted'\}\)/);
+  assert.match(shell,/useState\(\(\)=>role==='business'\?'checking':'complete'\)/);
+  assert.doesNotMatch(shell,/nargisBusinessPreviewDemo|preview-demo/);
   assert.match(shell,/merchantAuth==='guest'&&!merchantAuthRoute/);
   assert.match(shell,/if\(role!=='business'\|\|!legacyReady\)return/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<aside className="merchant-sidebar"/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<a className="merchant-header-add"/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<aside className="merchant-sidebar"/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<a className="merchant-header-add"/);
   assert.match(shell,/role==='business'&&merchantGuest&&!merchantLoginRoute&&<a className="merchant-header-auth" href="#account"/);
   assert.match(styles,/\.merchant-shell \.merchant-header-auth\{display:inline-flex/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&<ActionFeedback/);
-  assert.match(shell,/!merchantGuest&&!merchantTermsGate&&<nav aria-label="القائمة الرئيسية" id="nav"/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&<ActionFeedback/);
+  assert.match(shell,/!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<nav aria-label="القائمة الرئيسية" id="nav"/);
   assert.doesNotMatch(shell,/merchant-guest-main/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&<button type="button" id="skip16"/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&<button type="button" id="skip16"/);
   assert.match(styles,/data-merchant-auth="guest"\] #main\{width:100%/);
   assert.match(businessHtml,/data-merchant-auth="checking"/);
 });
 
 test('guest deep links and app prompts are gated behind in-app authentication',()=>{
   assert.match(shell,/location\.replace\('#account'\)/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
-  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&<NotificationBell/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&businessReactRoute&&<main className=\{\x60merchant-main/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&legacyReady&&<React\.Suspense fallback=\{null\}><InstallOffer/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&legacyReady&&<React\.Suspense fallback=\{null\}><PushOffer/);
+  assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&<NotificationBell/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&merchantAuth==='authenticated'&&merchantTerms\.state==='accepted'&&\(!merchantProfileRestricted\|\|merchantProfile==='checking'\|\|routeHash==='#merchant-terms'\)&&businessReactRoute&&<main className=\{\x60merchant-main/);
   assert.match(shell,/href="#account"/);
 });
 

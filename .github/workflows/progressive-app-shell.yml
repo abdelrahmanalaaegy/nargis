@@ -14,6 +14,7 @@ on:
       - 'n07.js'
       - 'tests/merchant-offer-controls.test.cjs'
       - 'tests/browser/**'
+      - 'tests/*.test.cjs'
       - 'tests/visual/**'
       - 'scripts/admin-rtl-visual.cjs'
       - 'scripts/admin-records-visual.cjs'
@@ -101,6 +102,8 @@ jobs:
         run: node tests/browser/merchant-offer-photo-retry.browser.cjs
       - name: Verify merchant terms gate and admin acceptance lists with Supabase fully mocked
         run: node tests/browser/merchant-terms-acceptance.browser.cjs
+      - name: Verify merchant onboarding, profile routing, back guard, and mobile keyboard viewport
+        run: node tests/browser/business-onboarding-flow.browser.cjs
       - name: Verify authenticated Business account and notices legacy routes on mobile
         run: node tests/browser/business-legacy-routes.browser.cjs
       - name: Verify admin compliance monitor and refresh on mobile

@@ -3,11 +3,16 @@ import './role-experiences-v2.css';
 import './business-experiences-v2.css';
 import {useRoleHomeFeed} from './role-home-feed.jsx';
 
+const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
+let businessHomePromise;
+function loadBusinessHome(shared){
+  return businessHomePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,...shared,businessState}));
+}
+export function preloadBusinessHome(shared){return loadBusinessHome(shared);}
+
 export function createBusinessRoutes(shared) {
   const {applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,LazyRoute,ReferenceCategoryArt}=shared;
-const businessState={pending:'قيد المراجعة',approved:'منشور',rejected:'يحتاج تعديلًا',suspended:'موقوف'};
-  let homePromise;
-  const loadHome=()=>homePromise ||= import('./business-home-workspace.jsx').then(m=>m.createBusinessHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}));
+  const loadHome=()=>loadBusinessHome({applications,referenceArt,Icon,ContentSkeleton,ApprovedBusinessPhoto});
   const BusinessHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
   const BusinessForm=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessForm})));
   const BusinessManage=React.lazy(()=>import('./business-workspace.jsx').then(m=>({default:m.BusinessManage})));
