@@ -40,9 +40,9 @@ export function createResidentOffers(shared) {
     const [refresh,setRefresh]=useState(0);
     const lastSuccessfulLoad=React.useRef(0);
     const lastResumeRefresh=React.useRef(0);
-    useEffect(()=>{if(feed.state==='ready')rememberResidentOffersSession(document.getElementById('region')?.value||'all',{query,cat,page,feed});},[query,cat,page,feed]);
+    useEffect(()=>{const area=document.getElementById('region')?.value||'all';if(feed.state==='ready'&&feed.scopeKey===residentOffersScopeKey(query,cat,area))rememberResidentOffersSession(area,{query,cat,page,feed});},[query,cat,page,feed]);
     useEffect(()=>{
-      const changed=()=>{residentOffersResultCache.clear();setRefresh(x=>x+1);};
+      const changed=()=>{residentOffersResultCache.clear();residentOffersSessionCache.clear();setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -60,7 +60,7 @@ export function createResidentOffers(shared) {
       const endpoints=new Set(['/rest/v1/offers','/rest/v1/businesses','/rest/v1/catalog_items','/rest/v1/app_sections','/rest/v1/rpc/admin_set_app_section_visibility','/rest/v1/rpc/merchant_soft_delete_business','/rest/v1/rpc/merchant_restore_business','/rest/v1/rpc/set_business_control_v1']);
       const invalidate=event=>{
         const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
-        if(!endpoint||endpoints.has(endpoint)){residentOffersResultCache.clear();setPage(0);setRefresh(value=>value+1);}
+        if(!endpoint||endpoints.has(endpoint)){residentOffersResultCache.clear();residentOffersSessionCache.clear();setPage(0);setRefresh(value=>value+1);}
       };
       window.addEventListener('nargis-data-cache-invalidated',invalidate);
       return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);
