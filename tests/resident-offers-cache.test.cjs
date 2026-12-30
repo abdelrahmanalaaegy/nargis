@@ -436,6 +436,7 @@ test('activity hero keeps category artwork visible until the real cover image lo
  assert.match(store,/resident-store-photo-stack/);
  assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
  assert.match(store,/onLoad=\{\(\)=>\{setLoadedCoverSrc\(result\.photoCover\);setFailedCoverSrc\(''\);\}\}/);
+ assert.match(store,/className=\{'resident-store-photo'.*coverLoaded\?' is-loaded'/);
  assert.match(store,/resident-store-photo-stack/);
  assert.match(store,/coverLoaded\?' is-loaded'/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
