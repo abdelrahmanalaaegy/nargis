@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
+import { preloadRoleHomeFeed } from './role-home-feed.jsx';
 
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -201,6 +202,19 @@ function AppShell({entryRole}={}) {
     return()=>{document.removeEventListener('touchstart',start);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);window.removeEventListener('nargis-refresh-settled',settled);window.removeEventListener('nargis-refresh-error',failed);if(finishTimer)clearTimeout(finishTimer);if(messageTimer)clearTimeout(messageTimer);if(settleTimer)clearTimeout(settleTimer);if(noWorkTimer)clearTimeout(noWorkTimer);if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);};
   },[role]);
   useEffect(()=>{
+    if(role!=='business'||!legacyReady||location.hash!=='#mine')return;
+    const reportPreloadFailure=error=>{
+      const detail={task:'business-home-prefetch',error};
+      window.dispatchEvent(new CustomEvent('nargis-background-task-error',{detail}));
+      console.error('[NARGIS background task] Business home prefetch failed',error);
+    };
+    // The legacy runtime is now available. Start the session-backed feed request
+    // before the auth-verification effect calls api.user; neither waits for the other.
+    void preloadRoleHomeFeed('business').then(result=>{
+      if(result?.state==='error')reportPreloadFailure(result.error);
+    },reportPreloadFailure);
+  },[role,legacyReady]);
+  useEffect(()=>{
     if(role!=='business'||!legacyReady)return;
     let alive=true,revision=0;
     const verify=async()=>{
@@ -240,23 +254,6 @@ function AppShell({entryRole}={}) {
     const verify=async()=>{
       setMerchantProfile('checking');
       try{
-        // Start the session-backed dashboard prefetch before api.user performs its
-        // verified profile lookup. The shared inflight guard prevents duplicate reads.
-        if(location.hash==='#mine'){
-          const reportPreloadFailure=error=>{
-            const detail={task:'business-home-prefetch',error};
-            window.dispatchEvent(new CustomEvent('nargis-background-task-error',{detail}));
-            console.error('[NARGIS background task] Business home prefetch failed',error);
-          };
-          // Start loading the prefetch module without blocking the verified profile
-          // lookup. Both requests must progress independently during business startup.
-          void import('./role-home-feed.jsx')
-            .then(homeFeed=>homeFeed.preloadRoleHomeFeed('business'))
-            .then(result=>{
-              if(result?.state==='error')reportPreloadFailure(result.error);
-            })
-            .catch(reportPreloadFailure);
-        }
         const state=await window.nargisMerchantProfileStatus?.();
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
         if(!alive)return;
