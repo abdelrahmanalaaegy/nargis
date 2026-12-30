@@ -1,6 +1,7 @@
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import React,{useEffect,useRef,useState} from 'react';
+import {readPrefetchedListingDetail} from './listing-detail-prefetch.js';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 export const mimeTypes=['image/jpeg','image/png','image/webp','image/gif','video/mp4'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
