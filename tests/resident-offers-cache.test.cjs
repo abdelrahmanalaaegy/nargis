@@ -394,3 +394,9 @@ test('activity photo fallback art is withheld until the approved photo request r
  assert.ok(pending);
  assert.doesNotMatch(pending,/ReferenceCategoryArt/);
 });
+
+
+test('related activity cards prime the resident activity snapshot before navigation',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/rememberResidentStoreCard\(row\)/);
+});
