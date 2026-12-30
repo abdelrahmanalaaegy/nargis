@@ -1,9 +1,16 @@
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import React,{useEffect,useRef,useState} from 'react';
+import {readPrefetchedListingDetail} from './listing-detail-prefetch.js';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 export const mimeTypes=['image/jpeg','image/png','image/webp','image/gif','video/mp4'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const listingDetailCache=new Map(),LISTING_DETAIL_CACHE_TTL_MS=120000,LISTING_DETAIL_CACHE_MAX=32;
+const listingDetailCacheEndpoints=new Set(['/rest/v1/offers','/rest/v1/catalog_items','/rest/v1/businesses','/rest/v1/listing_photos_v5']);
+function readListingDetail(key){const entry=listingDetailCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=LISTING_DETAIL_CACHE_TTL_MS){listingDetailCache.delete(key);return null;}listingDetailCache.delete(key);listingDetailCache.set(key,entry);return entry.row;}
+function rememberListingDetail(key,row){if(!row||typeof row!=='object'||row.demo)return;listingDetailCache.delete(key);listingDetailCache.set(key,{row,at:Date.now()});while(listingDetailCache.size>LISTING_DETAIL_CACHE_MAX)listingDetailCache.delete(listingDetailCache.keys().next().value);}
+function clearListingDetailCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!listingDetailCacheEndpoints.has(endpoint))return;listingDetailCache.clear();}
+if(typeof window!=='undefined'){window.addEventListener('nargis-data-cache-invalidated',clearListingDetailCache);window.addEventListener('nargis-auth-changed',clearListingDetailCache);window.addEventListener('nargis-demo-change',clearListingDetailCache);}
 export function adHref(ad){const v=String(ad.target_value||'');if(ad.target_kind==='external'){try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}if(!uuid.test(v))return null;const prefix=({business:'#store/',product:'#listing/product/',offer:'#listing/offer/',post:'#post/'})[ad.target_kind];return typeof prefix==='string'?prefix+v:null;}
 const safeMedia=row=>row&&mimeTypes.includes(row.media_type)&&/^[A-Za-z0-9+/]+={0,2}$/.test(row.media_b64||'')?'data:'+row.media_type+';base64,'+row.media_b64:null;
 import {origins} from './navigation-core.jsx';
@@ -20,14 +27,15 @@ export function AdCreative({row,sourceRow=row,src=null,mediaType,preview=false,p
 export function HomeAds({ready}){const [ads,setAds]=useState([]),[index,setIndex]=useState(0),[paused,setPaused]=useState(false);const start=useRef(null),reduced=useReducedMotion();const [visible,setVisible]=useState(()=>!document.hidden);useEffect(()=>{const change=()=>setVisible(!document.hidden);document.addEventListener('visibilitychange',change);return()=>document.removeEventListener('visibilitychange',change)},[]);useEffect(()=>{if(!ready)return;const controller=new AbortController();window.nargisAdsRead(false,{signal:controller.signal}).then(r=>{if(!controller.signal.aborted)setAds((r.rows||[]).filter(adHref).slice(0,3))}).catch(()=>{});return()=>controller.abort()},[ready]);useEffect(()=>{if(ads.length<2||paused||reduced||!visible)return;const t=setInterval(()=>{if(!document.hidden)setIndex(i=>(i+1)%ads.length)},5000);return()=>clearInterval(t)},[ads.length,paused,reduced,visible]);if(!ads.length)return null;const row=ads[index%ads.length],href=adHref(row);return <section className="home-ad-section" aria-label="إعلانات النرجس"><div className="resident-section-head"><h2>إعلانات الحي</h2><small>إعلان</small></div><a className="home-ad-frame" href={href} target={row.target_kind==='external'?'_blank':undefined} rel={row.target_kind==='external'?'noopener noreferrer':undefined} onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current!=null){const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>40){e.preventDefault();setIndex(i=>(i+(dx>0?1:ads.length-1))%ads.length)}start.current=null}}} aria-label={row.title}><AdCreative row={row} playing={!paused&&!reduced&&visible}/></a>{(ads.length>1||row.media_type==='video/mp4')&&<div className="ad-controls">{ads.map((a,i)=><button type="button" key={a.slot} aria-label={'الإعلان '+(i+1)} aria-pressed={i===index%ads.length} onClick={()=>setIndex(i)}/>)}{!reduced&&<button type="button" className="ad-pause" aria-pressed={paused} onClick={()=>setPaused(x=>!x)}>{paused?'تشغيل':'إيقاف'}</button>}</div>}</section>}
 export function ListingDetail({ready,hash}){
  const [,kind,id]=hash.slice(1).split('/');
- const [row,setRow]=useState(undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0),[shareNotice,setShareNotice]=useState(''),[openImage,setOpenImage]=useState(null);
+ const detailCacheKey=kind+':'+id;
+ const [row,setRow]=useState(()=>readListingDetail(detailCacheKey)||readPrefetchedListingDetail(kind,id)||undefined),[error,setError]=useState(false),[retry,setRetry]=useState(0),[shareNotice,setShareNotice]=useState(''),[openImage,setOpenImage]=useState(null);
  useEffect(()=>{
   if(!ready)return;
-  const controller=new AbortController();
-  setRow(undefined);setError(false);
+  const controller=new AbortController(),cached=readListingDetail(detailCacheKey)||readPrefetchedListingDetail(kind,id);
+  if(cached){setRow(cached);setError(false);}else{setRow(undefined);setError(false);}
   Promise.resolve().then(()=>window.nargisListingData(kind,id,{signal:controller.signal}))
-   .then(r=>{if(!controller.signal.aborted)setRow(r)})
-   .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setError(true)});
+   .then(r=>{if(!controller.signal.aborted){if(r&&typeof r==='object')rememberListingDetail(detailCacheKey,r);setRow(r||null);setError(false);}})
+   .catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'&&!cached)setError(true)});
   return()=>controller.abort();
  },[ready,kind,id,retry]);
  const detailAds=useSmartPlacements(ready&&!!row,['A08'],{page:'detail',query:row?.title||row?.name||'',businessId:row?.business_id});
