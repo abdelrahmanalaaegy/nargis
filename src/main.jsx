@@ -108,7 +108,7 @@ function BrandLock({role,large=false}) {
  const app=applications[role];
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
-function ReferenceCategoryArt({name,loading='lazy',fetchPriority}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading={loading} fetchPriority={fetchPriority} decoding={loading==='eager'?'sync':'async'}/>;}
+function ReferenceCategoryArt({name,loading='lazy',fetchPriority}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading={loading} fetchPriority={fetchPriority} decoding="async"/>;}
 const approvedBusinessPhotoCache=new Map();
 const APPROVED_BUSINESS_PHOTO_TTL_MS=120000,APPROVED_BUSINESS_PHOTO_MAX=100;
 function readApprovedBusinessPhoto(id){
@@ -155,7 +155,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   },[businessId,index]);
   const hasPhoto=photo?.id===businessId&&!!photo.src;
   return <span ref={card} className={className+' resident-business-photo-frame tone-'+(index%6+1)+(hasPhoto?' has-approved-photo':'')+(resolved&&!hasPhoto?' resident-business-photo-fallback':'')} aria-hidden="true">
-    <ReferenceCategoryArt name={art} loading="eager" fetchPriority={index<4?'high':'auto'}/>
+    <ReferenceCategoryArt name={art} loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'auto'}/>
     {hasPhoto?<img className={'resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')+(photoLoaded?' is-loaded':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onLoad={()=>setPhotoLoaded(true)} onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setPhotoLoaded(false);setResolved(true);}}/>:null}
   </span>;
 }
