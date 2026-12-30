@@ -142,10 +142,6 @@ jobs:
         env:
           NARGIS_BUSINESS_PREVIEW_URL: https://work-nargis-business-home-ph.nargis-business.pages.dev
         run: node tests/browser/business-home-photo-resilience.preview.cjs
-      - name: Verify Business read-only preview demo on the exact PR alias
-        env:
-          NARGIS_BUSINESS_PREVIEW_URL: https://fix-nargis-business-onboardi.nargis-business.pages.dev
-        run: node tests/browser/business-preview-demo.browser.cjs
       - name: Measure shell and legacy readiness in Chromium for all roles
         run: node tests/browser/progressive-app-shell.browser.cjs
       - name: Verify all three apps at mobile width and capture before-after screens
@@ -175,18 +171,3 @@ jobs:
       - name: Publish before-after measurements in the job summary
         if: always() && hashFiles('nargis-performance-comparison.json') != ''
         run: cat nargis-performance-comparison.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Deploy verified Business-only Preview for PR #283
-        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/nargis-business-onboarding-flow-v1'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: '743fb82cdba6863f3c4bb114354764ba'
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
-          PREVIEW_COMMIT: ${{ github.event.pull_request.head.sha }}
-        run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing Cloudflare Pages deployment token.'; exit 1; }
-          cp dist/business.html dist/index.html
-          rm -f dist/business.html dist/control.html dist/manifest.webmanifest dist/control.webmanifest
-          set -o pipefail
-          npx --yes wrangler@4.54.0 pages deploy dist --project-name=nargis-business --branch=fix/nargis-business-onboarding-flow-v1 --commit-hash="$PREVIEW_COMMIT" --commit-message='PR #283 merchant onboarding Preview' 2>&1 | tee /tmp/nargis-business-preview.log
-          URL=$(grep -Eo 'https://[a-z0-9-]+\.nargis-business\.pages\.dev' /tmp/nargis-business-preview.log | tail -1)
-          test -n "$URL" || { echo 'Wrangler did not return a verifiable Preview URL.'; exit 1; }
-          printf '\n**Business Preview:** %s\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
