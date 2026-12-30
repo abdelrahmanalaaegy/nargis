@@ -3,7 +3,10 @@ import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
 
-const residentOffersResultCache=new Map();
+const residentOffersResultCache=new Map(),residentOffersSessionCache=new Map();
+const RESIDENT_OFFERS_SESSION_TTL_MS=120000;
+function readResidentOffersSession(area){const key=String(area||'all'),entry=residentOffersSessionCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_OFFERS_SESSION_TTL_MS){residentOffersSessionCache.delete(key);return null;}return entry.value;}
+function rememberResidentOffersSession(area,value){if(!value||value.feed?.state!=='ready'||value.feed.disabled)return;const key=String(area||'all');residentOffersSessionCache.delete(key);residentOffersSessionCache.set(key,{value,at:Date.now()});while(residentOffersSessionCache.size>8)residentOffersSessionCache.delete(residentOffersSessionCache.keys().next().value);}
 const RESIDENT_OFFERS_CACHE_TTL_MS=60000,RESIDENT_OFFERS_CACHE_MAX=12;
 function residentOffersCacheKey(query,category,page,area){
   return JSON.stringify([String(query||'').trim(),String(category||''),Number(page)||0,String(area||'all')]);
@@ -27,15 +30,17 @@ function rememberResidentOffersResult(key,feed){
 export function createResidentOffers(shared) {
   const {Icon,ContentSkeleton,ReferenceCategoryArt}=shared;
   function ResidentOffers({active,ready}) {
-    const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[page,setPage]=useState(0);
+    const initialArea=document.getElementById('region')?.value||'all';
+    const restoredSession=readResidentOffersSession(initialArea);
+    const [query,setQuery]=useState(()=>restoredSession?.query||''),[cat,setCat]=useState(()=>restoredSession?.cat||''),[page,setPage]=useState(()=>Number(restoredSession?.page)||0);
     const [offerCategories,setOfferCategories]=useState([]);
     const [areaVersion,setAreaVersion]=useState(0);
-    const initialArea=document.getElementById('region')?.value||'all';
     const initialCacheKey=residentOffersCacheKey(query,cat,page,initialArea);
-    const [feed,setFeed]=useState(()=>readResidentOffersResult(initialCacheKey)||{state:'loading',offers:[],demo:false,requestKey:initialCacheKey});
+    const [feed,setFeed]=useState(()=>restoredSession?.feed||readResidentOffersResult(initialCacheKey)||{state:'loading',offers:[],demo:false,requestKey:initialCacheKey});
     const [refresh,setRefresh]=useState(0);
     const lastSuccessfulLoad=React.useRef(0);
     const lastResumeRefresh=React.useRef(0);
+    useEffect(()=>{if(feed.state==='ready')rememberResidentOffersSession(document.getElementById('region')?.value||'all',{query,cat,page,feed});},[query,cat,page,feed]);
     useEffect(()=>{
       const changed=()=>{residentOffersResultCache.clear();setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
@@ -67,9 +72,9 @@ export function createResidentOffers(shared) {
       const requestKey=residentOffersCacheKey(query,cat,page,area),scopeKey=residentOffersScopeKey(query,cat,area);
       const cached=readResidentOffersResult(requestKey);
       const controller=new AbortController();
-      setFeed(old=>cached?(page>0&&old.state==='ready'&&old.scopeKey===scopeKey?{...cached,offers:appendUniqueOffers(old.offers,cached.offers),scopeKey,page,requestKey,loadingMore:false}: {...cached,scopeKey,page,requestKey,loadingMore:false}):old.state==='ready'&&old.requestKey===requestKey?old:old.state==='ready'&&old.scopeKey===scopeKey&&page>old.page?{...old,requestKey,loadingMore:true}:{state:'loading',offers:[],demo:false,requestKey,scopeKey,page,loadingMore:false});
-      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();const pageFeed={state:'ready',...data,requestKey,scopeKey,page};rememberResidentOffersResult(requestKey,pageFeed);setFeed(old=>{const append=old.state==='ready'&&old.scopeKey===scopeKey&&page>old.page;return append?{...pageFeed,offers:appendUniqueOffers(old.offers,pageFeed.offers),loadingMore:false}:{...pageFeed,loadingMore:false};});});})
-        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{if(old.state==='ready'&&old.scopeKey===scopeKey&&page>old.page)return {...old,loadingMore:false,loadMoreError:true};if(old.state==='ready'&&old.requestKey===requestKey)return old;return {state:'error',offers:[],demo:false,requestKey,scopeKey,page};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},query?180:0);
+      setFeed(old=>{if(cached){const same=old.state==='ready'&&old.scopeKey===scopeKey;return {...cached,offers:same?appendUniqueOffers(old.offers,cached.offers):cached.offers,scopeKey,page:same?Math.max(Number(old.page)||0,page):page,hasMore:same&&page<Number(old.page||0)?old.hasMore:cached.hasMore,requestKey,loadingMore:false};}if(old.state==='ready'&&old.requestKey===requestKey)return old;if(old.state==='ready'&&old.scopeKey===scopeKey)return {...old,requestKey,loadingMore:page>Number(old.page||0)};return {state:'loading',offers:[],demo:false,requestKey,scopeKey,page,loadingMore:false};});
+      const timer=setTimeout(()=>{const refreshTask=window.nargisRefreshTaskStarted?.();window.nargisOffersFeed({q:query,cat,page,signal:controller.signal}).then(data=>{if(!controller.signal.aborted)window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();const pageFeed={state:'ready',...data,requestKey,scopeKey,page};rememberResidentOffersResult(requestKey,pageFeed);setFeed(old=>{const same=old.state==='ready'&&old.scopeKey===scopeKey;return same?{...pageFeed,offers:appendUniqueOffers(old.offers,pageFeed.offers),page:Math.max(Number(old.page)||0,page),hasMore:page<Number(old.page||0)?old.hasMore:pageFeed.hasMore,loadingMore:false}:{...pageFeed,loadingMore:false};});});})
+        .catch(()=>{if(!controller.signal.aborted){window.nargisStageRefresh?.(()=>setFeed(old=>{if(old.state==='ready'&&old.scopeKey===scopeKey)return {...old,loadingMore:false,loadMoreError:page>Number(old.page||0)};if(old.state==='ready'&&old.requestKey===requestKey)return old;return {state:'error',offers:[],demo:false,requestKey,scopeKey,page};}));window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});},query?180:0);
       return()=>{clearTimeout(timer);controller.abort();};
     },[active,ready,refresh,areaVersion,query,cat,page]);
     const offerAds=useSmartPlacements(active&&ready,['A06'],{page:'offers',query,category:cat});
