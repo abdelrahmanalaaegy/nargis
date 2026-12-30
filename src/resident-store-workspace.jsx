@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {origins} from './navigation-core.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
