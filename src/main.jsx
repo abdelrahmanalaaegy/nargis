@@ -170,6 +170,12 @@ function AppShell({entryRole}={}) {
   const [pullMessage,setPullMessage]=useState('');
   const app = applications[role];
   const businessReactRoute=role==='business'&&window.nargisReactOwnsRoute?.()===true;
+  useEffect(()=>{if(role!=='business')return;let cancelled=false;
+    // Warm the merchant route and dashboard modules while auth/terms are checked.
+    // They are code-only imports: data reads still begin only when the hidden route mounts.
+    Promise.all([import('./business-routes.jsx'),import('./business-home-workspace.jsx')]).catch(()=>{});
+    return()=>{cancelled=true;};
+  },[role]);
   useEffect(()=>{if(role!=='resident')return;let cancelled=false;
     // Warm the resident route and home-feed chunks while the legacy runtime boots.
     // They are needed for the first home render, so fetching them only after legacyReady
