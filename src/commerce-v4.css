@@ -439,3 +439,6 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .shell .activity-cover img{width:100%;height:100%;object-fit:contain!important;background:#f7eaf8;}
 .listing-photo-v5>img{object-fit:contain!important;background:#f7eaf8;}
 .listing-photo-pending{background:transparent!important;}
+
+.listing-photo-editor-v5 .listing-photo-preview-frame-v5{width:100%;aspect-ratio:1/1;overflow:hidden;background:#f7eaf8;border-radius:14px;}
+.listing-photo-editor-v5 .listing-photo-preview-v5{width:100%;height:100%;max-height:none;aspect-ratio:1/1;object-fit:contain;background:#f7eaf8;}

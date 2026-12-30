@@ -15,7 +15,8 @@ test('activity photo editor uses square 1:1 cover and main image slots without c
  assert.match(workspace,/card:\{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'/);
  assert.match(workspace,/cover:\{width:800,height:800,label:'صورة غلاف النشاط',ratio:'1:1'/);
  assert.match(workspace,/canvas\.toDataURL\('image\/webp'/);
- assert.match(workspace,/PHOTO_LIMIT=128000/);\n assert.match(workspace,/const scale=Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
+ assert.match(workspace,/PHOTO_LIMIT=128000/);
+ assert.match(workspace,/const scale=Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
  assert.match(workspace,/file\.size/);
  assert.match(workspace,/المقاس المناسب: \{spec\.ratio\}/);
  assert.match(workspace,/exists\?'تعديل':'حفظ'/);
@@ -70,7 +71,12 @@ test('production schema proposal is additive, explicitly approval-gated, and doe
 
 test('activity detail uses square fallback artwork and hides no-photo copy',()=>{
  assert.match(store,/\.some\(value=>String\(value\|\|''\)\.trim\(\)\)/);
- assert.doesNotMatch(store,/<span>\{result\.items\.length\}/);\n assert.doesNotMatch(store,/لا توجد صورة منشورة/);\n assert.match(store,/coverFailed\|\|coverKnownMissing/);
+ assert.doesNotMatch(store,/<span>\{result\.items\.length\}/);
+ assert.doesNotMatch(store,/لا توجد صورة منشورة/);
+ assert.match(store,/coverFailed\|\|coverKnownMissing/);
  assert.match(css,/Unified resident media[\s\S]*resident-store-photo-stack[\s\S]*aspect-ratio:1\/1/);
- assert.match(css,/\.lock-card-cover\{aspect-ratio:1\/1/);\n assert.match(css,/object-fit:contain!important/);\n assert.match(css,/aspect-ratio:1\/1/);\n assert.match(css,/@media\(max-width:390px\)/);
+ assert.match(css,/\.lock-card-cover\{aspect-ratio:1\/1/);
+ assert.match(css,/object-fit:contain!important/);
+ assert.match(css,/aspect-ratio:1\/1/);
+ assert.match(css,/@media\(max-width:390px\)/);
 });
