@@ -158,6 +158,7 @@ function AppShell({entryRole}={}) {
   const navRef = useRef(null);
   const merchantProfileRouteInitialized=useRef(false);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
+  // Preview demo is host-gated in business.html and uses only local mock state.
   const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?'authenticated':'checking'):'authenticated');
   const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?{state:'accepted',version:'preview-demo-v1',terms:['بيانات تجريبية للمعاينة فقط'],accepted_at:'preview'}:{state:'loading'}):{state:'accepted'});
   const [merchantProfile,setMerchantProfile]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?'complete':'checking'):'complete');
