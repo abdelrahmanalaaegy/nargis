@@ -5,11 +5,18 @@ export function createSharedRequestRegistry() {
   function request(key, signal, create) {
     if (signal?.aborted) return Promise.reject(abortError());
     let entry = entries.get(key);
+    if (entry?.controller.signal.aborted) {
+      if (entries.get(key) === entry) entries.delete(key);
+      entry = null;
+    }
     if (!entry) {
       const controller = new AbortController();
       entry = { controller, consumers: new Set(), settled: false, promise: null };
       const current = entry;
-      current.promise = Promise.resolve().then(() => create(controller.signal)).finally(() => {
+      current.promise = Promise.resolve().then(() => {
+        if (controller.signal.aborted) throw abortError();
+        return create(controller.signal);
+      }).finally(() => {
         current.settled = true;
         if (entries.get(key) === current) entries.delete(key);
       });
