@@ -1,0 +1,45 @@
+name: Resident media integration checks
+
+on:
+  push:
+    branches:
+      - integration/resident-media-282-284
+    paths:
+      - '.github/workflows/resident-media-integration-check.yml'
+      - 'src/**'
+      - 'reference-ui.js'
+      - 'n03.js'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resident-media-integration-check
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Full tests and validation build (no deployment)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run complete test suite
+        run: npm test
+      - name: Build validation bundle only
+        run: npm run build
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
