@@ -1,0 +1,91 @@
+/* Business-only styles. Loaded with the lazy business route module. */
+body[data-app-role=business] #nav a[aria-current=page]{background:#fff0e2;color:#c95300}
+body[data-app-role=business] #nav a[aria-current=page] svg{color:#c95300}
+body[data-app-role=business] .business-form-heading,body[data-app-role=business] .business-manage-heading{position:relative;overflow:hidden;border:0;background:linear-gradient(118deg,#ff6b00,#ff9a00 62%,#ffe000);box-shadow:0 10px 24px #ff6b001a}
+body[data-app-role=business] .business-form-heading:after,body[data-app-role=business] .business-manage-heading:after{position:absolute;inset:auto -25px -75px auto;width:160px;height:160px;border:21px solid #ffffff68;border-radius:50%;content:"";pointer-events:none}
+body[data-app-role=business] .business-form-heading small,body[data-app-role=business] .business-manage-heading>small{color:#542900}
+body[data-app-role=business] .business-form-heading h1,body[data-app-role=business] .business-manage-heading h1{color:#171321}
+body[data-app-role=business] .business-form-heading p,body[data-app-role=business] .business-manage-heading p{color:#3d2917}
+body[data-app-role=business] .business-form-card,body[data-app-role=business] .managed-item{border-color:#f4dfcb;border-radius:18px}
+body[data-app-role=business] .business-form-card .field input:focus,body[data-app-role=business] .business-form-card .field select:focus,body[data-app-role=business] .business-form-card .field textarea:focus{outline:3px solid #ff6b0030;border-color:#ff6b00}
+body[data-app-role=business] .managed-item-icon{background:#fff0de;color:#d85a00}
+body[data-app-role=business] .managed-item-icon.offer{background:#fff2cc;color:#a85c00}
+body[data-app-role=business] .business-metrics{border-color:#f5dfc9;background:linear-gradient(110deg,#fff0df,#fff 64%,#fff8d9)}
+body[data-app-role=business] .business-metrics-grid strong{color:#d85a00}
+body[data-app-role=business] .business-metrics-grid article{border:1px solid #f4e8de}
+.business-directory-sections{border:1px solid var(--line,#e2e8f0);border-radius:16px;padding:14px;margin:16px 0}
+.business-directory-sections legend{font-weight:800;padding:0 6px}
+.business-directory-sections>p{margin:4px 0 12px}
+.business-directory-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.business-directory-options .business-consent{margin:0;padding:10px;border:1px solid var(--line,#e2e8f0);border-radius:12px}
+.business-state.state-deleted{background:#f1f1f1;color:#555}
+.business-social-fields{margin:14px 0;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:#fff}
+.business-social-fields>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.business-social-fields>summary::-webkit-details-marker{display:none}
+.business-social-fields>p{margin:10px 0;color:#737373;font-size:12px;line-height:1.7}
+.business-social-fields .business-form-row{margin-top:10px}
+.business-social-fields>.field{margin-top:10px}
+
+@media(max-width:520px){body[data-app-role=business] .business-form-heading,body[data-app-role=business] .business-manage-heading{padding:17px 15px}body[data-app-role=business] .business-form-heading h1,body[data-app-role=business] .business-manage-heading h1{font-size:25px}}
+@media(max-width:560px){.business-directory-options{grid-template-columns:1fr}}
+
+/* Owner correction queue: clear, compact and easy to act on. */
+.merchant-compliance-pending{margin:6px 0;padding:8px 12px;color:#64748B;font-size:12px;line-height:1.5}
+.merchant-compliance-warning{border-color:#F59E0B;background:#FFFBEB}
+.merchant-compliance-warning p{margin:6px 0 10px;color:#92400E;font-size:13px;line-height:1.65}
+.merchant-compliance{display:grid;gap:10px;margin:0 0 18px;padding:15px;border:1px solid #f0d6c1;border-radius:17px;background:#fff9f3;}
+.merchant-compliance>div:first-child>b{display:block;color:#713800;font-size:15px;font-weight:900;}
+.merchant-compliance>div:first-child>p{margin:4px 0 0;color:#77665a;font-size:12px;line-height:1.6;}
+.merchant-compliance-list{display:grid;gap:8px;}
+.merchant-compliance-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #f1e3d8;border-radius:12px;background:#fff;}
+.merchant-compliance-item>div{display:grid;min-width:0;gap:4px;}
+.merchant-compliance-item>div>b{overflow:hidden;color:#302b37;font-size:13px;text-overflow:ellipsis;white-space:nowrap;}
+.merchant-compliance-item>div>small{color:#716b79;font-size:11px;line-height:1.6;}
+.merchant-compliance-item>a{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border-radius:10px;background:#a64a00;color:#fff;font-size:11px;font-weight:900;text-decoration:none;}
+@media(max-width:520px){.merchant-compliance{padding:12px}.merchant-compliance-item{align-items:stretch;flex-direction:column;gap:8px}.merchant-compliance-item>a{width:100%;min-height:40px}}
+
+/* Compact, consistent optional sections in the merchant profile form. */
+body[data-app-role=business] .business-form-accordion{margin:12px 0;padding:0 13px;border:1px solid #eadfd5;border-radius:13px;background:#fff}
+body[data-app-role=business] .business-form-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;cursor:pointer;list-style:none}
+body[data-app-role=business] .business-form-accordion>summary::-webkit-details-marker{display:none}
+body[data-app-role=business] .business-form-accordion>summary:after{content:"＋";display:grid;place-items:center;width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:#fff2e6;color:#b94c00;font-size:16px;font-weight:900}
+body[data-app-role=business] .business-form-accordion[open]>summary:after{content:"−"}
+body[data-app-role=business] .business-form-accordion>summary .lock-form-section{display:flex;align-items:center;gap:9px;margin:0}
+body[data-app-role=business] .business-form-accordion>summary .lock-form-section h2,body[data-app-role=business] .business-form-accordion>summary .lock-form-section span{margin:0;font-size:14px;font-weight:800}
+body[data-app-role=business] .business-form-accordion>summary>small{margin-inline-start:auto;color:#8a7c70;font-size:11px}
+body[data-app-role=business] .business-form-accordion>.business-form-row{gap:10px;margin:0 0 12px}
+body[data-app-role=business] .business-form-accordion .field{margin:0 0 12px;font-size:12px}
+body[data-app-role=business] .business-form-accordion .field input{min-height:42px;padding:9px 11px;font-size:13px}
+body[data-app-role=business] .business-social-fields{padding:0 13px}
+body[data-app-role=business] .business-social-fields>p{margin:0 0 10px;font-size:11px}
+body[data-app-role=business] .business-social-fields .business-form-row{margin:0 0 10px}
+body[data-app-role=business] .business-social-fields .field{margin:0 0 10px}
+
+/* Explicit irreversible business deletion is visually distinct from reversible hiding. */
+body[data-app-role=business] .owned-business-delete{
+  grid-column:2/-1;justify-self:start;margin-top:2px;
+  min-height:38px;padding:8px 12px;border:1px solid #f2c5c5;border-radius:10px;
+  background:#fff7f7;color:#a52222;font:inherit;font-size:12px;font-weight:800;cursor:pointer;
+}
+body[data-app-role=business] .owned-business-delete:focus-visible,
+body[data-app-role=business] .merchant-hard-delete-dialog button:focus-visible,
+body[data-app-role=business] .merchant-hard-delete-dialog input:focus-visible{
+  outline:3px solid #b45309;outline-offset:2px;
+}
+body[data-app-role=business] .merchant-hard-delete-backdrop{
+  position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;
+  background:rgba(18,24,38,.62);
+}
+body[data-app-role=business] .merchant-hard-delete-dialog{
+  width:min(100%,480px);max-height:min(90vh,680px);overflow:auto;padding:22px;
+  border:1px solid #f1caca;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.24);
+}
+body[data-app-role=business] .merchant-hard-delete-dialog h2{margin:0 0 10px;color:#a52222;font-size:20px}
+body[data-app-role=business] .merchant-hard-delete-dialog>p{line-height:1.8;color:#4b5563;font-size:13px}
+body[data-app-role=business] .merchant-hard-delete-dialog label{display:grid;gap:8px;margin-top:16px;font-size:13px;font-weight:700}
+body[data-app-role=business] .merchant-hard-delete-dialog label strong{color:#1f2937}
+body[data-app-role=business] .merchant-hard-delete-dialog input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+body[data-app-role=business] .merchant-hard-delete-warning{min-height:22px;color:#a52222;font-weight:700}
+body[data-app-role=business] .merchant-hard-delete-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
+body[data-app-role=business] .merchant-hard-delete-actions .danger{border:1px solid #a52222;background:#a52222;color:#fff}
+body[data-app-role=business] .merchant-hard-delete-actions button:disabled{opacity:.5;cursor:not-allowed}

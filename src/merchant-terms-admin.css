@@ -1,0 +1,19 @@
+.merchant-terms-admin{width:min(100% - 28px,1000px);margin:24px auto 40px}
+.merchant-terms-admin h1{margin:0 0 8px;font-size:28px}
+.merchant-terms-admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.merchant-terms-admin-stats>div{display:grid;gap:5px;background:#eff6ff;border:1px solid #dbeafe;border-radius:15px;padding:14px}
+.merchant-terms-admin-stats strong{font-size:24px;color:#1d4ed8}
+.merchant-terms-admin-stats span,.merchant-terms-admin small{font-size:12px;color:#64748b}
+.merchant-terms-admin-deadline{font-size:13px;color:#475569;margin:12px 0 18px}
+.merchant-terms-admin-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.merchant-terms-admin-filters .chip{border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.merchant-terms-admin-filters .chip.is-active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.merchant-terms-admin-list{display:grid;gap:12px;margin-top:14px}
+.merchant-terms-admin-card{padding:16px}
+.merchant-terms-admin-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.merchant-terms-admin-card h2{font-size:18px;margin:0}
+.merchant-terms-admin-status{font-size:12px;font-weight:800;border-radius:99px;padding:5px 10px;background:#fff7ed;color:#9a3412;white-space:nowrap}
+.merchant-terms-admin-status.is-accepted{background:#ecfdf5;color:#047857}
+.merchant-terms-admin-email{color:#64748b;font-size:13px;overflow-wrap:anywhere}
+.merchant-terms-admin-businesses{line-height:1.8}
+@media(max-width:520px){.merchant-terms-admin{width:min(100% - 18px,1000px);margin:14px auto 28px}.merchant-terms-admin-stats{gap:7px}.merchant-terms-admin-stats>div{padding:10px}.merchant-terms-admin-stats strong{font-size:20px}.merchant-terms-admin-card{padding:13px}}

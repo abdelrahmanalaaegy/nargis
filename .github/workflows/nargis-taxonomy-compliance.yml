@@ -1,0 +1,123 @@
+name: NARGIS taxonomy and activity compliance — isolated PostgreSQL 17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql'
+      - 'supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql'
+      - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
+      - 'supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql'
+      - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
+      - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
+      - 'supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql'
+      - 'supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql'
+      - 'tests/sql/taxonomy-review-fixture.sql'
+      - 'tests/sql/taxonomy-review-assertions.sql'
+      - 'tests/sql/business-compliance-taxonomy-fixture.sql'
+      - 'tests/sql/business-compliance-taxonomy-assertions.sql'
+      - 'tests/sql/important-places-v1-fixture.sql'
+      - 'tests/sql/important-places-v1-assertions.sql'
+      - 'tests/sql/important-places-session-guards-v1-assertions.sql'
+      - 'tests/sql/important-places-single-select-policy-v2-assertions.sql'
+      - '.github/workflows/nargis-taxonomy-compliance.yml'
+  push:
+    branches: [work/nargis-resident-directory-ux-v1]
+    paths:
+      - 'supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql'
+      - 'supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql'
+      - 'supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql'
+      - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
+      - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
+      - 'supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql'
+      - 'supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql'
+      - 'tests/sql/business-compliance-taxonomy-fixture.sql'
+      - 'tests/sql/business-compliance-taxonomy-assertions.sql'
+      - 'tests/sql/important-places-v1-fixture.sql'
+      - 'tests/sql/important-places-v1-assertions.sql'
+      - 'tests/sql/important-places-session-guards-v1-assertions.sql'
+      - 'tests/sql/important-places-single-select-policy-v2-assertions.sql'
+      - '.github/workflows/nargis-taxonomy-compliance.yml'
+permissions:
+  contents: read
+
+concurrency:
+  group: nargis-taxonomy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-postgres-17:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_taxonomy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_taxonomy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_taxonomy
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          # The hosted runner may have a blocked third-party Microsoft apt source.
+          # Restrict package index refresh to Ubuntu's official source file.
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable taxonomy fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-fixture.sql
+      - name: Apply taxonomy and compliance migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221010000_nargis_activity_taxonomy_and_compliance_v1.sql
+      - name: Verify labels, add-only assignments, oldest duplicate, and owner-only issues
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-taxonomy-assertions.sql
+      - name: Verify scheduled admin-only business compliance scan in isolated PostgreSQL
+        run: |
+          createdb nargis_business_compliance_admin
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-admin-fixture.sql
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225211000_nargis_admin_business_compliance_feed_v1.sql
+          PGDATABASE=nargis_business_compliance_admin psql -v ON_ERROR_STOP=1 -f tests/sql/business-compliance-admin-assertions.sql
+      - name: Create isolated taxonomy review database
+        run: createdb nargis_taxonomy_review
+      - name: Build disposable taxonomy review fixture
+        run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f tests/sql/taxonomy-review-fixture.sql
+      - name: Apply taxonomy review migration
+        run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221060000_nargis_taxonomy_review_workflow_v1.sql
+      - name: Apply audited manual taxonomy update migration
+        run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224190000_nargis_admin_taxonomy_manual_change_v1.sql
+      - name: Verify review counts, approvals, manual corrections, stale guards, audit, and RPC grants
+        run: PGDATABASE=nargis_taxonomy_review psql -v ON_ERROR_STOP=1 -f tests/sql/taxonomy-review-assertions.sql
+      - name: Verify dual activity photo schema and owner-only pending uploads in isolated PostgreSQL
+        run: |
+          createdb nargis_activity_photos
+          PGDATABASE=nargis_activity_photos psql -v ON_ERROR_STOP=1 -f tests/sql/activity-dual-photo-schema.test.sql
+      - name: Verify user-submitted news stays pending until admin approval in isolated PostgreSQL
+        run: |
+          createdb nargis_news_approval
+          PGDATABASE=nargis_news_approval psql -v ON_ERROR_STOP=1 -f tests/sql/community-news-approval-v1.test.sql
+      - name: Verify admin-managed important places in isolated PostgreSQL
+        run: |
+          createdb nargis_important_places
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-v1-fixture.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_nargis_important_places_admin_v1.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-v1-assertions.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226020723_nargis_important_places_active_session_guards_v1.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-session-guards-v1-assertions.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226023712_nargis_important_places_single_select_policy_v2.sql
+          PGDATABASE=nargis_important_places psql -v ON_ERROR_STOP=1 -f tests/sql/important-places-single-select-policy-v2-assertions.sql
+
