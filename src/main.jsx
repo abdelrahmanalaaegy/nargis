@@ -109,7 +109,7 @@ function BrandLock({role,large=false}) {
  return role==='resident'?<img className={large?'lock-logo-large':'video-header-mark app-full-logo lock-logo'} src={referenceArt+'resident-logo.webp'} alt={app.name} width="182" height="88"/>:<span className={'lock-role-brand lock-'+role+(large?' large':'')}><img src={referenceArt+role+'-symbol.webp'} alt="" width="148" height="82"/><strong>{app.name}</strong></span>;
 }
 function ReferenceCategoryArt({name,loading='lazy',fetchPriority}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading={loading} fetchPriority={fetchPriority} decoding="async"/>;}
-const approvedBusinessPhotoCache=new Map();
+const approvedBusinessPhotoCache=new Map(),approvedBusinessPhotoLoaded=new Set();
 const APPROVED_BUSINESS_PHOTO_TTL_MS=120000,APPROVED_BUSINESS_PHOTO_MAX=100;
 function readApprovedBusinessPhoto(id){
   const key=String(id||''),entry=approvedBusinessPhotoCache.get(key);
@@ -125,7 +125,7 @@ function rememberApprovedBusinessPhoto(id,value){
 function clearApprovedBusinessPhotoCache(event){
   const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
   if(endpoint&&!['/rest/v1/businesses','/rest/v1/entity_photos'].includes(endpoint))return;
-  approvedBusinessPhotoCache.clear();
+  approvedBusinessPhotoCache.clear();approvedBusinessPhotoLoaded.clear();
 }
 if(typeof window!=='undefined'){
   window.nargisCachedApprovedBusinessPhoto=id=>readApprovedBusinessPhoto(id);
@@ -137,11 +137,11 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
   const [photo,setPhoto]=useState(()=>{const cached=readApprovedBusinessPhoto(businessId);return cached?{id:businessId,...cached}:null;});
   const [resolved,setResolved]=useState(()=>!businessId||!!readApprovedBusinessPhoto(businessId));
-  const [photoLoaded,setPhotoLoaded]=useState(false);
+  const [photoLoaded,setPhotoLoaded]=useState(()=>approvedBusinessPhotoLoaded.has(String(businessId)));
   useEffect(()=>{
     if(!businessId){setResolved(true);return;}
     const cached=readApprovedBusinessPhoto(businessId);
-    if(cached){setPhoto({id:businessId,...cached});setPhotoLoaded(false);setResolved(true);return;}
+    if(cached){setPhoto({id:businessId,...cached});setPhotoLoaded(approvedBusinessPhotoLoaded.has(String(businessId)));setResolved(true);return;}
     setResolved(false);
     if(typeof window.nargisApprovedBusinessPhoto!=='function'){setResolved(true);return;}
     const target=card.current;if(!target)return;const controller=new AbortController();
@@ -154,9 +154,9 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     load();return()=>controller.abort();
   },[businessId,index]);
   const hasPhoto=photo?.id===businessId&&!!photo.src;
-  return <span ref={card} className={className+' resident-business-photo-frame tone-'+(index%6+1)+(hasPhoto?' has-approved-photo':'')+(resolved&&!hasPhoto?' resident-business-photo-fallback':'')} aria-hidden="true">
-    <ReferenceCategoryArt name={art} loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'auto'}/>
-    {hasPhoto?<img className={'resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')+(photoLoaded?' is-loaded':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onLoad={()=>setPhotoLoaded(true)} onError={()=>{approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setPhotoLoaded(false);setResolved(true);}}/>:null}
+  const showCategoryArt=resolved&&!hasPhoto;
+  return <span ref={card} className={className+' resident-business-photo-frame tone-'+(index%6+1)+(hasPhoto?' has-approved-photo':'')+(showCategoryArt?' resident-business-photo-fallback':'')} aria-hidden="true">
+    {hasPhoto?<><span className={'resident-business-photo-skeleton'+(photoLoaded?' is-hidden':'')}/><img className={'resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')+(photoLoaded?' is-loaded':'')} src={photo.src} alt="" width="800" height="800" loading="eager" fetchPriority={index<4?'high':'auto'} decoding="async" onLoad={()=>{approvedBusinessPhotoLoaded.add(String(businessId));setPhotoLoaded(true);}} onError={()=>{approvedBusinessPhotoLoaded.delete(String(businessId));approvedBusinessPhotoCache.delete(String(businessId));setPhoto(null);setPhotoLoaded(false);setResolved(true);}}/></>:showCategoryArt?<ReferenceCategoryArt name={art} loading={index<4?'eager':'lazy'} fetchPriority={index<4?'high':'auto'}/>:<span className="resident-business-photo-skeleton"/>}
   </span>;
 }
 

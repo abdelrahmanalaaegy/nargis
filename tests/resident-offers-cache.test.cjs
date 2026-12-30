@@ -111,18 +111,13 @@ test('resident routes show page-shaped fallbacks instead of a flower loader befo
  assert.match(routes,/fallback=\{<main className="smart-page listing-detail"/);
 });
 
-test('business photos are cached immediately and category art remains until image load',()=>{
- const main=fs.readFileSync('src/main.jsx','utf8');
- const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
- assert.match(main,/rootMargin:'700px'/);
- assert.doesNotMatch(main,/await image\.decode\(\)/);
- assert.match(main,/if\(value\?\.src\)rememberApprovedBusinessPhoto\(businessId,value\);/);
- assert.match(main,/function ReferenceCategoryArt\(\{name,loading='lazy',fetchPriority\}\)/);
- assert.match(main,/resident-business-photo-frame/);
- assert.match(main,/onLoad=\{\(\)=>setPhotoLoaded\(true\)\}/);
- assert.match(photos,/rootMargin:'600px'/);
- assert.match(photos,/loading=\{loading===\'lazy\'\?'eager':loading\}/);
-});
+test('business photo category artwork is reserved for missing or failed images',()=>{
+  const main=fs.readFileSync('src/main.jsx','utf8');
+  assert.match(main,/resident-business-photo-skeleton/);
+  assert.match(main,/showCategoryArt=resolved&&!hasPhoto/);
+  assert.match(main,/approvedBusinessPhotoLoaded\.has/);
+  assert.match(main,/onError=\{\(\)=>\{approvedBusinessPhotoLoaded\.delete/);
+ });
 
 test('offers and offer detail intentionally keep Explore selected in the bottom navigation',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
@@ -389,15 +384,12 @@ test('new listing uploads crop edge-to-edge and resident product/offer media use
  assert.match(commerce,/ux-listing-cover>\.listing-photo-v5\{display:block;width:100%;height:auto;aspect-ratio:1\/1\}/);
 });
 
-test('activity photo art stays visible until the approved image loads without eager-loading offscreen fallbacks',()=>{
- const main=fs.readFileSync('src/main.jsx','utf8');
- assert.match(main,/resident-business-photo-frame/);
- assert.match(main,/<ReferenceCategoryArt name=\{art\} loading=\{index<4\?'eager':'lazy'\}/);
- assert.match(main,/decoding="async"/);
- assert.match(main,/onLoad=\{\(\)=>setPhotoLoaded\(true\)\}/);
- assert.match(main,/resident-business-photo-image.*photoLoaded\?' is-loaded'/);
- assert.doesNotMatch(main,/if\(!resolved\)return <span/);
-});
+test('activity cards show neutral skeletons while approved photos load',()=>{
+  const main=fs.readFileSync('src/main.jsx','utf8');
+  assert.match(main,/hasPhoto\?<><span className=\{'resident-business-photo-skeleton'/);
+  assert.match(main,/showCategoryArt\?<ReferenceCategoryArt/);
+  assert.match(photos,/rootMargin:'600px'/);
+ });
 
 
 test('related activity cards prime the resident activity snapshot before navigation',()=>{

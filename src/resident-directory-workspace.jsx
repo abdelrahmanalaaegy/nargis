@@ -74,14 +74,12 @@ export function createResidentDirectory(shared) {
       const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
-      const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
+      const delay=q!==previousQuery.current?400:0;previousQuery.current=q;
       const cached=readResidentDirectoryResult(requestKey);
-      setResult(old=>old.state==='ready'&&old.scopeKey===scopeKey&&page>old.page
-        ?{...old,requestKey,refreshing:true,refreshError:false}
-        :old.state==='ready'&&old.requestKey===requestKey
-          ?{...old,refreshing:true,refreshError:false}
-          :cached?{...cached,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
-          :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
+      setResult(old=>old.state==='ready'
+        ?{...old,refreshing:true,refreshError:false}
+        :cached?{...cached,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
+        :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
       const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false,refreshTaskDone=false;
       const finishRefreshTask=()=>{if(refreshTask&&!refreshTaskDone){refreshTaskDone=true;window.nargisRefreshTaskDone?.(refreshTask);}};
       const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
@@ -92,7 +90,9 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             const initialResult={state:'ready',...initial,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
-            const stagedResult=mergeResidentDirectoryPage(result,{...initialResult,extrasState:hasExtras?'loading':(initialResult.extrasState||'ready')});
+            const stagedResult=result.state==='ready'&&result.scopeKey===scopeKey&&Number(result.page)===page
+              ?{...result,queryKey:q,requestKey,refreshing:false,refreshError:false,extrasState:hasExtras?'loading':(result.extrasState||initialResult.extrasState||'ready')}
+              :mergeResidentDirectoryPage(result,{...initialResult,extrasState:hasExtras?'loading':(initialResult.extrasState||'ready')});
             rememberResidentDirectoryResult(requestKey,stagedResult);
             window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult(stagedResult);});
           },
@@ -124,20 +124,21 @@ export function createResidentDirectory(shared) {
     const organicCount=(result.listings?.length||0)+result.items.length+(result.posts?.length||0)+(result.places?.length||0);
     const middle=organicCount>3?directoryAds.ads.A05:null;
     if(!active)return null;
+    const displayedQuery=result.state==='ready'&&typeof result.queryKey==='string'?result.queryKey:q;
     return <div className="resident-directory">
       <header className="directory-heading directory-compact"><div><h1>استكشف النرجس</h1><p>المحلات والخدمات القريبة منك</p></div></header>
       <form className="directory-search" role="search" onSubmit={e=>{e.preventDefault();setPage(0);window.nargisDirectoryUpdate?.({q,cat,sort,page:0});setRefresh(x=>x+1);}}><Icon name="search" size={21}/><input type="search" maxLength="80" value={q} onChange={e=>{const value=e.target.value;setQ(value);setPage(0);window.nargisDirectoryUpdate?.({q:value,cat,sort,page:0});}} aria-label="ابحث عن نشاط أو منتج أو خدمة" placeholder="اكتب اللي بتدور عليه… حتى لو مش متأكد من الاسم"/><button type="submit" aria-label="تحديث النتائج"><Icon name="search" size={20}/></button></form>
-      <div className="commerce-result-toolbar"><h2>{q?'نتائج البحث عن «'+q+'»':'الأنشطة'}</h2><CommerceFilters cat={cat} sort={sort} filters={filters} filtersState={filtersState} retryFilters={()=>setFiltersRetry(x=>x+1)} specialties={specialties} taxonomyState={taxonomyState} retry={()=>setTaxonomyRetry(x=>x+1)} onApply={(value,order)=>{setCat(value);setSort(order);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort:order,page:0})}}/></div>
+      <div className="commerce-result-toolbar"><h2>{displayedQuery?<><span>نتائج البحث عن </span><bdi className="directory-search-query" dir="rtl">«{displayedQuery}»</bdi></>:'الأنشطة'}</h2><CommerceFilters cat={cat} sort={sort} filters={filters} filtersState={filtersState} retryFilters={()=>setFiltersRetry(x=>x+1)} specialties={specialties} taxonomyState={taxonomyState} retry={()=>setTaxonomyRetry(x=>x+1)} onApply={(value,order)=>{setCat(value);setSort(order);setPage(0);window.nargisDirectoryUpdate?.({q,cat:value,sort:order,page:0})}}/></div>
       {result.state==='ready'&&!result.demo&&<SmartPlacement placement={categoryMode?'A07':'A04'} match={directoryAds.ads[categoryMode?'A07':'A04']} reserve={directoryAds.state==='loading'}/>}
       {result.state==='loading'?<div className="directory-result-grid" role="status" aria-label="جاري تحميل النتائج">{[0,1,2,3].map(i=><ContentSkeleton key={i}/>)}</div>:null}
-      {result.state==='ready'&&result.extrasState==='loading'&&!result.items.length?<div className="directory-result-grid" role="status" aria-label="جاري تحميل بقية النتائج">{[0,1].map(i=><ContentSkeleton key={i}/>)}</div>:null}
-      {result.state==='ready'&&result.extrasState==='loading'?<p className="directory-refresh-status" role="status">جاري تحميل بقية النتائج…</p>:null}
+      {result.state==='ready'&&result.extrasState==='loading'?<p className="directory-refresh-status directory-refresh-status-background" role="status">جاري تحميل بقية النتائج…</p>:null}
       {result.state==='ready'&&result.extrasState==='error'?<p className="directory-refresh-status" role="status">تعذر تحميل بقية النتائج. <button type="button" className="btn secondary" disabled={result.refreshing||result.extrasState==='loading'} onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></p>:null}
-      {result.refreshing?<p className="directory-refresh-status" role="status">جاري تحديث النتائج…</p>:null}
+      {result.refreshing?<p className="directory-refresh-status directory-refresh-status-background" role="status">جاري تحديث النتائج…</p>:null}
       {result.refreshError?<p className="directory-refresh-status" role="status">تعذر تحديث النتائج؛ بنعرض آخر نتائج متاحة. {result.errorMessage}</p>:null}
       {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>{result.errorMessage||'تعذر تحميل النتائج. حاول مرة أخرى.'}</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">حاول مرة تانية</button></section>:null}
-      {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map((x,i)=><React.Fragment key={x.type+x.id}><article className="panel"><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>{i===2&&!result.demo&&<SmartPlacement placement="A05" match={middle} reserve={directoryAds.state==='loading'}/>}</React.Fragment>)}</div></section>:null}
       {result.state==='ready'&&result.items.length?<>{q&&<h2>محلات وأنشطة مطابقة</h2>}<div className="directory-result-grid">{result.items.map((row,index)=><React.Fragment key={`${row.demo?'demo-':''}${row.id}`}><ApprovedBusinessCard row={row} index={index} rating={ratings[row.id]} ratingState={ratingFeed.loading?'loading':ratingFeed.error?'error':'ready'} saved={favoriteState.ids.has(row.id)} favoriteState={favoriteState.status} onFavoriteSaved={favoriteState.markSaved}/>{index+(result.listings?.length||0)===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</div></>:null}
+      {result.state==='ready'&&result.extrasState==='loading'&&!result.items.length?<div className="directory-result-grid" role="status" aria-label="جاري تحميل بقية النتائج">{[0,1].map(i=><ContentSkeleton key={i}/>)}</div>:null}
+      {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map((x,i)=><React.Fragment key={x.type+x.id}><article className="panel"><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>{i===2&&!result.demo&&<SmartPlacement placement="A05" match={middle} reserve={directoryAds.state==='loading'}/>}</React.Fragment>)}</div></section>:null}
       {result.state==='ready'&&result.posts?.length?<section className="v51-search-section"><h2>منشورات المجتمع</h2>{result.posts.map((x,index)=><React.Fragment key={x.id}><article className="panel"><span className="tag">{x.kind} · {x.area}</span><h3><a href={'#post/'+x.id}>{x.title}</a></h3></article>{index+(result.listings?.length||0)+result.items.length===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</section>:null}
       {result.state==='ready'&&result.places?.length?<section className="v51-search-section"><h2>أماكن وخدمات في المنطقة</h2><div className="v51-search-results">{result.places.map(x=><article className="panel" key={'place-'+x.id}><span className="tag">مكان مهم · {x.category==='mall'?'مول':x.category==='pharmacy'?'صيدلية':x.category==='hospital'?'مستشفى':'دليل المنطقة'}</span><h3>{x.name}</h3>{x.description?<p>{x.description}</p>:null}<p className="muted">{x.address}</p>{x.hoursText?<small>{x.hoursText}</small>:null}<a className="btn secondary" href="#important-places">عرض في دليل أماكن تهمك</a></article>)}</div></section>:null}
       {result.state==='ready'&&(result.extrasState||'ready')==='ready'&&!result.items.length&&!result.listings?.length&&!result.posts?.length&&!result.places?.length?<section className="resident-empty directory-empty" role="status" aria-live="polite"><b>{q.trim()?'مفيش نتائج لبحثك':cat?'مفيش أنشطة في التصنيف ده':'مفيش أنشطة منشورة حاليًا'}</b><p>{q.trim()?'ملقيناش نشاط أو منتج أو خدمة مطابقة لـ «'+q.trim()+'». جرّب صيغة تانية أو كلمة قريبة أو امسح الفلاتر.':cat?'مش ظاهر حاليًا أنشطة منشورة ضمن «'+categoryLabel+'». جرّب تصنيف تاني أو اعرض الكل.':'مفيش نتائج متاحة في الدليل دلوقتي. تقدر تحدّث النتائج أو ترجع تستكشف بعدين.'}</p><button type="button" className="btn secondary" onClick={()=>{if(q.trim()||cat){setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}else{setRefresh(x=>x+1);}}}>{q.trim()||cat?'مسح البحث والفلاتر':'تحديث النتائج'}</button></section>:null}
