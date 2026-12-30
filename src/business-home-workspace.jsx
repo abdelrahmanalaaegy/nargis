@@ -1,9 +1,10 @@
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
 
 export function createBusinessHome(shared) {
   const {useRoleHomeFeed,Icon,ContentSkeleton,ApprovedBusinessPhoto,businessState}=shared;
   return function BusinessHome({active,ready}) {
     const {feed,retry}=useRoleHomeFeed('business',active,ready);
+    useEffect(()=>{if(!active||!ready||feed.state!=='profile-required')return;if(location.hash!=='#profile')location.replace('#profile');},[active,ready,feed.state]);
     const [businessFilter,setBusinessFilter]=useState('all');
     const login=<section className="role-home-message"><b>{feed.state==='unauthorized'?'الحساب غير مخوّل':'سجّل الدخول للمتابعة'}</b><p>{feed.state==='unauthorized'?'اطلب صلاحية الوصول من حسابك؛ يراجع المالك الطلب.':'استخدم حسابك للوصول إلى بياناتك المحفوظة.'}</p><a className="btn" href="#account">{feed.state==='unauthorized'?'طلب صلاحية الوصول':'تسجيل الدخول'}</a></section>;
     const businesses=feed.businesses||[];
@@ -55,7 +56,7 @@ export function createBusinessHome(shared) {
       {feed.state==='loading'?<div className="ux-owned-skeletons" role="status" aria-label="جاري تحميل البيانات">{[0,1,2].map(i=><ContentSkeleton key={i} kind="owned"/>)}</div>:null}
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل أنشطتك</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
-      {feed.state==='profile-required'?<section className="role-home-message"><b>خطوة واحدة وتبدأ</b><p>كمّل بيانات حسابك الأول، وبعدها أضف نشاطك.</p><a className="btn" href="#account">استكمال البيانات</a></section>:null}
+      {feed.state==='profile-required'?null:null}
       {feed.state==='ready'?<>
         <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>
