@@ -31,12 +31,32 @@ function requestRoleHomeFeed(role,signal) {
   roleHomeInflight.set(key,{promise});
   return promise;
 }
-export function preloadRoleHomeFeed(role) {
-  if(role!=='business'||typeof window==='undefined'||typeof window.nargisRoleHomeFeed!=='function')return Promise.resolve(null);
-  const key=roleHomeKey(role),cached=roleHomeCache.get(key);
-  if(cached&&Date.now()-cached.at<5000){roleHomePrefetched.add(key);return Promise.resolve(cached.value);}
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ROLE_HOME_TIMEOUT_MS);
-  return requestRoleHomeFeed(role,controller.signal).finally(()=>clearTimeout(timer));
+export async function preloadRoleHomeFeed(role) {
+  if(role!=='business'||typeof window==='undefined'||typeof window.nargisRoleHomeFeed!=='function')return {state:'skipped'};
+  let timer=null,timedOut=false;
+  try {
+    const key=roleHomeKey(role),cached=roleHomeCache.get(key);
+    if(cached&&Date.now()-cached.at<5000){
+      roleHomePrefetched.add(key);
+      return {state:'ready',value:cached.value,cached:true};
+    }
+    const controller=new AbortController();
+    const request=requestRoleHomeFeed(role,controller.signal);
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        timedOut=true;
+        controller.abort();
+        reject(Object.assign(new Error('FEED_TIMEOUT'),{code:'FEED_TIMEOUT'}));
+      },ROLE_HOME_TIMEOUT_MS);
+    });
+    const value=await Promise.race([request,timeout]);
+    return {state:'ready',value,cached:false};
+  } catch(error) {
+    if(!timedOut&&(error?.name==='AbortError'||error?.code==='NARGIS_ABORTED'))return {state:'cancelled',error};
+    return {state:'error',error:timedOut?Object.assign(new Error('FEED_TIMEOUT'),{code:'FEED_TIMEOUT'}):error};
+  } finally {
+    if(timer)clearTimeout(timer);
+  }
 }
 function readRoleHomePersistentCache(key) {
   if (typeof window === 'undefined') return null;
