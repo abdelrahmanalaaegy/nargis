@@ -48,8 +48,8 @@ test('activity and listing photos use neutral pending skeletons and show categor
  assert.doesNotMatch(photos,/listing-photo-placeholder[^>]*>\{fallback\}.*listing-photo-pending/);
 });
 test('search cards constrain image, text and actions at narrow RTL mobile widths',()=>{
- assert.match(css,/\ .shell \.lock-business-card\{min-width:0;overflow:hidden\}/);
- assert.match(css,/\ .shell \.lock-card-cover>a\{display:block;width:100%;height:100%;min-width:0;overflow:hidden\}/);
+ assert.match(css,/\.shell \.lock-business-card\{min-width:0;overflow:hidden\}/);
+ assert.match(css,/\.shell \.lock-card-cover>a\{display:block;width:100%;height:100%;min-width:0;overflow:hidden\}/);
  assert.match(css,/object-fit:cover/);
  assert.match(css,/@media\(max-width:390px\)/);
  assert.match(css,/resident-business-copy\{min-width:0;overflow-wrap:anywhere/);
