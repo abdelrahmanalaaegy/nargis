@@ -152,6 +152,42 @@ async function waitForProfile(page) {
       await complete.page.evaluate(() => { location.hash = '#account'; });
       await complete.page.waitForFunction(() => location.hash === '#account' && document.querySelector('#main')?.dataset.accountView === 'menu', null, { timeout: 15000 });
       assert.equal(complete.state.errors.length, 0, complete.state.errors.join(' | '));
+      // The activity form is a single screen; profile phone is reused and public consent is explicit.
+      await complete.page.evaluate(() => {
+        window.nargisBusinessFormData = async () => ({
+          state: 'ready',
+          categories: [['shops', 'محلات']],
+          specialties: [{ id: 'specialty-test', category_id: 'shops', name: 'بقالة', group: 'تجارة' }],
+          directorySections: [{ id: 'shops' }],
+          directoryMap: [],
+          modes: { contact: 'بالتواصل والاتفاق' },
+          mallOptions: [],
+          business: { name: '', category_id: 'shops', subcategory_id: '', area_id: 'n1', description: '', public_location: '', hours_text: '', service_mode: 'contact', public_phone: '', social_links: { facebook: '', instagram: '', tiktok: '', youtube: '', website: '', whatsapp_group: '', whatsapp_phone: '' }, contact_consent: false, directory_section_ids: ['shops'], mall_place_id: null }
+        });
+        window.nargisBusinessNameAvailable = async () => true;
+        window.nargisSaveBusiness = async (_id, payload) => { window.__businessSaved = payload; return { status: 'pending' }; };
+        window.nargisSuccessV51 = () => {};
+        location.hash = '#business/new';
+      });
+      await complete.page.getByRole('heading', { name: 'أضف نشاطك' }).waitFor({ timeout: 15000 });
+      assert.equal(await complete.page.locator('.business-step-indicator').count(), 0, 'the four-step navigation must be removed');
+      await complete.page.locator('[name="name"]').fill('نشاط تجريبي');
+      await complete.page.waitForFunction(() => document.querySelector('.business-name-check')?.textContent.includes('الاسم متاح مبدئيًا'), null, { timeout: 10000 });
+      await complete.page.getByRole('button', { name: 'اختيار تخصص النشاط' }).click();
+      await complete.page.getByRole('button', { name: /بقالة/ }).click();
+      await complete.page.locator('[name="description"]').fill('وصف تجريبي واضح للنشاط');
+      const publicPhone = complete.page.locator('[name="public_phone"]');
+      await publicPhone.waitFor({ state: 'visible' });
+      assert.equal(await publicPhone.inputValue(), '01012345678', 'public phone must be prefilled from the merchant profile');
+      const send = complete.page.getByRole('button', { name: 'إرسال النشاط للمراجعة' });
+      await send.click();
+      await complete.page.getByText('الموافقة على ظهور رقم التواصل', { exact: false }).waitFor({ timeout: 5000 });
+      assert.equal(await complete.page.evaluate(() => Boolean(window.__businessSaved)), false, 'save must be blocked until explicit public-contact consent');
+      await complete.page.locator('[name="contact_consent"]').check();
+      await send.click();
+      await complete.page.waitForFunction(() => location.hash === '#mine' && window.__businessSaved?.contact_consent === true, null, { timeout: 15000 });
+      assert.equal(await complete.page.evaluate(() => window.__businessSaved.public_phone), '01012345678');
+      assert.equal(complete.state.errors.length, 0, complete.state.errors.join(' | '));
     } finally { await complete.context.close(); }
 
     // Failed profile status read: no account menu or dashboard until a successful retry.
