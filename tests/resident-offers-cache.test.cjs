@@ -432,6 +432,6 @@ test('activity hero image and category fallback are prioritized on first open',(
 
 test('activity without a published cover uses category artwork after its record is ready',()=>{
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- assert.match(store,/resident-store-photo-fallback"><ReferenceCategoryArt name="store"\/>/);
+ assert.match(store,/resident-store-photo-fallback"><ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"\/>/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
 });
