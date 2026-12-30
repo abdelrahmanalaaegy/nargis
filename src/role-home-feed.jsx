@@ -19,7 +19,7 @@ function requestRoleHomeFeed(role,signal) {
   const key=roleHomeKey(role),existing=roleHomeInflight.get(key);
   if(existing)return existing.promise;
   const epoch=roleHomeCacheEpoch;
-  const promise=Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal})).then(result=>{
+  const promise=Promise.resolve(window.nargisRoleHomeFeed(role,{signal})).then(result=>{
     if(epoch===roleHomeCacheEpoch&&roleHomeKey(role)===key&&result?.state==='ready'){
       const entry={at:Date.now(),value:result};
       roleHomeCache.set(key,entry);
