@@ -4,12 +4,14 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-test('preview demo is enabled only on the two exact Business Preview hosts over HTTPS', () => {
+test('preview demo is enabled only on the exact Business PR alias over HTTPS', () => {
   const html = read('business.html');
-  assert.match(html, /new Set\(\['fb042de0\.nargis-business\.pages\.dev','fix-nargis-business-onboardi\.nargis-business\.pages\.dev'\]\)/);
-  assert.match(html, /location\.protocol!=='https:'/);
-  assert.match(html, /window\.nargisBusinessPreviewDemo=true/);
-  assert.doesNotMatch(html, /\*\.nargis-business\.pages\.dev/);
+  const demo = read('business-preview-demo.js');
+  assert.match(html, /<script src="\.\/business-preview-demo\.js" defer><\/script>/);
+  assert.match(demo, /const allowedHost = 'fix-nargis-business-onboardi\.nargis-business\.pages\.dev'/);
+  assert.match(demo, /location\.protocol !== 'https:'/);
+  assert.match(demo, /window\.nargisBusinessPreviewDemo = true/);
+  assert.doesNotMatch(demo, /fb042de0\.nargis-business\.pages\.dev|\*\.nargis-business\.pages\.dev/);
 });
 
 test('preview demo intercepts all Supabase traffic locally and rejects every write method', () => {
