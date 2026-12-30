@@ -32,8 +32,8 @@ test('complete merchants reach the dashboard without hijacking other destination
   assert.equal(merchantProfileRouteDecision('complete', '#account'), '#mine');
   assert.equal(merchantProfileRouteDecision('complete', '#profile', true), null);
   assert.equal(merchantProfileRouteDecision('complete', '#account', true), null);
-  assert.equal(merchantProfileRouteDecision('complete', '#growth'), '#mine');
-  assert.equal(merchantProfileRouteDecision('complete', '#business/new'), '#mine');
+  assert.equal(merchantProfileRouteDecision('complete', '#growth'), null);
+  assert.equal(merchantProfileRouteDecision('complete', '#business/new'), null);
   assert.equal(merchantProfileRouteDecision('complete', '#growth', true), null);
   assert.equal(merchantProfileRouteDecision('complete', '#business/new', true), null);
 });
