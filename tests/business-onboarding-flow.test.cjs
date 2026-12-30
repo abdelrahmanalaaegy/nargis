@@ -86,3 +86,25 @@ test('terms screen removes hidden legacy content from layout and resets route sc
   assert.match(main, /merchantAuth==='guest'\|\|merchantTerms\.state==='required'\|\|merchantTerms\.state==='error'/);
   assert.match(main, /else\{legacyMain\.style\.display='';legacyMain\.style\.visibility=merchantAuth==='checking'/);
 });
+
+
+test('business activity onboarding is one visible form with optional extras', () => {
+  const workspace = read('src/business-workspace.jsx');
+  assert.doesNotMatch(workspace, /business-step-indicator|hidden={step!==[1-4]}/);
+  assert.match(workspace, /business-optional-details/);
+  assert.match(workspace, /business-contact-optional/);
+  assert.match(workspace, /if\(saving\|\|partialSaved\)return/);
+  assert.match(workspace, /name="contact_consent" required/);
+  assert.match(workspace, /checked={form\.contact_consent===true}/);
+  assert.match(workspace, /public_phone:data\.business\.public_phone\|\|window\.nargisMerchantContactPhone\|\|''/);
+  assert.match(workspace, /nameCheck\.status/);
+});
+
+test('merchant contact phone is reused from the verified profile without changing auth gates', () => {
+  const legacy = read('n02.js');
+  assert.match(legacy, /window\.nargisMerchantContactPhone=String\(rows\[0\]\?\.contact_phone\|\|''\)/);
+  assert.match(legacy, /window\.nargisMerchantContactPhone=d\.contact_phone/);
+  const main = read('src/main.jsx');
+  assert.match(main, /nargisMerchantProfileStatus/);
+  assert.match(main, /merchantTerms\.state==='accepted'/);
+});
