@@ -74,7 +74,7 @@ export function createResidentDirectory(shared) {
       const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
-      const delay=q!==previousQuery.current?400:0;previousQuery.current=q;
+      const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
       const cached=readResidentDirectoryResult(requestKey);
       setResult(old=>old.state==='ready'
         ?{...old,refreshing:true,refreshError:false}
