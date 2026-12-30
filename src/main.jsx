@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
+import {preloadRoleHomeFeed} from './role-home-feed.jsx';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -230,6 +231,10 @@ function AppShell({entryRole}={}) {
     window.addEventListener('nargis-auth-changed',load);
     return()=>{alive=false;window.removeEventListener('nargis-auth-changed',load);};
   },[role,legacyReady,merchantAuth]);
+  useEffect(()=>{
+    if(role!=='business'||!legacyReady||merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'||routeHash!=='#mine')return;
+    void preloadRoleHomeFeed('business').catch(()=>{});
+  },[role,legacyReady,merchantAuth,merchantTerms.state,routeHash]);
   useEffect(()=>{
     if(role!=='business')return;
     if(merchantAuth==='guest'||merchantTerms.state==='required'||merchantTerms.state==='error')merchantProfileRouteInitialized.current=false;
