@@ -111,15 +111,15 @@ test('resident routes show page-shaped fallbacks instead of a flower loader befo
  assert.match(routes,/fallback=\{<main className="smart-page listing-detail"/);
 });
 
-test('business photos are exposed immediately when their approved URL resolves without waiting for image decode',()=>{
+test('business photos are cached immediately and category art remains until image load',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
  const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
  assert.match(main,/rootMargin:'700px'/);
  assert.doesNotMatch(main,/await image\.decode\(\)/);
- assert.match(main,/if\(value\?\.src\)rememberApprovedBusinessPhoto\(businessId,value\);\s*setPhoto\(value\?\.src\?\{id:businessId,\.\.\.value\}:null\);setResolved\(true\);/);
+ assert.match(main,/if\(value\?\.src\)rememberApprovedBusinessPhoto\(businessId,value\);/);
  assert.match(main,/function ReferenceCategoryArt\(\{name,loading='lazy',fetchPriority\}\)/);
- assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending/);
- assert.doesNotMatch(main.match(/if\(!resolved\)return <span[^;]+;/)?.[0]||'',/ReferenceCategoryArt/);
+ assert.match(main,/resident-business-photo-frame/);
+ assert.match(main,/onLoad=\{\(\)=>setPhotoLoaded\(true\)\}/);
  assert.match(photos,/rootMargin:'600px'/);
  assert.match(photos,/loading=\{loading===\'lazy\'\?'eager':loading\}/);
 });

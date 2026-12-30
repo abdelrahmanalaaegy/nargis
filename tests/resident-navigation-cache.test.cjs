@@ -46,8 +46,8 @@ test('store refresh excludes disabled and deleted offers and reuses the photo re
  assert.match(runtime,/limit:'24'/);
 });
 
-test('real images do not flash generic art while loading and offer photos have a stable box',()=>{
- assert.match(shell,/resident-business-photo-pending/);
+test('activity cards retain category art beneath the loading approved photo and offer photos have a stable box',()=>{
+ assert.match(shell,/resident-business-photo-frame/);
  assert.match(photos,/listing-photo-pending/);
  assert.match(photos,/setResolved\(true\)/);
  assert.match(photos,/nargis-data-cache-invalidated/);
