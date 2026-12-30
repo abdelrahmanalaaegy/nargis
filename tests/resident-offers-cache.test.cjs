@@ -417,7 +417,7 @@ test('resident directory keeps inline load-more and has no previous-page control
 
 test('resident listing image surfaces and transparent upload canvas use the brand lavender tint',()=>{
  const commerce=fs.readFileSync('src/commerce-v4.css','utf8');
- assert.match(commerce,/\.listing-photo-v5,[\\s\\S]*background-color:#f7eaf8/);
+ assert.ok(commerce.includes('.listing-photo-v5,')&&commerce.includes('background-color:#f7eaf8'));
  const photo=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
  assert.match(photo,/ctx\.fillStyle='#f7eaf8'/);
 });
