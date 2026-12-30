@@ -15,9 +15,9 @@ test('resident offers restore the matching list from a bounded in-memory cache',
 
 test('returning to offers paints cached rows before starting a background refresh',()=>{
  const effect=offers.slice(offers.indexOf('const requestKey=residentOffersCacheKey'),offers.indexOf('},[active,ready,refresh,areaVersion,query,cat,page]);'));
- assert.ok(effect.indexOf('const cached=readResidentOffersResult(requestKey)')<effect.indexOf('setFeed(old=>cached?'));
+ assert.ok(effect.indexOf('const cached=readResidentOffersResult(requestKey)')<effect.indexOf('setFeed(old=>{if(cached)'));
  assert.ok(effect.indexOf('setFeed(old=>{if(cached)')<effect.indexOf('setTimeout('));
- assert.match(effect,/setFeed\(old=>cached\?/);
+ assert.match(effect,/setFeed\(old=>\{if\(cached\)\{/);
  assert.match(effect,/rememberResidentOffersResult\(requestKey,pageFeed\)/);
  assert.match(offers,/feed\.state==='loading'\?/);
 });
@@ -435,8 +435,9 @@ test('activity hero keeps category artwork visible until the real cover image lo
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  assert.match(store,/resident-store-photo-stack/);
  assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
- assert.match(store,/onLoad=\{\(\)=>setLoadedCoverSrc\(result\.photoCover\)\}/);
- assert.match(store,/resident-store-photo-stack/);\n assert.match(store,/coverLoaded\?' is-loaded'/);
+ assert.match(store,/onLoad=\{\(\)=>\{setLoadedCoverSrc\(result\.photoCover\);setFailedCoverSrc\(''\);\}\}/);
+ assert.match(store,/resident-store-photo-stack/);
+ assert.match(store,/coverLoaded\?' is-loaded'/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
 });
 test('resident store product pages append in place and remove the previous-page control',()=>{
