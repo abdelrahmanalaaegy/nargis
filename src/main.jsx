@@ -158,10 +158,9 @@ function AppShell({entryRole}={}) {
   const navRef = useRef(null);
   const merchantProfileRouteInitialized=useRef(false);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
-  // Preview demo is host-gated in business.html and uses only local mock state.
-  const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?'authenticated':'checking'):'authenticated');
-  const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?{state:'accepted',version:'preview-demo-v1',terms:['بيانات تجريبية للمعاينة فقط'],accepted_at:'preview'}:{state:'loading'}):{state:'accepted'});
-  const [merchantProfile,setMerchantProfile]=useState(()=>role==='business'?(window.nargisBusinessPreviewDemo===true?'complete':'checking'):'complete');
+  const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?'checking':'authenticated');
+  const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?{state:'loading'}:{state:'accepted'});
+  const [merchantProfile,setMerchantProfile]=useState(()=>role==='business'?'checking':'complete');
   const [merchantProfileRetry,setMerchantProfileRetry]=useState(0);
   const [unreadCount,setUnreadCount]=useState(0);
   const [legacyReady,setLegacyReady]=useState(false);
@@ -201,7 +200,7 @@ function AppShell({entryRole}={}) {
     return()=>{document.removeEventListener('touchstart',start);document.removeEventListener('touchmove',move);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);window.removeEventListener('nargis-refresh-settled',settled);window.removeEventListener('nargis-refresh-error',failed);if(finishTimer)clearTimeout(finishTimer);if(messageTimer)clearTimeout(messageTimer);if(settleTimer)clearTimeout(settleTimer);if(noWorkTimer)clearTimeout(noWorkTimer);if(nargisPullRefreshBatch.idleTimer)clearTimeout(nargisPullRefreshBatch.idleTimer);};
   },[role]);
   useEffect(()=>{
-    if(role!=='business'||window.nargisBusinessPreviewDemo===true||!legacyReady)return;
+    if(role!=='business'||!legacyReady)return;
     let alive=true,revision=0;
     const verify=async()=>{
       const current=++revision;
@@ -218,7 +217,7 @@ function AppShell({entryRole}={}) {
     return()=>{alive=false;revision++;window.removeEventListener('nargis-auth-changed',changed);};
   },[role,legacyReady]);
   useEffect(()=>{
-    if(role!=='business'||window.nargisBusinessPreviewDemo===true||!legacyReady||merchantAuth!=='authenticated')return;
+    if(role!=='business'||!legacyReady||merchantAuth!=='authenticated')return;
     let alive=true;
     const load=async()=>{
       setMerchantTerms({state:'loading'});
@@ -237,7 +236,7 @@ function AppShell({entryRole}={}) {
     void import('./role-home-feed.jsx').then(module=>module.preloadRoleHomeFeed('business')).catch(()=>{});
   },[role,legacyReady,merchantAuth,merchantTerms.state,routeHash]);
   useEffect(()=>{
-    if(role!=='business'||window.nargisBusinessPreviewDemo===true)return;
+    if(role!=='business')return;
     if(merchantAuth==='guest'||merchantTerms.state==='required'||merchantTerms.state==='error')merchantProfileRouteInitialized.current=false;
     if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){setMerchantProfile('checking');return;}
     let alive=true;
