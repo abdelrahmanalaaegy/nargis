@@ -227,7 +227,8 @@ function AppShell({entryRole}={}) {
   },[role,legacyReady,merchantAuth]);
   useEffect(()=>{
     if(role!=='business')return;
-    if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){merchantProfileRouteInitialized.current=false;setMerchantProfile('checking');return;}
+    if(merchantAuth==='guest'||merchantTerms.state==='required'||merchantTerms.state==='error')merchantProfileRouteInitialized.current=false;
+    if(merchantAuth!=='authenticated'||merchantTerms.state!=='accepted'){setMerchantProfile('checking');return;}
     let alive=true;
     const verify=async()=>{
       setMerchantProfile('checking');
