@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
+import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
+import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
- const spec=kind==='cover'?{width:1200,height:900}:{width:800,height:800},url=URL.createObjectURL(file);
+ const spec=kind==='cover'?{width:1200,height:1200}:{width:800,height:800},url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error('أبعاد الصورة كبيرة جدًا.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة.');
   canvas.width=spec.width;canvas.height=spec.height;
-  const scale=Math.max(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+  const scale=Math.min(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,spec.width,spec.height);
   ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('تعذر تجهيز الصورة.')),'image/webp',quality));
@@ -24,8 +27,21 @@ async function encodeActivityPhoto(file,kind){
  }finally{URL.revokeObjectURL(url);}
 }
 
-import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
-import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
+function useActivityPhotoPreview(file){
+ const [url,setUrl]=useState('');
+ useEffect(()=>{if(!file){setUrl('');return;}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);},[file]);
+ return url;
+}
+function ActivityPhotoField({kind,label,file,saved,onFile,onReset}){
+ const preview=useActivityPhotoPreview(file),inputRef=useRef(null),src=preview||saved?.src||'';
+ return <div className="business-activity-photo-field">
+  <span><b>{label}</b><small>مقاس مربع 1:1 · WebP تلقائيًا</small></span>
+  <input ref={inputRef} type="file" accept="image/*" aria-label={label} onChange={event=>{if(onFile(event.target.files?.[0]||null)===false)event.currentTarget.value='';}}/>
+  <small>{file?.name||(saved?.src?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>
+  {src?<div className="business-activity-photo-preview"><img src={src} alt={'معاينة '+label}/></div>:<div className="business-activity-photo-empty">لا توجد صورة</div>}
+  {file?<button type="button" className="btn secondary business-activity-photo-reset" onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset();}}>إلغاء اختيار الصورة</button>:null}
+ </div>;
+}
 
 export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
@@ -70,6 +86,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const specialties=useMemo(()=>config.specialties.filter(x=>x.category_id===form.category_id),[config.specialties,form.category_id]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
+  const selectActivityPhoto=(kind,file)=>{if(!file)return true;if(!String(file.type||'').startsWith('image/')||file.size>8*1024*1024){setNotice('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');return false;}setPhotoFiles(current=>({...current,[kind]:file}));setNotice('');return true;};
   const chooseCategory=id=>{setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));setErrors(current=>({...current,subcategory_id:''}));};
   const chooseSpecialty=id=>{setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});setErrors(current=>({...current,subcategory_id:''}));};
   const fieldError=key=>errors[key]?<small className="business-field-error" id={`business-error-${key}`} role="alert">{errors[key]}</small>:null;
@@ -169,7 +186,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       </div>
       <details className="ux-fold business-optional-details"><summary><span className="lock-form-section"><Icon name="image" size={20}/><span>إضافات اختيارية: الصور والعنوان ومواعيد العمل</span></span><small>تقدر تضيفها الآن أو بعدين</small></summary><div className="business-form-step" data-step="3">
         <div className="lock-form-section"><Icon name="image" size={20}/><h2>صور النشاط والعنوان</h2></div>
-              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أضف الصور مع بيانات النشاط؛ تظهر الصور مباشرة بعد الحفظ دون مراجعة منفصلة.</p>{[["cover","صورة الكوفر","4:3"],["card","صورة النشاط في البحث","1:1"]].map(([kind,label,ratio])=><label className="business-activity-photo-field" key={kind}><span><b>{label}</b><small>المقاس {ratio} · WebP تلقائيًا</small></span><input type="file" accept="image/*" onChange={e=>setPhotoFiles(current=>({...current,[kind]:e.target.files?.[0]||null}))}/><small>{photoFiles[kind]?.name||(form.activity_photos?.[kind]?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>{form.activity_photos?.[kind]?.src&&!photoFiles[kind]?<img src={form.activity_photos[kind].src} alt={label}/>:null}</label>)}</section>
+              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>كل صور النشاط مربعة 1:1، وتظهر مباشرة بعد الحفظ دون مراجعة منفصلة.</p><ActivityPhotoField kind="cover" label="صورة الكوفر" file={photoFiles.cover} saved={form.activity_photos?.cover} onFile={file=>selectActivityPhoto('cover',file)} onReset={()=>setPhotoFiles(current=>({...current,cover:null}))}/><ActivityPhotoField kind="card" label="صورة النشاط في البحث" file={photoFiles.card} saved={form.activity_photos?.card} onFile={file=>selectActivityPhoto('card',file)} onReset={()=>setPhotoFiles(current=>({...current,card:null}))}/></section>
               <section className="business-form-address"><div className="lock-form-section"><Icon name="home" size={20}/><h3>العنوان ومواعيد العمل</h3></div><div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div></section>
       </div></details>
       <div className="business-form-step" data-step="4">

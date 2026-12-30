@@ -83,12 +83,16 @@ async function interceptSupabase(page){
   const fields=page.locator('.business-activity-photo-field');
   assert.equal(await fields.count(),2,'the activity form must expose exactly two photo fields');
   const labels=await fields.allInnerTexts();
-  assert.ok(labels[0].includes('صورة الكوفر')&&labels[0].includes('4:3'),'cover label must show its 4:3 size');
+  assert.ok(labels[0].includes('صورة الكوفر')&&labels[0].includes('1:1'),'cover label must show its square size');
   assert.ok(labels[1].includes('صورة النشاط في البحث')&&labels[1].includes('1:1'),'search card label must show its square size');
   const inputs=page.locator('.business-activity-photo-field input[type=file]');
   await inputs.nth(0).setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await inputs.nth(1).setInputFiles({name:'card.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>[...document.querySelectorAll('.business-activity-photo-field input[type=file]')].every(input=>input.files?.length===1),null,{timeout:10000});
+  await fields.nth(0).getByRole('button',{name:'إلغاء اختيار الصورة'}).click();
+  assert.equal(await inputs.nth(0).evaluate(input=>input.files?.length||0),0,'canceling a local selection must clear the file input');
+  await inputs.nth(0).setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>document.querySelectorAll('.business-activity-photo-preview img').length===2,null,{timeout:10000});
   await page.screenshot({path:path.join(output,'activity-photo-direct-publish-390x844.png'),fullPage:true});
   await page.getByRole('button',{name:'حفظ التعديلات'}).click();
   await page.waitForFunction(()=>window.__savedActivityPhotos.length===2,null,{timeout:10000});
@@ -96,9 +100,9 @@ async function interceptSupabase(page){
   assert.deepEqual(saved.map(x=>x.kind),['cover','card']);
   for(const row of saved){assert.ok(row.image_b64.startsWith('UklGR'),'uploads must be WebP');assert.ok(row.image_b64.length<=128000,'compressed WebP must fit the current database limit');}
   const dimensions=await page.evaluate(async rows=>Promise.all(rows.map(async row=>{const bytes=Uint8Array.from(atob(row.image_b64),ch=>ch.charCodeAt(0));const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));const size={kind:row.kind,width:bitmap.width,height:bitmap.height};bitmap.close();return size;})),saved);
-  assert.deepEqual(dimensions,[{kind:'cover',width:1200,height:900},{kind:'card',width:800,height:800}],'the two WebP outputs must use the exact target dimensions');
+  assert.deepEqual(dimensions,[{kind:'cover',width:1200,height:1200},{kind:'card',width:800,height:800}],'both activity WebP outputs must use square 1:1 dimensions');
   assertNoPhotoWrites(blocked);
-  process.stdout.write('ACTIVITY PHOTO FORM '+JSON.stringify({mobileViewport:'390x844',photoFields:2,coverRatio:'4:3',cardRatio:'1:1',webpUploads:saved.length,integratedInEditForm:true,supabasePhotoWritesBlocked:true})+'\\n');
+  process.stdout.write('ACTIVITY PHOTO FORM '+JSON.stringify({mobileViewport:'390x844',photoFields:2,coverRatio:'1:1',cardRatio:'1:1',webpUploads:saved.length,integratedInEditForm:true,supabasePhotoWritesBlocked:true})+'\\n');
   await context.close();
 
   const cardContext=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -123,7 +127,7 @@ async function interceptSupabase(page){
   await signalBootReady(residentPage);
   await residentPage.waitForSelector('.resident-store-hero .resident-store-photo',{timeout:20000});
   const cover=await residentPage.locator('.resident-store-hero .resident-store-photo').boundingBox();
-  assert.ok(Math.abs(cover.width/cover.height-4/3)<.04,'activity detail cover must render at 4:3');
+  assert.ok(Math.abs(cover.width/cover.height-1)<.03,'activity detail cover must render square at 1:1');
   assert.equal(await residentPage.locator('.resident-store-meta').count(),0,'empty purple metadata strip must not render');
   assert.equal(await residentPage.locator('.resident-section-head span').count(),0,'unexplained item count must not render');
   await residentPage.screenshot({path:path.join(output,'activity-detail-page-390x844.png')});
