@@ -110,9 +110,9 @@ test('product, offer, campaign and review pages receive page-specific responsive
 
 test('merchant guest state is verified before merchant actions are exposed',()=>{
   assert.match(backend,/window\.nargisMerchantSessionCheck=async\(\)=>Boolean\(await api\.sessionUser\(/);
-  assert.match(shell,/useState\(\(\)=>role==='business'\?'checking':'authenticated'\)/);
+  assert.match(shell,/useState\(\(\)=>role==='business'\?\(window\.nargisBusinessPreviewDemo===true\?'authenticated':'checking'\):'authenticated'\)/);
   assert.match(shell,/merchantAuth==='guest'&&!merchantAuthRoute/);
-  assert.match(shell,/if\(role!=='business'\|\|!legacyReady\)return/);
+  assert.match(shell,/if\(role!=='business'\|\|window\.nargisBusinessPreviewDemo===true\|\|!legacyReady\)return/);
   assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<aside className="merchant-sidebar"/);
   assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<a className="merchant-header-add"/);
   assert.match(shell,/role==='business'&&merchantGuest&&!merchantLoginRoute&&<a className="merchant-header-auth" href="#account"/);
