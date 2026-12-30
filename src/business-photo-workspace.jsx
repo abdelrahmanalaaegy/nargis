@@ -74,8 +74,8 @@ export function BusinessPhotoWorkspace({active,ready,routeHash}){
   <a className="form-back" href={'#manage/'+encodeURIComponent(id)}>‹ رجوع للنشاط</a>
   <header className="business-form-heading"><small>النرجس بيزنس</small><h1>صور النشاط</h1></header>
   {data.state==='loading'?<div className="business-form-skeleton"><i/><i/></div>:data.state==='error'?<section className="role-home-message"><b>تعذر تحميل الصور</b><button type="button" className="btn secondary" onClick={()=>setAttempt(x=>x+1)}>إعادة المحاولة</button></section>:data.state==='unavailable'?<section className="role-home-message"><b>النشاط غير متاح أو لا تملك صلاحية تعديله.</b></section>:data.state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإدارة صور نشاطك.</b><a className="btn" href="#account">تسجيل الدخول</a></section>:<>
-   <PhotoSlot kind="cover" data={data} file={files.cover} onFile={file=>setFile('cover',file)} onSave={save} busy={busy.cover} message={messages.cover}/>
    <PhotoSlot kind="card" data={data} file={files.card} onFile={file=>setFile('card',file)} onSave={save} busy={busy.card} message={messages.card}/>
+   <PhotoSlot kind="cover" data={data} file={files.cover} onFile={file=>setFile('cover',file)} onSave={save} busy={busy.cover} message={messages.cover}/>
   </>}
  </main>;
 }
