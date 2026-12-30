@@ -3,6 +3,9 @@ import {useEffect,useState} from 'react';
 const roleHomeCache = new Map();
 let roleHomeRequestSequence = 0;
 const roleHomeRequestIds = new Map();
+const roleHomeInflight = new Map();
+const roleHomePrefetched = new Set();
+let roleHomeCacheEpoch = 0;
 const ROLE_HOME_CACHE_TTL_MS = 5 * 60 * 1000;
 const ROLE_HOME_STORAGE_PREFIX = 'nargis:role-home-feed:v1:';
 const ROLE_HOME_TIMEOUT_MS = 22000;
@@ -12,6 +15,29 @@ const roleHomeKey = role => {
   try { identity = window.nargisIdentityKey?.() || identity; } catch {}
   return String(role || 'unknown') + '|' + identity;
 };
+function requestRoleHomeFeed(role,signal) {
+  const key=roleHomeKey(role),existing=roleHomeInflight.get(key);
+  if(existing)return existing.promise;
+  const epoch=roleHomeCacheEpoch;
+  const promise=Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal})).then(result=>{
+    if(epoch===roleHomeCacheEpoch&&roleHomeKey(role)===key&&result?.state==='ready'){
+      const entry={at:Date.now(),value:result};
+      roleHomeCache.set(key,entry);
+      if(role==='business')writeRoleHomePersistentCache(key,result);
+      roleHomePrefetched.add(key);
+    }
+    return result;
+  }).finally(()=>{if(roleHomeInflight.get(key)?.promise===promise)roleHomeInflight.delete(key);});
+  roleHomeInflight.set(key,{promise});
+  return promise;
+}
+export function preloadRoleHomeFeed(role) {
+  if(role!=='business'||typeof window==='undefined'||typeof window.nargisRoleHomeFeed!=='function')return Promise.resolve(null);
+  const key=roleHomeKey(role),cached=roleHomeCache.get(key);
+  if(cached&&Date.now()-cached.at<5000){roleHomePrefetched.add(key);return Promise.resolve(cached.value);}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ROLE_HOME_TIMEOUT_MS);
+  return requestRoleHomeFeed(role,controller.signal).finally(()=>clearTimeout(timer));
+}
 function readRoleHomePersistentCache(key) {
   if (typeof window === 'undefined') return null;
   const storageKey = ROLE_HOME_STORAGE_PREFIX + key;
@@ -49,8 +75,11 @@ function clearRoleHomePersistentCache(keepKey = null) {
   } catch {}
 }
 function clearRoleHomeMemoryCache() {
+  roleHomeCacheEpoch++;
   roleHomeCache.clear();
   roleHomeRequestIds.clear();
+  roleHomePrefetched.clear();
+  roleHomeInflight.clear();
 }
 function clearRoleHomeCache({ preserveCurrent = false } = {}) {
   clearRoleHomeMemoryCache();
@@ -96,11 +125,13 @@ function useRoleHomeFeed(role,active,ready) {
     const key=roleHomeKey(role),cached=roleHomeCache.get(key)||(role==='business'?readRoleHomePersistentCache(key):null);
     if(typeof window.nargisRoleHomeFeed!=='function'){setFeed({state:'error'});return;}
     if(cached){roleHomeCache.set(key,cached);setFeed(cached.value);}else setFeed({state:'loading'});
+    if(role==='business'&&roleHomePrefetched.has(key)&&cached){roleHomePrefetched.delete(key);return;}
     let cancelled=false,timer;const requestId=++roleHomeRequestSequence;roleHomeRequestIds.set(key,requestId);const controller=new AbortController();
     const refreshTask=window.nargisRefreshTaskStarted?.();
     const timeoutMs=isAdminReview?ADMIN_REVIEW_TIMEOUT_MS:ROLE_HOME_TIMEOUT_MS;
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('FEED_TIMEOUT'));},timeoutMs);});
-    Promise.race([Promise.resolve().then(()=>window.nargisRoleHomeFeed(role,{signal:controller.signal})),timeout]).then(result=>{
+    Promise.race([requestRoleHomeFeed(role,controller.signal),timeout]).then(result=>{
+      if(role==='business')roleHomePrefetched.delete(key);
       if((role==='control'||role==='business')&&roleHomeRequestIds.get(key)===requestId&&roleHomeKey(role)===key&&result?.state==='ready'){roleHomeCache.set(key,{at:Date.now(),value:result});if(role==='business')writeRoleHomePersistentCache(key,result);}
       if(!cancelled&&roleHomeKey(role)===key&&roleHomeRequestIds.get(key)===requestId)window.nargisStageRefresh?.(()=>setFeed(result));
     }).catch(error=>{
