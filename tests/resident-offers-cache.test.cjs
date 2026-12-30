@@ -23,7 +23,7 @@ test('returning to offers paints cached rows before starting a background refres
 });
 
 test('offers cache is invalidated when source data or demo mode changes',()=>{
- assert.match(offers,/residentOffersResultCache\.clear\(\);setRefresh/);
+ assert.match(offers,/residentOffersResultCache\.clear\(\);residentOffersSessionCache\.clear\(\);setRefresh/);
  assert.match(offers,/nargis-data-cache-invalidated/);
  assert.match(offers,/nargis-demo-change/);
 });
