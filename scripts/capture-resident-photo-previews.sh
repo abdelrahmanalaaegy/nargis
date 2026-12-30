@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PREVIEW_URL="${NARGIS_RESIDENT_PREVIEW_URL:-https://fix-resident-inline-more-brand-photo-bg-v1.elnargis.pages.dev}"
+PREVIEW_URL="${NARGIS_RESIDENT_PREVIEW_URL:-https://fix-resident-inline-more-bra.elnargis.pages.dev}"
 OUT="artifacts/resident-photo-screenshots"
 mkdir -p "$OUT"
 
