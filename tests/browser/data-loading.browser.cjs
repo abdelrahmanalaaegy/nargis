@@ -23,7 +23,7 @@ function testAccessToken(userId = 'browser-test-user') {
   }) + '.test-signature';
 }
 function tokenSubjectFromAuthorization(value) {
-  const match = /^Bearer\\s+([^.]+\\.([^.]+)\\.[^.]*)$/i.exec(String(value || ''));
+  const match = /^Bearer\s+([^.]+\.([^.]+)\.[^.]*)$/i.exec(String(value || ''));
   if (!match) return null;
   try { return JSON.parse(Buffer.from(match[2], 'base64url').toString('utf8')).sub || null; }
   catch { return null; }
@@ -619,7 +619,7 @@ async function businessStartup(browser) {
       const profileRequest = {
         startedAt: Date.now(),
         select: url.searchParams.get('select') || '',
-        userId: url.searchParams.get('id')?.replace(/^eq\\./, '') || null,
+        userId: url.searchParams.get('id')?.replace(/^eq\./, '') || null,
         tokenSubject: tokenSubjectFromAuthorization(request.headers().authorization)
       };
       timing.profileRequests.push(profileRequest);
@@ -636,7 +636,7 @@ async function businessStartup(browser) {
     if (path === '/rest/v1/businesses' && ['25','100'].includes(url.searchParams.get('limit'))) {
       timing.businessesRequestCount++;
       timing.businessesStartedAt ||= Date.now();
-      timing.businessesUserId = url.searchParams.get('owner_id')?.replace(/^eq\\./, '') || null;
+      timing.businessesUserId = url.searchParams.get('owner_id')?.replace(/^eq\./, '') || null;
       timing.businessesTokenSubject = tokenSubjectFromAuthorization(request.headers().authorization);
       await sleep(350);
       timing.businessesRespondedAt = Date.now();
