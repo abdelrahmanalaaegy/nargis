@@ -31,6 +31,15 @@ function rememberResidentStoreData(key,value){if(!value||value.state!=='ready'||
 function clearResidentStoreDataCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!residentStoreCacheEndpoints.has(endpoint))return;residentStoreDataCache.clear();for(const task of residentStoreInflight.values())task.controller.abort();residentStoreInflight.clear();}
 if(typeof window!=='undefined'){window.addEventListener('nargis-data-cache-invalidated',clearResidentStoreDataCache);window.addEventListener('nargis-auth-changed',clearResidentStoreDataCache);window.addEventListener('nargis-demo-change',clearResidentStoreDataCache);}
 function appendUniqueStoreItems(previous,next){const seen=new Set((previous||[]).map(row=>String(row.id)));return [...(previous||[]),...(next||[]).filter(row=>!seen.has(String(row.id))&&seen.add(String(row.id)))];}
+const residentStoreAggregateCache=new Map();
+function residentStoreAggregateKey(id,area){return JSON.stringify([String(id),String(area||'all')]);}
+function readResidentStoreAggregate(key){const entry=residentStoreAggregateCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=RESIDENT_STORE_DATA_CACHE_TTL_MS){residentStoreAggregateCache.delete(key);return null;}residentStoreAggregateCache.delete(key);residentStoreAggregateCache.set(key,entry);return entry.value;}
+function mergeResidentStorePages(previous,next){
+ if(!previous||String(previous.business?.id||'')!==String(next.business?.id||''))return next;
+ const previousItemPage=Number(previous.itemPage)||0,nextItemPage=Number(next.itemPage)||0,previousOfferPage=Number(previous.offerPage)||0,nextOfferPage=Number(next.offerPage)||0;
+ return {...previous,...next,items:appendUniqueStoreItems(previous.items,next.items),offers:appendUniqueStoreItems(previous.offers,next.offers),itemPage:Math.max(previousItemPage,nextItemPage),offerPage:Math.max(previousOfferPage,nextOfferPage),hasMoreItems:nextItemPage>=previousItemPage?next.hasMoreItems:previous.hasMoreItems,hasMoreOffers:nextOfferPage>=previousOfferPage?next.hasMoreOffers:previous.hasMoreOffers};
+}
+function rememberResidentStoreAggregate(key,value){if(!value||value.state!=='ready'||value.extrasState!=='ready')return;residentStoreAggregateCache.delete(key);residentStoreAggregateCache.set(key,{value,at:Date.now()});while(residentStoreAggregateCache.size>RESIDENT_STORE_DATA_CACHE_MAX)residentStoreAggregateCache.delete(residentStoreAggregateCache.keys().next().value);}
 function residentStoreCardSnapshot(card){if(!card)return null;const photo=card.photo||null,primary=photo?.card?.src?photo.card:photo;return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.cover?.src||primary?.src||null,photoCoverLegacy:!!(photo?.cover?.legacy??primary?.legacy),extrasState:'loading'};}
 function getResidentStoreTask(key,id,itemPage,offerPage,area,card){const existing=residentStoreInflight.get(key);if(existing)return existing;if(residentStoreInflight.size>=4){const first=residentStoreInflight.entries().next().value;if(first){first[1].controller.abort();residentStoreInflight.delete(first[0]);}}const controller=new AbortController(),task={controller,basePromise:null,completePromise:null};task.basePromise=Promise.resolve().then(()=>window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal,card}));task.completePromise=task.basePromise.then(async data=>{if(!data||data.state!=='ready'){if(data?.state==='unavailable')residentStoreDataCache.delete(key);return data||{state:'error'};}const {loadExtras,...base}=data;const extras=typeof loadExtras==='function'?await loadExtras():{};const complete={...base,...extras,state:'ready',extrasState:'ready'};rememberResidentStoreData(key,complete);return complete;}).catch(error=>({state:'error',error})).finally(()=>{if(residentStoreInflight.get(key)===task)residentStoreInflight.delete(key);});residentStoreInflight.set(key,task);return task;}
 
@@ -63,16 +72,16 @@ export function createResidentStore(shared) {
     const area=document.getElementById('region')?.value||'all';
     const storeKey=residentStoreCacheKey(id,itemPage,offerPage,area);
     const cardSummary=getResidentStoreCard(id);
-    const cachedInitial=readResidentStoreData(storeKey);
-    const [result,setResult]=useState(()=>cachedInitial||residentStoreCardSnapshot(cardSummary)||{state:'loading'});
+    const cachedInitial=readResidentStoreData(storeKey),aggregateKey=residentStoreAggregateKey(id,area),cachedAggregate=readResidentStoreAggregate(aggregateKey);
+    const [result,setResult]=useState(()=>cachedAggregate||cachedInitial||residentStoreCardSnapshot(cardSummary)||{state:'loading'});
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0),[areaVersion,setAreaVersion]=useState(0);
     useEffect(()=>{const region=document.getElementById('region');if(!region)return;const changed=()=>setAreaVersion(value=>value+1);region.addEventListener('change',changed);return()=>region.removeEventListener('change',changed);},[]);
     useEffect(()=>{const changed=event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&!residentStoreCacheEndpoints.has(endpoint))return;clearResidentStoreDataCache();if(active){setResult({state:'loading'});setRetry(value=>value+1);}};window.addEventListener('nargis-data-cache-invalidated',changed);window.addEventListener('nargis-auth-changed',changed);window.addEventListener('nargis-demo-change',changed);return()=>{window.removeEventListener('nargis-data-cache-invalidated',changed);window.removeEventListener('nargis-auth-changed',changed);window.removeEventListener('nargis-demo-change',changed);};},[active]);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
     const [catalogKind,setCatalogKind]=useState('all');
-    const [openImage,setOpenImage]=useState(null),[loadedCoverSrc,setLoadedCoverSrc]=useState('');
-    const coverLoaded=!!result.photoCover&&loadedCoverSrc===result.photoCover;
+    const [openImage,setOpenImage]=useState(null),[loadedCoverSrc,setLoadedCoverSrc]=useState(''),[failedCoverSrc,setFailedCoverSrc]=useState('');
+    const coverLoaded=!!result.photoCover&&loadedCoverSrc===result.photoCover,coverFailed=!!result.photoCover&&failedCoverSrc===result.photoCover;
     const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
     const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
     const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).slice(0,10).map(item=>({...item,category:item.subcategory_name||catName(item.category_id),demo:false}));
@@ -82,9 +91,9 @@ export function createResidentStore(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
       let cancelled=false;
-      const currentCache=readResidentStoreData(storeKey);
+      const currentCache=readResidentStoreData(storeKey),currentAggregate=readResidentStoreAggregate(aggregateKey);
       const currentCard=getResidentStoreCard(id);
-      if(!currentCache)setResult(residentStoreCardSnapshot(currentCard)||{state:'loading'});
+      if(!currentCache)setResult(currentAggregate||residentStoreCardSnapshot(currentCard)||{state:'loading'});
       const task=getResidentStoreTask(storeKey,id,itemPage,offerPage,area,currentCard);
       task.basePromise.then(data=>{
         if(cancelled)return;
@@ -93,13 +102,13 @@ export function createResidentStore(shared) {
         window.nargisRecordStoreInteraction?.(id,'view');
         if(!currentCache){
           const {loadExtras,...base}=data;
-          setResult(old=>{const append=String(old.business?.id||'')===String(base.business?.id||'')&&itemPage>Number(old.itemPage||0);return {...base,items:append?appendUniqueStoreItems(old.items,base.items):base.items,photoCover:old.photoCover||base.photoCover||null,photoCoverLegacy:old.photoCoverLegacy||base.photoCoverLegacy||false,extrasState:'loading'};});
+          setResult(old=>mergeResidentStorePages(old.business?.id===base.business?.id?old:currentAggregate,{...base,photoCover:old.photoCover||base.photoCover||null,photoCoverLegacy:old.photoCoverLegacy||base.photoCoverLegacy||false,extrasState:'loading'}));
         }
       }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'&&!currentCache)setResult(old=>old.business?{...old,extrasState:'error'}:{state:'error'});});
       task.completePromise.then(data=>{
         if(cancelled)return;
         if(data?.state==='unavailable'){residentStoreDataCache.delete(storeKey);setResult(data);return;}
-        if(data?.state==='ready'){setResult(old=>{const append=String(old.business?.id||'')===String(data.business?.id||'')&&itemPage>Number(old.itemPage||0);return append?{...data,items:appendUniqueStoreItems(old.items,data.items)}:data;});if(data.items?.length||data.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');return;}
+        if(data?.state==='ready'){setResult(old=>{const merged=mergeResidentStorePages(old.business?.id===data.business?.id?old:readResidentStoreAggregate(aggregateKey),data);rememberResidentStoreAggregate(aggregateKey,merged);return merged;});if(data.items?.length||data.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');return;}
         if(currentCache)setResult({...currentCache,refreshError:true});
         else setResult(old=>old.business?{...old,extrasState:'error',refreshError:true}:{state:'error'});
       });
@@ -134,7 +143,7 @@ export function createResidentStore(shared) {
         <section className="resident-store-hero"><div className="commerce-store-cover">
           <div className={'resident-store-photo-stack'+(coverLoaded?' is-loaded':'')} aria-label={result.photoCover?`صورة ${result.business.name}`:'صورة النشاط'}>
             <ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/>
-            {result.photoCover?<img className={'resident-store-photo'+(result.photoCoverLegacy?' resident-store-photo-legacy':'')} src={result.photoCover} alt={`صورة ${result.business.name}`} width="1200" height="900" loading="eager" fetchPriority="high" decoding="async" onLoad={()=>setLoadedCoverSrc(result.photoCover)} onError={()=>setLoadedCoverSrc('')} role="button" tabIndex={0} aria-label="فتح صورة النشاط" onClick={()=>setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`})} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`});}}}/>:result.extrasState==='ready'?<span className="resident-store-photo-empty">لا توجد صورة منشورة</span>:null}
+            {result.photoCover?<img className={'resident-store-photo'+(result.photoCoverLegacy?' resident-store-photo-legacy':'')} src={result.photoCover} alt={`صورة ${result.business.name}`} width="1200" height="900" loading="eager" fetchPriority="high" decoding="async" onLoad={()=>{setLoadedCoverSrc(result.photoCover);setFailedCoverSrc('');}} onError={()=>{setLoadedCoverSrc('');setFailedCoverSrc(result.photoCover);}} role="button" tabIndex={0} aria-label="فتح صورة النشاط" onClick={()=>setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`})} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`});}}}/>:null}{coverFailed?<span className="resident-store-photo-empty">تعذر تحميل صورة الغلاف</span>:!result.photoCover&&result.extrasState==='ready'?<span className="resident-store-photo-empty">لا توجد صورة منشورة</span>:null}
           </div><div className="commerce-store-cover-actions"><button type="button" aria-label={saving?'جاري الحفظ في المفضلة':saved?'النشاط محفوظ في المفضلة':'حفظ النشاط في المفضلة'} aria-pressed={saved} aria-busy={saving||favoriteState.status==='loading'} disabled={saving||saved||favoriteState.status==='loading'} onClick={save}><Icon name="heart" size={22}/></button><button type="button" aria-label="مشاركة النشاط" onClick={share}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button></div></div>
           <div className="resident-store-copy"><small>{result.categoryLabel||catName(result.business.category_id)} · {result.areaLabel||areaName(result.business.area_id)}</small><div className="commerce-store-title"><h1>{result.business.name}</h1><RatingStars rating={ratings[id]}/></div><p>{result.business.description}</p>{[result.availabilityText,result.business.public_location,result.business.hours_text].some(value=>String(value||'').trim())?<div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>:null}{socialLinks.length?<nav className="resident-store-socials" aria-label="روابط التواصل الاجتماعي">{socialLinks.map(link=><a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</nav>:null}
             <div className="resident-store-actions">{publicContact?<><a className="btn" href={`tel:${publicContact.tel}`} onClick={contact}><Icon name="phone" size={18}/> {publicContact.tel}</a><a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsapp}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب</a>{publicContact.whatsappAlternate?<a className="btn resident-whatsapp" href={`https://wa.me/${publicContact.whatsappAlternate}`} target="_blank" rel="noopener noreferrer" onClick={contact}>واتساب إضافي</a>:null}</>:null}<a className="resident-store-report" href={`#report/business_id/${encodeURIComponent(id)}`}>إبلاغ</a></div>
