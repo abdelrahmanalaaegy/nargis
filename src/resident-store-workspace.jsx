@@ -3,6 +3,7 @@ import {BackLink} from './smart-navigation.jsx';
 import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
+import {primeListingDetail} from './listing-detail-prefetch.js';
 import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
