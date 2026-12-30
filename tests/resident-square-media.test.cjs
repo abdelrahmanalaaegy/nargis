@@ -54,7 +54,7 @@ test('real stored photo cases are covered by 360px and 390px Preview screenshot 
   'b23cfd6a-f2c3-4b19-a67f-d552becd6fd8',
   'e95c87e0-a99e-4e71-845c-1578cdd114f0'
  ]) assert.ok(script.includes(id),id);
- assert.match(script,/360,800/);
- assert.match(script,/390,844/);
+ assert.match(script,/360 800/);
+ assert.match(script,/390 844/);
  assert.match(script,/--full-page/);
 });
