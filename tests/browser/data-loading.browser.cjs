@@ -811,12 +811,29 @@ async function cacheInvalidationImpact(browser) {
       'homepage must request the A01-A03 smart-ad catalogue');
     const coldHomeReads = observed.homeReads.length;
 
-    // Warm lazy home reads before measuring the effect of writes.
+    // Establish a steady-state navigation baseline. The first return can still
+    // flush lazy home reads started by the previous route; comparing that cold
+    // transition with a later warm transition creates a false cache-invalidation
+    // failure. Require two consecutive, fully-settled navigation samples to match.
     await returnHome();
     await sleep(700);
-    const noWriteBefore = observed.homeReads.length;
-    await returnHome();
-    const noWriteDelta = delta(noWriteBefore);
+    const noWriteSamples = [];
+    let noWriteDelta = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const before = observed.homeReads.length;
+      await returnHome();
+      await sleep(700);
+      const sample = delta(before);
+      noWriteSamples.push(sample);
+      if (noWriteSamples.length >= 2) {
+        const previous = noWriteSamples[noWriteSamples.length - 2];
+        if (JSON.stringify(sample) === JSON.stringify(previous)) {
+          noWriteDelta = sample;
+          break;
+        }
+      }
+    }
+    assert.ok(noWriteDelta, 'normal home navigation reads must stabilize across consecutive samples: ' + JSON.stringify(noWriteSamples));
 
     const impressionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const sessionId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -824,8 +841,9 @@ async function cacheInvalidationImpact(browser) {
     await page.evaluate(({ impressionId, sessionId }) => window.nargisRecordSmartAd(impressionId, 'A01', 'impression', sessionId), { impressionId, sessionId });
     assert.equal(observed.impressions, 1, 'the real smart-ad impression RPC entrypoint must record one impression');
     await returnHome();
+    await sleep(700);
     const impressionDelta = delta(impressionBefore);
-    assert.deepEqual(impressionDelta, noWriteDelta, 'recording an ad impression must not add reads beyond normal home navigation');
+    assert.deepEqual(impressionDelta, noWriteDelta, 'recording an ad impression must not add reads beyond stable normal home navigation');
 
     const noticeId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
     const noticeDeltas = [];
@@ -833,9 +851,10 @@ async function cacheInvalidationImpact(browser) {
       const before = observed.homeReads.length;
       await page.evaluate(id => window.nargisSmartNoticeRead(id), noticeId);
       await returnHome();
+      await sleep(700);
       const writeDelta = delta(before);
       noticeDeltas.push(writeDelta);
-      assert.deepEqual(writeDelta, noWriteDelta, 'marking a notice as read must not add reads beyond normal home navigation');
+      assert.deepEqual(writeDelta, noWriteDelta, 'marking a notice as read must not add reads beyond stable normal home navigation');
     }
     assert.equal(observed.noticeWrites, 3, 'three successful read-state PATCH writes must be issued');
     assert.deepEqual(observed.forbiddenHosts, [], 'no production or external Supabase host may be contacted');
