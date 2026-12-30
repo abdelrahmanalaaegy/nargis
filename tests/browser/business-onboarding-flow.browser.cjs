@@ -207,7 +207,7 @@ async function waitForProfile(page) {
       assert.equal(await failed.page.locator('#main .account-menu16:visible').count(), 0);
       assert.equal(await failed.page.locator('.merchant-terms-page button').count(), 1, 'retry must be available after profile status failure');
       const preloadErrors=await failed.page.evaluate(()=>window.__nargisBackgroundTaskErrors||[]);
-      assert.ok(preloadErrors.some(item=>item.task==='business-home-prefetch'&&(item.status===503||item.message)), 'failed optional preload must be reported as a structured background error');
+      assert.ok(preloadErrors.some(item=>item.task==='business-home-prefetch'&&item.status===503), 'failed optional preload must report the original HTTP 503 status');
       assert.equal(failed.state.errors.length, 0, failed.state.errors.join(' | '));
     } finally { await failed.context.close(); }
 
