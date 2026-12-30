@@ -49,7 +49,7 @@ jobs:
       - name: Capture real stored Resident photos at 360px and 390px
         run: bash scripts/capture-resident-photo-previews.sh
         env:
-          NARGIS_RESIDENT_PREVIEW_URL: https://fix-resident-inline-more-brand-photo-bg-v1.elnargis.pages.dev
+          NARGIS_RESIDENT_PREVIEW_URL: https://fix-resident-inline-more-bra.elnargis.pages.dev
       - name: Save real-photo mobile screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
