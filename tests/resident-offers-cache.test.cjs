@@ -478,3 +478,11 @@ test('activity offer photo has one square image box with no extra trailing area'
  assert.match(css,/resident-store \.offers-grid>\.offer-card>\.offer-card-photo\.listing-photo-v5\{position:relative;display:block;width:100%;height:auto;min-height:0;aspect-ratio:1\/1;overflow:hidden\}/);
  assert.match(css,/resident-store \.offers-grid>\.offer-card>\.offer-card-photo\.listing-photo-v5>img/);
 });
+
+test('aggregate store and offer sessions are invalidated when source data changes',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const offers=fs.readFileSync('src/resident-offers.jsx','utf8');
+ assert.match(store,/residentStoreDataCache\.clear\(\);residentStoreAggregateCache\.clear\(\)/);
+ assert.match(offers,/residentOffersResultCache\.clear\(\);residentOffersSessionCache\.clear\(\)/);
+ assert.match(offers,/feed\.scopeKey===residentOffersScopeKey\(query,cat,area\)/);
+});
