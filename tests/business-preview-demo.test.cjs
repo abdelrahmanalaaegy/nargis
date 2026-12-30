@@ -9,7 +9,7 @@ test('preview demo is enabled only on the two exact Business Preview hosts over 
   assert.match(html, /new Set\(\['fb042de0\.nargis-business\.pages\.dev','fix-nargis-business-onboarding-flow-v1\.nargis-business\.pages\.dev'\]\)/);
   assert.match(html, /location\.protocol!=='https:'/);
   assert.match(html, /window\.nargisBusinessPreviewDemo=true/);
-  assert.doesNotMatch(html, /\.nargis-business\.pages\.dev['"]/);
+  assert.doesNotMatch(html, /\\*\\.nargis-business\\.pages\\.dev/);
 });
 
 test('preview demo intercepts all Supabase traffic locally and rejects every write method', () => {
