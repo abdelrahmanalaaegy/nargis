@@ -244,6 +244,12 @@ function AppShell({entryRole}={}) {
     const verify=async()=>{
       setMerchantProfile('checking');
       try{
+        // Start the session-backed dashboard prefetch before api.user performs its
+        // verified profile lookup. The shared inflight guard prevents duplicate reads.
+        if(location.hash==='#mine'){
+          const homeFeed=await import('./role-home-feed.jsx');
+          void homeFeed.preloadRoleHomeFeed('business');
+        }
         const state=await window.nargisMerchantProfileStatus?.();
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
         if(!alive)return;
