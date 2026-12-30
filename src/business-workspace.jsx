@@ -96,6 +96,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     if(!firstKey)return;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const target=firstKey==='subcategory_id'?formRef.current?.querySelector('.ux-specialty-trigger'):formRef.current?.querySelector(`[name="${firstKey}"]`);
+      const collapsedDetails=target?.closest('details:not([open])');if(collapsedDetails)collapsedDetails.open=true;
       target?.scrollIntoView?.({behavior:'smooth',block:'center'});
       target?.focus?.({preventScroll:true});
     }));
