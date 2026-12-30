@@ -69,7 +69,7 @@ test('profile form retains terms, privacy, and sign-out actions', () => {
   assert.match(legacy, /merchant-profile-quick-links/);
   assert.match(legacy, /href="#merchant-terms"/);
   assert.match(legacy, /href="#account-requests\/0"/);
-  assert.match(legacy, /id="logout"/);
+  assert.match(legacy, /id="logout-profile"/);
 });
 
 test('saving incomplete business details continues to activity creation', () => {
