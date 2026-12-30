@@ -354,3 +354,38 @@ test('extras completing after a search change cannot append data from the previo
  await oldRun;
  assert.deepEqual(visible,['base:old-business','base:new-business','extras:new']);
 });
+
+test('offer detail cards prefill the detail cache before route navigation',()=>{
+ const detail=fs.readFileSync('src/smart-navigation.jsx','utf8');
+ const prefetch=fs.readFileSync('src/listing-detail-prefetch.js','utf8');
+ assert.match(offers,/primeListingDetail\('offer',offer\.id/);
+ assert.match(detail,/readPrefetchedListingDetail\(kind,id\)/);
+ assert.match(prefetch,/LISTING_DETAIL_PREFETCH_TTL_MS=60000/);
+});
+
+test('product detail cards prefill the detail cache before route navigation',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/primeListingDetail\('product',item\.id/);
+});
+
+test('listing photo failures are not cached as confirmed missing photos and pending cards show a fallback',()=>{
+ assert.match(listingPhotos,/setPhoto\(\{key,src:''\}\);setResolved\(true\);/);
+ assert.doesNotMatch(listingPhotos,/rememberListingPhoto\(key,''\)/);
+ assert.match(listingPhotos,/listing-photo-placeholder/);
+ const runtime=fs.readFileSync('reference-ui.js','utf8');
+ assert.match(runtime,/if\(!src\)throw Error\('Invalid listing photo data'\)/);
+});
+
+test('new listing uploads crop edge-to-edge and resident product/offer media uses square frames',()=>{
+ assert.match(listingPhotos,/const scale=Math\.max\(size\/width,size\/height\)/);
+ assert.doesNotMatch(listingPhotos,/size\*\.045/);
+ assert.match(commerce,/offer-card-photo\.listing-photo-v5\{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1\/1\}/);
+ assert.match(commerce,/ux-listing-cover>\.listing-photo-v5\{display:block;width:100%;height:auto;aspect-ratio:1\/1\}/);
+});
+
+test('activity photo fallback art is withheld until the approved photo request resolves',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending tone-\'/);
+ const pending=main.slice(main.indexOf('if(!resolved)return <span ref={card} className={className+\' resident-business-photo-pending'),main.indexOf('function ContentSkeleton'));
+ assert.doesNotMatch(pending,/ReferenceCategoryArt/);
+});
