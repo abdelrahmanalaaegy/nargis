@@ -389,12 +389,13 @@ test('new listing uploads crop edge-to-edge and resident product/offer media use
  assert.match(commerce,/ux-listing-cover>\.listing-photo-v5\{display:block;width:100%;height:auto;aspect-ratio:1\/1\}/);
 });
 
-test('activity photo fallback art is withheld until the approved photo request resolves',()=>{
+test('activity photo art stays visible until the approved image itself has loaded',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
- assert.match(main,/if\(!resolved\)return <span ref=\{card\} className=\{className\+\' resident-business-photo-pending tone-\'/);
- const pending=main.match(/if\(!resolved\)return <span[^;]+;/)?.[0]||'';
- assert.ok(pending);
- assert.doesNotMatch(pending,/ReferenceCategoryArt/);
+ assert.match(main,/resident-business-photo-frame/);
+ assert.match(main,/<ReferenceCategoryArt name=\{art\} loading="eager"/);
+ assert.match(main,/onLoad=\{\(\)=>setPhotoLoaded\(true\)\}/);
+ assert.match(main,/resident-business-photo-image.*photoLoaded\?' is-loaded'/);
+ assert.doesNotMatch(main,/if\(!resolved\)return <span/);
 });
 
 
@@ -430,8 +431,18 @@ test('activity hero image and category fallback are prioritized on first open',(
  assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
 });
 
-test('activity without a published cover uses category artwork after its record is ready',()=>{
+test('activity hero keeps category artwork visible until the real cover image loads',()=>{
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- assert.match(store,/resident-store-photo-fallback"><ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"\/>/);
+ assert.match(store,/resident-store-photo-stack/);
+ assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
+ assert.match(store,/onLoad=\{\(\)=>setCoverLoaded\(true\)\}/);
+ assert.match(store,/resident-store-photo-stack.*is-loaded/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
+});
+test('resident store product pages append in place and remove the previous-page control',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/appendUniqueStoreItems\(old\.items,data\.items\)/);
+ assert.match(store,/appendUniqueStoreItems\(old\.items,base\.items\)/);
+ assert.match(store,/result\.hasMoreItems\?<div className="directory-pagination"><a className="btn" href=\{pageLink\(true,result\.itemPage\+1\)\}>نتائج أكثر<\/a>/);
+ assert.doesNotMatch(store.match(/\{result\.hasMoreItems\?[\s\S]*?\n        <\/section>/)?.[0]||'',/السابق/);
 });
