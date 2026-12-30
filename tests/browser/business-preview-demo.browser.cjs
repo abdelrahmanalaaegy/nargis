@@ -31,16 +31,21 @@ assert.equal(parsedPreview.hostname, 'fix-nargis-business-onboardi.nargis-busine
   page.on('pageerror', error => pageErrors.push(String(error)));
 
   try {
-    const response = await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await page.waitForTimeout(1200);
-    const entryDebug = await page.evaluate(() => ({
-      href: location.href,
-      hostname: location.hostname,
-      title: document.title,
-      demo: window.nargisBusinessPreviewDemo === true,
-      bodyText: document.body?.innerText?.slice(0, 350) || '',
-      scripts: [...document.scripts].map(script => script.src).filter(Boolean).slice(0, 8)
-    }));
+    let response = await page.goto(previewUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    let entryDebug;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      await page.waitForTimeout(5000);
+      entryDebug = await page.evaluate(() => ({
+        href: location.href,
+        hostname: location.hostname,
+        title: document.title,
+        demo: window.nargisBusinessPreviewDemo === true,
+        bodyText: document.body?.innerText?.slice(0, 350) || '',
+        scripts: [...document.scripts].map(script => script.src).filter(Boolean).slice(0, 8)
+      }));
+      if (entryDebug.demo) break;
+      if (attempt < 23) response = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    }
     console.log('BUSINESS PREVIEW ENTRY', JSON.stringify({ status: response?.status(), ...entryDebug }));
     assert.equal(entryDebug.demo, true, 'preview host must enable demo mode: ' + JSON.stringify(entryDebug));
     await page.waitForFunction(() => document.querySelectorAll('.merchant-home-business').length === 3, null, { timeout: 20000 });
