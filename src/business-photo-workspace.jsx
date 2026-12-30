@@ -3,8 +3,8 @@ import './business-photo-workspace.css';
 
 const PHOTO_LIMIT=128000;
 const LIMITS={
- card:{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'},
- cover:{width:800,height:800,label:'صورة غلاف النشاط',ratio:'1:1'}
+ card:{width:800,height:800,label:'الصورة الخارجية',ratio:'1:1'},
+ cover:{width:800,height:800,label:'صورة الكوفر',ratio:'1:1'}
 };
 function useObjectUrl(file){
  const [url,setUrl]=useState('');
@@ -33,13 +33,16 @@ async function encodePhoto(file,kind){
 }
 function PhotoSlot({kind,data,file,onFile,onSave,busy,message}){
  const spec=LIMITS[kind],url=useObjectUrl(file);
- const current=data.approved?.[kind]||data.pending?.[kind]||data.approved?.legacy||null;
+ const ownCurrent=data.approved?.[kind]||data.pending?.[kind]||null;
+ const useExternalAsCover=kind==='cover'&&!data.approved?.cover&&!!data.approved?.card;
+ const current=ownCurrent||(useExternalAsCover?data.approved.card:null)||data.approved?.legacy||null;
  const exists=!!current;
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
   <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input type="file" accept="image/*" aria-label={spec.label} onChange={e=>onFile(e.target.files?.[0]||null)}/></label>
-  {url?<div className="activity-photo-stage" style={{aspectRatio:'1 / 1'}}><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage" style={{aspectRatio:kind==='card'?'1 / 1':'4 / 3'}}><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
+  {url?<div className="activity-photo-stage" style={{aspectRatio:'1 / 1'}}><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage" style={{aspectRatio:'1 / 1'}}><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
   <button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الحفظ…':exists?'تعديل':'حفظ'}</button>
+  {useExternalAsCover?<small>لا يوجد كوفر مستقل؛ الصورة الخارجية هي التي تظهر داخل صفحة النشاط حاليًا.</small>:null}
   {message?<p role="status" aria-live="polite">{message}</p>:null}
  </section>;
 }
