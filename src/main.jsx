@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { merchantProfileRouteDecision } from './merchant-onboarding.js';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import '../style.css';
@@ -234,14 +235,14 @@ function AppShell({entryRole}={}) {
         if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
         if(!alive)return;
         setMerchantProfile(state);
-        if(state==='incomplete'&&location.hash!=='#profile')location.replace('#profile');
-        else if(state==='complete'&&['#profile','#account'].includes(location.hash))location.replace('#mine');
+        const destination=merchantProfileRouteDecision(state,location.hash);
+        if(destination)location.replace(destination);
       }catch{if(alive)setMerchantProfile('error');}
     };
     void verify();
     window.addEventListener('nargis-merchant-profile-saved',verify);
     return()=>{alive=false;window.removeEventListener('nargis-merchant-profile-saved',verify);};
-  },[role,merchantAuth,merchantTerms.state,merchantProfileRetry]);
+  },[role,merchantAuth,merchantTerms.state,merchantProfileRetry,routeHash]);
   const merchantAuthRoute=new RegExp('^#(?:account|profile|recover|reset-password|auth-return)(?:/|$)').test(routeHash||'#account');
   const merchantGuest=role==='business'&&merchantAuth!=='authenticated';
   const merchantLoginRoute=role==='business'&&merchantGuest&&['#account','#profile'].includes(routeHash||'#account');
