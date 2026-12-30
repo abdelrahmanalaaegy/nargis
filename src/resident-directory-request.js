@@ -19,8 +19,12 @@ export function createResidentDirectoryRequestGate(){
 }
 
 export function scheduleResidentDirectoryRequest(callback,delay,{schedule=(fn,ms)=>setTimeout(fn,ms),cancel=timer=>clearTimeout(timer)}={}){
- const timer=schedule(callback,delay);
  let pending=true;
+ const timer=schedule(()=>{
+  if(!pending)return;
+  pending=false;
+  callback();
+ },delay);
  return ()=>{
   if(!pending)return;
   pending=false;
