@@ -14,13 +14,13 @@ test('preview demo is enabled only on the exact Business PR alias over HTTPS', (
   assert.doesNotMatch(demo, /fb042de0\.nargis-business\.pages\.dev|\*\.nargis-business\.pages\.dev/);
 });
 
-test('preview demo intercepts all Supabase traffic locally and rejects every write method', () => {
-  const html = read('business.html');
-  assert.match(html, /url\.hostname!=='tvjghotcgsdzafnkeudn\.supabase\.co'/);
-  assert.match(html, /new Response\('\[\]'/);
-  assert.match(html, /NARGIS_PREVIEW_READ_ONLY/);
-  assert.match(html, /status:403/);
-  assert.match(html, /window\.fetch=\(input,init=\{\}\)/);
+test('preview demo intercepts Supabase fetches locally and rejects every write method', () => {
+  const demo = read('business-preview-demo.js');
+  assert.match(demo, /url\.hostname !== 'tvjghotcgsdzafnkeudn\.supabase\.co'/);
+  assert.match(demo, /new Response\('\[\]'/);
+  assert.match(demo, /NARGIS_PREVIEW_READ_ONLY/);
+  assert.match(demo, /status: 403/);
+  assert.match(demo, /window\.fetch = \(input, init = \{\}\)/);
 });
 
 test('merchant authentication, terms, and profile gates are bypassed only in explicit demo mode', () => {
