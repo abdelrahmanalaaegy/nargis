@@ -100,6 +100,14 @@ test('business activity onboarding is one visible form with optional extras', ()
   assert.match(workspace, /nameCheck\.status/);
 });
 
+test('activity save requires visible public-contact consent and retains duplicate-name protection', () => {
+  const runtime = read('reference-ui.js');
+  assert.match(runtime, /if\(form\.contact_consent!==true\)/);
+  assert.match(runtime, /NARGIS_DUPLICATE_BUSINESS_NAME/);
+  assert.match(runtime, /NARGIS_NAME_GUARD_NOT_READY/);
+  assert.match(runtime, /check_business_name_available_v1/);
+});
+
 test('merchant contact phone is reused from the verified profile without changing auth gates', () => {
   const legacy = read('n02.js');
   assert.match(legacy, /window\.nargisMerchantContactPhone=String\(rows\[0\]\?\.contact_phone\|\|''\)/);
