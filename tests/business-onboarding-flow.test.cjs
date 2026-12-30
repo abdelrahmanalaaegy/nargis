@@ -20,8 +20,10 @@ test('browser back to account cannot bypass an incomplete profile', async () => 
 
 test('terms and privacy remain reachable while the profile is incomplete', async () => {
   const { merchantProfileRouteDecision } = await decisionModule;
-  assert.equal(merchantProfileRouteDecision('incomplete', '#merchant-terms'), null);
-  assert.equal(merchantProfileRouteDecision('incomplete', '#account-requests/0'), null);
+  assert.equal(merchantProfileRouteDecision('incomplete', '#merchant-terms'), '#profile');
+  assert.equal(merchantProfileRouteDecision('incomplete', '#account-requests/0'), '#profile');
+  assert.equal(merchantProfileRouteDecision('incomplete', '#merchant-terms', true), null);
+  assert.equal(merchantProfileRouteDecision('incomplete', '#account-requests/0', true), null);
 });
 
 test('complete merchants reach the dashboard without hijacking other destinations', async () => {
