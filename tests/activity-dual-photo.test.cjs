@@ -11,11 +11,11 @@ const admin=read('n09.js');
 const proposal=read('docs/proposals/activity-dual-photo-schema.sql');
 const css=read('src/commerce-v4.css');
 
-test('activity photo editor exposes only independent 4:3 cover and 1:1 search photo slots',()=>{
+test('activity photo editor uses square 1:1 cover and main image slots without cropping',()=>{
  assert.match(workspace,/card:\{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'/);
- assert.match(workspace,/cover:\{width:1200,height:900,label:'صورة الكوفر',ratio:'4:3'/);
+ assert.match(workspace,/cover:\{width:800,height:800,label:'صورة غلاف النشاط',ratio:'1:1'/);
  assert.match(workspace,/canvas\.toDataURL\('image\/webp'/);
- assert.match(workspace,/PHOTO_LIMIT=128000/);
+ assert.match(workspace,/PHOTO_LIMIT=128000/);\n assert.match(workspace,/const scale=Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
  assert.match(workspace,/file\.size/);
  assert.match(workspace,/المقاس المناسب: \{spec\.ratio\}/);
  assert.match(workspace,/exists\?'تعديل':'حفظ'/);
@@ -51,7 +51,7 @@ test('admin review distinguishes card and cover photos while preserving existing
  assert.match(admin,/data-photo-review/);
  assert.match(admin,/review-photo-card/);
  assert.match(css,/review-photo-card\{aspect-ratio:1\/1/);
- assert.match(css,/review-photo-cover\{aspect-ratio:4\/3/);
+ assert.match(css,/Unified resident media[\s\S]*review-photo-cover[\s\S]*aspect-ratio:1\/1/);
  assert.match(admin,/review_revision/);
  assert.match(admin,/startsWith\('UklGR'\)/);
  assert.match(admin,/approved=\(rows\|\|\[\]\)\.filter\(row=>row\.status==='approved'\)/);
@@ -68,9 +68,9 @@ test('production schema proposal is additive, explicitly approval-gated, and doe
  assert.doesNotMatch(proposal,/update public\.entity_photos|delete from public\.entity_photos/i);
 });
 
-test('activity detail does not render empty purple metadata or an unexplained item count',()=>{
+test('activity detail uses square fallback artwork and hides no-photo copy',()=>{
  assert.match(store,/\.some\(value=>String\(value\|\|''\)\.trim\(\)\)/);
- assert.doesNotMatch(store,/<span>\{result\.items\.length\}/);
- assert.match(css,/resident-store-hero \.resident-store-photo[\s\S]*aspect-ratio:4\/3/);
- assert.match(css,/\.lock-card-cover\{aspect-ratio:1\/1/);
+ assert.doesNotMatch(store,/<span>\{result\.items\.length\}/);\n assert.doesNotMatch(store,/لا توجد صورة منشورة/);\n assert.match(store,/coverFailed\|\|coverKnownMissing/);
+ assert.match(css,/Unified resident media[\s\S]*resident-store-photo-stack[\s\S]*aspect-ratio:1\/1/);
+ assert.match(css,/\.lock-card-cover\{aspect-ratio:1\/1/);\n assert.match(css,/object-fit:contain!important/);\n assert.match(css,/aspect-ratio:1\/1/);\n assert.match(css,/@media\(max-width:390px\)/);
 });

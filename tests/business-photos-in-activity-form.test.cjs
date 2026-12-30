@@ -9,8 +9,8 @@ const shell=fs.readFileSync('src/main.jsx','utf8');
 
 test('cover and search image inputs are part of the business create/edit form',()=>{
  assert.match(form,/business-activity-photos/);
- assert.match(form,/\["cover","صورة الكوفر","4:3"\]/);
- assert.match(form,/\["card","صورة النشاط في البحث","1:1"\]/);
+ assert.match(form,/\["cover","صورة غلاف النشاط","1:1"\]/);
+ assert.match(form,/\["card","الصورة الرئيسية للنشاط","1:1"\]/);
  assert.match(form,/encodeActivityPhoto\(photoFiles\[kind\],kind\)/);
  assert.match(form,/photos\}\);/);
  assert.match(api,/business\.activity_photos=\{\}/);
@@ -45,6 +45,6 @@ test('dedicated business photo workspace stylesheet contains only active compone
  const styles=fs.readFileSync('src/business-photo-workspace.css','utf8');
  assert.match(styles,/\.activity-photo-slot/);
  assert.match(styles,/\.activity-photo-file-picker/);
- assert.match(styles,/\.activity-photo-source/);
+ assert.match(styles,/\.activity-photo-source/);\n assert.match(styles,/aspect-ratio:1\\/1/);\n assert.match(styles,/object-fit:contain/);
  assert.doesNotMatch(styles,/activity-photo-current|activity-photo-upload|activity-photo-controls|activity-photo-crop-hint|activity-photo-blur|activity-photo-editors|activity-photo-separate/);
 });
