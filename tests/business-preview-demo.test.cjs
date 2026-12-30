@@ -6,7 +6,7 @@ const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 test('preview demo is enabled only on the two exact Business Preview hosts over HTTPS', () => {
   const html = read('business.html');
-  assert.match(html, /new Set\(\['fb042de0\.nargis-business\.pages\.dev','fix-nargis-business-onboarding-flow-v1\.nargis-business\.pages\.dev'\]\)/);
+  assert.match(html, /new Set\(\['fb042de0\.nargis-business\.pages\.dev','fix-nargis-business-onboardi\.nargis-business\.pages\.dev'\]\)/);
   assert.match(html, /location\.protocol!=='https:'/);
   assert.match(html, /window\.nargisBusinessPreviewDemo=true/);
   assert.doesNotMatch(html, /\*\.nargis-business\.pages\.dev/);
