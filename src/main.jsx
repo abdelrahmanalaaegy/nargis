@@ -264,7 +264,7 @@ function AppShell({entryRole}={}) {
     document.body.dataset.merchantAuth=merchantAuth;
     document.body.dataset.merchantAuthView=merchantAuthRoute?'auth':'app';
     const legacyMain=document.getElementById('main');
-    if(legacyMain){legacyMain.style.visibility='';legacyMain.style.display=merchantAuth==='checking'||merchantTermsGate||merchantProfileLocked||merchantProfileRouting||(merchantAuth==='guest'&&!merchantAuthRoute)?'none':'';}
+    if(legacyMain){if(role==='business'){legacyMain.style.visibility='';legacyMain.style.display=merchantAuth==='checking'||merchantTermsGate||merchantProfileLocked||merchantProfileRouting||(merchantAuth==='guest'&&!merchantAuthRoute)?'none':'';}else{legacyMain.style.display='';legacyMain.style.visibility=merchantAuth==='checking'||(merchantAuth==='guest'&&!merchantAuthRoute)?'hidden':'';}}
     if(merchantAuth==='guest'&&!merchantAuthRoute){location.replace('#account');setRouteHash('#account');}
   },[role,merchantAuth,merchantAuthRoute,merchantTermsGate,merchantProfileLocked,merchantProfileRouting]);
   useEffect(()=>{if(role==='business')window.scrollTo(0,0);},[role,routeHash]);
