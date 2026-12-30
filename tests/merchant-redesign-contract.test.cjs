@@ -113,7 +113,7 @@ test('merchant guest state is verified before merchant actions are exposed',()=>
   assert.match(shell,/merchantAuth==='guest'&&!merchantAuthRoute/);
   assert.match(shell,/if\(role!=='business'\|\|!legacyReady\)return/);
   assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<aside className="merchant-sidebar"/);
-  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&<a className="merchant-header-add"/);
+  assert.match(shell,/role==='business'&&!merchantGuest&&!merchantTermsGate&&!merchantProfileRestricted&&<a className="merchant-header-add"/);
   assert.match(shell,/role==='business'&&merchantGuest&&!merchantLoginRoute&&<a className="merchant-header-auth" href="#account"/);
   assert.match(styles,/\.merchant-shell \.merchant-header-auth\{display:inline-flex/);
   assert.match(shell,/\(!merchantGuest\|\|role!=='business'\)&&!merchantTermsGate&&!merchantProfileRestricted&&<ActionFeedback/);
