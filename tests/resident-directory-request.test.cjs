@@ -28,7 +28,19 @@ test('scheduled directory work can be cancelled only once',()=>{
  assert.deepEqual(cleared,[7]);
 });
 
-test('directory request publishes base and complete data while ignoring stale extras',async()=>{
+test('a fired directory timer cannot be cancelled retroactively',()=>{
+ let callback,cleared=[],calls=0;
+ const cancel=helpers.scheduleResidentDirectoryRequest(()=>calls++,10,{
+  schedule:fn=>{callback=fn;return 9;},
+  cancel:id=>cleared.push(id)
+ });
+ callback();
+ cancel();
+ assert.equal(calls,1);
+ assert.deepEqual(cleared,[]);
+});
+
+test('directory request publishes base and complete data in order',async()=>{
  const gate=helpers.createResidentDirectoryRequestGate(),request=gate.begin();
  const events=[];
  const result=await helpers.runResidentDirectoryRequest({
@@ -39,6 +51,35 @@ test('directory request publishes base and complete data while ignoring stale ex
  });
  assert.deepEqual(result,{items:[1],places:[2]});
  assert.deepEqual(events,[['base',[1],true],['complete',[1],[2]]]);
+});
+
+test('directory request ignores extras after its request becomes stale',async()=>{
+ const gate=helpers.createResidentDirectoryRequestGate(),request=gate.begin();
+ let resolveExtras,completed=0;
+ const pending=helpers.runResidentDirectoryRequest({
+  fetchPage:async()=>({items:[1],loadExtras:()=>new Promise(resolve=>{resolveExtras=resolve;})}),
+  isCurrent:request.isCurrent,signal:request.signal,
+  onComplete:()=>completed++
+ });
+ await Promise.resolve();
+ await Promise.resolve();
+ gate.begin();
+ resolveExtras({places:[2]});
+ assert.equal(await pending,null);
+ assert.equal(completed,0);
+});
+
+test('non-abort request failures are reported once without escaping',async()=>{
+ const gate=helpers.createResidentDirectoryRequestGate(),request=gate.begin();
+ const failure=new Error('network');
+ const errors=[];
+ const result=await helpers.runResidentDirectoryRequest({
+  fetchPage:async()=>{throw failure;},
+  isCurrent:request.isCurrent,signal:request.signal,
+  onError:error=>errors.push(error)
+ });
+ assert.equal(result,null);
+ assert.deepEqual(errors,[failure]);
 });
 
 test('directory pagination merges unique rows only for the same scope and a later page',()=>{
