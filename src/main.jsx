@@ -14,7 +14,7 @@ import './vibrant-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
 
-import {installNavigation,restoreNavigationPosition} from './navigation-core.jsx';
+import { installNavigation, restoreNavigationPosition } from './navigation-core.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
