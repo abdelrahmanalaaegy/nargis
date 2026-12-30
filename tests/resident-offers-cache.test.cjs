@@ -435,7 +435,7 @@ test('activity hero keeps category artwork visible until the real cover image lo
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  assert.match(store,/resident-store-photo-stack/);
  assert.match(store,/ReferenceCategoryArt name="store" loading="eager" fetchPriority="high"/);
- assert.match(store,/onLoad=\{\(\)=>setCoverLoaded\(true\)\}/);
+ assert.match(store,/onLoad=\{\(\)=>setLoadedCoverSrc\(result\.photoCover\)\}/);
  assert.match(store,/resident-store-photo-stack.*is-loaded/);
  assert.match(store,/residentStoreCardSnapshot\(cardSummary\)\|\|\{state:'loading'\}/);
 });
