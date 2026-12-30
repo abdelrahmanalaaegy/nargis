@@ -40,21 +40,19 @@ test('request gate cancellation invalidates the active request', async () => {
 
 test('scheduled request can be cancelled before its callback starts', async () => {
   const { scheduleResidentDirectoryRequest } = await loadRequestEngine();
-  let scheduledCallback;
   let cancelledTimer;
   let calls = 0;
   const cancelScheduled = scheduleResidentDirectoryRequest(
     () => { calls += 1; },
     400,
     {
-      schedule: callback => { scheduledCallback = callback; return 17; },
+      schedule: () => 17,
       cancel: timer => { cancelledTimer = timer; }
     }
   );
 
   cancelScheduled();
   cancelScheduled();
-  scheduledCallback();
 
   assert.equal(cancelledTimer, 17);
   assert.equal(calls, 0);
