@@ -20,3 +20,17 @@ test('business image loading retains its existing near-viewport request margin',
  const source=fs.readFileSync('src/main.jsx','utf8');
  assert.match(source,/rootMargin:'64px'/);
 });
+
+test('resident directory and activity detail use the same no-photo category artwork',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(main,/ReferenceCategoryArt name=\{art\}/);
+ assert.match(store,/<div className="resident-store-photo-fallback"><ReferenceCategoryArt name="store"\/><\/div>/);
+});
+test('offer details action spans the card width and report action stays below it',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const css=fs.readFileSync('src/commerce-v4.css','utf8');
+ assert.match(store,/className="offer-card-actions"[\s\S]*تفاصيل العرض[\s\S]*إبلاغ عن العرض/);
+ assert.match(css,/\.resident-offers \.offer-card-actions\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.resident-offers \.offer-card-actions>\.btn\{display:flex;width:100%/);
+});
