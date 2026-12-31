@@ -59,7 +59,7 @@ async function waitForServer(){
     if(path==='/rest/v1/rpc/merchant_terms_status_v1')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({state:'accepted',version:'2026-12-27-v1',terms:['شروط اختبارية'],effective_at:'2026-12-27T00:00:00.000Z',grace_deadline:'2027-01-10T00:00:00.000Z',accepted_at:'2026-12-27T00:00:00.000Z'})});
     if(path==='/rest/v1/rpc/v5_admin_access_status')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify('none')});
     if(path==='/rest/v1/rpc/submit_moderation_submission_v1'&&route.request().method()==='POST'){
-     const payload=route.request().postDataJSON();window.__unused=payload;
+     const payload=route.request().postDataJSON();
      return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({submission_id:'30000000-0000-0000-0000-000000000093',status:'pending',entity_id:null,attempt_no:1})});
     }
     if(path==='/rest/v1/businesses')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{id:businessId,status:'approved',deleted_at:null,owner_id:userId}])});
@@ -78,10 +78,11 @@ async function waitForServer(){
   await form.locator('.field textarea').fill('وصف مختصر لاختبار إعادة رفع الصورة');
   await form.locator('input[type="number"]').first().fill('10');
   await form.locator('input[type="file"]').setInputFiles({name:'offer.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-  const submissions=[];
+  const submissions=[],directWrites=[];
   page.on('request',request=>{
    const url=new URL(request.url());
    if(url.hostname===supabaseHost&&url.pathname==='/rest/v1/rpc/submit_moderation_submission_v1'&&request.method()==='POST')submissions.push(request.postDataJSON());
+   if(url.hostname===supabaseHost&&request.method()==='POST'&&['/rest/v1/businesses','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/entity_photos','/rest/v1/listing_photos_v5'].includes(url.pathname))directWrites.push(url.pathname);
   });
   await form.getByRole('button',{name:'حفظ العرض'}).click();
   await page.waitForFunction(expected=>location.hash==='#manage/'+expected,businessId,{timeout:20000});
@@ -94,8 +95,7 @@ async function waitForServer(){
   assert.equal(payload.p_proposed_data.price,10);
   assert.ok(payload.p_proposed_photos.image,'the selected image must be part of the same submission');
   assert.ok(!payload.p_proposed_photos.image.startsWith('data:image/'),'image payload must be raw base64 for the RPC contract');
-  const writes=await page.evaluate(()=>window.__moderationSubmissions||[]);
-  assert.deepEqual(writes,[],'no direct photo-only write path should be used');
+  assert.deepEqual(directWrites,[],'no direct entity or photo write path should be used');
   assert.deepEqual(errors,[],'offer photo retry must not produce browser runtime errors: '+errors.join('; '));
   process.stdout.write('PASS: offer details and its photo are submitted together in one unified moderation RPC.\\n');
   await context.close();
