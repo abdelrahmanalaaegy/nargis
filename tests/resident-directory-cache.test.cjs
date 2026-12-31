@@ -2,10 +2,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const load=()=>import('../src/resident-directory-cache.js');
-test('directory session restores filters, page, feed and scroll context for the same area',async()=>{
+test('directory session restores query, filters, page and feed for the same area',async()=>{
  const {createResidentDirectorySessionCache}=await load();
  let now=1000;const cache=createResidentDirectorySessionCache({now:()=>now});
- const session={q:'صيدلية',cat:'health',sort:'rating',page:2,scrollY:840,filters:[['health','صحة']],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,items:[{id:'b1'}]}};
+ const session={q:'صيدلية',cat:'health',sort:'rating',page:2,filters:[['health','صحة']],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,items:[{id:'b1'}]}};
  assert.equal(cache.remember('n1',session),true);
  assert.deepEqual(cache.read('n1'),session);
  assert.equal(cache.read('n2'),null);
