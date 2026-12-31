@@ -4,102 +4,61 @@ const {readFileSync}=require('node:fs');
 const path=require('node:path');
 
 const read=file=>readFileSync(path.join(__dirname,file),'utf8');
-const migration=read('../supabase/migrations/20261230120000_nargis_review_snapshots_v1.sql');
-const items=read('../n03.js');
-const photos=read('../n09.js');
-const admin=read('../n14.js');
-const merchantPhotos=read('../src/business-photo-workspace.jsx');
-const merchantWorkspace=read('../src/business-workspace.jsx');
-const listingPhotos=read('../src/listing-photo-v5.jsx');
-const placesUi=read('../src/important-places.jsx');
-const placesApi=read('../reference-ui.js');
-const activityApi=placesApi;
+const migration=read('../supabase/migrations/20261231120000_nargis_unified_moderation_submissions_v1.sql');
+const fixture=read('./sql/unified-moderation-v1-fixture.sql');
+const assertions=read('./sql/unified-moderation-v1-assertions.sql');
+const workflow=read('../.github/workflows/nargis-unified-moderation-postgres17.yml');
 
-test('review snapshots are immutable, revision-scoped, and admin-only',()=>{
-  assert.match(migration,/create table if not exists public\.moderation_review_snapshots_v1/i);
-  assert.match(migration,/alter table public\.moderation_review_snapshots_v1 enable row level security/i);
-  assert.match(migration,/moderation_review_snapshots_admin_read_v1[\s\S]*?admin_members/i);
-  for(const table of ['businesses','catalog_items','offers','entity_photos','listing_photos_v5']){
-    assert.match(migration,new RegExp('on public\\.'+table+'[\\s\\S]*?capture_review_snapshot_v1','i'));
+test('one immutable submission attempt groups proposed entity data and photos',()=>{
+  for(const table of ['moderation_submission_groups_v1','moderation_submissions_v1']){
+    assert.match(migration,new RegExp('create table if not exists public\\.'+table,'i'));
   }
-  for(const field of ['before_data','after_data','changed_fields','before_images','after_images']){
+  for(const field of ['attempt_no','proposed_data','proposed_photos','previous_data','previous_photos','auto_review_status','rejection_reason','decided_by']){
     assert.match(migration,new RegExp('\\b'+field+'\\b','i'));
   }
+  assert.match(migration,/unique\\s*\\(group_id,attempt_no\\)/i);
+  assert.match(migration,/current_attempt_no/);
 });
 
-test('review snapshots follow established review gates while submitted images require admin approval',()=>{
-  assert.match(activityApi,/form\.original_name[\s\S]*?status:'pending'/);
-  assert.match(activityApi,/body:editing\?\(\{\.\.\.payload/);
-  assert.match(merchantWorkspace,/التعديلات العادية تظهر فورًا للنشاط المعتمد/);
-  assert.match(merchantWorkspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
-  assert.match(migration,/status='pending'/);
-  assert.match(migration,/force_business_photo_pending_v1/);
-  assert.match(migration,/status in \('approved','rejected','pending'\)/);
+test('submission history is owner/admin readable only and writes go through guarded RPCs',()=>{
+  assert.match(migration,/enable row level security/i);
+  assert.match(migration,/moderation_submission_groups_owner_read_v1[\\s\\S]*?auth\\.uid\\(\\)/i);
+  assert.match(migration,/moderation_submission_groups_admin_read_v1[\\s\\S]*?admin_members/i);
+  assert.match(migration,/moderation_submissions_owner_read_v1[\\s\\S]*?auth\\.uid\\(\\)/i);
+  assert.match(migration,/moderation_submissions_admin_read_v1[\\s\\S]*?admin_members/i);
+  assert.match(migration,/revoke all on public\\.moderation_submission_groups_v1,public\\.moderation_submissions_v1 from public,anon,authenticated/i);
+  assert.match(migration,/create or replace function public\\.submit_moderation_submission_v1[\\s\\S]*?security definer[\\s\\S]*?set search_path = ''/i);
+  assert.match(migration,/create or replace function public\\.decide_moderation_submission_v1[\\s\\S]*?admin membership required/i);
 });
 
-test('product and offer review UI renders changed values and photo evidence',()=>{
-  assert.match(items,/moderation_review_snapshots_v1/);
-  assert.match(items,/reviewSnapshotV1/);
-  assert.match(items,/review-snapshot-changes/);
-  assert.match(items,/review-snapshot-photos/);
-  assert.match(items,/data-review-reason-choice/);
-  assert.match(items,/body\.review_reason=reason/);
-  assert.match(admin,/href="#review-items">مراجعة المنتجات والعروض/);
+test('product automatic evaluation is reusable and does not require mutating the published row',()=>{
+  assert.match(migration,/create or replace function nargis_private\\.evaluate_catalog_item_proposal_v1/i);
+  assert.match(migration,/create or replace function nargis_private\\.auto_review_catalog_item_v1[\\s\\S]*?evaluate_catalog_item_proposal_v1/i);
+  assert.match(migration,/submit_moderation_submission_v1[\\s\\S]*?evaluate_catalog_item_proposal_v1/i);
+  assert.match(migration,/auto_review_status/);
+  assert.match(migration,/proposed_data/);
 });
 
-test('listing photo uploads are held for moderation and surfaced to admins',()=>{
-  assert.match(migration,/alter column status set default 'pending'/i);
-  assert.match(migration,/status='pending'[\s\S]*?owner_id=\(select auth\.uid\(\)\)/i);
-  assert.match(migration,/admin_listing_photo_queue_notice_v1/);
-  assert.match(migration,/new\.review_revision,1\)::text/);
-  assert.match(migration,/c\.status in \('pending','approved','rejected'\)/);
-  assert.match(migration,/o\.status in \('pending','approved','rejected'\)/);
-  assert.match(photos,/listingPhotoReviewV1/);
-  assert.match(photos,/showPhoto\(el,row\.image_b64,false\)/);
-  assert.match(photos,/data-listing-photo-before/);
-  assert.match(photos,/before_images/);
-  assert.match(photos,/الصورة السابقة للمقارنة/);
-  assert.match(photos,/data-listing-photo-decision/);
-  assert.match(admin,/listing_photos_v5/);
+test('admin approval and rejection are single atomic decisions with required rejection reason',()=>{
+  assert.match(migration,/create or replace function nargis_private\\.apply_moderation_submission_v1/i);
+  assert.match(migration,/create or replace function public\\.decide_moderation_submission_v1[\\s\\S]*?p_decision='reject'[\\s\\S]*?rejection reason is required[\\s\\S]*?apply_moderation_submission_v1/i);
+  assert.match(migration,/for update/);
+  assert.match(migration,/previous_data/);
+  assert.match(migration,/previous_photos/);
 });
 
-test('business activity photos also require admin approval and expose a repair path',()=>{
-  assert.match(migration,/force_business_photo_pending_v1/);
-  assert.match(migration,/photos_owner_insert_direct_business_v2/);
-  assert.match(migration,/status='pending'/);
-  assert.match(migration,/nargis_merchant_rejection_notice_v1 on public/);
-  assert.match(merchantPhotos,/سبب رفض الصورة/);
-  assert.match(photos,/data-review-photo-before/);
-  assert.match(photos,/entity_type:'eq.entity_photos'/);
-  assert.match(photos,/entity_type:'eq.listing_photos_v5'/);
-  assert.match(placesApi,/body:existing\?\{image_b64,status:'pending',review_reason:null\}/);
-  assert.match(merchantPhotos,/ستظهر للسكان بعد اعتماد الإدارة/);
-  assert.match(merchantWorkspace,/focusField/);
-  assert.match(merchantWorkspace,/public_phone','image'/);
-  assert.match(merchantWorkspace,/صورة\/.test\(data\.business\.review_reason\)\?'image'/);
-  assert.match(merchantWorkspace,/data-review-photo="cover"/);
-  assert.match(merchantWorkspace,/data-review-field="image"/);
-  assert.match(listingPhotos,/focusField==='image'/);
+test('isolated PostgreSQL acceptance covers rollback, retry, revisions, history, and published media',()=>{
+  assert.match(workflow,/image: postgres:17/);
+  assert.match(workflow,/Apply unified moderation migration twice/);
+  for(const section of ['$business_review$','$rollback_test$','$rollback_retry$','$catalog_review$','$offer_review$','$stale_revision$','$owner_rls$','$other_rls$','$admin_rls$']){
+    assert.ok(assertions.includes(section),'missing SQL acceptance section '+section);
+  }
+  for(const phrase of ['published business data or cover changed before decision','failed approval did not roll back both data and photo','resubmission history was not retained','product rejection changed published data or photo','stale business revision was incorrectly approved']){
+    assert.ok(assertions.includes(phrase),'missing behavioral assertion: '+phrase);
+  }
+  assert.ok(fixture.includes('moderation_submissions_v1')===false,'fixture must create base schema only; migration owns moderation tables');
 });
 
-test('merchant rejection notices can open only validated repair routes and target fields',()=>{
-  assert.ok(placesApi.includes("role==='business'&&/^#edit\\/"));
-  assert.ok(placesApi.includes("role==='business'&&/^#item\\/"));
-  assert.ok(placesApi.includes("role==='business'&&/^#photo\\/business"));
-  assert.ok(migration.includes("v_destination := '#edit/'"));
-  assert.ok(migration.includes("v_destination := '#item/catalog_items/'"));
-  assert.ok(migration.includes("v_destination := '#item/offers/'"));
-  assert.ok(migration.includes("v_destination := '#photo/business/'"));
-});
-
-test('important places gain a validated Google Maps share URL without dropping legacy coordinates',()=>{
-  assert.match(migration,/add column if not exists google_maps_url text/i);
-  assert.match(migration,/invalid Google Maps URL/i);
-  assert.match(migration,/p_google_maps_url text/i);
-  assert.match(migration,/latitude double precision/i);
-  assert.match(migration,/longitude double precision/i);
-  assert.match(placesUi,/رابط المكان على Google Maps/);
-  assert.match(placesApi,/google_maps_url/);
-  assert.match(placesApi,/p_google_maps_url/);
-  assert.ok(placesApi.includes('maps.app.goo.gl'));
+test('Google Maps is outside the unified moderation migration',()=>{
+  assert.doesNotMatch(migration,/google_maps_url|p_google_maps_url|maps\\.app\\.goo/i);
 });
