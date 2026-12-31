@@ -1,4 +1,5 @@
 name: Resident media integration checks
+# Temporary test branch is included only for isolated validation.
 
 on:
   push:
