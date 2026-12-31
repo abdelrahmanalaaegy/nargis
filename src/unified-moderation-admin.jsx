@@ -3,7 +3,7 @@ import React,{useCallback,useEffect,useMemo,useState} from 'react';
 
 function photoSrc(value){
  if(!value)return '';
- const raw=String(value).replace(/^data:image\\/(?:jpeg|webp);base64,/,'');
+ const raw=String(value).replace(/^data:image\/(?:jpeg|webp);base64,/,'');
  if(!/^[A-Za-z0-9+/]+={0,2}$/.test(raw))return '';
  return 'data:'+(raw.startsWith('UklGR')?'image/webp':'image/jpeg')+';base64,'+raw;
 }
