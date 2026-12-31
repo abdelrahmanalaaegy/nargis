@@ -33,21 +33,16 @@ async function waitForServer(){
    const session={access_token:'e30.'+claims+'.synthetic-signature',refresh_token:'synthetic-offer-photo-retry',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:userId,email:'offer-retry@example.invalid'}};
    localStorage.setItem('nargis-session-v2',JSON.stringify(session));
    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(session));
-   window.__offerSaveCalls=0;
-   window.__offerPhotoAttempts=0;
+   window.__moderationSubmissions=[];
    window.__offerId=offerId;
    const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
-   let actualFormData,actualSaveItem,actualSavePhoto;
+   let actualFormData;
    window.__mockOfferFormData=async()=>({
     state:'ready',
     business:{id:businessId,name:'نشاط اختبار العرض',status:'approved',owner_id:userId,deleted_at:null},
     item:{title:'',description:'',price:'10',old_price:'',starts_at:new Date(Date.now()-60000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString(),until_sold_out:false}
    });
-   window.__mockSaveOffer=async()=>{window.__offerSaveCalls++;return {id:offerId,status:'pending'};};
-   window.__mockSaveOfferPhoto=async()=>{window.__offerPhotoAttempts++;if(window.__offerPhotoAttempts===1)throw new Error('simulated first photo upload failure');return {id:'photo-retry-success'};};
    defineMock('nargisBusinessItemFormData',()=>window.__mockOfferFormData||actualFormData,fn=>{actualFormData=fn;});
-   defineMock('nargisSaveBusinessItem',()=>window.__mockSaveOffer||actualSaveItem,fn=>{actualSaveItem=fn;});
-   defineMock('nargisSaveListingPhotoV5',()=>window.__mockSaveOfferPhoto||actualSavePhoto,fn=>{actualSavePhoto=fn;});
   },{userId,businessId,offerId});
 
   const page=await context.newPage();
@@ -63,6 +58,11 @@ async function waitForServer(){
     if(path==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{id:userId,display_name:'تاجر اختبار',area_id:'n1',contact_phone:'01012345678',building_number:'12'}])});
     if(path==='/rest/v1/rpc/merchant_terms_status_v1')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({state:'accepted',version:'2026-12-27-v1',terms:['شروط اختبارية'],effective_at:'2026-12-27T00:00:00.000Z',grace_deadline:'2027-01-10T00:00:00.000Z',accepted_at:'2026-12-27T00:00:00.000Z'})});
     if(path==='/rest/v1/rpc/v5_admin_access_status')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify('none')});
+    if(path==='/rest/v1/rpc/submit_moderation_submission_v1'&&route.request().method()==='POST'){
+     const payload=route.request().postDataJSON();window.__unused=payload;
+     return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({submission_id:'30000000-0000-0000-0000-000000000093',status:'pending',entity_id:null,attempt_no:1})});
+    }
+    if(path==='/rest/v1/businesses')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{id:businessId,status:'approved',deleted_at:null,owner_id:userId}])});
     return route.fulfill({status:200,contentType:'application/json',headers,body:'[]'});
    }
    if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.abort();
@@ -78,22 +78,26 @@ async function waitForServer(){
   await form.locator('.field textarea').fill('وصف مختصر لاختبار إعادة رفع الصورة');
   await form.locator('input[type="number"]').first().fill('10');
   await form.locator('input[type="file"]').setInputFiles({name:'offer.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  const submissions=[];
+  page.on('request',request=>{
+   const url=new URL(request.url());
+   if(url.hostname===supabaseHost&&url.pathname==='/rest/v1/rpc/submit_moderation_submission_v1'&&request.method()==='POST')submissions.push(request.postDataJSON());
+  });
   await form.getByRole('button',{name:'حفظ العرض'}).click();
-
-  await page.getByText('تم حفظ بيانات العرض، لكن الصورة لم تُحفظ',{exact:false}).waitFor({state:'visible',timeout:20000});
-  const first=await page.evaluate(()=>({offerSaves:window.__offerSaveCalls,photoAttempts:window.__offerPhotoAttempts,submitDisabled:document.querySelector('.business-form-card button[type="submit"]')?.disabled}));
-  assert.deepEqual(first,{offerSaves:1,photoAttempts:1,submitDisabled:true},'first submit must save one offer and preserve a photo-only retry state');
-  const retry=page.getByRole('button',{name:'إعادة حفظ الصورة فقط'});
-  assert.equal(await retry.count(),1,'photo-only retry action must be visible after upload failure');
-  await retry.click();
   await page.waitForFunction(expected=>location.hash==='#manage/'+expected,businessId,{timeout:20000});
-  const final=await page.evaluate(()=>({offerSaves:window.__offerSaveCalls,photoAttempts:window.__offerPhotoAttempts,hash:location.hash}));
-  assert.equal(final.offerSaves,1,'retry must never submit the offer a second time');
-  assert.equal(final.photoAttempts,2,'retry must attempt the photo upload exactly once more');
-  assert.equal(final.hash,'#manage/'+businessId,'successful photo retry must return to the business offer list');
-  assert.equal(await retry.count(),0,'successful photo retry must clear the retry action');
+  assert.equal(submissions.length,1,'offer details and image must be submitted in one RPC call');
+  const payload=submissions[0];
+  assert.equal(payload.p_entity_type,'offers');
+  assert.equal(payload.p_entity_id,null);
+  assert.equal(payload.p_business_id,businessId);
+  assert.equal(payload.p_proposed_data.title,'عرض تجريبي');
+  assert.equal(payload.p_proposed_data.price,10);
+  assert.ok(payload.p_proposed_photos.image,'the selected image must be part of the same submission');
+  assert.ok(!payload.p_proposed_photos.image.startsWith('data:image/'),'image payload must be raw base64 for the RPC contract');
+  const writes=await page.evaluate(()=>window.__moderationSubmissions||[]);
+  assert.deepEqual(writes,[],'no direct photo-only write path should be used');
   assert.deepEqual(errors,[],'offer photo retry must not produce browser runtime errors: '+errors.join('; '));
-  process.stdout.write('PASS: offer save occurs once; failed photo upload retries independently and succeeds without duplicate offer submission.\\n');
+  process.stdout.write('PASS: offer details and its photo are submitted together in one unified moderation RPC.\\n');
   await context.close();
  }catch(error){
   process.stderr.write((error&&error.stack)||String(error));
