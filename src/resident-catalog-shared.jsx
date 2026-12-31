@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {createResidentStoreCardCache,shouldInvalidateResidentStoreCardCache} from './resident-store-card-cache.js';
+import {loadResidentBusinessPhoto} from './resident-business-photo-cache.js';
 
 export const homeCategories=[
   ['food','مطاعم وأكل','food'],['grocery','بقالة وأكل','grocery'],['health','دكاترة وصيدليات','health'],['beauty','كوافير وتجميل','beauty'],['services','صنايعية وصيانة','services'],['home_services','خدمات للبيت','home_services'],['shops','محلات ومنتجات','shops'],['homebiz','شغل من البيت','homebiz'],['delivery','توصيل ونقل','delivery'],['car_services','خدمات العربيات','car_services'],['education','تعليم وحضانات','education'],['games','رياضة وخروجات','games']
@@ -41,7 +42,7 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
 }
 
 
-const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id):Promise.resolve('')});
+const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>loadResidentBusinessPhoto(id).then(photo=>photo?.src||'')});
 export function rememberResidentStoreCard(row){return residentStoreCardCache.remember(row);}
 export function getResidentStoreCard(id){return residentStoreCardCache.get(id);}
 export function subscribeResidentStoreCard(id,listener){return residentStoreCardCache.subscribe(id,listener);}
