@@ -54,3 +54,63 @@ test('a late approved-photo response cannot repopulate the cache after invalidat
  cache.remember({id:'late-photo'});await Promise.resolve();cache.clear();resolvePhoto('stale-photo');await new Promise(resolve=>setImmediate(resolve));
  assert.equal(cache.get('late-photo'),null);
 });
+
+test('subscribed route listeners repaint when the approved photo resolves after the card snapshot',async()=>{
+ const {createResidentStoreCardCache}=await load();
+ let resolvePhoto;const cache=createResidentStoreCardCache({loadPhoto:()=>new Promise(resolve=>{resolvePhoto=resolve;})});
+ const row={id:'photo-late',name:'نشاط بصورة متأخرة'};
+ cache.remember(row);
+ const updates=[];const unsubscribe=cache.subscribe(row.id,value=>updates.push(value));
+ await Promise.resolve();
+ resolvePhoto('approved-photo-src');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(updates.length,1);
+ assert.deepEqual(updates[0].photo,{src:'approved-photo-src'});
+ unsubscribe();
+});
+
+test('route subscription cleanup prevents updates after switching to another activity',async()=>{
+ const {createResidentStoreCardCache}=await load();
+ let resolvePhoto;const cache=createResidentStoreCardCache({loadPhoto:()=>new Promise(resolve=>{resolvePhoto=resolve;})});
+ cache.remember({id:'activity-a',name:'أ'});
+ const seen=[];const unsubscribeA=cache.subscribe('activity-a',value=>seen.push(value));
+ unsubscribeA();
+ cache.remember({id:'activity-b',name:'ب'});
+ await Promise.resolve();
+ resolvePhoto('late-photo-a');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(seen.length,0);
+});
+
+test('clearing the card cache notifies mounted routes and blocks an in-flight photo response',async()=>{
+ const {createResidentStoreCardCache}=await load();
+ let resolvePhoto;const cache=createResidentStoreCardCache({loadPhoto:()=>new Promise(resolve=>{resolvePhoto=resolve;})});
+ cache.remember({id:'invalidate-me'});
+ const updates=[];cache.subscribe('invalidate-me',value=>updates.push(value));
+ await Promise.resolve();
+ cache.clear();
+ resolvePhoto('stale-photo');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(updates,[null]);
+ assert.equal(cache.get('invalidate-me'),null);
+});
+
+test('late card-photo snapshot updates preserve fully loaded activity details and extras',async()=>{
+ const {mergeResidentStoreCardSnapshot}=await load();
+ const ready={state:'ready',business:{id:'a',name:'الاسم الكامل',public_location:'موقع منشور',hours_text:'ساعات العمل'},items:[{id:'item-1'}],offers:[{id:'offer-1'}],extrasState:'ready'};
+ const updated=mergeResidentStoreCardSnapshot(ready,{state:'partial',business:{id:'a',name:'اسم مختصر'},photoCover:'approved-photo'});
+ assert.equal(updated.business.name,'الاسم الكامل');
+ assert.equal(updated.business.public_location,'موقع منشور');
+ assert.equal(updated.items[0].id,'item-1');
+ assert.equal(updated.offers[0].id,'offer-1');
+ assert.equal(updated.photoCover,'approved-photo');
+});
+
+test('a card snapshot from a different route cannot overwrite the active activity',async()=>{
+ const {mergeResidentStoreCardSnapshot}=await load();
+ const active={state:'ready',business:{id:'activity-b',name:'النشاط الحالي'},photoCover:'current-photo'};
+ const stale=mergeResidentStoreCardSnapshot(active,{state:'partial',business:{id:'activity-a',name:'نشاط قديم'},photoCover:'old-photo'});
+ assert.equal(stale,active);
+ assert.equal(stale.business.id,'activity-b');
+ assert.equal(stale.photoCover,'current-photo');
+});
