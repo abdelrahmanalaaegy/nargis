@@ -5,7 +5,13 @@ import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
 import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard,subscribeResidentStoreCard} from './resident-catalog-shared.jsx';
-import {mergeResidentStoreResult} from './resident-store-card-cache.js';
+import {mergeResidentStoreResult,createResidentStoreCoverCache} from './resident-store-card-cache.js';
+const residentStoreCoverCache=createResidentStoreCoverCache();
+if(typeof window!=='undefined'){
+ window.addEventListener('nargis-data-cache-invalidated',event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(!endpoint||endpoint==='/rest/v1/entity_photos')residentStoreCoverCache.clear();});
+ window.addEventListener('nargis-auth-changed',()=>residentStoreCoverCache.clear());
+ window.addEventListener('nargis-demo-change',()=>residentStoreCoverCache.clear());
+}
 import {useResidentStoreCardSnapshot} from './use-resident-store-card-snapshot.js';
 import {ResidentSquareMedia} from './resident-square-media.jsx';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
@@ -25,8 +31,8 @@ function visibleBusinessSocialLinks(value){
 }
 function residentStoreCardSnapshot(card){
  if(!card)return null;
- const photo=card.photo||null;
- return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:null,photoCoverLegacy:false,photoCard:photo?.src||null,photoCardLegacy:false,photoState:'loading',_residentCardSnapshotPhoto:false,extrasState:'loading'};
+ const photo=card.photo||null,cachedCover=residentStoreCoverCache.read(card.id);
+ return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:cachedCover?.photoCover||null,photoCoverLegacy:!!cachedCover?.photoCoverLegacy,photoCard:cachedCover?.photoCard||photo?.src||null,photoCardLegacy:!!cachedCover?.photoCardLegacy,photoState:cachedCover?.photoState||'loading',_residentCardSnapshotPhoto:false,extrasState:'loading'};
 }
 function getResidentStoreCardSnapshot(id){return residentStoreCardSnapshot(getResidentStoreCard(id));}
 export function createResidentStore(shared) {
@@ -80,7 +86,7 @@ export function createResidentStore(shared) {
         if(typeof data.loadExtras!=='function'){setResult(old=>({...old,extrasState:'error'}));return;}
         data.loadExtras({signal:controller.signal}).then(extras=>{
           if(cancelled)return;
-          setResult(old=>old.business?.id===id?{...mergeResidentStoreResult(old,extras),extrasState:extras.extrasState||'ready',availabilityText:extras.availabilityText||old.availabilityText||''}:old);
+          setResult(old=>{if(old.business?.id!==id)return old;const next={...mergeResidentStoreResult(old,extras),extrasState:extras.extrasState||'ready',availabilityText:extras.availabilityText||old.availabilityText||''};residentStoreCoverCache.remember(id,next);return next;});
           if(extras.items?.length||extras.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');
         }).catch(error=>{
           if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['ready','partial'].includes(old.state)?{...old,extrasState:'error'}:old);
