@@ -1,6 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 
 const css = readFileSync(new URL('../src/commerce-v4.css', import.meta.url), 'utf8');
 const offers = readFileSync(new URL('../src/resident-offers.jsx', import.meta.url), 'utf8');
