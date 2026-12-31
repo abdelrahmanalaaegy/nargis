@@ -98,7 +98,7 @@ export function mergeResidentStoreResult(previous,next){
   photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:!!base.photoCoverLegacy,
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
-  photoState:next?.photoCover?'ready':(next?.photoState||base.photoState||'loading'),
+  photoState:next?.photoCover?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading')),
   _residentCardSnapshotPhoto:false
  };
 }
@@ -124,4 +124,19 @@ export function mergeResidentStoreCardSnapshot(previous,snapshot){
   photoState:previous.photoState||'loading',
   _residentCardSnapshotPhoto:false
  };
+}
+
+export function createResidentStoreCoverCache({maxEntries=60}={}){
+ const entries=new Map();
+ const read=id=>entries.get(String(id||''))||null;
+ const remember=(id,result)=>{
+  if(!id||!result||typeof result!=='object')return read(id);
+  const photoState=result.photoCover?'ready':(result.photoState==='empty'||result.extrasState==='ready'?'empty':result.photoState==='error'||result.extrasState==='error'?'error':'loading');
+  if(photoState==='loading')return read(id);
+  const key=String(id),entry={photoCover:result.photoCover||null,photoCoverLegacy:!!result.photoCoverLegacy,photoCard:result.photoCard||null,photoCardLegacy:!!result.photoCardLegacy,photoState};
+  entries.delete(key);entries.set(key,entry);
+  while(entries.size>Math.max(1,maxEntries))entries.delete(entries.keys().next().value);
+  return entry;
+ };
+ return {read,remember,clear:()=>entries.clear(),size:()=>entries.size};
 }
