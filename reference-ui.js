@@ -892,11 +892,14 @@ window.nargisBusinessItemFormData=async function(type,businessId,itemId='',{sign
  ensureActive();
  return {state:'ready',business,item};
 };
-window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
+window.nargisSaveBusinessItem=async function(type,businessId,itemId,form,photos={}){
  const itemLabel=type==='offers'?'العرض':'المنتج أو الخدمة';
- const user=await api.user();if(!user)throw Error('سجّل الدخول قبل الحفظ.');if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))throw Error('بيانات '+itemLabel+' غير صالحة.');
- const businesses=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});if(!businesses[0]||businesses[0].status!=='approved'||businesses[0].deleted_at)throw Error('اعتماد النشاط وظهوره مطلوب قبل إضافة المنتجات أو الخدمات.');
- const editing=Boolean(itemId);if(editing){const rows=await api.rest(type,{select:'id,status'+(type==='catalog_items'?',merchant_deleted_at,admin_deleted_at':''),id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null',admin_deleted_at:'is.null'}:{}),limit:'1'});const prior=rows[0];if(!prior||prior.status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
+ const user=await api.user();if(!user)throw Error('سجّل الدخول قبل الحفظ.');
+ if(!['catalog_items','offers'].includes(type)||!validId(businessId)||(itemId&&!validId(itemId)))throw Error('بيانات '+itemLabel+' غير صالحة.');
+ const businesses=await api.rest('businesses',{select:'id,status,deleted_at',id:'eq.'+businessId,owner_id:'eq.'+user.id,limit:'1'});
+ if(!businesses[0]||businesses[0].status!=='approved'||businesses[0].deleted_at)throw Error('اعتماد النشاط وظهوره مطلوب قبل إضافة المنتجات أو الخدمات.');
+ const editing=Boolean(itemId);
+ if(editing){const rows=await api.rest(type,{select:'id,status'+(type==='catalog_items'?',merchant_deleted_at,admin_deleted_at':''),id:'eq.'+itemId,business_id:'eq.'+businessId,...(type==='catalog_items'?{merchant_deleted_at:'is.null',admin_deleted_at:'is.null'}:{}),limit:'1'});const prior=rows[0];if(!prior||prior.status==='suspended')throw Error(itemLabel+' غير متاح للتعديل.');}
  let payload;
  if(type==='offers'){
   const title=String(form.title||'').trim(),description=String(form.description||'').trim(),price=Number(form.price),oldPrice=form.old_price===''||form.old_price==null?null:Number(form.old_price),start=new Date(form.starts_at),untilSoldOut=form.until_sold_out===true,end=form.ends_at?new Date(form.ends_at):null;
@@ -909,10 +912,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   if(name.length<2||name.length>100||description.length>500||(price!==null&&(!Number.isFinite(price)||price<0||price>9999999999))||!['product','menu','service'].includes(form.kind))throw Error('راجع اسم '+itemLabel+' والوصف والسعر والتصنيف.');
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
- const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:'pending'}:{...payload,business_id:businessId,...(type==='catalog_items'?{status:'pending'}:{})},prefer:'return=representation'});
- if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');
- if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/'+type}}));
- return rows[0];
+ return window.nargisSubmitModerationV1(type,itemId||null,businessId,payload,photos);
 };
 
 window.nargisDeleteBusinessPermanentlyV1=async function({businessId,confirmationName,reason='',expectedRevision=null}={}){
