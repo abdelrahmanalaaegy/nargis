@@ -100,7 +100,9 @@ export function createResidentDirectory(shared) {
               if(cancelled||!request.isCurrent())return;
               setResult(old=>basePublished&&old.state==='ready'&&old.requestKey===requestKey
                 ?{...old,refreshing:false,refreshError:false,extrasState:'error',errorMessage}
-                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
+                :old.state==='ready'&&old.requestKey===requestKey
+                  ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
+                  :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
             });
             window.nargisRefreshError?.();
           }
