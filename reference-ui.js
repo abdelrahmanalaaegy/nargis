@@ -987,10 +987,11 @@ window.nargisAdminTasksV51=async function(user){
  if(!api.hasSession())return [];
  const u=user||await api.user();if(!u?.id)return [];
  const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+u.id,limit:'1'});if(!members.length)return [];
- const specs=[['businesses','أنشطة جديدة تحتاج الاعتماد','#moderate/businesses/pending/0'],['reports','بلاغات تحتاج المراجعة','#moderate/reports/pending/0'],['business_verifications','طلبات توثيق جديدة','#moderate/business_verifications/pending/0'],['moderation_appeals','اعتراضات تحتاج المراجعة','#request-admin/moderation_appeals/pending/0'],['account_requests','طلبات حسابات تحتاج الإجراء','#request-admin/account_requests/pending/0']];
+ const specs=[['reports','بلاغات تحتاج المراجعة','#moderate/reports/pending/0'],['business_verifications','طلبات توثيق جديدة','#moderate/business_verifications/pending/0'],['moderation_appeals','اعتراضات تحتاج المراجعة','#request-admin/moderation_appeals/pending/0'],['account_requests','طلبات حسابات تحتاج الإجراء','#request-admin/account_requests/pending/0']];
  const [counts,role]=await Promise.all([api.rpc('admin_queue_counts',{}),api.rpc('v5_admin_access_status',{})]);
  const totals=Object.fromEntries((counts||[]).map(x=>[x.entity_type,Number(x.total)]));
  const tasks=specs.filter(([table])=>totals[table]>0).map(([table,label,href])=>({label:label+' ('+totals[table]+')',href}));
+ try{const pending=await api.rest('moderation_submissions_v1',{select:'id',status:'eq.pending',limit:'1'});if(pending.length)tasks.unshift({label:'طلبات بيانات وصور تحتاج المراجعة',href:'#unified-moderation'});}catch{}
  if(role==='super_admin'){const rows=await api.rpc('v5_admin_access_list',{p_offset:0});if(rows.some(x=>x.state==='pending'))tasks.push({label:'طلب صلاحية إدارة يحتاج قرارك',href:'#account'});}
  return tasks;
 };
