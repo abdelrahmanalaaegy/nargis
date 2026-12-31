@@ -102,6 +102,7 @@ function selectedNav(role,hash) {
   const page=String(hash||'').replace(/^#/,'').split('/')[0];
   if(role==='resident'){
     if(['store','demo-store','listing','post','important-place'].includes(page))return null;
+    if(page==='offers-ui'||hash==='#category/offers')return null;
     if(page==='home')return '#home';
     if(['publish','new-post'].includes(page))return '#publish';
     if(page==='favorites')return '#favorites';
