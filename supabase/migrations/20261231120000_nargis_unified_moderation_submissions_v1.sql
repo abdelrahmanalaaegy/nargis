@@ -200,7 +200,7 @@ begin
       'name',b.name,'description',b.description,'category_id',b.category_id,'area_id',b.area_id,
       'public_phone',b.public_phone,'contact_consent',b.contact_consent,
       'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
-      'subcategory_id',b.subcategory_id,'social_links',b.social_links,'mall_place_id',b.mall_place_id,'status',b.status,
+      'subcategory_id',b.subcategory_id,'social_links',b.social_links,'mall_place_id',b.mall_place_id,'directory_section_ids',(select coalesce(jsonb_agg(m.section_id order by m.section_id),'[]'::jsonb) from public.business_directory_sections m where m.business_id=b.id),'status',b.status,
       'paused',b.paused,'deleted_at',b.deleted_at,'admin_deleted_at',b.admin_deleted_at
     ) into v from public.businesses b where b.id=p_entity_id;
   elsif p_entity_type='catalog_items' then
@@ -339,6 +339,15 @@ begin
       where id=v_entity_id and owner_id=s.owner_id;
       if not found then raise exception 'business not found or not owned' using errcode='42501'; end if;
       v_business_id:=v_entity_id;
+    end if;
+
+    if s.proposed_data ? 'directory_section_ids' then
+      delete from public.business_directory_sections m
+      where m.business_id=v_business_id
+        and exists(select 1 from public.app_sections a where a.id=m.section_id and a.is_enabled);
+      insert into public.business_directory_sections(business_id,section_id)
+      select v_business_id,x from jsonb_array_elements_text(s.proposed_data->'directory_section_ids') x
+      on conflict do nothing;
     end if;
 
     for v_photo in select key,value from jsonb_each(s.proposed_photos) loop
@@ -511,8 +520,14 @@ begin
   if p_entity_type='businesses' then
     if exists(select 1 from jsonb_object_keys(p_proposed_data) as keys(key) where key not in (
       'name','description','category_id','area_id','public_phone','contact_consent',
-      'public_location','hours_text','service_mode','subcategory_id','social_links'
+      'public_location','hours_text','service_mode','subcategory_id','social_links','mall_place_id','directory_section_ids'
     )) then raise exception 'unsupported business fields' using errcode='22023'; end if;
+    if p_proposed_data ? 'directory_section_ids' and (
+      jsonb_typeof(p_proposed_data->'directory_section_ids')<>'array'
+      or jsonb_array_length(p_proposed_data->'directory_section_ids') not between 1 and 3
+      or exists(select 1 from jsonb_array_elements_text(p_proposed_data->'directory_section_ids') x
+        where not exists(select 1 from public.app_sections s where s.id=x and s.is_enabled))
+    ) then raise exception 'invalid directory section selection' using errcode='22023'; end if;
     if p_entity_id is null then
       if p_business_id is not null then raise exception 'new business cannot have a business id' using errcode='22023'; end if;
       if char_length(btrim(coalesce(p_proposed_data->>'name',''))) not between 2 and 80
