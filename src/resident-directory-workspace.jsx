@@ -1,6 +1,7 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
 import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
+import { createResidentDirectoryRequestGate, runResidentDirectoryRequest, scheduleResidentDirectoryRequest } from './resident-directory-request.js';
 import {SmartPlacement,useSmartPlacements,recordSearchInterest} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
 
@@ -25,6 +26,8 @@ export function createResidentDirectory(shared) {
     const [areaVersion,setAreaVersion]=useState(0);
     const lastSuccessfulLoad=useRef(0);
     const lastResumeRefresh=useRef(0);
+    const directoryRequestGate=useRef(null);
+    if(!directoryRequestGate.current)directoryRequestGate.current=createResidentDirectoryRequestGate();
     useEffect(()=>{
       const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
@@ -57,28 +60,59 @@ export function createResidentDirectory(shared) {
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
-      let cancelled=false;
-      const controller=new AbortController();
+      let cancelled=false,requestStarted=false,basePublished=false;
+      const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]);
       const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey});
-      const refreshTask=window.nargisRefreshTaskStarted?.();let requestStarted=false;
-      const timer=window.setTimeout(()=>window.nargisDirectoryPage({q,cat,sort,page,area,signal:(requestStarted=true,controller.signal)})
-        .then(data=>{
-          if(cancelled||!data)return null;
-          const {loadExtras,...initial}=data;
-          window.nargisStageRefresh?.(()=>{lastSuccessfulLoad.current=Date.now();setResult({state:'ready',...initial,queryKey:q,requestKey,refreshing:false,refreshError:false});});
-          if(typeof loadExtras!=='function')return null;
-          return loadExtras().then(extras=>{
-            if(cancelled||!extras)return null;
-            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,...extras,queryKey:q,requestKey,refreshing:false,refreshError:false}:old));
-          });
-        })
-        .catch(error=>{if(cancelled||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')return;const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}:{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage}));window.nargisRefreshError?.();}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);}),delay);
-      return()=>{cancelled=true;window.clearTimeout(timer);controller.abort();if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.(refreshTask);window.nargisCancelDirectoryPage?.();};
+      const refreshTask=window.nargisRefreshTaskStarted?.();
+      const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
+        requestStarted=true;
+        runResidentDirectoryRequest({
+          fetchPage:({signal})=>window.nargisDirectoryPage({q,cat,sort,page,area,signal}),
+          isCurrent:request.isCurrent,
+          signal:request.signal,
+          onBase:(initial,hasExtras)=>{
+            if(cancelled||!request.isCurrent())return;
+            basePublished=true;
+            window.nargisStageRefresh?.(()=>{
+              if(cancelled||!request.isCurrent())return;
+              lastSuccessfulLoad.current=Date.now();
+              setResult({state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,refreshing:false,refreshError:false});
+            });
+          },
+          onComplete:complete=>{
+            if(cancelled||!request.isCurrent())return;
+            window.nargisStageRefresh?.(()=>{
+              if(cancelled||!request.isCurrent())return;
+              setResult(old=>old.state==='ready'&&old.requestKey===requestKey
+                ?{...old,...complete,extrasState:'ready',queryKey:q,requestKey,refreshing:false,refreshError:false}
+                :old);
+            });
+          },
+          onError:error=>{
+            if(cancelled||!request.isCurrent())return;
+            const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
+            window.nargisStageRefresh?.(()=>{
+              if(cancelled||!request.isCurrent())return;
+              setResult(old=>basePublished&&old.state==='ready'&&old.requestKey===requestKey
+                ?{...old,refreshing:false,refreshError:false,extrasState:'error',errorMessage}
+                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
+            });
+            window.nargisRefreshError?.();
+          }
+        }).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
+      },delay);
+      return()=>{
+        cancelled=true;
+        cancelScheduled();
+        request.cancel();
+        window.nargisCancelDirectoryPage?.();
+        if(refreshTask&&!requestStarted)window.nargisRefreshTaskDone?.(refreshTask);
+      };
     },[active,ready,q,cat,sort,page,refresh,areaVersion]);
     useEffect(()=>{if(!active||!ready||!q.trim()||page!==0||result.state!=='ready'||result.demo||result.queryKey!==q)return;const timer=setTimeout(()=>recordSearchInterest(q),850);return()=>clearTimeout(timer);},[active,ready,q,page,result,areaVersion]);
     const ratingFeed=useRatingSummaries(result.items,active&&ready&&result.state==='ready'&&!result.demo);const ratings=ratingFeed.values;
