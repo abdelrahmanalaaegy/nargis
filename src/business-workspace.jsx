@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
-import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
+import {ListingPhoto,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
 import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
@@ -326,19 +326,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     }catch(error){setDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ العملية. حاول مرة أخرى.')||'تعذر تنفيذ العملية. حاول مرة أخرى.');}
     finally{setDeleteBusy(false);}
   };
-  const retryOfferPhoto=async()=>{
-    if(type!=='offers'||!savedItemId||!offerPhotoFile||saving)return;
-    setSaving(true);setNotice('');
-    try{
-      const prepared=await prepareSquareListingPhoto(offerPhotoFile);
-      await window.nargisSaveListingPhotoV5('offer',savedItemId,prepared);
-      window.nargisSuccessV51?.('تم حفظ صورة العرض');
-      setOfferPhotoFile(null);if(offerPhotoInputRef.current)offerPhotoInputRef.current.value='';
-      setSavedItemId('');setNotice('تم حفظ صورة العرض بنجاح.');
-      if(location.hash===routeHash)location.hash='#manage/'+encodeURIComponent(businessId);
-    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.')||'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.');}
-    finally{setSaving(false);}
-  };
   const submit=async e=>{
     e.preventDefault();if(saving||(type==='offers'&&savedItemId))return;
     setSaving(true);setNotice('');
@@ -445,7 +432,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         {itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
       </form>
       {type==='catalog_items'&&!itemId&&savedItemId?<section className="business-saved-product-next"><b>المنتج السابق محفوظ {savedItemStatus==='approved'?'وصورته محفوظة':'وصورته مرفقة بطلب المراجعة'}</b><a className="btn secondary" href={'#item/catalog_items/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(savedItemId)}>تعديل المنتج السابق</a></section>:null}
-      {type==='catalog_items'&&itemId?<ListingPhotoEditor key={type+itemId} kind="product" id={itemId} focusField={focusField}/>:null}
     </>:null}
   </div>;
 }
