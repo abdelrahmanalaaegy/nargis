@@ -1,3 +1,15 @@
+export function resolveResidentDirectoryRestoredSession(candidateSession, initialArea) {
+  if(!candidateSession||typeof candidateSession!=='object'||Array.isArray(candidateSession))return null;
+  const {q,cat,sort,page,filters,filtersState,specialties,taxonomyState,result}=candidateSession;
+  if(typeof q!=='string'||typeof cat!=='string'||typeof sort!=='string')return null;
+  if(!Number.isFinite(page)||page<0||!Array.isArray(filters)||typeof filtersState!=='string')return null;
+  if(!Array.isArray(specialties)||typeof taxonomyState!=='string')return null;
+  if(!result||typeof result!=='object'||Array.isArray(result)||result.state!=='ready'||result.demo)return null;
+  const expectedScopeKey=JSON.stringify([q,cat,sort||'auto',initialArea]);
+  if(result.scopeKey!==expectedScopeKey||result.queryKey!==q)return null;
+  return candidateSession;
+}
+
 export function createResidentDirectorySessionCache({now=()=>Date.now(),ttl=120000,max=4}={}) {
   const entries=new Map();
   const read=area=>{
