@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {mergeResidentStoreCardSnapshot,resolveResidentStoreRouteResult} from './resident-store-card-cache.js';
+import {clearResidentStoreCardSnapshot,mergeResidentStoreCardSnapshot,resolveResidentStoreRouteResult} from './resident-store-card-cache.js';
 
 const loading={state:'loading'};
 export function useResidentStoreCardSnapshot(id,{getSnapshot,subscribe}){
@@ -14,10 +14,14 @@ export function useResidentStoreCardSnapshot(id,{getSnapshot,subscribe}){
  }),[id,getSnapshot]);
  useEffect(()=>{
   const refresh=()=>{
-   const snapshot=getSnapshot(id);if(!snapshot)return;
+   const snapshot=getSnapshot(id);
    setState(previous=>{
     if(routeRef.current!==id)return previous;
     const current=previous.id===id?previous.result:loading;
+    if(!snapshot){
+     const cleared=clearResidentStoreCardSnapshot(current);
+     return cleared===current?previous:{id,result:cleared};
+    }
     return {id,result:mergeResidentStoreCardSnapshot(current,snapshot)};
    });
   };
