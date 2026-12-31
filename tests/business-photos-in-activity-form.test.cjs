@@ -32,16 +32,11 @@ test('activity data and both photo kinds enter the same moderation submission',(
  assert.match(form,/photos\}\);/);
 });
 
-test('business management keeps photo upload separate while the dedicated photo route remains mounted',()=>{
- assert.doesNotMatch(form,/href=\{\x60#photo\/business\//);
- assert.match(form,/href=\{\x60#edit\/\$\{encodeURIComponent\(businessId\)\}\x60\}/);
- assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
- assert.match(routes,/BusinessForm key=\{'business-photo-unified:'/);
- assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\)/);
- assert.match(shell,/hash\.startsWith\('#photo\/business\/'\)/);
- assert.match(shell,/routeHash\.startsWith\('#photo\/business\/'\)/);
- assert.match(api,/window\.nargisBusinessPhotoData=async function\(id\)/);
- assert.match(api,/window\.nargisSaveBusinessPhoto=async function\(id,kind,image_b64\)/);
+test('legacy standalone activity photo routes return to the unified business edit form',()=>{
+ assert.doesNotMatch(routes,/const BusinessPhotoWorkspace=React\.lazy/);
+ assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\).*BusinessForm key=\{'business-photo-unified:'/s);
+ assert.match(routes,/routeHash\.split\('\/'\)\[2\]/);
+ assert.match(api,/window\.nargisSubmitModerationV1=async function/);
 });
 
 test('dedicated business photo workspace stylesheet contains only active component styles',()=>{
