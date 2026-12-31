@@ -22,6 +22,13 @@ if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
 class RouteChunkBoundary extends React.Component {
   constructor(props){super(props);this.state={failed:false};}
   static getDerivedStateFromError(){return {failed:true};}
+  componentDidCatch(error,info){
+    const message=String(error?.message||error||'Unknown route render error').slice(0,320);
+    const componentStack=String(info?.componentStack||'').slice(0,1800);
+    const errorStack=String(error?.stack||'').slice(0,1800);
+    try{window.nargisRecordStartupDiagnostic?.('route-chunk-error',{message,componentStack,errorStack});}
+    catch{}
+  }
   render(){return this.state.failed?<main className="smart-page"><section className="resident-empty"><h2>تعذر تحميل الصفحة</h2><p>تحقق من الاتصال ثم حاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>location.reload()}>إعادة المحاولة</button></section></main>:this.props.children;}
 }
 function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
