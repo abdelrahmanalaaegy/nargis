@@ -17,12 +17,14 @@ function setupDom(){
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:dom.window.navigator});
  return dom;
 }
+let activeCache;
 function makeSnapshot(cache,id){
  const card=cache.get(id);if(!card)return null;
  return {state:'partial',business:{id:card.id,name:card.name},photoCover:card.photo?.src||null,photoCoverLegacy:false,_residentCardSnapshotPhoto:!!card.photo,items:[],offers:[],extrasState:'loading'};
 }
+function getSnapshot(id){return makeSnapshot(activeCache,id);}
 function Harness({id,cache,ready,onRender}){
- const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot:key=>makeSnapshot(cache,key),subscribe:cache.subscribe});
+ const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot,subscribe:cache.subscribe});
  const setResult=next=>setSnapshotResult(previous=>typeof next==='function'?next(previous):mergeResidentStoreResult(previous,next));
  useEffect(()=>{
   if(!ready)return;
@@ -32,7 +34,7 @@ function Harness({id,cache,ready,onRender}){
  return React.createElement('output',{'data-testid':'result'},JSON.stringify(result));
 }
 test('React cache clear removes a partial card snapshot and its cached photo',async()=>{
- const dom=setupDom();const cache=createResidentStoreCardCache({loadPhoto:async()=>'cached-photo.jpg'});
+ const dom=setupDom();const cache=createResidentStoreCardCache({loadPhoto:async()=>'cached-photo.jpg'});activeCache=cache;
  cache.remember({id:'partial',name:'ملخص مؤقت'});await new Promise(resolve=>setImmediate(resolve));
  const root=createRoot(document.getElementById('root'));let rendered;
  await act(async()=>root.render(React.createElement(Harness,{id:'partial',cache,onRender:value=>{rendered=value;}})));
@@ -42,7 +44,7 @@ test('React cache clear removes a partial card snapshot and its cached photo',as
  await act(async()=>root.unmount());dom.window.close();
 });
 test('React cache clear removes cached photo but preserves fully loaded activity details',async()=>{
- const dom=setupDom();const cache=createResidentStoreCardCache({loadPhoto:async()=>'cached-photo.jpg'});
+ const dom=setupDom();const cache=createResidentStoreCardCache({loadPhoto:async()=>'cached-photo.jpg'});activeCache=cache;
  cache.remember({id:'ready',name:'ملخص مؤقت'});await new Promise(resolve=>setImmediate(resolve));
  const root=createRoot(document.getElementById('root'));let rendered;
  await act(async()=>root.render(React.createElement(Harness,{id:'ready',cache,ready:false,onRender:value=>{rendered=value;}})));
