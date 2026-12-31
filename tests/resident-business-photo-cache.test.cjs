@@ -21,11 +21,11 @@ test('approved business photo cache survives the Resident directory return windo
   global.window={addEventListener(){},nargisApprovedBusinessPhoto:async()=>({src:'https://cdn.example/return.webp',legacy:false})};
   const {loadResidentBusinessPhoto,readResidentBusinessPhotoCache}=await import('../src/resident-business-photo-cache.js?return-window');
   const first=await loadResidentBusinessPhoto('return-b1');
-  now+=60000;
+  now+=300000;
   const restored=readResidentBusinessPhotoCache('return-b1');
   assert.equal(restored.hit,true);
   assert.equal(restored.photo.src,first.src);
-  now+=61000;
+  now+=301000;
   assert.equal(readResidentBusinessPhotoCache('return-b1').hit,false);
  } finally {Date.now=originalNow;delete global.window;}
 });
