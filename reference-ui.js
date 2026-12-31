@@ -1623,6 +1623,7 @@ window.nargisNoticeDestinationV3=function(destination,role=document.body.dataset
  if(typeof destination==='string'&&role==='business'&&/^#edit\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:name|category_id|subcategory_id|description|public_location|hours_text|service_mode|public_phone|image)$/i.test(destination))return destination;
  if(typeof destination==='string'&&role==='business'&&/^#item\/(?:catalog_items|offers)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:name|title|description|price|old_price|kind|image)$/i.test(destination))return destination;
  if(typeof destination==='string'&&role==='business'&&/^#photo\/business\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:card|cover)$/i.test(destination))return destination;
+ if(typeof destination==='string'&&role==='control'&&destination==='#unified-moderation')return destination;
  if(typeof destination==='string'&&role==='control'&&/^#(?:moderate\/(?:businesses|catalog_items|offers|entity_photos|reports|business_verifications|community_posts|request_replies|loyalty_programs|group_campaigns)\/(?:pending|all)\/0|request-admin\/(?:moderation_appeals|account_requests)\/pending\/0|photo-review\/0\/pending)$/.test(destination))return destination;
  return '#notices';
 };
