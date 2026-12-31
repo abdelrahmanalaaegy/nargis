@@ -53,20 +53,27 @@ export async function runResidentDirectoryRequest({fetchPage,isCurrent,signal,on
 }
 
 export function mergeResidentDirectoryPage(previous,next){
+ if(!next||typeof next!=='object')return previous;
  const previousPage=Number(previous?.page),nextPage=Number(next?.page);
  const hasMatchingScope=typeof previous?.scopeKey==='string'&&previous.scopeKey.length>0&&previous.scopeKey===next?.scopeKey;
- if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage)||nextPage!==previousPage+1)return next;
+ if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage)||(nextPage!==previousPage&&nextPage!==previousPage+1))return next;
  const merge=(a,b,keyOf)=>{
-  const seen=new Set(),rows=[];
-  for(const item of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
+  const rows=[],positions=new Map();
+  const add=(item,isNext)=>{
    const key=keyOf(item);
-   if(key!==null&&seen.has(key))continue;
-   if(key!==null)seen.add(key);
-   rows.push(item);
-  }
+   if(key===null){rows.push(item);return;}
+   if(positions.has(key)){if(isNext)rows[positions.get(key)]=item;return;}
+   positions.set(key,rows.length);rows.push(item);
+  };
+  (Array.isArray(a)?a:[]).forEach(item=>add(item,false));
+  (Array.isArray(b)?b:[]).forEach(item=>add(item,true));
   return rows;
  };
  const idKey=row=>row&&row.id!==null&&row.id!==undefined?String(row.id):null;
  const listingKey=row=>row&&row.type!==null&&row.type!==undefined&&row.id!==null&&row.id!==undefined?JSON.stringify([String(row.type),String(row.id)]):null;
- return {...previous,...next,items:merge(previous.items,next.items,idKey),listings:merge(previous.listings,next.listings,listingKey),posts:merge(previous.posts,next.posts,idKey),places:merge(previous.places,next.places,idKey)};
+ const merged={...previous,...next,page:Math.max(previousPage,nextPage)};
+ for(const [field,keyOf] of [['items',idKey],['listings',listingKey],['posts',idKey],['places',idKey]]){
+  if(Array.isArray(previous[field])||Array.isArray(next[field]))merged[field]=merge(previous[field],next[field],keyOf);
+ }
+ return merged;
 }
