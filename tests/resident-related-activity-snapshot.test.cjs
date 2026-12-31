@@ -114,3 +114,15 @@ test('a card snapshot from a different route cannot overwrite the active activit
  assert.equal(stale.business.id,'activity-b');
  assert.equal(stale.photoCover,'current-photo');
 });
+
+test('photo notifications are isolated per activity and unsubscribe removes only its listener',async()=>{
+ const {createResidentStoreCardCache}=await load();
+ const cache=createResidentStoreCardCache({loadPhoto:async id=>'photo-'+id});
+ cache.remember({id:'one'});cache.remember({id:'two'});
+ const one=[],two=[];const stopOne=cache.subscribe('one',value=>one.push(value));cache.subscribe('two',value=>two.push(value));
+ stopOne();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(one.length,0);
+ assert.equal(two.length,1);
+ assert.deepEqual(two[0].photo,{src:'photo-two'});
+});
