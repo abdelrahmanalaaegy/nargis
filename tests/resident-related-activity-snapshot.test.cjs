@@ -8,7 +8,7 @@ test('related-card cache ignores demos, stores the summary and asynchronously us
  const row={id:'activity-1',name:'نشاط أول',description:'وصف',category:'مطاعم',area:'النرجس 1'};
  cache.remember({...row,demo:true});assert.equal(cache.size(),0);
  cache.remember(row);assert.equal(cache.get(row.id).name,row.name);assert.equal(cache.get(row.id).photo,null);
- await Promise.resolve();resolvePhoto('data:image/webp;base64,approved');await Promise.resolve();await Promise.resolve();
+ await Promise.resolve();resolvePhoto('data:image/webp;base64,approved');await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(cache.get(row.id).photo,{src:'data:image/webp;base64,approved'});
 });
 
@@ -46,4 +46,11 @@ test('base and extras responses merge without dropping an already visible approv
  assert.equal(extras.photoCover,'approved-src');assert.equal(extras.photoCard,'card-src');
  const other=mergeResidentStoreResult(partial,{state:'ready',business:{id:'b',name:'Other'}});
  assert.equal(other.photoCover,null);
+});
+
+test('a late approved-photo response cannot repopulate the cache after invalidation',async()=>{
+ const {createResidentStoreCardCache}=await load();
+ let resolvePhoto;const cache=createResidentStoreCardCache({loadPhoto:()=>new Promise(resolve=>{resolvePhoto=resolve;})});
+ cache.remember({id:'late-photo'});await Promise.resolve();cache.clear();resolvePhoto('stale-photo');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(cache.get('late-photo'),null);
 });

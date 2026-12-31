@@ -59,7 +59,7 @@ export function createResidentStore(shared) {
     const setResult=next=>setResultState(previous=>{
       if(currentRouteIdRef.current!==id)return previous;
       const current=previous.id===id?previous.result:residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'};
-      const value=typeof next==='function'?next(current):next;
+      const value=typeof next==='function'?next(current):mergeResidentStoreResult(current,next);
       return {id,result:value};
     });
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
@@ -79,7 +79,7 @@ export function createResidentStore(shared) {
       let cancelled=false;const controller=new AbortController();setResult(residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{
         if(cancelled)return;
-        setResult(old=>mergeResidentStoreResult(old,data));
+        setResult(data);
         if(data.state!=='ready')return;
         window.nargisRecordStoreInteraction?.(id,'view');
         if(typeof data.loadExtras!=='function'){setResult(old=>({...old,extrasState:'error'}));return;}
