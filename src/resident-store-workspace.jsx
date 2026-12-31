@@ -56,7 +56,7 @@ export function createResidentStore(shared) {
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
     const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot:getResidentStoreCardSnapshot,subscribe:subscribeResidentStoreCard});
-    const setResult=next=>setSnapshotResult(previous=>typeof next==='function'?next(previous):mergeResidentStoreResult(previous,next));
+    const setResult=next=>setSnapshotResult(previous=>{const value=typeof next==='function'?next(previous):next;return value===previous?previous:mergeResidentStoreResult(previous,value);});
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');

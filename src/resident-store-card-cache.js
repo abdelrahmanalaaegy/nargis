@@ -43,10 +43,41 @@ export function shouldInvalidateResidentStoreCardCache(endpoint){
 export function resolveResidentStoreRouteResult(state,id,snapshot){
  return state?.id===id?state.result:(snapshot||{state:'loading'});
 }
+function mergeResidentStoreRows(previous,next,appendOnly){
+ const rows=[],positions=new Map();
+ const add=(item,isNext)=>{
+  const key=item&&item.id!==null&&item.id!==undefined?String(item.id):null;
+  if(key===null){rows.push(item);return;}
+  if(positions.has(key)){if(isNext&&!appendOnly)rows[positions.get(key)]=item;return;}
+  positions.set(key,rows.length);rows.push(item);
+ };
+ (Array.isArray(previous)?previous:[]).forEach(item=>add(item,false));
+ (Array.isArray(next)?next:[]).forEach(item=>add(item,true));
+ return rows;
+}
 export function mergeResidentStoreResult(previous,next){
+ if(!next||typeof next!=='object')return previous;
  const sameBusiness=!previous?.business?.id||!next?.business?.id||String(previous.business.id)===String(next.business.id);
  const base=sameBusiness?(previous||{}):{};
- return {...base,...next,
+ const result={...base,...next};
+ if(sameBusiness){
+  for(const [field,pageKey,moreKey] of [['items','itemPage','hasMoreItems'],['offers','offerPage','hasMoreOffers']]){
+   const incoming=Array.isArray(next[field])?next[field]:null;
+   const existing=Array.isArray(base[field])?base[field]:[];
+   const previousPage=Number(base[pageKey])||0;
+   const hasIncomingPage=next[pageKey]!==undefined&&next[pageKey]!==null;
+   const incomingPage=hasIncomingPage?(Number(next[pageKey])||0):previousPage;
+   const incomplete=typeof next.loadExtras==='function'&&incoming?.length===0;
+   const stale=hasIncomingPage&&incomingPage<previousPage;
+   if(!incoming)result[field]=existing;
+   else if(incomplete||stale)result[field]=existing;
+   else result[field]=mergeResidentStoreRows(existing,incoming,hasIncomingPage&&incomingPage>previousPage);
+   result[pageKey]=hasIncomingPage?Math.max(previousPage,incomingPage):(base[pageKey]??next[pageKey]);
+   if(incomplete||stale)result[moreKey]=base[moreKey]??next[moreKey];
+   else if(next[moreKey]!==undefined)result[moreKey]=next[moreKey];
+  }
+ }
+ return {...result,
   photoCover:next?.photoCover||base.photoCover||null,
   photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:!!base.photoCoverLegacy,
   photoCard:next?.photoCard||base.photoCard||null,
