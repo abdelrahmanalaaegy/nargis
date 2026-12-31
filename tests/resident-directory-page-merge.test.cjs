@@ -18,7 +18,7 @@ test('same-page refresh updates existing records and adds new extras without dup
  const previous={state:'ready',scopeKey:'same',page:1,items:[{id:'a',name:'old'}],listings:[],posts:[],places:[]};
  const next={state:'ready',scopeKey:'same',page:1,items:[{id:'a',name:'updated'},{id:'b'}],listings:[],posts:[],places:[]};
  const merged=mergeResidentDirectoryPage(previous,next);
- assert.equal(merged,next);
+ assert.notEqual(merged,next);\n assert.deepEqual(merged.items,[{id:'a',name:'updated'},{id:'b'}]);\n assert.equal(new Set(merged.items.map(row=>row.id)).size,merged.items.length);\n assert.equal(merged.page,1);
 });
 test('non-contiguous pages do not merge and different scopes reset safely',async()=>{
  const {mergeResidentDirectoryPage}=await load();
