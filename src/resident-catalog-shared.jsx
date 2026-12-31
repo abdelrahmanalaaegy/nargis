@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {createResidentStoreCardCache,shouldInvalidateResidentStoreCardCache} from './resident-store-card-cache.js';
 
 export const homeCategories=[
   ['food','مطاعم وأكل','food'],['grocery','بقالة وأكل','grocery'],['health','دكاترة وصيدليات','health'],['beauty','كوافير وتجميل','beauty'],['services','صنايعية وصيانة','services'],['home_services','خدمات للبيت','home_services'],['shops','محلات ومنتجات','shops'],['homebiz','شغل من البيت','homebiz'],['delivery','توصيل ونقل','delivery'],['car_services','خدمات العربيات','car_services'],['education','تعليم وحضانات','education'],['games','رياضة وخروجات','games']
@@ -37,6 +38,22 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
  const status=snapshot.key===key?snapshot.status:(active&&ready?'loading':'idle');
  const markSaved=id=>setSnapshot(current=>{const next=new Set(current.key===key?current.ids:[]);next.add(String(id));return{key,ids:next,status:'ready'};});
  return {ids,status,markSaved,retry:()=>setRetry(value=>value+1)};
+}
+
+
+const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id):Promise.resolve('')});
+export function rememberResidentStoreCard(row){return residentStoreCardCache.remember(row);}
+export function getResidentStoreCard(id){return residentStoreCardCache.get(id);}
+export function subscribeResidentStoreCard(id,listener){return residentStoreCardCache.subscribe(id,listener);}
+if(typeof window!=='undefined')window.nargisGetResidentStoreCard=getResidentStoreCard;
+function clearResidentStoreCardCache(event){
+ const endpoint=event?.detail?.endpoint;
+ if(shouldInvalidateResidentStoreCardCache(endpoint))residentStoreCardCache.clear();
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('nargis-data-cache-invalidated',clearResidentStoreCardCache);
+ window.addEventListener('nargis-auth-changed',()=>residentStoreCardCache.clear());
+ window.addEventListener('nargis-demo-change',()=>residentStoreCardCache.clear());
 }
 
 export function ResidentApprovedBusinessCard({row,index,rating,ratingState='ready',Icon,ApprovedBusinessPhoto,RatingStars,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
