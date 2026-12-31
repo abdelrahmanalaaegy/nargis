@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/resident-media-282-284
+      - test/listing-photo-v5-integration
     paths:
       - '.github/workflows/resident-media-integration-check.yml'
       - 'src/**'
