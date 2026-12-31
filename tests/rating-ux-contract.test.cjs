@@ -89,3 +89,18 @@ test('resident cards distinguish rating loading and failure from a new unrated b
 test('rating writes use targeted invalidation rather than broad request-cache clearing',()=>{
  assert.match(backend,/nargisShouldInvalidateRequestCaches\(path\).*submit_business_rating.*reply_business_rating.*moderate_business_rating/);
 });
+
+test('route chunk errors are recorded and shown with sanitized bounded details',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ const startup=fs.readFileSync('startup.js','utf8');
+ assert.match(main,/nargisRecordStartupDiagnostic\?\.\('route-chunk-error'/);
+ assert.match(main,/resident-diagnostic-details/);
+ assert.match(main,/recorded\.message/);
+ assert.match(main,/recorded\.componentStack/);
+ assert.match(main,/recorded\.errorStack/);
+ assert.match(startup,/redacted-url-params/);
+ assert.match(startup,/componentStack','errorStack/);
+ assert.match(startup,/\[email\]/);
+ assert.match(startup,/\[phone\]/);
+ assert.match(startup,/\[credential\]/);
+});
