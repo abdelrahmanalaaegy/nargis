@@ -19,7 +19,7 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
   await context.addInitScript(({userId,businessId,submissionA,submissionB,image})=>{
    localStorage.setItem('nargis-demo','false');
    localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify({
-    access_token:'synthetic-admin-interaction-access',
+    access_token:'e30.'+btoa(JSON.stringify({iss:'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1',ref:'tvjghotcgsdzafnkeudn',sub:userId,session_id:'92000000-0000-4000-8000-000000000284'}))+'.synthetic-signature',
     refresh_token:'synthetic-admin-interaction-refresh',
     expires_at:Math.floor(Date.now()/1000)+3600,
     user:{id:userId,email:'admin-test@example.invalid'}
