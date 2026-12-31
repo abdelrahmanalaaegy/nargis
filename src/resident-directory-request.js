@@ -55,24 +55,25 @@ export async function runResidentDirectoryRequest({fetchPage,isCurrent,signal,on
 export function mergeResidentDirectoryPage(previous,next){
  const previousPage=Number(previous?.page),nextPage=Number(next?.page);
  const hasMatchingScope=typeof previous?.scopeKey==='string'&&previous.scopeKey.length>0&&previous.scopeKey===next?.scopeKey;
- if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage)||nextPage!==previousPage+1)return next;
+ if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage))return next;
+ if(nextPage<previousPage)return previous;
+ if(nextPage>previousPage+1)return next;
  const merge=(a,b,keyOf)=>{
-  const seen=new Set(),result=[];
-  for(const item of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){
+  const rows=[],positions=new Map(),previousRows=Array.isArray(a)?a:[],nextRows=Array.isArray(b)?b:[];
+  const add=(item,isNext)=>{
    const key=keyOf(item);
-   if(key!==null&&seen.has(key))continue;
-   if(key!==null)seen.add(key);
-   result.push(item);
-  }
-  return result;
+   if(key===null){rows.push(item);return;}
+   if(positions.has(key)){
+    if(isNext&&nextPage===previousPage)rows[positions.get(key)]=item;
+    return;
+   }
+   positions.set(key,rows.length);rows.push(item);
+  };
+  previousRows.forEach(item=>add(item,false));
+  nextRows.forEach(item=>add(item,true));
+  return rows;
  };
  const idKey=row=>row&&row.id!==null&&row.id!==undefined?String(row.id):null;
  const listingKey=row=>row&&row.type!==null&&row.type!==undefined&&row.id!==null&&row.id!==undefined?JSON.stringify([String(row.type),String(row.id)]):null;
- return {
-  ...next,
-  items:merge(previous.items,next.items,idKey),
-  listings:merge(previous.listings,next.listings,listingKey),
-  posts:merge(previous.posts,next.posts,idKey),
-  places:merge(previous.places,next.places,idKey)
- };
+ return {...previous,...next,page:Math.max(previousPage,nextPage),items:merge(previous.items,next.items,idKey),listings:merge(previous.listings,next.listings,listingKey),posts:merge(previous.posts,next.posts,idKey),places:merge(previous.places,next.places,idKey)};
 }

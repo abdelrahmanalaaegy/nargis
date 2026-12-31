@@ -1,7 +1,7 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
 import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { createResidentDirectoryRequestGate, runResidentDirectoryRequest, scheduleResidentDirectoryRequest } from './resident-directory-request.js';
+import { createResidentDirectoryRequestGate, mergeResidentDirectoryPage, runResidentDirectoryRequest, scheduleResidentDirectoryRequest } from './resident-directory-request.js';
 import {SmartPlacement,useSmartPlacements,recordSearchInterest} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
 
@@ -63,11 +63,11 @@ export function createResidentDirectory(shared) {
       let cancelled=false,requestStarted=false;
       const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
-      const requestKey=JSON.stringify([q,cat,sort,page,area]);
+      const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
       const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
-      setResult(old=>old.state==='ready'&&old.requestKey===requestKey
-        ?{...old,refreshing:true,refreshError:false}
-        :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey});
+      setResult(old=>old.state==='ready'&&old.scopeKey===scopeKey
+        ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
+        :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
       const refreshTask=window.nargisRefreshTaskStarted?.();
       const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
         requestStarted=true;
@@ -77,19 +77,19 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             if(cancelled||!request.isCurrent())return;
+            const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':(initial.extrasState||'ready'),queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
               lastSuccessfulLoad.current=Date.now();
-              setResult({state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,refreshing:false,refreshError:false});
+              setResult(old=>mergeResidentDirectoryPage(old,initialResult));
             });
           },
           onComplete:complete=>{
             if(cancelled||!request.isCurrent())return;
+            const completeResult={state:'ready',...complete,extrasState:'ready',queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
-              setResult(old=>old.state==='ready'&&old.requestKey===requestKey
-                ?{...old,...complete,extrasState:'ready',queryKey:q,requestKey,refreshing:false,refreshError:false}
-                :old);
+              setResult(old=>mergeResidentDirectoryPage(old,completeResult));
             });
           },
           onError:error=>{
@@ -97,9 +97,9 @@ export function createResidentDirectory(shared) {
             const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
-              setResult(old=>old.state==='ready'&&old.requestKey===requestKey
+              setResult(old=>old.state==='ready'&&old.scopeKey===scopeKey
                 ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
-                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
+                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page,errorMessage});
             });
             window.nargisRefreshError?.();
           }
