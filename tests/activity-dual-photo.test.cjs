@@ -78,3 +78,21 @@ test('activity detail does not render empty purple metadata or an unexplained it
  assert.match(css,/resident-store-hero \.resident-store-photo[\s\S]*aspect-ratio:1\/1/);
  assert.match(css,/\.lock-card-cover\{aspect-ratio:1\/1/);
 });
+
+test('pending merchant photos are shown separately and never masquerade as approved images',()=>{
+ assert.match(workspace,/function resolvePhotoSlotState\(kind,data\)/);
+ const resolver=workspace.slice(workspace.indexOf('function resolvePhotoSlotState'),workspace.indexOf('function PhotoSlot'));
+ assert.match(resolver,/const approved=data\.approved\?\.\[kind\]\|\|null/);
+ assert.match(resolver,/current=approved\|\|\(kind==='cover'&&data\.approved\?\.card\)\|\|data\.approved\?\.legacy\|\|null/);
+ assert.match(resolver,/pending:data\.pending\?\.\[kind\]\|\|null/);
+ assert.doesNotMatch(resolver,/data\.pending\?\.\[kind\].*current/);
+ assert.match(workspace,/صورة جديدة بانتظار المراجعة — لم تُعتمد بعد/);
+ assert.match(workspace,/src=\{pending\.src\}/);
+});
+test('approved external photo is the cover fallback, while merchant reset remains available',()=>{
+ assert.match(workspace,/useExternalAsCover=kind==='cover'&&!approved&&!!data\.approved\?\.card/);
+ assert.match(workspace,/الصورة الخارجية هي التي تظهر داخل صفحة النشاط حاليًا/);
+ assert.match(workspace,/إلغاء اختيار الصورة/);
+ assert.match(workspace,/onReset\(kind\)/);
+ assert.match(workspace,/cover:\{width:1200,height:1200,label:'صورة الكوفر',ratio:'1:1'/);
+});

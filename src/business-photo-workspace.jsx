@@ -32,15 +32,23 @@ async function encodePhoto(file,kind){
   throw Error('حجم الصورة كبير. اختر صورة أبسط.');
  }finally{URL.revokeObjectURL(url);}
 }
+function resolvePhotoSlotState(kind,data){
+ const approved=data.approved?.[kind]||null;
+ const useExternalAsCover=kind==='cover'&&!approved&&!!data.approved?.card;
+ const current=approved||(kind==='cover'&&data.approved?.card)||data.approved?.legacy||null;
+ return {current,pending:data.pending?.[kind]||null,useExternalAsCover};
+}
 function PhotoSlot({kind,data,file,onFile,onSave,onReset,busy,message}){
  const spec=LIMITS[kind],url=useObjectUrl(file),inputRef=useRef(null);
- const current=data.approved?.[kind]||data.pending?.[kind]||data.approved?.legacy||null;
+ const {current,pending,useExternalAsCover}=resolvePhotoSlotState(kind,data);
  const exists=!!current;
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
   <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input ref={inputRef} type="file" accept="image/*" aria-label={spec.label} onChange={e=>{if(onFile(e.target.files?.[0]||null)===false)e.currentTarget.value='';}}/></label>
-  {url?<div className="activity-photo-stage"><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage"><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
+  {url?<div className="activity-photo-stage"><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage"><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة معتمدة</div>}
   <div className="activity-photo-actions"><button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الحفظ…':exists?'تعديل':'حفظ'}</button>{file?<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset(kind);}}>إلغاء اختيار الصورة</button>:null}</div>
+  {useExternalAsCover?<small>لا يوجد كوفر معتمد؛ الصورة الخارجية هي التي تظهر داخل صفحة النشاط حاليًا.</small>:null}
+  {pending?.src?<div className="activity-photo-pending" aria-label="صورة بانتظار المراجعة"><small>صورة جديدة بانتظار المراجعة — لم تُعتمد بعد</small><div className="activity-photo-stage"><img className="activity-photo-source" src={pending.src} alt={'صورة معلّقة '+spec.label}/></div></div>:null}
   {message?<p role="status" aria-live="polite">{message}</p>:null}
  </section>;
 }
