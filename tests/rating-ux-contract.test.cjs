@@ -76,6 +76,25 @@ test('rating feedback and quality metrics load in parallel with independent erro
  assert.match(feedback,/response==='signed-out'/);
  assert.match(feedback,/reviewDate\(row\.updated_at\)/);
 });
+test('Resident offers and activity routes do not light the Explore tab',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(main,/if\(page==='offers-ui'\|\|hash==='#category\/offers'\)return null;/);
+});
+test('activity detail keeps thumbnail and cover distinct and reserves loading layout',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ const cache=fs.readFileSync('src/resident-store-card-cache.js','utf8');
+ const css=fs.readFileSync('src/commerce-v4.css','utf8');
+ assert.match(store,/photoCard:photo\?\.src\|\|null/);
+ assert.match(store,/const coverPhoto=result\.photoCover\|\|\(result\.photoState==='empty'\?result\.photoCard:null\)/);
+ assert.match(store,/resident-store-description-skeleton/);
+ assert.match(store,/resident-store-meta-skeleton/);
+ assert.match(cache,/result\.business=\{\.\.\.\(base\.business\|\|\{\}\),\.\.\.\(next\.business\|\|\{\}\)\}/);
+ assert.match(css,/directory-refresh-status-overlay\{position:fixed/);
+});
+test('eager listing photos are decoded before display',()=>{
+ const listingPhoto=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(listingPhoto,/const value=row\?\.src\|\|'';if\(value\)\{const image=new Image\(\);image\.src=value;try\{await image\.decode\(\)\}catch\{\}\}/);
+});
 test('resident cards distinguish rating loading and failure from a new unrated business',()=>{
  const shared=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
  const directory=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
