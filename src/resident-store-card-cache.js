@@ -99,7 +99,7 @@ export function mergeResidentStoreResult(previous,next){
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
   photoState:next?.photoCover?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading')),
-  _residentCardSnapshotPhoto:false
+  _residentCardSnapshotPhoto:next?.photoCover?false:!!base._residentCardSnapshotPhoto
  };
 }
 export function clearResidentStoreCardSnapshot(previous){
@@ -117,12 +117,12 @@ export function mergeResidentStoreCardSnapshot(previous,snapshot){
   business:{...snapshot.business,...previous.business},
   categoryLabel:snapshot.categoryLabel||previous.categoryLabel||'',
   areaLabel:snapshot.areaLabel||previous.areaLabel||'',
-  photoCover:previous.photoCover||null,
-  photoCoverLegacy:!!previous.photoCoverLegacy,
+  photoCover:snapshot.photoCover||previous.photoCover||null,
+  photoCoverLegacy:snapshot.photoCover?!!snapshot.photoCoverLegacy:!!previous.photoCoverLegacy,
   photoCard:snapshot.photoCard||previous.photoCard||null,
   photoCardLegacy:snapshot.photoCard?!!snapshot.photoCardLegacy:!!previous.photoCardLegacy,
-  photoState:previous.photoState||'loading',
-  _residentCardSnapshotPhoto:false
+  photoState:snapshot.photoCover?'ready':(previous.photoState||'loading'),
+  _residentCardSnapshotPhoto:snapshot.photoCover?true:!!previous._residentCardSnapshotPhoto
  };
 }
 
