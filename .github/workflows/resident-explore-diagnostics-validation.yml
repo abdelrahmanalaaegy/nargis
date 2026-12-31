@@ -1,0 +1,33 @@
+name: Resident Explore Diagnostics Validation
+on:
+  push:
+    branches:
+      - fix/resident-explore-fast-return-20261231
+    paths:
+      - "src/main.jsx"
+      - "startup.js"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - "scripts/**"
+      - ".github/workflows/resident-explore-diagnostics-validation.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build against isolated non-production validation target
+        env:
+          NARGIS_PHONE_STAGING: "1"
+          NARGIS_PHONE_STAGING_URL: "https://tvjghotcgsdzafnkeudn.supabase.co"
+          NARGIS_PHONE_STAGING_KEY: "sb_publishable_validation_only_1234567890"
+        run: npm run build
