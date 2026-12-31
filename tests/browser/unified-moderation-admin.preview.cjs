@@ -41,8 +41,8 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     if(url.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({id:userId,email:'admin-test@example.invalid'})});
     if(url.pathname==='/rest/v1/admin_members')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{user_id:userId}])});
-    if(url.pathname==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{display_name:'إدارة الاختبار',area_id:'n1',contact_phone:'01012345678',building_number:'1'}])});
-    if(url.pathname==='/rest/v1/rpc/v5_admin_access_status')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify('none')});
+    if(url.pathname==='/rest/v1/profiles')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify([{id:userId,display_name:'إدارة الاختبار',area_id:'n1',contact_phone:'01012345678',building_number:'1'}])});
+    if(url.pathname==='/rest/v1/rpc/v5_admin_access_status')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify('super_admin')});
     return route.fulfill({status:200,contentType:'application/json',headers,body:'[]'});
    }
    if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.abort();
@@ -50,7 +50,7 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
   });
   await page.goto(origin+'/control.html#unified-moderation',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:20000});
-  await page.locator('.unified-moderation-admin').waitFor({state:'visible',timeout:30000});
+  await page.locator('.unified-moderation-admin').waitFor({state:'visible',timeout:30000}).catch(async error=>{throw new Error('Unified admin route did not render. body='+String(await page.locator('body').innerText()).slice(0,1800)+'; pageErrors='+errors.join('; ')+'; cause='+error.message);});
   assert.equal(await page.locator('.unified-moderation-card').count(),2,'one card must represent each pending unified submission');
   const first=page.locator('.unified-moderation-card').filter({hasText:'نشاط موحد للاختبار'});
   assert.ok((await first.innerText()).includes('النشاط المنشور'),'the previous published data must be visible beside the proposal');
