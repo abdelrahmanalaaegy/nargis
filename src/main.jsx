@@ -138,13 +138,18 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     const cached=readResidentBusinessPhotoCache(businessId);
     if(cached.hit){setPhoto({id:businessId,status:'ready',value:cached.photo});return;}
     setPhoto({id:businessId,status:'loading',value:null});
-    loadResidentBusinessPhoto(businessId).then(value=>{
+    const load=()=>loadResidentBusinessPhoto(businessId).then(value=>{
       if(!cancelled)setPhoto({id:businessId,status:'ready',value});
     }).catch(()=>{
       if(!cancelled)setPhoto({id:businessId,status:'error',value:null});
     });
-    return()=>{cancelled=true;};
-  },[businessId]);
+    if(index<3||!('IntersectionObserver' in window)||!card.current){load();return()=>{cancelled=true;};}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}
+    },{rootMargin:'300px'});
+    observer.observe(card.current);
+    return()=>{cancelled=true;observer.disconnect();};
+  },[businessId,index]);
   const current=photo.id===businessId?photo:{id:businessId||'',status:businessId?'loading':'empty',value:null};
   const hasPhoto=current.status==='ready'&&current.value?.src;
   const pending=current.status==='loading'||current.status==='error';
