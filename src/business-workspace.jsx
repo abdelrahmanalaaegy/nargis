@@ -344,22 +344,14 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     setSaving(true);setNotice('');
     try{
       const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):type==='offers'&&offerPhotoFile?await prepareSquareListingPhoto(offerPhotoFile):'';
-      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);
-      if(preparedPhoto){
-        if(!saved?.id)throw Error('تم حفظ البيانات لكن تعذر تأكيد رقم السجل لحفظ الصورة. افتح السجل من القائمة للتحقق.');
-        try{if(type==='offers')await window.nargisSaveListingPhotoV5('offer',saved.id,preparedPhoto);else await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}
-        catch(photoError){
-          setSavedItemId(saved.id);setSavedItemStatus(saved.status||'');
-          setNotice(type==='offers'?'تم حفظ بيانات العرض، لكن الصورة لم تُحفظ. العرض لن يُرسل مرة ثانية؛ اضغط «إعادة حفظ الصورة فقط».':'تم حفظ بيانات المنتج، لكن تعذر حفظ الصورة. المنتج محفوظ ولن نكرر إرساله. افتح تعديل المنتج وأعد اختيار الصورة فقط.');
-          setSaving(false);return;
-        }
-      }
+      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item,preparedPhoto?{image:preparedPhoto}:{});
+      setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'pending');
       if(location.hash===routeHash){
         if(!itemId&&type==='catalog_items'){
           setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');
           setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
           setProductPhotoFile(null);if(productPhotoInputRef.current)productPhotoInputRef.current.value='';
-          setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وصورته وإرسالهما للمراجعة. يمكنك إضافة منتج آخر الآن.');
+          setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم إرسال بيانات المنتج وصورته معًا للمراجعة. يمكنك إضافة منتج آخر الآن.');
           setSaving(false);return;
         }
         window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':type==='offers'?'تم حفظ العرض وصورته':'تم حفظ المنتج أو الخدمة. تابع حالته');
