@@ -1,0 +1,41 @@
+name: Temporary related activity snapshot validation
+
+on:
+  push:
+    branches:
+      - test/related-activity-card-snapshot
+    paths:
+      - '.github/workflows/related-card-snapshot-validation.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: related-card-snapshot-validation
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Related activity snapshot tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run complete test suite
+        run: npm test
+      - name: Build validation bundle only
+        run: npm run build
