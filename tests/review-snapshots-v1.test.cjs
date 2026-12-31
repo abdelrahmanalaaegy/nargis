@@ -11,7 +11,9 @@ const admin=read('../n14.js');
 const merchantPhotos=read('../src/business-photo-workspace.jsx');
 const merchantWorkspace=read('../src/business-workspace.jsx');
 const listingPhotos=read('../src/listing-photo-v5.jsx');
-const activityApi=read('../reference-ui.js');
+const placesUi=read('../src/important-places.jsx');
+const placesApi=read('../reference-ui.js');
+const activityApi=placesApi;
 
 test('review snapshots are immutable, revision-scoped, and admin-only',()=>{
   assert.match(migration,/create table if not exists public\.moderation_review_snapshots_v1/i);
@@ -70,7 +72,7 @@ test('business activity photos also require admin approval and expose a repair p
   assert.match(photos,/data-review-photo-before/);
   assert.match(photos,/entity_type:'eq.entity_photos'/);
   assert.match(photos,/entity_type:'eq.listing_photos_v5'/);
-  assert.match(activityApi,/body:existing\?\{image_b64,status:'pending',review_reason:null\}/);
+  assert.match(placesApi,/body:existing\?\{image_b64,status:'pending',review_reason:null\}/);
   assert.match(merchantPhotos,/ستظهر للسكان بعد اعتماد الإدارة/);
   assert.match(merchantWorkspace,/focusField/);
   assert.match(merchantWorkspace,/public_phone','image'/);
@@ -81,12 +83,23 @@ test('business activity photos also require admin approval and expose a repair p
 });
 
 test('merchant rejection notices can open only validated repair routes and target fields',()=>{
-  assert.ok(activityApi.includes("role==='business'&&/^#edit\\/"));
-  assert.ok(activityApi.includes("role==='business'&&/^#item\\/"));
-  assert.ok(activityApi.includes("role==='business'&&/^#photo\\/business"));
+  assert.ok(placesApi.includes("role==='business'&&/^#edit\\/"));
+  assert.ok(placesApi.includes("role==='business'&&/^#item\\/"));
+  assert.ok(placesApi.includes("role==='business'&&/^#photo\\/business"));
   assert.ok(migration.includes("v_destination := '#edit/'"));
   assert.ok(migration.includes("v_destination := '#item/catalog_items/'"));
   assert.ok(migration.includes("v_destination := '#item/offers/'"));
   assert.ok(migration.includes("v_destination := '#photo/business/'"));
 });
 
+test('important places gain a validated Google Maps share URL without dropping legacy coordinates',()=>{
+  assert.match(migration,/add column if not exists google_maps_url text/i);
+  assert.match(migration,/invalid Google Maps URL/i);
+  assert.match(migration,/p_google_maps_url text/i);
+  assert.match(migration,/latitude double precision/i);
+  assert.match(migration,/longitude double precision/i);
+  assert.match(placesUi,/رابط المكان على Google Maps/);
+  assert.match(placesApi,/google_maps_url/);
+  assert.match(placesApi,/p_google_maps_url/);
+  assert.ok(placesApi.includes('maps.app.goo.gl'));
+});
