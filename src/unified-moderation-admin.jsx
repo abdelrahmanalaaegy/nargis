@@ -1,3 +1,4 @@
+import './unified-moderation-admin.css';
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 
 function photoSrc(value){
