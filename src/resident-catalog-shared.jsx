@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import {createResidentStoreCardCache,shouldInvalidateResidentStoreCardCache} from './resident-store-card-cache.js';
+import {loadResidentBusinessPhoto} from './resident-business-photo-cache.js';
 
 export const homeCategories=[
   ['food','مطاعم وأكل','food'],['grocery','بقالة وأكل','grocery'],['health','دكاترة وصيدليات','health'],['beauty','كوافير وتجميل','beauty'],['services','صنايعية وصيانة','services'],['home_services','خدمات للبيت','home_services'],['shops','محلات ومنتجات','shops'],['homebiz','شغل من البيت','homebiz'],['delivery','توصيل ونقل','delivery'],['car_services','خدمات العربيات','car_services'],['education','تعليم وحضانات','education'],['games','رياضة وخروجات','games']
@@ -39,6 +41,22 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
  return {ids,status,markSaved,retry:()=>setRetry(value=>value+1)};
 }
 
+
+const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>loadResidentBusinessPhoto(id).then(photo=>photo?.src||'')});
+export function rememberResidentStoreCard(row){return residentStoreCardCache.remember(row);}
+export function getResidentStoreCard(id){return residentStoreCardCache.get(id);}
+export function subscribeResidentStoreCard(id,listener){return residentStoreCardCache.subscribe(id,listener);}
+if(typeof window!=='undefined')window.nargisGetResidentStoreCard=getResidentStoreCard;
+function clearResidentStoreCardCache(event){
+ const endpoint=event?.detail?.endpoint;
+ if(shouldInvalidateResidentStoreCardCache(endpoint))residentStoreCardCache.clear();
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('nargis-data-cache-invalidated',clearResidentStoreCardCache);
+ window.addEventListener('nargis-auth-changed',()=>residentStoreCardCache.clear());
+ window.addEventListener('nargis-demo-change',()=>residentStoreCardCache.clear());
+}
+
 export function ResidentApprovedBusinessCard({row,index,rating,ratingState='ready',Icon,ApprovedBusinessPhoto,RatingStars,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
  const [optimisticSaved,setOptimisticSaved]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const saved=storedSaved||optimisticSaved;
@@ -48,9 +66,9 @@ export function ResidentApprovedBusinessCard({row,index,rating,ratingState='read
  const record=()=>window.nargisRecordStoreInteraction?.(row.id,'contact');
  const save=async()=>{if(busy||saved||favoriteState==='loading')return;setOptimisticSaved(true);setBusy(true);setNotice('');try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved'){onFavoriteSaved?.(row.id);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else{setOptimisticSaved(false);setNotice(status==='signed-out'?'سجّل الدخول الأول علشان تحفظ النشاط في المفضلة.':'تعذر الحفظ، حاول مرة أخرى.');}}catch{setOptimisticSaved(false);setNotice('تعذر الحفظ، حاول مرة أخرى.');}finally{setBusy(false);}};
  return <article className="resident-business-card lock-business-card">
-  <div className="lock-card-cover"><a href={href} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/></a>
+  <div className="lock-card-cover"><a href={href} onClick={()=>rememberResidentStoreCard(row)} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-business-photo"/></a>
   {!row.demo&&<button className={'lock-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={20}/></button>}</div>
-  <a className="resident-business-copy" href={href}><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve state={ratingState}/></a>
+  <a className="resident-business-copy" href={href} onClick={()=>rememberResidentStoreCard(row)}><small>{row.demo?'مثال توضيحي · ليس نشاطًا حقيقيًا':row.area}</small><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve state={ratingState}/></a>
   {links?<div className="lock-card-actions"><a href={`tel:${links.tel}`} onClick={record} aria-label={`الاتصال بـ ${row.name}`}><Icon name="phone" size={15}/> اتصال</a><a href={`https://wa.me/${links.whatsapp}`} onClick={record} target="_blank" rel="noopener noreferrer" aria-label={`مراسلة ${row.name} عبر واتساب`}>واتساب</a></div>:null}
   {notice&&<small className="lock-card-notice" role="status">{notice}</small>}
  </article>;
