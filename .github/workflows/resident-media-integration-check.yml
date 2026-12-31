@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - integration/resident-media-282-284
-      - test/related-activity-card-snapshot
     paths:
       - '.github/workflows/resident-media-integration-check.yml'
       - 'src/**'
@@ -16,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: resident-media-integration-check-${{ github.ref }}
+  group: resident-media-integration-check
   cancel-in-progress: true
 
 jobs:
