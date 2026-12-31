@@ -24,8 +24,9 @@ test('Explore appends next pages and same-page refreshes without losing earlier 
  const {mergeResidentDirectoryPage}=await import('../src/resident-directory-request.js');
  const scopeKey='same-scope';
  const first={state:'ready',scopeKey,page:0,items:[{id:'a',name:'A'},{id:'b',name:'B'}],listings:[{id:'p1',type:'product'}],posts:[{id:'post1'}],places:[{id:'place1'}],hasMore:true};
- const second=mergeResidentDirectoryPage(first,{state:'ready',scopeKey,page:1,items:[{id:'c',name:'C'}],listings:[{id:'p2',type:'product'}],posts:[{id:'post2'}],places:[{id:'place2'}],hasMore:true});
+ const second=mergeResidentDirectoryPage(first,{state:'ready',scopeKey,page:1,items:[{id:'c',name:'C'},{id:'a',name:'A from later page'}],listings:[{id:'p2',type:'product'}],posts:[{id:'post2'}],places:[{id:'place2'}],hasMore:true});
  assert.deepEqual(second.items.map(row=>row.id),['a','b','c']);
+ assert.equal(second.items[0].name,'A');
  const refreshed=mergeResidentDirectoryPage(second,{state:'ready',scopeKey,page:1,items:[{id:'b',name:'B refreshed'},{id:'d',name:'D'}],listings:[{id:'p2',type:'product'},{id:'p3',type:'product'}],posts:[{id:'post2'}],places:[{id:'place3'}],hasMore:false});
  assert.deepEqual(refreshed.items.map(row=>row.id),['a','b','c','d']);
  assert.equal(refreshed.items[1].name,'B refreshed');
