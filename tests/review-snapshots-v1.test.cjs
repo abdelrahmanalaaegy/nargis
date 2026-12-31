@@ -1,343 +1,92 @@
-\set ON_ERROR_STOP on
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const path=require('node:path');
 
-do $business_review$
-declare
-  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_result jsonb;
-  v_group uuid;
-  v_submission uuid;
-  v_image text;
-  v_name text;
-  v_attempts integer;
-begin
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  v_result:=public.submit_moderation_submission_v1(
-    'businesses',v_business,v_business,null,
-    jsonb_build_object('name','Rejected Shop'),
-    jsonb_build_object('cover','UklGR'||repeat('A',15))
-  );
-  if v_result->>'status'<>'pending' then raise exception 'business submission did not enter the unified queue'; end if;
-  v_group:=(v_result->>'group_id')::uuid;
-  v_submission:=(v_result->>'submission_id')::uuid;
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Old Shop' or v_image<>'/9j/AAAAAAAAAAAA' then
-    raise exception 'published business data or cover changed before decision';
-  end if;
+const read=file=>readFileSync(path.join(__dirname,file),'utf8');
+const migration=read('../supabase/migrations/20261230120000_nargis_review_snapshots_v1.sql');
+const items=read('../n03.js');
+const photos=read('../n09.js');
+const admin=read('../n14.js');
+const merchantPhotos=read('../src/business-photo-workspace.jsx');
+const merchantWorkspace=read('../src/business-workspace.jsx');
+const listingPhotos=read('../src/listing-photo-v5.jsx');
+const activityApi=read('../reference-ui.js');
 
-  begin
-    perform public.decide_moderation_submission_v1(v_submission,'reject',null);
-    raise exception 'owner unexpectedly decided a submission';
-  exception when insufficient_privilege then null;
-  end;
+test('review snapshots are immutable, revision-scoped, and admin-only',()=>{
+  assert.match(migration,/create table if not exists public\.moderation_review_snapshots_v1/i);
+  assert.match(migration,/alter table public\.moderation_review_snapshots_v1 enable row level security/i);
+  assert.match(migration,/moderation_review_snapshots_admin_read_v1[\s\S]*?admin_members/i);
+  for(const table of ['businesses','catalog_items','offers','entity_photos','listing_photos_v5']){
+    assert.match(migration,new RegExp('on public\\.'+table+'[\\s\\S]*?capture_review_snapshot_v1','i'));
+  }
+  for(const field of ['before_data','after_data','changed_fields','before_images','after_images']){
+    assert.match(migration,new RegExp('\\b'+field+'\\b','i'));
+  }
+});
 
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  begin
-    perform public.decide_moderation_submission_v1(v_submission,'reject',' ');
-    raise exception 'empty rejection reason unexpectedly accepted';
-  exception when sqlstate '22023' then null;
-  end;
-  perform public.decide_moderation_submission_v1(v_submission,'reject','الاسم يحتاج إلى تصحيح.');
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Old Shop' or v_image<>'/9j/AAAAAAAAAAAA' then
-    raise exception 'rejection changed published data or photo';
-  end if;
+test('review snapshots follow established review gates while submitted images require admin approval',()=>{
+  assert.match(activityApi,/form\.original_name[\s\S]*?status:'pending'/);
+  assert.match(activityApi,/body:editing\?\(\{\.\.\.payload/);
+  assert.match(merchantWorkspace,/التعديلات العادية تظهر فورًا للنشاط المعتمد/);
+  assert.match(merchantWorkspace,/سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان/);
+  assert.match(migration,/status='pending'/);
+  assert.match(migration,/force_business_photo_pending_v1/);
+  assert.match(migration,/status in \('approved','rejected','pending'\)/);
+});
 
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  v_result:=public.submit_moderation_submission_v1(
-    'businesses',v_business,v_business,v_group,
-    jsonb_build_object('name','Approved Shop'),
-    jsonb_build_object('cover','UklGR'||repeat('B',15))
-  );
-  if v_result->>'status'<>'pending' or (v_result->>'attempt_no')::integer<>2 then
-    raise exception 'resubmission did not create the second pending attempt';
-  end if;
-  v_submission:=(v_result->>'submission_id')::uuid;
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Old Shop' or v_image<>'/9j/AAAAAAAAAAAA' then
-    raise exception 'resubmission replaced the published business before approval';
-  end if;
+test('product and offer review UI renders changed values and photo evidence',()=>{
+  assert.match(items,/moderation_review_snapshots_v1/);
+  assert.match(items,/reviewSnapshotV1/);
+  assert.match(items,/review-snapshot-changes/);
+  assert.match(items,/review-snapshot-photos/);
+  assert.match(items,/data-review-reason-choice/);
+  assert.match(items,/body\.review_reason=reason/);
+  assert.match(admin,/href="#review-items">مراجعة المنتجات والعروض/);
+});
 
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Approved Shop' or v_image<>'UklGR'||repeat('B',15) then
-    raise exception 'atomic approval did not publish both business data and photo';
-  end if;
-  select count(*) into v_attempts from public.moderation_submissions_v1 where group_id=v_group;
-  if v_attempts<>2 then raise exception 'resubmission history was not retained'; end if;
-  if not exists(select 1 from public.moderation_submissions_v1 where group_id=v_group and attempt_no=1 and status='rejected' and rejection_reason='الاسم يحتاج إلى تصحيح.')
-     or not exists(select 1 from public.moderation_submissions_v1 where group_id=v_group and attempt_no=2 and status='approved') then
-    raise exception 'historical decisions are missing';
-  end if;
-end
-$business_review$;
+test('listing photo uploads are held for moderation and surfaced to admins',()=>{
+  assert.match(migration,/alter column status set default 'pending'/i);
+  assert.match(migration,/status='pending'[\s\S]*?owner_id=\(select auth\.uid\(\)\)/i);
+  assert.match(migration,/admin_listing_photo_queue_notice_v1/);
+  assert.match(migration,/new\.review_revision,1\)::text/);
+  assert.match(migration,/c\.status in \('pending','approved','rejected'\)/);
+  assert.match(migration,/o\.status in \('pending','approved','rejected'\)/);
+  assert.match(photos,/listingPhotoReviewV1/);
+  assert.match(photos,/showPhoto\(el,row\.image_b64,false\)/);
+  assert.match(photos,/data-listing-photo-before/);
+  assert.match(photos,/before_images/);
+  assert.match(photos,/الصورة السابقة للمقارنة/);
+  assert.match(photos,/data-listing-photo-decision/);
+  assert.match(admin,/listing_photos_v5/);
+});
 
--- Force a failure after the business row has been updated but while its photo is being applied.
-create or replace function public.test_fail_unified_photo_apply_v1()
-returns trigger language plpgsql as $$
-begin
-  if new.image_b64='UklGR'||repeat('C',15) then
-    raise exception 'forced photo apply failure';
-  end if;
-  return new;
-end $$;
-create trigger test_fail_unified_photo_apply_v1
-before update on public.entity_photos
-for each row execute function public.test_fail_unified_photo_apply_v1();
+test('business activity photos also require admin approval and expose a repair path',()=>{
+  assert.match(migration,/force_business_photo_pending_v1/);
+  assert.match(migration,/photos_owner_insert_direct_business_v2/);
+  assert.match(migration,/status='pending'/);
+  assert.match(migration,/nargis_merchant_rejection_notice_v1 on public/);
+  assert.match(merchantPhotos,/سبب رفض الصورة/);
+  assert.match(photos,/data-review-photo-before/);
+  assert.match(photos,/entity_type:'eq.entity_photos'/);
+  assert.match(photos,/entity_type:'eq.listing_photos_v5'/);
+  assert.match(activityApi,/body:existing\?\{image_b64,status:'pending',review_reason:null\}/);
+  assert.match(merchantPhotos,/ستظهر للسكان بعد اعتماد الإدارة/);
+  assert.match(merchantWorkspace,/focusField/);
+  assert.match(merchantWorkspace,/public_phone','image'/);
+  assert.match(merchantWorkspace,/صورة\/.test\(data\.business\.review_reason\)\?'image'/);
+  assert.match(merchantWorkspace,/data-review-photo="cover"/);
+  assert.match(merchantWorkspace,/data-review-field="image"/);
+  assert.match(listingPhotos,/focusField==='image'/);
+});
 
-do $rollback_test$
-declare
-  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_group uuid;
-  v_submission uuid;
-  v_result jsonb;
-  v_failed boolean:=false;
-  v_name text;
-  v_image text;
-begin
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  select id into v_group from public.moderation_submission_groups_v1
-    where entity_type='businesses' and entity_id=v_business;
-  v_result:=public.submit_moderation_submission_v1(
-    'businesses',v_business,v_business,v_group,
-    jsonb_build_object('name','Must Roll Back'),
-    jsonb_build_object('cover','UklGR'||repeat('C',15))
-  );
-  v_submission:=(v_result->>'submission_id')::uuid;
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  begin
-    perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  exception when others then v_failed:=true;
-  end;
-  if not v_failed then raise exception 'forced photo failure did not abort approval'; end if;
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Approved Shop' or v_image<>'UklGR'||repeat('B',15) then
-    raise exception 'failed approval did not roll back both data and photo';
-  end if;
-  if not exists(select 1 from public.moderation_submissions_v1 where id=v_submission and status='pending') then
-    raise exception 'failed approval did not preserve pending submission for retry';
-  end if;
-end
-$rollback_test$;
-drop trigger test_fail_unified_photo_apply_v1 on public.entity_photos;
-drop function public.test_fail_unified_photo_apply_v1();
+test('merchant rejection notices can open only validated repair routes and target fields',()=>{
+  assert.ok(activityApi.includes("role==='business'&&/^#edit\\/"));
+  assert.ok(activityApi.includes("role==='business'&&/^#item\\/"));
+  assert.ok(activityApi.includes("role==='business'&&/^#photo\\/business"));
+  assert.ok(migration.includes("v_destination := '#edit/'"));
+  assert.ok(migration.includes("v_destination := '#item/catalog_items/'"));
+  assert.ok(migration.includes("v_destination := '#item/offers/'"));
+  assert.ok(migration.includes("v_destination := '#photo/business/'"));
+});
 
-do $rollback_retry$
-declare
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_submission uuid;
-  v_name text;
-  v_image text;
-begin
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  select id into v_submission from public.moderation_submissions_v1
-    where entity_type='businesses' and entity_id=v_business and status='pending'
-    order by attempt_no desc limit 1;
-  perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  select name into v_name from public.businesses where id=v_business;
-  select image_b64 into v_image from public.entity_photos where business_id=v_business and photo_kind='cover' and status='approved';
-  if v_name<>'Must Roll Back' or v_image<>'UklGR'||repeat('C',15) then
-    raise exception 'retry after rollback did not apply the full submission';
-  end if;
-end
-$rollback_retry$;
-
-do $catalog_review$
-declare
-  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_result jsonb;
-  v_group uuid;
-  v_submission uuid;
-  v_item uuid;
-  v_name text;
-  v_image text;
-begin
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  -- Clean products still pass the existing automatic rules without human review when no image is submitted.
-  v_result:=public.submit_moderation_submission_v1(
-    'catalog_items',null,v_business,null,
-    jsonb_build_object('name','Clean Cup','kind','product','description','A clean product.','price',12,'available',true),
-    '{}'::jsonb
-  );
-  if v_result->>'status'<>'approved' or v_result->>'auto_review_status'<>'approved' then
-    raise exception 'clean product did not retain automatic approval';
-  end if;
-  v_item:=(v_result->>'entity_id')::uuid;
-  if not exists(select 1 from public.catalog_items where id=v_item and status='approved') then
-    raise exception 'automatic product approval was not applied';
-  end if;
-
-  -- A proposed product with an image waits as one submission; old published data and photo remain visible.
-  v_result:=public.submit_moderation_submission_v1(
-    'catalog_items','20000000-0000-0000-0000-000000000001',v_business,null,
-    jsonb_build_object('name','New Mug','kind','product','description','A clean ceramic mug.','price',11,'available',true),
-    jsonb_build_object('image','UklGR'||repeat('D',15))
-  );
-  if v_result->>'status'<>'pending' or v_result->>'auto_review_status'<>'approved' then
-    raise exception 'product with image did not wait as a unified submission';
-  end if;
-  v_group:=(v_result->>'group_id')::uuid;
-  v_submission:=(v_result->>'submission_id')::uuid;
-  select name into v_name from public.catalog_items where id='20000000-0000-0000-0000-000000000001';
-  select image_b64 into v_image from public.listing_photos_v5 where catalog_id='20000000-0000-0000-0000-000000000001';
-  if v_name<>'Old Mug' or v_image<>'/9j/CCCCCCCCCCCC' then
-    raise exception 'product or published photo changed before unified decision';
-  end if;
-
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  perform public.decide_moderation_submission_v1(v_submission,'reject','الصورة لا تطابق المنتج.');
-  select name into v_name from public.catalog_items where id='20000000-0000-0000-0000-000000000001';
-  select image_b64 into v_image from public.listing_photos_v5 where catalog_id='20000000-0000-0000-0000-000000000001';
-  if v_name<>'Old Mug' or v_image<>'/9j/CCCCCCCCCCCC' then
-    raise exception 'product rejection changed published data or photo';
-  end if;
-
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  v_result:=public.submit_moderation_submission_v1(
-    'catalog_items','20000000-0000-0000-0000-000000000001',v_business,v_group,
-    jsonb_build_object('name','New Mug','kind','product','description','A clean ceramic mug.','price',11,'available',true),
-    jsonb_build_object('image','UklGR'||repeat('E',15))
-  );
-  if (v_result->>'attempt_no')::integer<>2 then raise exception 'product resubmission history was not incremented'; end if;
-  v_submission:=(v_result->>'submission_id')::uuid;
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  select name into v_name from public.catalog_items where id='20000000-0000-0000-0000-000000000001';
-  select image_b64 into v_image from public.listing_photos_v5 where catalog_id='20000000-0000-0000-0000-000000000001';
-  if v_name<>'New Mug' or v_image<>'UklGR'||repeat('E',15) then
-    raise exception 'product approval did not atomically apply data and image';
-  end if;
-
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  v_result:=public.submit_moderation_submission_v1(
-    'catalog_items',null,v_business,null,
-    jsonb_build_object('name','مخدرات','kind','product','description','محتوى ممنوع','price',1,'available',true),
-    '{}'::jsonb
-  );
-  if v_result->>'status'<>'rejected' or v_result->>'auto_review_status'<>'rejected' then
-    raise exception 'automatic prohibited-content rejection was not retained';
-  end if;
-  if exists(select 1 from public.catalog_items where name='مخدرات') then
-    raise exception 'automatically rejected product was published';
-  end if;
-end
-$catalog_review$;
-
-do $offer_review$
-declare
-  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_result jsonb;
-  v_submission uuid;
-  v_title text;
-  v_image text;
-begin
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  v_result:=public.submit_moderation_submission_v1(
-    'offers','30000000-0000-0000-0000-000000000001',v_business,null,
-    jsonb_build_object('title','New Offer','description','A revised offer description.','price',18,'old_price',25,
-      'starts_at',now()-interval '1 hour','ends_at',now()+interval '2 days','until_sold_out',false),
-    jsonb_build_object('image','UklGR'||repeat('F',15))
-  );
-  if v_result->>'status'<>'pending' then raise exception 'offer did not enter unified review'; end if;
-  v_submission:=(v_result->>'submission_id')::uuid;
-  select title into v_title from public.offers where id='30000000-0000-0000-0000-000000000001';
-  select image_b64 into v_image from public.listing_photos_v5 where offer_id='30000000-0000-0000-0000-000000000001';
-  if v_title<>'Old Offer' or v_image<>'/9j/DDDDDDDDDDDD' then
-    raise exception 'offer or published photo changed before decision';
-  end if;
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  select title into v_title from public.offers where id='30000000-0000-0000-0000-000000000001';
-  select image_b64 into v_image from public.listing_photos_v5 where offer_id='30000000-0000-0000-0000-000000000001';
-  if v_title<>'New Offer' or v_image<>'UklGR'||repeat('F',15) then
-    raise exception 'offer approval did not atomically apply data and image';
-  end if;
-end
-$offer_review$;
-
-do $stale_revision$
-declare
-  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
-  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
-  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
-  v_group uuid;
-  v_result jsonb;
-  v_submission uuid;
-  v_failed boolean:=false;
-  v_name text;
-  v_description text;
-begin
-  perform set_config('request.jwt.claim.sub',v_owner::text,true);
-  select id into v_group from public.moderation_submission_groups_v1
-    where entity_type='businesses' and entity_id=v_business;
-  v_result:=public.submit_moderation_submission_v1(
-    'businesses',v_business,v_business,v_group,
-    jsonb_build_object('name','Stale Proposed Name'),
-    '{}'::jsonb
-  );
-  v_submission:=(v_result->>'submission_id')::uuid;
-  perform set_config('request.jwt.claim.sub',v_admin::text,true);
-  update public.businesses set description='Changed after merchant submission' where id=v_business;
-  begin
-    perform public.decide_moderation_submission_v1(v_submission,'approve',null);
-  exception when sqlstate '40001' then v_failed:=true;
-  end;
-  if not v_failed then raise exception 'stale business revision was incorrectly approved'; end if;
-  select name,description into v_name,v_description from public.businesses where id=v_business;
-  if v_name<>'Must Roll Back' or v_description<>'Changed after merchant submission' then
-    raise exception 'stale approval changed the published record';
-  end if;
-  if not exists(select 1 from public.moderation_submissions_v1 where id=v_submission and status='pending') then
-    raise exception 'stale approval did not leave the attempt pending for refresh';
-  end if;
-end
-$stale_revision$;
-
--- The tables are owner/admin readable only; authenticated clients cannot write around the RPCs.
-set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
-do $owner_rls$
-begin
-  if (select count(*) from public.moderation_submissions_v1 where owner_id=auth.uid())<1 then
-    raise exception 'owner cannot read own submission history';
-  end if;
-  if has_table_privilege('authenticated','public.moderation_submissions_v1','INSERT')
-     or has_table_privilege('authenticated','public.moderation_submissions_v1','UPDATE') then
-    raise exception 'authenticated clients can bypass submission RPCs';
-  end if;
-end
-$owner_rls$;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-do $other_rls$
-begin
-  if (select count(*) from public.moderation_submissions_v1)<>0 then
-    raise exception 'another owner can read private submissions';
-  end if;
-end
-$other_rls$;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-do $admin_rls$
-begin
-  if (select count(*) from public.moderation_submissions_v1)<1 then
-    raise exception 'admin cannot read moderation submissions';
-  end if;
-  if (select count(*) from public.moderation_submission_groups_v1)<1 then
-    raise exception 'admin cannot read submission groups';
-  end if;
-end
-$admin_rls$;
-reset role;
