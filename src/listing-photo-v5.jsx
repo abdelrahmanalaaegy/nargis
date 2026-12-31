@@ -1,4 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {ResidentSquareMedia} from './resident-square-media.jsx';
+import {getResidentSquareContainRect} from './resident-square-media.js';
 
 const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=30000,listingPhotoCacheMax=40;let listingPhotoCacheEpoch=0;
 function readListingPhotoCache(key){const cached=listingPhotoCache.get(key);if(!cached)return null;if(Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);return cached;}listingPhotoCache.delete(key);return null;}
@@ -35,7 +37,7 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
  },[kind,id,owner,key,cacheRevision]);
  const open=()=>{if(!onOpen||photo?.key!==key||!photo.src)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</span>;
+ return <ResidentSquareMedia ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</ResidentSquareMedia>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
@@ -58,10 +60,9 @@ export async function prepareSquareListingPhoto(file){
   const qualities=[.84,.68,.52,.36];
   for(const size of sizes){
    canvas.width=size;canvas.height=size;
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
-   const padding=Math.round(size*.045),scale=Math.min((size-padding*2)/width,(size-padding*2)/height);
-   const drawWidth=Math.max(1,width*scale),drawHeight=Math.max(1,height*scale);
-   ctx.drawImage(source,(size-drawWidth)/2,(size-drawHeight)/2,drawWidth,drawHeight);
+   ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,size,size);
+   const rect=getResidentSquareContainRect(size,width,height);
+   ctx.drawImage(source,rect.x,rect.y,rect.width,rect.height);
    for(const mime of ['image/webp','image/jpeg']){
     for(const quality of qualities){
      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('تعذر تحويل الصورة على الجهاز.')) ,mime,quality));

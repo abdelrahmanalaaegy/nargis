@@ -345,3 +345,19 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .shell .resident-offers .offer-card>a{display:block;align-self:start;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:12px}
 .shell .resident-offers .offer-card-photo.listing-photo-v5{display:grid;width:100%;height:auto;min-height:0;aspect-ratio:1/1;object-fit:contain;background:#f8fafc}
 .shell .resident-offers .offer-card-photo.listing-photo-v5>img{width:100%;height:100%;object-fit:contain}
+
+/* Shared resident image frame: square 1:1 with the complete source visible. */
+.shell .resident-square-media{
+ position:relative!important;display:block!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+ aspect-ratio:1/1!important;overflow:hidden!important;background:#f8fafc!important;
+}
+.shell .resident-square-media>img,.shell .resident-square-media>.lock-category-image,.shell .resident-square-media>.resident-store-photo-fallback{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ object-fit:contain!important;object-position:center center!important;margin:0!important;
+}
+.shell .resident-square-media>.resident-store-photo-fallback{display:grid!important;place-items:center!important;gap:8px}
+.shell .resident-square-media>.listing-photo-pending{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;background:transparent!important}
+.shell .resident-square-media>.listing-photo-label{position:relative;z-index:2}
+.shell .resident-business-photo-frame>.resident-business-photo-image{opacity:1!important}
+.shell .resident-store-photo-stack>.resident-store-photo{opacity:1!important}
