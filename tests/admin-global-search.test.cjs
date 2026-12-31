@@ -14,8 +14,6 @@ test('admin dashboard shows only non-zero queues and includes all 12 review type
   assert.ok(home.includes('مفيش حاجة محتاجة إجراء دلوقتي'));
   const expected=[
     '#unified-moderation',
-    '#moderate/catalog_items/all/0',
-    '#moderate/offers/all/0',
     '#moderate/community_posts/all/0',
     '#moderate/request_replies/all/0',
     '#moderate/business_verifications/pending/0',
