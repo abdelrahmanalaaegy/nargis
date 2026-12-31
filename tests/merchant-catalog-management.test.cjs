@@ -56,7 +56,7 @@ test('product image preparation fits the whole image and compresses locally with
 test('pending products can receive a photo without becoming public before approval',()=>{
  assert.match(workspace,/صورة المنتج/);
  assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
- assert.match(workspace,/تعذر حفظ الصورة\. المنتج محفوظ ولن نكرر إرساله/);
+ assert.match(workspace,/تم إرسال بيانات المنتج وصورته معًا للمراجعة/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
  assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
 });
