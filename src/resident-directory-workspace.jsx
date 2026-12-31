@@ -40,7 +40,7 @@ export function createResidentDirectory(shared) {
     if(!directoryRequestGate.current)directoryRequestGate.current=createResidentDirectoryRequestGate();
     useEffect(()=>{
       const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
-      directorySessionCache.clear();
+      const clearDirectoryCache=()=>directorySessionCache.clear();
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -49,9 +49,10 @@ export function createResidentDirectory(shared) {
       };
       const visible=()=>{if(document.visibilityState==='visible')refreshOnResume();};
       window.addEventListener('nargis-demo-change',changed);
+      window.addEventListener('nargis-demo-change',clearDirectoryCache);
       window.addEventListener('focus',refreshOnResume);
       document.addEventListener('visibilitychange',visible);
-      return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('focus',refreshOnResume);document.removeEventListener('visibilitychange',visible);};
+      return()=>{window.removeEventListener('nargis-demo-change',changed);window.removeEventListener('nargis-demo-change',clearDirectoryCache);window.removeEventListener('focus',refreshOnResume);document.removeEventListener('visibilitychange',visible);};
     },[]);
     useEffect(()=>{
       const region=document.getElementById('region');if(!region)return;
