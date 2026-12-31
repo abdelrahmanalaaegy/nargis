@@ -137,6 +137,7 @@ export function createResidentStoreCoverCache({maxEntries=60,decodeImage=decodeR
   if(photoState==='ready'){
    const existing=read(key);
    if(existing?.photoCover===result.photoCover&&existing.photoCoverLegacy===!!result.photoCoverLegacy)return Promise.resolve(existing);
+   entries.delete(key);
    if(pending.has(key))return pending.get(key);
    const task=Promise.resolve().then(()=>decodeImage(result.photoCover)).then(()=>{
     const entry={photoCover:result.photoCover,photoCoverLegacy:!!result.photoCoverLegacy,photoCard:result.photoCard||null,photoCardLegacy:!!result.photoCardLegacy,photoState:'ready'};

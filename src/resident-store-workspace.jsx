@@ -89,7 +89,7 @@ export function createResidentStore(shared) {
         data.loadExtras({signal:controller.signal}).then(extras=>{
           if(cancelled)return;
           setResult(old=>{if(old.business?.id!==id)return old;const next={...mergeResidentStoreResult(old,extras),extrasState:extras.extrasState||'ready',availabilityText:extras.availabilityText||old.availabilityText||''};return extras.photoCover&&extras.photoCover!==old.photoCover?{...next,photoState:'loading'}:next;});
-          if(extras.photoCover)residentStoreCoverCache.remember(id,extras).then(()=>{if(!cancelled)setResult(old=>old.business?.id===id?{...old,photoState:'ready'}:old);}).catch(()=>{if(!cancelled)setResult(old=>old.business?.id===id?{...old,photoState:'error'}:old);});else residentStoreCoverCache.remember(id,{...extras,extrasState:extras.extrasState||'ready'});
+          if(extras.photoCover)residentStoreCoverCache.remember(id,extras).then(()=>{if(!cancelled)setResult(old=>old.business?.id===id?{...old,photoState:'ready'}:old);}).catch(()=>{if(!cancelled)setResult(old=>old.business?.id===id?{...old,photoState:'error'}:old);});else if(!data.photoCover)residentStoreCoverCache.remember(id,{...extras,extrasState:extras.extrasState||'ready'});
           if(extras.items?.length||extras.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');
         }).catch(error=>{
           if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['ready','partial'].includes(old.state)?{...old,extrasState:'error'}:old);

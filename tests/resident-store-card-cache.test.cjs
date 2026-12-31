@@ -79,8 +79,11 @@ test('detail cover cache restores the resolved cover and caches confirmed empty 
  await cache.remember('b1',empty);
  assert.equal(cache.read('b1').photoState,'empty');
  assert.equal(cache.read('b1').photoCard,'data:image/jpeg;base64,THUMB');
- cache.remember('b2',{photoCover:'cover-2',extrasState:'ready'});
- cache.remember('b3',{photoCover:'cover-3',extrasState:'ready'});
+ let finishDecode;const delayed=createResidentStoreCoverCache({decodeImage:()=>new Promise(resolve=>{finishDecode=resolve;})});
+ const delayedRead=delayed.remember('wait',{photoCover:'cover-wait'});await Promise.resolve();
+ assert.equal(delayed.read('wait'),null);finishDecode();await delayedRead;assert.equal(delayed.read('wait').photoCover,'cover-wait');
+ await cache.remember('b2',{photoCover:'cover-2',extrasState:'ready'});
+ await cache.remember('b3',{photoCover:'cover-3',extrasState:'ready'});
  assert.equal(cache.read('b1'),null);
  cache.clear();assert.equal(cache.size(),0);
 });
