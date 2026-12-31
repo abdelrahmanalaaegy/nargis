@@ -80,6 +80,12 @@ test('Resident offers and activity routes do not light the Explore tab',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8');
  assert.match(main,/if\(page==='offers-ui'\|\|hash==='#category\/offers'\)return null;/);
 });
+test('activity detail caches its cover separately from the card thumbnail',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(store,/createResidentStoreCoverCache/);
+ assert.match(store,/residentStoreCoverCache\.remember\(id,next\)/);
+ assert.match(store,/residentStoreCoverCache\.read\(card\.id\)/);
+});
 test('activity detail keeps thumbnail and cover distinct and reserves loading layout',()=>{
  const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  const cache=fs.readFileSync('src/resident-store-card-cache.js','utf8');
