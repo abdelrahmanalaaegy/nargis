@@ -804,6 +804,9 @@ window.nargisSaveBusiness=async function(id,form){
  if(nameAvailable===false){const duplicate=new Error('اسم النشاط مسجل بالفعل. لو ده نشاطك، اطلب مراجعة ملكيته بدل إنشاء نسخة ثانية؛ ولو فرع مختلف أضف اسم الفرع أو المنطقة.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}}
  const matches=await api.rest('business_subcategories',{select:'id',id:'eq.'+payload.subcategory_id,category_id:'eq.'+payload.category_id,enabled:'eq.true',limit:'1'});
  if(!matches.length)throw Error('التخصص غير متاح لهذا التصنيف. اختر تخصصًا آخر.');
+ const [activeSections,mappedSections]=await Promise.all([api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'}),api.rest('business_subcategory_directory_sections',{select:'section_id',subcategory_id:'eq.'+payload.subcategory_id,limit:'10'})]);
+ const activeIds=new Set(activeSections.map(x=>x.id));
+ payload.directory_section_ids=[...new Set([payload.category_id,...mappedSections.map(x=>x.section_id)])].filter(x=>activeIds.has(x)).slice(0,3);
  const photos={};for(const kind of ['cover','card'])if(form.photos?.[kind])photos[kind]=form.photos[kind];
  const result=await window.nargisSubmitModerationV1('businesses',id||null,id||null,payload,photos);
  if(!editing){try{storage.set('nargis-preview-draft',{});}catch{}}
