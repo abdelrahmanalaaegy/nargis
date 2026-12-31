@@ -110,7 +110,9 @@ body[data-app-role] .install-offer .install-offer-primary,body[data-app-role] .i
 .shell .resident-offers .offer-card-content{padding:3px;min-width:0;min-height:0;gap:5px}
 .shell .resident-offers .offer-card-content h2{margin:2px 0}
 .shell .resident-offers .offer-card-content>p{min-height:0;margin:0;line-height:1.6}
-.shell .resident-offers .offer-card-actions{margin-top:5px;gap:5px}
+.shell .offer-card-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-top:5px;gap:5px}
+.shell .offer-card-actions>.btn{display:flex;width:100%;min-width:0;justify-content:center;align-items:center;white-space:nowrap}
+.shell .offer-card-actions>.offer-report{display:block;justify-self:center;margin:0;white-space:nowrap}
 .shell .resident-offers .offer-card h2{font-size:16px;color:#54125f}
 .shell .resident-offers .offer-prices strong{color:#bc0067}
 body[data-app-role=resident] .shell .resident-offers .offer-card-actions .btn:not(.secondary):not(.yellow){background-color:#ffdf22!important;background-image:none!important;color:#41132e!important;font-size:12px;min-height:44px;box-shadow:none}
@@ -357,6 +359,7 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
  object-fit:contain!important;object-position:center center!important;margin:0!important;
 }
 .shell .resident-square-media>.resident-store-photo-fallback{display:grid!important;place-items:center!important;gap:8px}
+.shell .resident-square-media>.resident-store-photo-fallback .lock-category-image{position:static!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
 .shell .resident-square-media>.resident-store-photo-pending,.shell .resident-business-photo-pending{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;background:linear-gradient(100deg,#f1f5f9 25%,#e8edf3 40%,#f1f5f9 65%)!important;background-size:220% 100%!important;animation:resident-photo-shimmer 1.2s ease-in-out infinite}
 .shell .resident-business-photo-pending.is-error,.shell .resident-store-photo-pending.is-error{background:#f1f5f9!important;animation:none}
 @keyframes resident-photo-shimmer{to{background-position-x:-220%}}
