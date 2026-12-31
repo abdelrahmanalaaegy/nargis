@@ -126,3 +126,20 @@ test('photo notifications are isolated per activity and unsubscribe removes only
  assert.equal(two.length,1);
  assert.deepEqual(two[0].photo,{src:'photo-two'});
 });
+
+test('cache invalidation clears partial summaries but preserves ready details and removes only cached photos',async()=>{
+ const {clearResidentStoreCardSnapshot,mergeResidentStoreCardSnapshot,mergeResidentStoreResult}=await load();
+ const partial={state:'partial',business:{id:'a',name:'Cached'},photoCover:'cached.jpg',_residentCardSnapshotPhoto:true};
+ assert.deepEqual(clearResidentStoreCardSnapshot(partial),{state:'loading'});
+ const ready=mergeResidentStoreResult(partial,{state:'ready',business:{id:'a',name:'Full'},photoCover:null,items:[{id:'item'}],offers:[{id:'offer'}],extrasState:'ready'});
+ const cleared=clearResidentStoreCardSnapshot(ready);
+ assert.equal(cleared.state,'ready');
+ assert.equal(cleared.business.name,'Full');
+ assert.deepEqual(cleared.items,[{id:'item'}]);
+ assert.deepEqual(cleared.offers,[{id:'offer'}]);
+ assert.equal(cleared.extrasState,'ready');
+ assert.equal(cleared.photoCover,null);
+ assert.equal(cleared._residentCardSnapshotPhoto,false);
+ const serverPhoto=mergeResidentStoreResult(partial,{state:'ready',business:{id:'a',name:'Full'},photoCover:'server.jpg'});
+ assert.equal(clearResidentStoreCardSnapshot(serverPhoto),serverPhoto);
+});
