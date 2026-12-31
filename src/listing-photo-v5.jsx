@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 
 const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=30000,listingPhotoCacheMax=40;let listingPhotoCacheEpoch=0;
-function readListingPhotoCache(key){const entry=listingPhotoCache.get(key);if(!entry)return null;if(Date.now()-entry.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,entry);return entry;}listingPhotoCache.delete(key);return null;}
+function readListingPhotoCache(key){const cached=listingPhotoCache.get(key);if(!cached)return null;if(Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);return cached;}listingPhotoCache.delete(key);return null;}
 function clearListingPhotoCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&endpoint!=='/rest/v1/listing_photos_v5')return;listingPhotoCacheEpoch++;listingPhotoCache.clear();}
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-data-cache-invalidated',clearListingPhotoCache);
