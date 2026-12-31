@@ -27,6 +27,7 @@ function residentStoreCardSnapshot(card){
  const photo=card.photo||null;
  return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.src||null,photoCoverLegacy:false,extrasState:'loading'};
 }
+function getResidentStoreCardSnapshot(id){return residentStoreCardSnapshot(getResidentStoreCard(id));}
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
   function ResidentRelatedCard({row,index,rating,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
@@ -53,8 +54,7 @@ export function createResidentStore(shared) {
     const id=(()=>{try{return decodeURIComponent(parts[1]||'');}catch{return '__invalid__';}})();
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
-    const getSnapshot=storeId=>residentStoreCardSnapshot(getResidentStoreCard(storeId));
-    const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot,subscribe:subscribeResidentStoreCard});
+    const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot:getResidentStoreCardSnapshot,subscribe:subscribeResidentStoreCard});
     const setResult=next=>setSnapshotResult(previous=>typeof next==='function'?next(previous):mergeResidentStoreResult(previous,next));
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
