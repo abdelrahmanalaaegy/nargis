@@ -329,13 +329,19 @@ function median(values) {
   try {
     browser = await chromium.launch({ headless: true });
     const rows = [];
+    const roleSamples = new Map();
     for (const [role, pagePath] of roles) {
-      for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
-        const samples = [];
-        for (let iteration = 0; iteration < 1; iteration++) {
-          samples.push(await measure(browser, origin, role, pagePath));
-        }
-        const keys = ['shellMs', 'legacyReadyMs', 'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes', 'resourceCount'];
+      const byVariant = { 'main-baseline': [], 'performance-branch': [] };
+      for (let iteration = 0; iteration < 5; iteration++) {
+        const order = iteration % 2 === 0
+          ? [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]
+          : [['performance-branch', candidateServer.origin], ['main-baseline', baselineServer.origin]];
+        for (const [variant, origin] of order) byVariant[variant].push(await measure(browser, origin, role, pagePath));
+      }
+      roleSamples.set(role, byVariant);
+      const keys = ['shellMs', 'legacyReadyMs', 'domContentLoadedMs', 'loadMs', 'fcpMs', 'lcpMs', 'transferBytes', 'encodedBytes', 'jsBytes', 'cssBytes', 'resourceCount'];
+      for (const variant of ['main-baseline', 'performance-branch']) {
+        const samples = byVariant[variant];
         const summary = { role, variant, iterations: samples.length };
         for (const key of keys) {
           const valid = samples.map(sample => sample[key]).filter(value => typeof value === 'number' && Number.isFinite(value));
@@ -369,9 +375,15 @@ function median(values) {
     });
 
     const journeyRows = [];
-    for (const [variant, origin] of [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]) {
-      const samples = [];
-      for (let iteration = 0; iteration < 2; iteration++) samples.push(await measureResidentJourney(browser, origin));
+    const journeySamples = { 'main-baseline': [], 'performance-branch': [] };
+    for (let iteration = 0; iteration < 5; iteration++) {
+      const order = iteration % 2 === 0
+        ? [['main-baseline', baselineServer.origin], ['performance-branch', candidateServer.origin]]
+        : [['performance-branch', candidateServer.origin], ['main-baseline', baselineServer.origin]];
+      for (const [variant, origin] of order) journeySamples[variant].push(await measureResidentJourney(browser, origin));
+    }
+    for (const variant of ['main-baseline', 'performance-branch']) {
+      const samples = journeySamples[variant];
       const keys = ['searchMs','searchCompleteMs','searchPrimaryRequestCount','searchPrimaryResponseBodyBytes','searchRequestCount','searchGetCount','searchOptionsCount','searchResponseBodyBytes','activityPrimaryMs','activityCompleteMs','activityRequestCount','activityGetCount','activityOptionsCount','activityResponseBodyBytes'];
       const summary = { role: 'resident', variant, iterations: samples.length };
       for (const key of keys) {
@@ -407,8 +419,9 @@ function median(values) {
         viewport: '360x800',
         network: 'simulated 4G: 80ms RTT, 200 KiB/s down, 94 KiB/s up',
         cpu: '4x slowdown',
-        iterationsPerRoleAndVariant: 1,
-        journeyIterationsPerVariant: 2,
+        iterationsPerRoleAndVariant: 5,
+        journeyIterationsPerVariant: 5,
+        variantOrder: 'alternating main/PR then PR/main',
         backend: 'Supabase fully mocked; frontend startup plus Resident search and activity journeys'
       },
       rows,
