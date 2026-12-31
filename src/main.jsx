@@ -113,7 +113,7 @@ function BrandLock({role,large=false}) {
 function ReferenceCategoryArt({name}) {return <img className="lock-category-image" src={'assets/hd/'+name+'.webp'} width="508" height="320" alt="" loading="lazy" decoding="async"/>;}
 function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const card=useRef(null);
-  const [photo,setResidentPhoto]=useState(()=>{
+  const [residentPhoto,setResidentPhoto]=useState(()=>{
     const cached=businessId?readResidentBusinessPhotoCache(businessId):{hit:true,photo:null};
     return {id:businessId||'',status:cached.hit?'ready':businessId?'loading':'empty',value:cached.photo||null};
   });
@@ -150,7 +150,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
     return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
   }
-  const current=photo.id===businessId?photo:{id:businessId||'',status:businessId?'loading':'empty',value:null};
+  const current=residentPhoto.id===businessId?residentPhoto:{id:businessId||'',status:businessId?'loading':'empty',value:null};
   const hasPhoto=current.status==='ready'&&current.value?.src;
   const pending=current.status==='loading'||current.status==='error';
   return <ResidentSquareMedia ref={card} className={className+' resident-business-photo-frame'+(hasPhoto?' has-approved-photo':' resident-business-photo-fallback tone-'+(index%6+1))} aria-hidden="true">
