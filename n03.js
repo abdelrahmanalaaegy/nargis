@@ -104,10 +104,10 @@ function smartSearchRankV51(rows,q,fields=['name','description']){
  const stop=new Set(['عاوز','عايزة','عايز','عايزه','محتاج','محتاجه','اشتري','شراء','اجيب','الاقي','اشوف','بيبيع','يبيع','بيع','ممكن','عندكم','موجود','متاح','اقرب','فين','ازاي','ايه','اي','من','في','على','عن','مع','عند','قريب','قريبة','حول','اللي','ده','دي','هذا','هذه','ابحث','دور','لي','لو','منطقة','النرجس']);
  const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
  const aliases=personalInterestSearchTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
+ const nameFields=fields.filter(field=>field==='name'||field==='title');
+ const descriptionFields=fields.filter(field=>!nameFields.includes(field));
+ const words=values=>values.flatMap(value=>value.split(' ').filter(Boolean));
  return (rows||[]).map((row,index)=>{
-  const nameFields=fields.filter(field=>field==='name'||field==='title');
-  const descriptionFields=fields.filter(field=>!nameFields.includes(field));
-  const words=values=>values.flatMap(value=>value.split(' ').filter(Boolean));
   const names=nameFields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean);
   const descriptions=descriptionFields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean);
   const nameWords=words(names),descriptionWords=words(descriptions);
