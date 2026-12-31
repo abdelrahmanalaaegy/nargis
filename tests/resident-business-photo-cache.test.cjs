@@ -1,0 +1,29 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const load=()=>import('../src/resident-business-photo-cache.js');
+test('approved business photos are reused from the in-memory cache',async()=>{
+ let calls=0;
+ global.window={addEventListener(){},nargisApprovedBusinessPhoto:async id=>{calls++;return {src:'https://cdn.example/'+id+'.webp',legacy:false};}};
+ const {loadResidentBusinessPhoto,readResidentBusinessPhotoCache}=await load();
+ assert.equal(readResidentBusinessPhotoCache('b1').hit,false);
+ const first=await loadResidentBusinessPhoto('b1');
+ const second=await loadResidentBusinessPhoto('b1');
+ assert.equal(first.src,'https://cdn.example/b1.webp');
+ assert.equal(second.src,first.src);
+ assert.equal(calls,1);
+ assert.equal(readResidentBusinessPhotoCache('b1').hit,true);
+ delete global.window;
+});
+test('photo cache shares an in-flight approved-photo request',async()=>{
+ let calls=0,resolvePhoto;
+ global.window={addEventListener(){},nargisApprovedBusinessPhoto:()=>{calls++;return new Promise(resolve=>{resolvePhoto=resolve;});}};
+ const {loadResidentBusinessPhoto}=await load();
+ const a=loadResidentBusinessPhoto('b2'),b=loadResidentBusinessPhoto('b2');
+ await Promise.resolve();
+ assert.equal(calls,1);
+ resolvePhoto({src:'https://cdn.example/b2.webp'});
+ const [first,second]=await Promise.all([a,b]);
+ assert.equal(first.src,second.src);
+ delete global.window;
+});
