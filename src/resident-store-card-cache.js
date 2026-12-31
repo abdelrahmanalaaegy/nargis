@@ -74,6 +74,9 @@ export function mergeResidentStoreResult(previous,next){
  const base=sameBusiness?(previous||{}):{};
  const result={...base,...next};
  if(sameBusiness){
+  result.business={...(base.business||{}),...(next.business||{})};
+  result.categoryLabel=next.categoryLabel||base.categoryLabel||'';
+  result.areaLabel=next.areaLabel||base.areaLabel||'';
   for(const [field,pageKey,moreKey] of [['items','itemPage','hasMoreItems'],['offers','offerPage','hasMoreOffers']]){
    const incoming=Array.isArray(next[field])?next[field]:null;
    const existing=Array.isArray(base[field])?base[field]:[];
@@ -95,7 +98,8 @@ export function mergeResidentStoreResult(previous,next){
   photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:!!base.photoCoverLegacy,
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
-  _residentCardSnapshotPhoto:next?.photoCover?false:!!base._residentCardSnapshotPhoto
+  photoState:next?.photoCover?'ready':(next?.photoState||base.photoState||'loading'),
+  _residentCardSnapshotPhoto:false
  };
 }
 export function clearResidentStoreCardSnapshot(previous){
@@ -111,9 +115,13 @@ export function mergeResidentStoreCardSnapshot(previous,snapshot){
  if(!sameBusiness)return previous;
  return {...previous,
   business:{...snapshot.business,...previous.business},
-  photoCover:snapshot.photoCover||previous.photoCover||null,
-  photoCoverLegacy:snapshot.photoCover?!!snapshot.photoCoverLegacy:!!previous.photoCoverLegacy,
-  photoState:snapshot.photoState||previous.photoState||'loading',
-  _residentCardSnapshotPhoto:!!snapshot.photoCover||!!previous._residentCardSnapshotPhoto
+  categoryLabel:snapshot.categoryLabel||previous.categoryLabel||'',
+  areaLabel:snapshot.areaLabel||previous.areaLabel||'',
+  photoCover:previous.photoCover||null,
+  photoCoverLegacy:!!previous.photoCoverLegacy,
+  photoCard:snapshot.photoCard||previous.photoCard||null,
+  photoCardLegacy:snapshot.photoCard?!!snapshot.photoCardLegacy:!!previous.photoCardLegacy,
+  photoState:previous.photoState||'loading',
+  _residentCardSnapshotPhoto:false
  };
 }
