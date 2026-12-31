@@ -1,0 +1,47 @@
+name: Temporary related activity React validation
+
+on:
+  push:
+    branches:
+      - test/related-activity-card-snapshot
+    paths:
+      - '.github/workflows/related-card-react-validation.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: related-card-react-validation
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: React lifecycle tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install isolated DOM test environment
+        run: npm install --no-save --no-package-lock jsdom@26
+      - name: Run complete test suite including React DOM lifecycle
+        run: npm test
+      - name: Build validation bundle only
+        run: npm run build
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
