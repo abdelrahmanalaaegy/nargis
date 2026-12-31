@@ -117,7 +117,18 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     const cached=businessId?readResidentBusinessPhotoCache(businessId):{hit:true,photo:null};
     return {id:businessId||'',status:cached.hit?'ready':businessId?'loading':'empty',value:cached.photo||null};
   });
+  const [legacyPhoto,setLegacyPhoto]=useState(null);
+  const businessApp=document.body.dataset.appRole==='business';
   useEffect(()=>{
+    if(!businessApp)return;
+    if(!businessId||typeof window.nargisApprovedBusinessPhoto!=='function')return;
+    const target=card.current;if(!target)return;const controller=new AbortController();
+    const load=()=>window.nargisApprovedBusinessPhoto(businessId,{signal:controller.signal}).then(photo=>{if(!controller.signal.aborted&&photo?.src)setLegacyPhoto({id:businessId,...photo});}).catch(()=>{});
+    if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'64px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
+    load();return()=>controller.abort();
+  },[businessApp,businessId]);
+  useEffect(()=>{
+    if(businessApp)return;
     if(!businessId){setPhoto({id:'',status:'empty',value:null});return;}
     let cancelled=false;
     const cached=readResidentBusinessPhotoCache(businessId);
@@ -134,7 +145,11 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     },{rootMargin:'300px'});
     observer.observe(card.current);
     return()=>{cancelled=true;observer.disconnect();};
-  },[businessId,index]);
+  },[businessApp,businessId,index]);
+  if(businessApp){
+    if(legacyPhoto?.id===businessId&&legacyPhoto.src)return <img ref={card} className={className+(legacyPhoto.legacy?' resident-business-photo-legacy':'')} src={legacyPhoto.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setLegacyPhoto(null)}/>;
+    return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
+  }
   const current=photo.id===businessId?photo:{id:businessId||'',status:businessId?'loading':'empty',value:null};
   const hasPhoto=current.status==='ready'&&current.value?.src;
   const pending=current.status==='loading'||current.status==='error';
