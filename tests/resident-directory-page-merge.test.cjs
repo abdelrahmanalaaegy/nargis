@@ -31,7 +31,7 @@ test('non-contiguous pages do not merge and different scopes reset safely',async
 test('directory component preserves current scope while loading more and merges base and extras',async()=>{
  const fs=require('node:fs'),source=fs.readFileSync('src/resident-directory-workspace.jsx','utf8');
  assert.match(source,/scopeKey=JSON\.stringify\(\[q,cat,sort,area\]\)/);
- assert.match(source,/const stagedResult=mergeResidentDirectoryPage\(result,initialResult\)/);
- assert.match(source,/const merged=mergeResidentDirectoryPage\(result,/);
+ assert.match(source,/setResult\(old=>mergeResidentDirectoryPage\(old,initialResult\)\)/);
+ assert.match(source,/setResult\(old=>mergeResidentDirectoryPage\(old,completedResult\)\)/);
  assert.match(source,/old\.scopeKey===scopeKey/);
 });
