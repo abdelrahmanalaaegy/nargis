@@ -44,6 +44,7 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
 const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id):Promise.resolve('')});
 export function rememberResidentStoreCard(row){return residentStoreCardCache.remember(row);}
 export function getResidentStoreCard(id){return residentStoreCardCache.get(id);}
+export function subscribeResidentStoreCard(id,listener){return residentStoreCardCache.subscribe(id,listener);}
 if(typeof window!=='undefined')window.nargisGetResidentStoreCard=getResidentStoreCard;
 function clearResidentStoreCardCache(event){
  const endpoint=event?.detail?.endpoint;
