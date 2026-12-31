@@ -698,12 +698,20 @@ async function businessStartup(browser) {
     }
     try {
     const visibleAt = Date.now();
-    const elapsed = visibleAt - timing.userStartedAt;
+    const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []);
+    const apiUserResolvedAt = appTrace
+      .filter(event => event.event === 'nargisRoleHomeFeed.apiUser.resolve' && event.hasUser)
+      .reduce((latest, event) => Math.max(latest, Number(event.at) || 0), 0);
+    const profileRequestStart = appTrace.find(event => event.event === 'profiles.request.start' && event.source === 'nargisRoleHomeFeed');
+    const businessesRequestStart = appTrace.find(event => event.event === 'businesses.request.start' && event.source === 'nargisRoleHomeFeed');
+    const elapsed = visibleAt - apiUserResolvedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
-    assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated user lookup must complete first');
-    assert.ok(timing.profileStartedAt >= timing.userRespondedAt, 'profile query must start after api.user resolves');
-    assert.ok(timing.businessesStartedAt >= timing.userRespondedAt, 'business query must start after api.user resolves');
+    assert.ok(apiUserResolvedAt > 0, 'api.user must resolve in the Business startup path before data requests');
+    assert.ok(profileRequestStart && businessesRequestStart, 'startup trace must identify the source of both Business data requests');
+    assert.ok(timing.profileStartedAt >= apiUserResolvedAt, 'profile query must start after api.user resolves');
+    assert.ok(timing.businessesStartedAt >= apiUserResolvedAt, 'business query must start after api.user resolves');
     assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
+    assert.equal(timing.profileRequests.length, 1, 'Business startup must share one profiles request across profile verification and feed loading');
     assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
     assert.ok(timing.profileRespondedAt > 0 && timing.businessesRespondedAt > 0, 'both startup resources must complete');
     assert.ok(elapsed >= 300, 'business startup timing must include delayed data requests');
