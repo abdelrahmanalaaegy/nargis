@@ -40,3 +40,13 @@ test('activity detail receives resolved photo and confirmed empty states from it
  const cleared=clearResidentStoreCardSnapshot({...photo,state:'ready',_residentCardSnapshotPhoto:true});
  assert.equal(cleared.photoState,'loading');
 });
+
+test('detail data refresh keeps a cached activity thumbnail until a new cover is available',async()=>{
+ const {mergeResidentStoreResult}=await import('../src/resident-store-card-cache.js');
+ const snapshot={state:'partial',business:{id:'b1',name:'نشاط'},photoCover:'data:image/jpeg;base64,AAAA',photoState:'ready',extrasState:'loading'};
+ const data={state:'ready',business:{id:'b1',name:'نشاط محدث'},photoCover:null,extrasState:'loading'};
+ const merged=mergeResidentStoreResult(snapshot,data);
+ assert.equal(merged.photoCover,snapshot.photoCover);
+ assert.equal(merged.photoState,'ready');
+ assert.equal(merged.business.name,'نشاط محدث');
+});
