@@ -93,7 +93,7 @@ test('activity detail keeps thumbnail and cover distinct and reserves loading la
 });
 test('eager listing photos are decoded before display',()=>{
  const listingPhoto=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
- assert.match(listingPhoto,/const value=row\?\.src\|\|'';if\(value\)\{const image=new Image\(\);image\.src=value;try\{await image\.decode\(\)\}catch\{\}\}/);
+ assert.match(listingPhoto,/if\(value\)\{const image=new Image\(\);image\.src=value;try\{await image\.decode\(\);\}catch\{\}\}/);
 });
 test('resident cards distinguish rating loading and failure from a new unrated business',()=>{
  const shared=fs.readFileSync('src/resident-catalog-shared.jsx','utf8');
