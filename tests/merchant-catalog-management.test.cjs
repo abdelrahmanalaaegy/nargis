@@ -55,7 +55,7 @@ test('product image preparation fits the whole image and compresses locally with
 
 test('pending products can receive a photo without becoming public before approval',()=>{
  assert.match(workspace,/صورة المنتج/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('product',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
  assert.match(workspace,/تعذر حفظ الصورة\. المنتج محفوظ ولن نكرر إرساله/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
  assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
@@ -209,22 +209,19 @@ test('merchant offer form selects, previews, and saves a photo with the offer in
  assert.match(workspace,/offer-photo-inline-v1/);
  assert.match(workspace,/offerPhotoInputRef/);
  assert.match(workspace,/prepareSquareListingPhoto\(offerPhotoFile\)/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('offer',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
  assert.match(workspace,/صورة العرض/);
- assert.match(workspace,/تم حفظ بيانات العرض، لكن الصورة لم تُحفظ/);
- assert.match(workspace,/إعادة حفظ الصورة فقط/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
+ assert.doesNotMatch(workspace,/إعادة حفظ الصورة فقط/);
+ assert.doesNotMatch(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
  assert.doesNotMatch(workspace,/type==='offers'&&itemId&&item\.status==='approved'\?<ListingPhotoEditor/);
 });
 
-test('pending offer photo retry never resubmits offer data',()=>{
- const start=workspace.indexOf('const retryOfferPhoto=async()=>');
- const end=workspace.indexOf('\n  const submit=async e=>',start);
- assert.ok(start>=0&&end>start);
- const retry=workspace.slice(start,end);
- assert.match(retry,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
- assert.doesNotMatch(retry,/nargisSaveBusinessItem/);
- assert.match(workspace,/disabled=\{saving\|\|deletingItem\|\|\(type==='offers'&&Boolean\(savedItemId\)\)\}/);
+test('offer data and its optional photo are submitted in one moderation request',()=>{
+ const submit=workspace.slice(workspace.indexOf('const submit=async e=>'),workspace.indexOf('const changeOfferState=async(row,action)=>'));
+ assert.match(submit,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
+ assert.doesNotMatch(submit,/nargisSaveListingPhotoV5/);
+ assert.doesNotMatch(workspace,/const retryOfferPhoto=async/);
 });
 
 test('pending offer photo owner policy does not change public offer-photo visibility',()=>{
