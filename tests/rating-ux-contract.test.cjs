@@ -91,7 +91,7 @@ test('activity detail keeps thumbnail and cover distinct and reserves loading la
  const cache=fs.readFileSync('src/resident-store-card-cache.js','utf8');
  const css=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(store,/photoCard:cachedCover\?\.photoCard\|\|photo\?\.src\|\|null/);
- assert.match(store,/const coverPhoto=result\.photoCover\|\|\(result\.photoState==='empty'\?result\.photoCard:null\)/);
+ assert.match(store,/const coverPhoto=result\.photoState==='ready'\?result\.photoCover:\(result\.photoState==='empty'\?result\.photoCard:null\)/);
  assert.match(store,/resident-store-description-skeleton/);
  assert.match(store,/resident-store-meta-skeleton/);
  assert.match(cache,/result\.business=\{\.\.\.\(base\.business\|\|\{\}\),\.\.\.\(next\.business\|\|\{\}\)\}/);

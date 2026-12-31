@@ -117,7 +117,7 @@ export function createResidentStore(shared) {
     const save=async()=>{if(saving||saved||favoriteState.status==='loading')return;setSaving(true);setNotice('');try{const state=await window.nargisSaveFavorite?.(id);if(state==='saved'){favoriteState.markSaved(id);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else{setNotice(state==='signed-out'?'سجّل الدخول الأول علشان تحفظ النشاط في المفضلة.':'تعذر الحفظ، حاول مرة أخرى.');}}catch{setNotice('تعذر الحفظ، حاول مرة أخرى.')}finally{setSaving(false)}};
     const share=async()=>{const url=new URL('/share/store/'+encodeURIComponent(id),location.origin).toString();try{if(navigator.share)await navigator.share({url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);setNotice('تم نسخ رابط المتجر الجاهز للمشاركة.')}else setNotice('تعذرت المشاركة. انسخ الرابط من شريط العنوان.')}catch(e){if(e.name!=='AbortError')setNotice('تعذرت المشاركة. انسخ الرابط من شريط العنوان.')}};
     const visibleItems=(result.items||[]).filter(item=>catalogKind==='all'||item.kind===catalogKind);
-    const coverPhoto=result.photoCover||(result.photoState==='empty'?result.photoCard:null);
+    const coverPhoto=result.photoState==='ready'?result.photoCover:(result.photoState==='empty'?result.photoCard:null);
     const coverPhotoLegacy=result.photoCover?!!result.photoCoverLegacy:!!result.photoCardLegacy;
     const coverPending=!coverPhoto&&(result.photoState==='loading'||result.photoState==='error'||!result.photoState);
     return <main className="resident-store">
