@@ -143,3 +143,42 @@ test('cache invalidation clears partial summaries but preserves ready details an
  const serverPhoto=mergeResidentStoreResult(partial,{state:'ready',business:{id:'a',name:'Full'},photoCover:'server.jpg'});
  assert.equal(clearResidentStoreCardSnapshot(serverPhoto),serverPhoto);
 });
+
+
+test('late approved card photo replaces an empty detail snapshot without losing full details',async()=>{
+ const {mergeResidentStoreCardSnapshot}=await load();
+ const ready={state:'ready',business:{id:'late-a',name:'الاسم الكامل',description:'التفاصيل الكاملة'},items:[{id:'p1'}],offers:[{id:'o1'}],photoCover:null,photoCard:null,photoState:'empty',extrasState:'ready'};
+ const updated=mergeResidentStoreCardSnapshot(ready,{state:'partial',business:{id:'late-a',name:'اسم البطاقة'},photoCover:'approved-cover',photoCoverLegacy:true});
+ assert.equal(updated.photoCover,'approved-cover');
+ assert.equal(updated.photoCoverLegacy,true);
+ assert.equal(updated.photoState,'ready');
+ assert.equal(updated.business.name,'الاسم الكامل');
+ assert.equal(updated.business.description,'التفاصيل الكاملة');
+ assert.deepEqual(updated.items,[{id:'p1'}]);
+ assert.deepEqual(updated.offers,[{id:'o1'}]);
+ assert.equal(updated._residentCardSnapshotPhoto,true);
+});
+
+test('invalidation removes only card-owned photos while preserving loaded activity data',async()=>{
+ const {mergeResidentStoreResult,clearResidentStoreCardSnapshot}=await load();
+ const card={state:'partial',business:{id:'owned-a',name:'نشاط كامل'},photoCover:'card-photo',photoCoverLegacy:true,_residentCardSnapshotPhoto:true,items:[{id:'p1'}],offers:[{id:'o1'}],extrasState:'ready'};
+ const merged=mergeResidentStoreResult(card,{state:'ready',business:{id:'owned-a'},photoCover:null,items:[{id:'p1'}],offers:[{id:'o1'}],extrasState:'ready'});
+ assert.equal(merged._residentCardSnapshotPhoto,true);
+ const cleared=clearResidentStoreCardSnapshot(merged);
+ assert.equal(cleared.photoCover,null);
+ assert.equal(cleared.photoCoverLegacy,false);
+ assert.equal(cleared.photoState,'loading');
+ assert.equal(cleared._residentCardSnapshotPhoto,false);
+ assert.equal(cleared.business.name,'نشاط كامل');
+ assert.deepEqual(cleared.items,[{id:'p1'}]);
+ assert.deepEqual(cleared.offers,[{id:'o1'}]);
+});
+
+test('server-confirmed detail photo takes ownership and survives card-cache invalidation',async()=>{
+ const {mergeResidentStoreResult,clearResidentStoreCardSnapshot}=await load();
+ const card={state:'partial',business:{id:'server-a',name:'نشاط'},photoCover:'card-photo',_residentCardSnapshotPhoto:true};
+ const server=mergeResidentStoreResult(card,{state:'ready',business:{id:'server-a'},photoCover:'server-photo',photoCoverLegacy:false});
+ assert.equal(server.photoCover,'server-photo');
+ assert.equal(server._residentCardSnapshotPhoto,false);
+ assert.equal(clearResidentStoreCardSnapshot(server),server);
+});
