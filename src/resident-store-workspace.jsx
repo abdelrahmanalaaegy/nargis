@@ -4,7 +4,7 @@ import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
-import {useResidentFavoriteState} from './resident-catalog-shared.jsx';
+import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard} from './resident-catalog-shared.jsx';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
 
@@ -20,6 +20,11 @@ function visibleBusinessSocialLinks(value){
   }catch{return [];}
  });
 }
+function residentStoreCardSnapshot(card){
+ if(!card)return null;
+ const photo=card.photo||null,primary=photo?.card?.src?photo.card:photo;
+ return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.cover?.src||primary?.src||null,photoCoverLegacy:!!(photo?.cover?.legacy??primary?.legacy),extrasState:'loading'};
+}
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
   function ResidentRelatedCard({row,index,rating,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
@@ -28,7 +33,7 @@ export function createResidentStore(shared) {
     useEffect(()=>{if(favoriteState==='loading'&&!storedSaved)setOptimisticSaved(false);},[favoriteState,storedSaved,row.id]);
     const href=`#${row.demo?'demo-store':'store'}/${encodeURIComponent(row.id)}`;
     const save=async()=>{if(busy||saved||favoriteState==='loading')return;setOptimisticSaved(true);setBusy(true);try{const status=await window.nargisSaveFavorite?.(row.id);if(status==='saved'){onFavoriteSaved?.(row.id);window.nargisSuccessV51?.('تم الحفظ في المفضلة');}else setOptimisticSaved(false);}catch{setOptimisticSaved(false);}finally{setBusy(false);}};
-    return <article className="resident-related-card"><a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();const scrollTop=()=>{document.scrollingElement&&(document.scrollingElement.scrollTop=0);document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});};if(window.location.hash!==href){window.addEventListener('hashchange',()=>{scrollTop();requestAnimationFrame(()=>{scrollTop();requestAnimationFrame(scrollTop);});},{once:true});window.location.hash=href.slice(1);}scrollTop();setTimeout(scrollTop,0);}} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/><span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span></a>{!row.demo&&<button className={'resident-related-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={16}/></button>}</article>;
+    return <article className="resident-related-card"><a className="resident-related-card-link" href={href} onClick={event=>{event.preventDefault();rememberResidentStoreCard(row);const scrollTop=()=>{document.scrollingElement&&(document.scrollingElement.scrollTop=0);document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});};if(window.location.hash!==href){window.addEventListener('hashchange',()=>{scrollTop();requestAnimationFrame(()=>{scrollTop();requestAnimationFrame(scrollTop);});},{once:true});window.location.hash=href.slice(1);}scrollTop();setTimeout(scrollTop,0);}} aria-label={'عرض '+row.name}><ApprovedBusinessPhoto businessId={row.demo?'':row.id} index={index} className="resident-related-photo"/><span className="resident-related-card-copy"><b>{row.name}</b><span>{row.category}</span><RatingStars rating={rating} reserve/></span></a>{!row.demo&&<button className={'resident-related-favorite'+(saved?' saved':'')} type="button" onClick={save} disabled={busy||saved||favoriteState==='loading'} aria-busy={busy||favoriteState==='loading'} aria-label={busy?'جاري الحفظ في المفضلة':favoriteState==='loading'?'جاري التحقق من المفضلة':saved?'محفوظ في المفضلة':'حفظ '+row.name} aria-pressed={saved}><Icon name="heart" size={16}/></button>}</article>;
   }
   function StoreLoyalty({id,ready}) {
    const [data,setData]=useState({state:'loading'}),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
@@ -46,21 +51,23 @@ export function createResidentStore(shared) {
     const id=(()=>{try{return decodeURIComponent(parts[1]||'');}catch{return '__invalid__';}})();
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
-    const [result,setResult]=useState({state:'loading'});
+    const cardSummary=getResidentStoreCard(id);
+    const [result,setResult]=useState(()=>residentStoreCardSnapshot(cardSummary)||{state:'loading'});
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
     const [catalogKind,setCatalogKind]=useState('all');
     const [openImage,setOpenImage]=useState(null);
-    const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&result.state==='ready');
-    const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,result.state==='ready',false);
+    const hasStoreSnapshot=result.state==='ready'||result.state==='partial';
+    const ratings=useRatingSummaries(result.business?[result.business]:[],active&&ready&&hasStoreSnapshot);
+    const favoriteState=useResidentFavoriteState(result.business?[{id:result.business.id}]:[],active&&ready,hasStoreSnapshot,false);
     const relatedRows=relatedBusinesses.items.filter(item=>String(item?.id)!==String(result.business?.id)).slice(0,10).map(item=>({...item,category:item.subcategory_name||catName(item.category_id),demo:false}));
     const relatedRatings=useRatingSummaries(relatedRows,active&&ready&&relatedBusinesses.state==='ready');
     const relatedFavoriteState=useResidentFavoriteState(relatedRows,active&&ready,relatedBusinesses.state==='ready',false);
     const saved=favoriteState.ids.has(String(id));
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
-      let cancelled=false;const controller=new AbortController();setResult({state:'loading'});
+      let cancelled=false;const controller=new AbortController();setResult(residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{
         if(cancelled)return;
         setResult(data);
@@ -74,7 +81,7 @@ export function createResidentStore(shared) {
         }).catch(error=>{
           if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>old.state==='ready'?{...old,extrasState:'error'}:old);
         });
-      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult({state:'error'});});
+      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>old.state==='partial'?{...old,refreshError:true}:{state:'error'});});
       return()=>{cancelled=true;controller.abort();};
     },[active,ready,id,itemPage,offerPage,retry]);
     useEffect(()=>{
@@ -102,7 +109,7 @@ export function createResidentStore(shared) {
       {result.state==='loading'?<div className="business-form-skeleton" aria-label="جاري تحميل النشاط"><i/><i/><i/></div>:null}
       {result.state==='error'?<section className="resident-empty" role="status"><b>تعذر تحميل النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setRetry(x=>x+1)}>حاول مرة تانية</button></section>:null}
       {result.state==='unavailable'?<section className="resident-empty"><b>النشاط غير متاح</b><p>قد يكون غير منشور حاليًا أو انتهت إتاحته.</p><a className="btn secondary" href="#directory-ui">العودة للاستكشاف</a></section>:null}
-      {result.state==='ready'?<>
+      {(result.state==='ready'||result.state==='partial')?<>
         <section className="resident-store-hero"><div className="commerce-store-cover">
           {result.photoCover?<img className={'resident-store-photo'+(result.photoCoverLegacy?' resident-store-photo-legacy':'')} src={result.photoCover} alt={`صورة ${result.business.name}`} width="1200" height="1200" role="button" tabIndex={0} aria-label="فتح صورة النشاط" onClick={()=>setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`})} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setOpenImage({src:result.photoCover,alt:`صورة ${result.business.name}`});}}}/>:<div className="resident-store-photo-fallback"><Icon name="shop" size={42}/><span>لا توجد صورة منشورة</span></div>}<div className="commerce-store-cover-actions"><button type="button" aria-label={saving?'جاري الحفظ في المفضلة':saved?'النشاط محفوظ في المفضلة':'حفظ النشاط في المفضلة'} aria-pressed={saved} aria-busy={saving||favoriteState.status==='loading'} disabled={saving||saved||favoriteState.status==='loading'} onClick={save}><Icon name="heart" size={22}/></button><button type="button" aria-label="مشاركة النشاط" onClick={share}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button></div></div>
           <div className="resident-store-copy"><small>{catName(result.business.category_id)} · {areaName(result.business.area_id)}</small><div className="commerce-store-title"><h1>{result.business.name}</h1><RatingStars rating={ratings[id]}/></div><p>{result.business.description}</p>{[result.availabilityText,result.business.public_location,result.business.hours_text].some(value=>String(value||'').trim())?<div className="resident-store-meta">{result.availabilityText?<span className="lock-availability">{result.availabilityText}</span>:null}{result.business.public_location?<span>{result.business.public_location}</span>:null}{result.business.hours_text?<span>{result.business.hours_text}</span>:null}</div>:null}{socialLinks.length?<nav className="resident-store-socials" aria-label="روابط التواصل الاجتماعي">{socialLinks.map(link=><a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>)}</nav>:null}
