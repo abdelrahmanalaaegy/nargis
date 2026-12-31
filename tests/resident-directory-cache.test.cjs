@@ -26,3 +26,21 @@ test('directory session rejects loading, failed and demo results',async()=>{
  assert.equal(cache.remember('all',{result:{state:'ready',demo:true}}),false);
  assert.equal(cache.size(),0);
 });
+
+test('directory restoration safely rejects a missing session',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await load();
+ assert.equal(resolveResidentDirectoryRestoredSession(null,'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession(undefined,'n1'),null);
+});
+test('directory restoration accepts a complete matching session',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await load();
+ const session={q:'صيدلية',cat:'health',sort:'rating',page:2,filters:[['health','صحة']],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,scopeKey:JSON.stringify(['صيدلية','health','rating','n1']),queryKey:'صيدلية',items:[{id:'b1'}]}};
+ assert.equal(resolveResidentDirectoryRestoredSession(session,'n1'),session);
+});
+test('directory restoration rejects incomplete or mismatched sessions',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await load();
+ const session={q:'',cat:'',sort:'auto',page:0,filters:[],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,scopeKey:JSON.stringify(['','','auto','n1']),queryKey:''}};
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,q:undefined},'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,result:null},'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,result:{...session.result,scopeKey:'wrong'}},'n1'),null);
+});
