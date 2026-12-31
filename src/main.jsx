@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
 import {ResidentSquareMedia} from './resident-square-media.jsx';
-import {loadResidentBusinessPhoto,readResidentBusinessPhotoCache,clearResidentBusinessPhotoCache} from './resident-business-photo-cache.js';
+import {loadResidentBusinessPhoto,readResidentBusinessPhotoCache,invalidateResidentBusinessPhotoCache} from './resident-business-photo-cache.js';
 
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -154,7 +154,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const hasPhoto=current.status==='ready'&&current.value?.src;
   const pending=current.status==='loading'||current.status==='error';
   return <ResidentSquareMedia ref={card} className={className+' resident-business-photo-frame'+(hasPhoto?' has-approved-photo':' resident-business-photo-fallback tone-'+(index%6+1))} aria-hidden="true">
-    {hasPhoto?<img className={'resident-business-photo resident-business-photo-image'+(current.value.legacy?' resident-business-photo-legacy':'')} src={current.value.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{clearResidentBusinessPhotoCache();setPhoto({id:businessId,status:'error',value:null});}}/>:pending?<span className={'resident-business-photo-pending'+(current.status==='error'?' is-error':'')}/>:<ReferenceCategoryArt name={art}/>}
+    {hasPhoto?<img className={'resident-business-photo resident-business-photo-image'+(current.value.legacy?' resident-business-photo-legacy':'')} src={current.value.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{invalidateResidentBusinessPhotoCache(businessId);setPhoto({id:businessId,status:'error',value:null});}}/>:pending?<span className={'resident-business-photo-pending'+(current.status==='error'?' is-error':'')}/>:<ReferenceCategoryArt name={art}/>}
   </ResidentSquareMedia>;
 }
 function ContentSkeleton({kind='card'}) {
