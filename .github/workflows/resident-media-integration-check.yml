@@ -1,4 +1,5 @@
 name: Resident media integration checks
+# Temporary test-branch run after the listing-photo cache correction.
 
 on:
   push:
