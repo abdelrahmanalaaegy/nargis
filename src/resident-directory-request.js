@@ -57,12 +57,13 @@ export function mergeResidentDirectoryPage(previous,next){
  const previousPage=Number(previous?.page),nextPage=Number(next?.page);
  const hasMatchingScope=typeof previous?.scopeKey==='string'&&previous.scopeKey.length>0&&previous.scopeKey===next?.scopeKey;
  if(!previous||previous.state!=='ready'||!hasMatchingScope||!Number.isFinite(previousPage)||!Number.isFinite(nextPage)||(nextPage!==previousPage&&nextPage!==previousPage+1))return next;
+ const replaceExisting=nextPage===previousPage;
  const merge=(a,b,keyOf)=>{
   const rows=[],positions=new Map();
   const add=(item,isNext)=>{
    const key=keyOf(item);
    if(key===null){rows.push(item);return;}
-   if(positions.has(key)){if(isNext)rows[positions.get(key)]=item;return;}
+   if(positions.has(key)){if(isNext&&replaceExisting)rows[positions.get(key)]=item;return;}
    positions.set(key,rows.length);rows.push(item);
   };
   (Array.isArray(a)?a:[]).forEach(item=>add(item,false));
