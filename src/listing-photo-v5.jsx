@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {ResidentSquareMedia} from './resident-square-media.jsx';
 
 const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=30000,listingPhotoCacheMax=40;let listingPhotoCacheEpoch=0;
 function readListingPhotoCache(key){const cached=listingPhotoCache.get(key);if(!cached)return null;if(Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);return cached;}listingPhotoCache.delete(key);return null;}
@@ -35,7 +36,7 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
  },[kind,id,owner,key,cacheRevision]);
  const open=()=>{if(!onOpen||photo?.key!==key||!photo.src)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</span>;
+ return <ResidentSquareMedia ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</ResidentSquareMedia>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
+import {ResidentSquareMedia} from './resident-square-media.jsx';
 
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -119,8 +120,10 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}},{rootMargin:'64px'});observer.observe(target);return()=>{controller.abort();observer.disconnect();};}
     load();return()=>controller.abort();
   },[businessId]);
-  if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
-  return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
+  const hasPhoto=photo?.id===businessId&&!!photo.src;
+  return <ResidentSquareMedia ref={card} className={className+' resident-business-photo-frame'+(hasPhoto?' has-approved-photo':' resident-business-photo-fallback tone-'+(index%6+1))} aria-hidden="true">
+    {hasPhoto?<img className={'resident-business-photo resident-business-photo-image'+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>:<ReferenceCategoryArt name={art}/>}
+  </ResidentSquareMedia>;
 }
 function ContentSkeleton({kind='card'}) {
   return <div className={'ux-content-skeleton ux-skeleton-'+kind} aria-hidden="true"><span className="ux-skeleton-media"/><div className="ux-skeleton-copy"><i/><i/><i/></div><span className="ux-skeleton-action"/></div>;
