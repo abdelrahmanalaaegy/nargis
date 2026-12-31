@@ -41,7 +41,7 @@ create table public.catalog_items(
  available boolean not null default true,
  status text not null default 'pending' check(status in ('pending','approved','rejected','suspended')),
  merchant_deleted_at timestamptz,admin_deleted_at timestamptz,
- review_reason text,review_reason_code text,review_engine_version text,review_decided_at timestamptz,
+ review_reason text,
  created_at timestamptz not null default now()
 );
 create table public.offers(
@@ -72,11 +72,6 @@ create table public.listing_photos_v5(
  created_at timestamptz not null default now(),
  check(num_nonnulls(catalog_id,offer_id)=1)
 );
-create table nargis_private.catalog_item_auto_review_audit(
- id bigint generated always as identity primary key,
- catalog_item_id uuid not null,business_id uuid not null,decision text not null,
- reason_code text,reason text,engine_version text not null,actor_id uuid,created_at timestamptz default now()
-);
 create or replace function nargis_private.preserve_catalog_item_owner_status()
 returns trigger language plpgsql security definer set search_path='' as $$
 begin
@@ -90,12 +85,8 @@ begin
  end if;
  return new;
 end $$;
-create or replace function nargis_private.auto_review_catalog_item_v1()
-returns trigger language plpgsql security definer set search_path='' as $$ begin return new; end $$;
 create trigger preserve_catalog_item_owner_status before update of status on public.catalog_items
 for each row execute function nargis_private.preserve_catalog_item_owner_status();
-create trigger zzzz_catalog_item_auto_review_v1 before insert or update on public.catalog_items
-for each row execute function nargis_private.auto_review_catalog_item_v1();
 
 alter table public.businesses enable row level security;
 alter table public.catalog_items enable row level security;

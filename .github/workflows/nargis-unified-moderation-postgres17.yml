@@ -4,8 +4,11 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql'
       - 'supabase/migrations/20261231120000_nargis_unified_moderation_submissions_v1.sql'
       - 'tests/sql/unified-moderation-v1-fixture.sql'
+      - 'tests/sql/catalog-auto-review-v1-assertions.sql'
+      - 'tests/sql/catalog-auto-review-parity-v1-assertions.sql'
       - 'tests/sql/unified-moderation-v1-assertions.sql'
       - '.github/workflows/nargis-unified-moderation-postgres17.yml'
   workflow_dispatch:
@@ -49,9 +52,15 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17'
       - name: Build disposable NARGIS schema and fixtures
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/unified-moderation-v1-fixture.sql
+      - name: Apply original catalog auto-moderation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql
+      - name: Verify original catalog trigger rules before unification
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/catalog-auto-review-v1-assertions.sql
       - name: Apply unified moderation migration twice
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231120000_nargis_unified_moderation_submissions_v1.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261231120000_nargis_unified_moderation_submissions_v1.sql
       - name: Verify atomic decisions, rollback, history, photo preservation, and automatic product review
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/unified-moderation-v1-assertions.sql
+      - name: Verify shared evaluator and catalog trigger parity
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/catalog-auto-review-parity-v1-assertions.sql
