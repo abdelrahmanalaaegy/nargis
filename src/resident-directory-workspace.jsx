@@ -1,5 +1,5 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
-import {createResidentDirectorySessionCache} from './resident-directory-cache.js';
+import {createResidentDirectorySessionCache,resolveResidentDirectoryRestoredSession} from './resident-directory-cache.js';
 import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createResidentDirectoryRequestGate, mergeResidentDirectoryPage, runResidentDirectoryRequest, scheduleResidentDirectoryRequest } from './resident-directory-request.js';
@@ -14,7 +14,7 @@ export function createResidentDirectory(shared) {
   function ResidentDirectory({active,ready}) {
     const initialArea=document.getElementById('region')?.value||'all';
     const candidateSession=directorySessionCache.read(initialArea);
-    const restoredSession=candidateSession?.result?.scopeKey===JSON.stringify([candidateSession.q||'',candidateSession.cat||'',candidateSession.sort||'auto',initialArea])&&candidateSession.result?.queryKey===(candidateSession.q||'')?candidateSession:null;
+    const restoredSession=resolveResidentDirectoryRestoredSession(candidateSession,initialArea);
     const [q,setQ]=useState(()=>restoredSession?.q||'');
     const [cat,setCat]=useState(()=>restoredSession?.cat||'');
     const [sort,setSort]=useState(()=>restoredSession?.sort||'auto');
