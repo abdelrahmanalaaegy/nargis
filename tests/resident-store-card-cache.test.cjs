@@ -41,12 +41,25 @@ test('activity detail receives resolved photo and confirmed empty states from it
  assert.equal(cleared.photoState,'loading');
 });
 
-test('detail data refresh keeps a cached activity thumbnail until a new cover is available',async()=>{
+test('activity card thumbnails stay separate from the detail cover during refresh',async()=>{
  const {mergeResidentStoreResult}=await import('../src/resident-store-card-cache.js');
- const snapshot={state:'partial',business:{id:'b1',name:'نشاط'},photoCover:'data:image/jpeg;base64,AAAA',photoState:'ready',extrasState:'loading'};
- const data={state:'ready',business:{id:'b1',name:'نشاط محدث'},photoCover:null,extrasState:'loading'};
+ const thumbnail='data:image/jpeg;base64,AAAA',cover='https://cdn.example/cover.webp';
+ const snapshot={state:'partial',business:{id:'b1',name:'نشاط',description:'وصف متاح فورًا',category_id:'food'},categoryLabel:'مطاعم',photoCover:null,photoCard:thumbnail,photoState:'loading',extrasState:'loading'};
+ const data={state:'ready',business:{id:'b1',name:'اسم محدث'},photoCover:cover,photoCoverLegacy:false,photoState:'ready',extrasState:'loading'};
  const merged=mergeResidentStoreResult(snapshot,data);
- assert.equal(merged.photoCover,snapshot.photoCover);
+ assert.equal(merged.photoCover,cover);
+ assert.equal(merged.photoCard,thumbnail);
  assert.equal(merged.photoState,'ready');
- assert.equal(merged.business.name,'نشاط محدث');
+ assert.equal(merged.business.description,'وصف متاح فورًا');
+ assert.equal(merged.business.category_id,'food');
+ assert.equal(merged.categoryLabel,'مطاعم');
+});
+test('confirmed missing detail cover falls back to the cached card thumbnail',async()=>{
+ const {mergeResidentStoreResult}=await import('../src/resident-store-card-cache.js');
+ const thumbnail='data:image/jpeg;base64,BBBB';
+ const snapshot={state:'partial',business:{id:'b2',name:'نشاط'},photoCover:null,photoCard:thumbnail,photoState:'loading'};
+ const result=mergeResidentStoreResult(snapshot,{state:'ready',business:{id:'b2',name:'نشاط'},photoCover:null,photoState:'empty'});
+ assert.equal(result.photoCover,null);
+ assert.equal(result.photoCard,thumbnail);
+ assert.equal(result.photoState,'empty');
 });
