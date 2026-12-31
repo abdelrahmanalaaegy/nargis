@@ -40,5 +40,5 @@ test('Explore exposes load-more only and keeps the existing cards while another 
  assert.match(source,/result\.state==='ready'&&result\.hasMore&&page<100/);
  assert.match(source,/result\.loadingMore\?'جاري تحميل نتائج أكثر…':'نتائج أكثر'/);
  assert.doesNotMatch(source,/className="btn secondary" onClick=\{\(\)=>\{const next=Math\.max\(0,page-1\)/);
- assert.match(source,/ratingFeed\.loadingIds\.includes\(String\(row\.id\)\)/);
+ assert.match(source,/ratingState=\{ratingFeed\.loading\?'loading':ratingFeed\.error\?'error':'ready'\}/);
 });
