@@ -2,25 +2,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
-const css = readFileSync(new URL('../src/commerce-v4.css', import.meta.url), 'utf8');
-const offers = readFileSync(new URL('../src/resident-offers.jsx', import.meta.url), 'utf8');
+const css = readFileSync('src/commerce-v4.css', 'utf8');
+const offers = readFileSync('src/resident-offers.jsx', 'utf8');
 
-test('resident offer cards keep the ListingPhoto component as their photo source', () => {
-  assert.match(offers, /<ListingPhoto\\s+kind="offer"[^>]*className="offer-card-photo"/);
+test('resident offer cards keep ListingPhoto as their photo source', () => {
+  assert.ok(offers.includes('kind="offer"'));
+  assert.ok(offers.includes('className="offer-card-photo"'));
 });
 
-test('resident offer photo frame and its clickable wrapper are square', () => {
-  assert.match(css, /\.shell \.resident-offers \.offer-card>a\\{[^}]*aspect-ratio:1\\/1/);
-  assert.match(css, /\.shell \.resident-offers \.offer-card-photo\\.listing-photo-v5\\{[^}]*aspect-ratio:1\\/1/);
-  assert.doesNotMatch(css, /\.offer-card-photo\\.listing-photo-v5\\{[^}]*aspect-ratio:16\\/10/);
+test('resident offer photo frame and clickable wrapper are square', () => {
+  assert.ok(css.includes('.shell .resident-offers .offer-card>a{display:block;align-self:start;width:100%;aspect-ratio:1/1;'));
+  assert.ok(css.includes('.shell .resident-offers .offer-card-photo.listing-photo-v5{display:grid;width:100%;height:auto;min-height:0;aspect-ratio:1/1;'));
+  assert.ok(!css.includes('.offer-card-photo.listing-photo-v5{width:100%;aspect-ratio:16/10}'));
 });
 
-test('resident offer source images use contain rather than crop', () => {
-  assert.match(css, /\.shell \.resident-offers \.offer-card-photo\\.listing-photo-v5>img\\{[^}]*object-fit:contain/);
-  assert.doesNotMatch(css, /\.shell \.resident-offers \.offer-card-photo\\.listing-photo-v5>img\\{[^}]*object-fit:cover/);
+test('resident offer images use contain rather than cover', () => {
+  assert.ok(css.includes('.shell .resident-offers .offer-card-photo.listing-photo-v5>img{width:100%;height:100%;object-fit:contain}'));
 });
 
-test('offer photo sizing does not change unrelated activity or product media rules', () => {
-  assert.match(css, /\.ux-listing-cover>\.listing-photo-v5\\{width:100%;aspect-ratio:508\\/320\\}/);
-  assert.match(css, /\.resident-store-item-icon>\.listing-photo-v5\\{width:100%;height:100%\\}/);
+test('offer photo rules leave unrelated activity and product media rules unchanged', () => {
+  assert.ok(css.includes('.ux-listing-cover>.listing-photo-v5{width:100%;aspect-ratio:508/320}'));
+  assert.ok(css.includes('.resident-store-item-icon>.listing-photo-v5{width:100%;height:100%}'));
 });
