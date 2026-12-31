@@ -361,3 +361,8 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 
 .shell .resident-square-media{position:relative;display:block;overflow:hidden;width:100%;aspect-ratio:1/1!important;background:#f8fafc}
 .shell .resident-square-media>img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center center!important}
+
+/* Square offer media overrides the legacy landscape card frame. */
+.shell .resident-offers .offer-card>a{display:block;align-self:start;width:100%;aspect-ratio:1/1;}
+.shell .resident-offers .offer-card-photo.listing-photo-v5{display:grid;width:100%;height:auto;min-height:0;aspect-ratio:1/1;}
+.shell .resident-offers .offer-card-photo.listing-photo-v5>img{width:100%;height:100%;object-fit:contain}
