@@ -18,5 +18,6 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          NARGIS_PHONE_STAGING_URL: https://example.invalid
-          NARGIS_PHONE_STAGING_ANON_KEY: test-only-placeholder
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_test_placeholder
