@@ -118,11 +118,6 @@ async function measure(browser, origin, role, pagePath) {
     hasTouch: true
   });
   const page = await context.newPage();
-  const consoleErrors = [], pageErrors = [], requestFailures = [];
-  page.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
-  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
-  page.on('requestfailed', request => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' }));
-  await installDirectoryDiagnostics(page);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', {
@@ -181,6 +176,11 @@ async function measureResidentJourney(browser, origin) {
     hasTouch: true
   });
   const page = await context.newPage();
+  const consoleErrors = [], pageErrors = [], requestFailures = [];
+  page.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', request => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' }));
+  await installDirectoryDiagnostics(page);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', {
