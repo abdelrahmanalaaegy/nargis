@@ -19,6 +19,8 @@ grant execute on function auth.uid(),auth.jwt() to anon,authenticated,service_ro
 
 create table public.admin_members(user_id uuid primary key references auth.users(id),created_at timestamptz default now());
 grant select on public.admin_members to authenticated;
+create table public.app_sections(id text primary key,is_enabled boolean not null default true);
+insert into public.app_sections(id,is_enabled) values('shops',true),('food',true),('services',true);
 create table public.businesses(
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null references auth.users(id),
@@ -30,6 +32,7 @@ create table public.businesses(
  paused boolean not null default false,deleted_at timestamptz,admin_deleted_at timestamptz,
  created_at timestamptz not null default now()
 );
+create table public.business_directory_sections(business_id uuid not null references public.businesses(id) on delete cascade,section_id text not null references public.app_sections(id),primary key(business_id,section_id));
 create table public.catalog_items(
  id uuid primary key default gen_random_uuid(),
  business_id uuid not null references public.businesses(id),
@@ -115,6 +118,7 @@ insert into public.businesses(
  'Old Shop','An existing local business.','shops','n1','01012345678',true,'approved',
  'Main street','Daily','contact','{}'::jsonb
 );
+insert into public.business_directory_sections(business_id,section_id) values('10000000-0000-0000-0000-000000000001','shops');
 insert into public.catalog_items(id,business_id,kind,name,description,price,available,status)
 values('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
  'product','Old Mug','A clean ceramic mug.',10,true,'approved');
