@@ -104,3 +104,21 @@ test('route chunk errors are recorded and shown with sanitized bounded details',
  assert.match(startup,/\[phone\]/);
  assert.match(startup,/\[credential\]/);
 });
+
+test('resident directory restoration rejects a missing session safely',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await import('../src/resident-directory-cache.js');
+ assert.equal(resolveResidentDirectoryRestoredSession(null,'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession(undefined,'n1'),null);
+});
+test('resident directory restoration accepts a complete matching session',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await import('../src/resident-directory-cache.js');
+ const session={q:'صيدلية',cat:'health',sort:'rating',page:2,filters:[['health','صحة']],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,scopeKey:JSON.stringify(['صيدلية','health','rating','n1']),queryKey:'صيدلية',items:[{id:'b1'}]}};
+ assert.equal(resolveResidentDirectoryRestoredSession(session,'n1'),session);
+});
+test('resident directory restoration rejects incomplete and mismatched sessions',async()=>{
+ const {resolveResidentDirectoryRestoredSession}=await import('../src/resident-directory-cache.js');
+ const session={q:'',cat:'',sort:'auto',page:0,filters:[],filtersState:'ready',specialties:[],taxonomyState:'ready',result:{state:'ready',demo:false,scopeKey:JSON.stringify(['','','auto','n1']),queryKey:''}};
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,q:undefined},'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,result:null},'n1'),null);
+ assert.equal(resolveResidentDirectoryRestoredSession({...session,result:{...session.result,scopeKey:'wrong'}},'n1'),null);
+});
