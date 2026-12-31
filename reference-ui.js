@@ -741,48 +741,6 @@ window.nargisBusinessNameAvailable=async function(name,id=''){
   throw error;
  }
 };
-window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,proposedData,photos={}) {
- if(demoOn()||!api.hasSession())throw Error('سجّل الدخول قبل إرسال التعديلات.');
- const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
- const normalized={};
- for(const [kind,value] of Object.entries(photos||{})){
-  if(value==null||value==='')continue;
-  const raw=String(value).replace(/^data:image\\/(?:jpeg|webp);base64,/,'');
-  if(!photoDataURL(raw))throw Error('صيغة الصورة غير صالحة.');
-  normalized[kind]=raw;
- }
- const raw=await api.rpc('submit_moderation_submission_v1',{
-  p_entity_type:entityType,p_entity_id:entityId||null,p_business_id:businessId||null,p_group_id:null,
-  p_proposed_data:proposedData,p_proposed_photos:normalized
- },{timeoutMs:20000,diagnosticScope:'unified-moderation-submit'});
- const result=Array.isArray(raw)?raw[0]:raw;
- if(!result?.submission_id||!['pending','approved','rejected'].includes(result.status))throw Error('تعذر تأكيد استلام طلب المراجعة.');
- if(result.status==='approved')window.dispatchEvent(new Event('nargis-data-cache-invalidated'));
- return {...result,id:result.entity_id||null};
-};
-window.nargisAdminModerationQueueV1=async function({signal}={}) {
- if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const user=await api.user();if(!user)return {state:'signed-out'};
- const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
- if(!admins.length)return {state:'unauthorized'};
- const rows=await api.rest('moderation_submissions_v1',{
-  select:'id,group_id,attempt_no,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,previous_data,previous_photos,auto_review_status,auto_review_reason,rejection_reason,submitted_at,decided_at,decided_by',
-  order:'submitted_at.asc,id.asc',limit:'300'
- },{signal,forceRefresh:true});
- if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- return {state:'ready',rows:Array.isArray(rows)?rows:[]};
-};
-window.nargisDecideModerationV1=async function(submissionId,decision,rejectionReason='') {
- if(!validId(submissionId)||!['approve','reject'].includes(decision))throw Error('قرار المراجعة غير صالح.');
- if(decision==='reject'&&!String(rejectionReason||'').trim())throw Error('سبب الرفض مطلوب.');
- const raw=await api.rpc('decide_moderation_submission_v1',{
-  p_submission_id:submissionId,p_decision:decision,p_rejection_reason:decision==='reject'?String(rejectionReason).trim():null
- },{timeoutMs:20000,diagnosticScope:'unified-moderation-decision'});
- const result=Array.isArray(raw)?raw[0]:raw;
- if(result?.status!==(decision==='approve'?'approved':'rejected'))throw Error('لم يؤكد الخادم تنفيذ القرار.');
- window.dispatchEvent(new Event('nargis-data-cache-invalidated'));
- return result;
-};
 window.nargisSaveBusiness=async function(id,form){
  const user=await api.user();if(!user)throw Error('سجّل الدخول قبل إرسال النشاط.');
  const profile=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'});
@@ -935,6 +893,49 @@ window.nargisDeleteBusinessPermanentlyV1=async function({businessId,confirmation
 };
 
 // Smart navigation and bounded advertising; all writes remain subject to database RLS.
+window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,proposedData,photos={}) {
+ if(demoOn()||!api.hasSession())throw Error('سجّل الدخول قبل إرسال التعديلات.');
+ const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+ const normalized={};
+ for(const [kind,value] of Object.entries(photos||{})){
+  if(value==null||value==='')continue;
+  const raw=String(value).replace(/^data:image\\/(?:jpeg|webp);base64,/,'');
+  if(!photoDataURL(raw))throw Error('صيغة الصورة غير صالحة.');
+  normalized[kind]=raw;
+ }
+ const raw=await api.rpc('submit_moderation_submission_v1',{
+  p_entity_type:entityType,p_entity_id:entityId||null,p_business_id:businessId||null,p_group_id:null,
+  p_proposed_data:proposedData,p_proposed_photos:normalized
+ },{timeoutMs:20000,diagnosticScope:'unified-moderation-submit'});
+ const result=Array.isArray(raw)?raw[0]:raw;
+ if(!result?.submission_id||!['pending','approved','rejected'].includes(result.status))throw Error('تعذر تأكيد استلام طلب المراجعة.');
+ if(result.status==='approved')window.dispatchEvent(new Event('nargis-data-cache-invalidated'));
+ return {...result,id:result.entity_id||null};
+};
+window.nargisAdminModerationQueueV1=async function({signal}={}) {
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ const user=await api.user();if(!user)return {state:'signed-out'};
+ const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
+ if(!admins.length)return {state:'unauthorized'};
+ const rows=await api.rest('moderation_submissions_v1',{
+  select:'id,group_id,attempt_no,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,previous_data,previous_photos,auto_review_status,auto_review_reason,rejection_reason,submitted_at,decided_at,decided_by',
+  order:'submitted_at.asc,id.asc',limit:'300'
+ },{signal,forceRefresh:true});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+};
+window.nargisDecideModerationV1=async function(submissionId,decision,rejectionReason='') {
+ if(!validId(submissionId)||!['approve','reject'].includes(decision))throw Error('قرار المراجعة غير صالح.');
+ if(decision==='reject'&&!String(rejectionReason||'').trim())throw Error('سبب الرفض مطلوب.');
+ const raw=await api.rpc('decide_moderation_submission_v1',{
+  p_submission_id:submissionId,p_decision:decision,p_rejection_reason:decision==='reject'?String(rejectionReason).trim():null
+ },{timeoutMs:20000,diagnosticScope:'unified-moderation-decision'});
+ const result=Array.isArray(raw)?raw[0]:raw;
+ if(result?.status!==(decision==='approve'?'approved':'rejected'))throw Error('لم يؤكد الخادم تنفيذ القرار.');
+ window.dispatchEvent(new Event('nargis-data-cache-invalidated'));
+ return result;
+};
+
 window.nargisListingData=async function(kind,id,{signal}={}){
  if(!validId(id)||!['product','offer'].includes(kind))return null;
  const ensureActive=()=>{if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}};
