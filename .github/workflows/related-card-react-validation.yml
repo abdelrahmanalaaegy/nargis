@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: related-card-react-validation
+  group: related-card-react-validation-v2
   cancel-in-progress: true
 
 jobs:
