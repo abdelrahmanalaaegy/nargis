@@ -17,7 +17,7 @@ export function createResidentStoreCardCache({now=()=>Date.now(),loadPhoto=()=>P
   let entry=entries.get(id);
   if(entry&&now()-entry.at>=ttl){entries.delete(id);entry=null;}
   if(!entry)entry={value:null,at:now(),photoLoading:false};
-  entry.value={id,name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo:entry.value?.photo||null,photoState:entry.value?.photo?'ready':entry.value?.photoState||'loading'};
+  entry.value={id,name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo:entry.value?.photo||null,photoState:entry.value?.photo?'ready':entry.value?.photoState==='empty'?'empty':'loading'};
   entry.at=now();entries.delete(id);entries.set(id,entry);
   while(entries.size>max)entries.delete(entries.keys().next().value);
   if(!entry.value.photo&&!entry.photoLoading&&entry.value.photoState==='loading'){
