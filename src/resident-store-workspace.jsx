@@ -25,7 +25,7 @@ function visibleBusinessSocialLinks(value){
 function residentStoreCardSnapshot(card){
  if(!card)return null;
  const photo=card.photo||null;
- return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.src||null,photoCoverLegacy:false,extrasState:'loading'};
+ return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.src||null,photoCoverLegacy:false,_residentCardSnapshotPhoto:!!photo,extrasState:'loading'};
 }
 function getResidentStoreCardSnapshot(id){return residentStoreCardSnapshot(getResidentStoreCard(id));}
 export function createResidentStore(shared) {
