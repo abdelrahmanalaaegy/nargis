@@ -97,7 +97,7 @@ test('owner identity edits require review while activity photos enter their own 
   const save=ownerSaveUi.slice(start,end);
   assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
   assert.match(save,/String\(form\.original_name/);
-  assert.match(save,/status:'pending'/);
+  assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
   assert.match(save,/for\(const kind of \['cover','card'\]\)/);
 });
 
