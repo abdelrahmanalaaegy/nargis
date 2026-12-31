@@ -86,7 +86,7 @@ export function createResidentDirectory(shared) {
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :old.state==='ready'&&old.scopeKey===scopeKey
-          ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
+          ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:page<=Number(old.page||0),loadingMore:page>Number(old.page||0),refreshError:false}
           :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
       const refreshTask=window.nargisRefreshTaskStarted?.();
       const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
@@ -97,18 +97,17 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             if(cancelled||!request.isCurrent())return;
-            const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
-            const stagedResult=mergeResidentDirectoryPage(result,initialResult);
+            const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,scopeKey,page,refreshing:false,loadingMore:hasExtras&&page>0,refreshError:false};
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
               lastSuccessfulLoad.current=Date.now();
-              setResult(stagedResult);
+              setResult(old=>mergeResidentDirectoryPage(old,initialResult));
             });
           },
           onComplete:complete=>{
             if(cancelled||!request.isCurrent())return;
-            const merged=mergeResidentDirectoryPage(result,{state:'ready',...complete,extrasState:'ready',queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
-            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?merged:old));
+            const completedResult={state:'ready',...complete,extrasState:'ready',queryKey:q,requestKey,scopeKey,page,refreshing:false,loadingMore:false,refreshError:false};
+            window.nargisStageRefresh?.(()=>setResult(old=>mergeResidentDirectoryPage(old,completedResult)));
           },
           onError:error=>{
             if(cancelled||!request.isCurrent())return;
@@ -116,9 +115,9 @@ export function createResidentDirectory(shared) {
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
               setResult(old=>old.state==='ready'&&old.requestKey===requestKey
-                ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
+                ?{...old,refreshing:false,loadingMore:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
                 :old.state==='ready'&&old.scopeKey===scopeKey
-                  ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
+                  ?{...old,refreshing:false,loadingMore:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
                   :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page,errorMessage});
             });
             window.nargisRefreshError?.();
@@ -151,7 +150,7 @@ export function createResidentDirectory(shared) {
       {result.state==='ready'&&result.extrasState==='loading'&&!result.items.length?<div className="directory-result-grid" role="status" aria-label="جاري تحميل بقية النتائج">{[0,1].map(i=><ContentSkeleton key={i}/>)}</div>:null}
       {result.state==='ready'&&result.extrasState==='loading'?<p className="directory-refresh-status" role="status">جاري تحميل بقية النتائج…</p>:null}
       {result.state==='ready'&&result.extrasState==='error'?<p className="directory-refresh-status" role="status">تعذر تحميل بقية النتائج. <button type="button" className="btn secondary" disabled={result.refreshing||result.extrasState==='loading'} onClick={()=>setRefresh(x=>x+1)}>إعادة المحاولة</button></p>:null}
-      {result.refreshing?<p className="directory-refresh-status" role="status">جاري تحديث النتائج…</p>:null}
+      {result.refreshing&&!result.loadingMore?<p className="directory-refresh-status" role="status">جاري تحديث النتائج…</p>:null}
       {result.refreshError?<p className="directory-refresh-status" role="status">تعذر تحديث النتائج؛ بنعرض آخر نتائج متاحة. {result.errorMessage}</p>:null}
       {result.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل النتائج</b><p>{result.errorMessage||'تعذر تحميل النتائج. حاول مرة أخرى.'}</p><button className="btn secondary" onClick={()=>setRefresh(x=>x+1)} type="button">حاول مرة تانية</button></section>:null}
       {result.state==='ready'&&result.listings?.length?<section className="v51-search-section"><h2>المنتجات والخدمات والعروض</h2><div className="v51-search-results">{result.listings.map((x,i)=><React.Fragment key={x.type+x.id}><article className="panel"><span className="tag">{x.type==='offer'?'عرض':'منتج أو خدمة'}</span><h3><a href={'#listing/'+x.type+'/'+x.id}>{x.title}</a></h3><p>{x.description}</p>{x.price!=null&&<strong>{new Intl.NumberFormat('ar-EG').format(x.price)} ج.م</strong>}<a className="btn secondary" href={'#store/'+x.businessId}>متوفر لدى {x.business}</a></article>{i===2&&!result.demo&&<SmartPlacement placement="A05" match={middle} reserve={directoryAds.state==='loading'}/>}</React.Fragment>)}</div></section>:null}
@@ -159,7 +158,7 @@ export function createResidentDirectory(shared) {
       {result.state==='ready'&&result.posts?.length?<section className="v51-search-section"><h2>منشورات المجتمع</h2>{result.posts.map((x,index)=><React.Fragment key={x.id}><article className="panel"><span className="tag">{x.kind} · {x.area}</span><h3><a href={'#post/'+x.id}>{x.title}</a></h3></article>{index+(result.listings?.length||0)+result.items.length===2&&!result.demo&&<SmartPlacement placement="A05" match={middle}/>}</React.Fragment>)}</section>:null}
       {result.state==='ready'&&result.places?.length?<section className="v51-search-section"><h2>أماكن وخدمات في المنطقة</h2><div className="v51-search-results">{result.places.map(x=><article className="panel" key={'place-'+x.id}><span className="tag">مكان مهم · {x.category==='mall'?'مول':x.category==='pharmacy'?'صيدلية':x.category==='hospital'?'مستشفى':'دليل المنطقة'}</span><h3>{x.name}</h3>{x.description?<p>{x.description}</p>:null}<p className="muted">{x.address}</p>{x.hoursText?<small>{x.hoursText}</small>:null}<a className="btn secondary" href="#important-places">عرض في دليل أماكن تهمك</a></article>)}</div></section>:null}
       {result.state==='ready'&&(result.extrasState||'ready')==='ready'&&!result.items.length&&!result.listings?.length&&!result.posts?.length&&!result.places?.length?<section className="resident-empty directory-empty" role="status" aria-live="polite"><b>{q.trim()?'مفيش نتائج لبحثك':cat?'مفيش أنشطة في التصنيف ده':'مفيش أنشطة منشورة حاليًا'}</b><p>{q.trim()?'ملقيناش نشاط أو منتج أو خدمة مطابقة لـ «'+q.trim()+'». جرّب صيغة تانية أو كلمة قريبة أو امسح الفلاتر.':cat?'مش ظاهر حاليًا أنشطة منشورة ضمن «'+categoryLabel+'». جرّب تصنيف تاني أو اعرض الكل.':'مفيش نتائج متاحة في الدليل دلوقتي. تقدر تحدّث النتائج أو ترجع تستكشف بعدين.'}</p><button type="button" className="btn secondary" onClick={()=>{if(q.trim()||cat){setQ('');setCat('');setPage(0);window.nargisDirectoryUpdate?.({q:'',cat:'',sort,page:0});}else{setRefresh(x=>x+1);}}}>{q.trim()||cat?'مسح البحث والفلاتر':'تحديث النتائج'}</button></section>:null}
-      {result.state==='ready'&&(page>0||result.hasMore)?<div className="directory-pagination">{page>0?<button type="button" className="btn secondary" onClick={()=>{const next=Math.max(0,page-1);setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>السابق</button>:<span/>}{result.hasMore&&page<100?<button type="button" className="btn" onClick={()=>{const next=page+1;setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>نتائج أكثر</button>:null}</div>:null}
+      {result.state==='ready'&&result.hasMore&&page<100?<div className="directory-pagination"><button type="button" className="btn" disabled={!!result.loadingMore} onClick={()=>{const next=page+1;setPage(next);window.nargisDirectoryUpdate?.({q,cat,sort,page:next});}}>{result.loadingMore?'جاري تحميل نتائج أكثر…':'نتائج أكثر'}</button></div>:null}
     </div>;
   }
   return ResidentDirectory;
