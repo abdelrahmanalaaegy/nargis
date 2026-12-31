@@ -200,7 +200,7 @@ begin
       'name',b.name,'description',b.description,'category_id',b.category_id,'area_id',b.area_id,
       'public_phone',b.public_phone,'contact_consent',b.contact_consent,
       'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
-      'subcategory_id',b.subcategory_id,'social_links',b.social_links,'status',b.status,
+      'subcategory_id',b.subcategory_id,'social_links',b.social_links,'mall_place_id',b.mall_place_id,'status',b.status,
       'paused',b.paused,'deleted_at',b.deleted_at,'admin_deleted_at',b.admin_deleted_at
     ) into v from public.businesses b where b.id=p_entity_id;
   elsif p_entity_type='catalog_items' then
@@ -309,7 +309,7 @@ begin
     if v_entity_id is null then
       insert into public.businesses(
         owner_id,name,description,category_id,area_id,public_phone,contact_consent,status,
-        public_location,hours_text,service_mode,subcategory_id,social_links
+        public_location,hours_text,service_mode,subcategory_id,social_links,mall_place_id
       ) values (
         s.owner_id,btrim(s.proposed_data->>'name'),btrim(s.proposed_data->>'description'),
         s.proposed_data->>'category_id',s.proposed_data->>'area_id',s.proposed_data->>'public_phone',
@@ -318,7 +318,8 @@ begin
         nullif(btrim(s.proposed_data->>'hours_text'),''),
         coalesce(s.proposed_data->>'service_mode','contact'),
         nullif(s.proposed_data->>'subcategory_id','')::uuid,
-        coalesce(s.proposed_data->'social_links','{}'::jsonb)
+        coalesce(s.proposed_data->'social_links','{}'::jsonb),
+        nullif(s.proposed_data->>'mall_place_id','')::uuid
       ) returning id into v_entity_id;
       v_business_id:=v_entity_id;
     else
@@ -333,7 +334,8 @@ begin
         hours_text=case when s.proposed_data ? 'hours_text' then nullif(btrim(s.proposed_data->>'hours_text'),'') else hours_text end,
         service_mode=coalesce(s.proposed_data->>'service_mode',service_mode),
         subcategory_id=case when s.proposed_data ? 'subcategory_id' then nullif(s.proposed_data->>'subcategory_id','')::uuid else subcategory_id end,
-        social_links=case when s.proposed_data ? 'social_links' then s.proposed_data->'social_links' else social_links end
+        social_links=case when s.proposed_data ? 'social_links' then s.proposed_data->'social_links' else social_links end,
+        mall_place_id=case when s.proposed_data ? 'mall_place_id' then nullif(s.proposed_data->>'mall_place_id','')::uuid else mall_place_id end
       where id=v_entity_id and owner_id=s.owner_id;
       if not found then raise exception 'business not found or not owned' using errcode='42501'; end if;
       v_business_id:=v_entity_id;
