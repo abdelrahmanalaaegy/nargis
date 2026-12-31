@@ -23,7 +23,7 @@ begin
     raise exception 'original trigger failed invalid-fields case';
   end if;
   insert into public.catalog_items(id,business_id,kind,name,description,price,status)
-  values('20000000-0000-0000-0000-000000000013',v_business,'product','Blocked Sample','Contains restricted material.',1,'pending');
+  values('20000000-0000-0000-0000-000000000013',v_business,'product','Blocked Sample','مخدرات',1,'pending');
   select status,review_reason_code into v_status,v_reason_code
     from public.catalog_items where id='20000000-0000-0000-0000-000000000013';
   if v_status<>'rejected' or v_reason_code<>'prohibited_content' then

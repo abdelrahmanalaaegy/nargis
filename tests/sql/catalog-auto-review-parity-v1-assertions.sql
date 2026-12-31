@@ -39,9 +39,9 @@ begin
      or v_status<>'rejected' or v_reason_code<>'invalid_fields' then
     raise exception 'invalid-fields evaluator/trigger mismatch';
   end if;
-  v_expected:=nargis_private.evaluate_catalog_item_proposal_v1(v_business,'Parity Blocked','product','Contains restricted material.',1,null);
+  v_expected:=nargis_private.evaluate_catalog_item_proposal_v1(v_business,'Parity Blocked','product','مخدرات',1,null);
   insert into public.catalog_items(id,business_id,kind,name,description,price,status)
-  values('20000000-0000-0000-0000-000000000024',v_business,'product','Parity Blocked','Contains restricted material.',1,'pending');
+  values('20000000-0000-0000-0000-000000000024',v_business,'product','Parity Blocked','مخدرات',1,'pending');
   select status,review_reason_code into v_status,v_reason_code
     from public.catalog_items where id='20000000-0000-0000-0000-000000000024';
   if v_status is distinct from v_expected->>'decision'
@@ -51,7 +51,7 @@ begin
   end if;
   insert into public.catalog_items(id,business_id,kind,name,description,price,status)
   values('20000000-0000-0000-0000-000000000025',v_business,'product','Parity Update','Initially safe.',2,'pending');
-  update public.catalog_items set description='Updated content contains restricted material.'
+  update public.catalog_items set description='تم تعديل الوصف ليحتوي على مخدرات.'
     where id='20000000-0000-0000-0000-000000000025';
   select status,review_reason_code into v_status,v_reason_code
     from public.catalog_items where id='20000000-0000-0000-0000-000000000025';
