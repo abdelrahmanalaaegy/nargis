@@ -21,6 +21,8 @@ async function signalBootReady(page){await page.evaluate(()=>window.dispatchEven
 async function installMocks(context,role){
  await context.addInitScript(({role,userId,businessId,pngUrl})=>{
   localStorage.setItem('nargis-demo','false');
+  window.__NARGIS_TEST_DIAGNOSTICS__=true;
+  window.__nargisDirectoryPageCalls=[];
   if(role==='business')localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify({access_token:'local-photo-preview-token',refresh_token:'local-photo-preview-refresh',expires_at:Date.now()+3600000,user:{id:userId}}));
   window.__savedActivityPhotos=[];
   window.__savedDedicatedPhotos=[];
@@ -39,7 +41,16 @@ async function installMocks(context,role){
   window.__mockDirectoryPage=async()=>({state:'ready',items:[{id:businessId,name:'نشاط معاينة الصور',area:'النرجس',category:'متاجر',demo:false,publicPhone:null}],listings:[],posts:[],hasMore:false,demo:false});
   window.__mockDirectoryFilters=async()=>[];window.__mockDirectorySpecialties=async()=>[];window.__mockDirectorySelection=()=>null;
   window.__mockApprovedPhoto=async()=>({src:pngUrl,legacy:false});window.__mockRatings=async()=>({});window.__mockFavorites=async()=>({ids:[],signedOut:true});
-  defineMock('nargisDirectoryPage',()=>window.__mockDirectoryPage||realDirectoryPage,fn=>{realDirectoryPage=fn;});
+  defineMock('nargisDirectoryPage',()=>{
+    const fn=window.__mockDirectoryPage||realDirectoryPage;
+    if(typeof fn!=='function')return fn;
+    return async options=>{
+     const entry={phase:'called',options:{q:options?.q||'',cat:options?.cat||'',sort:options?.sort||'auto',page:options?.page||0,area:options?.area||'all'}};
+     window.__nargisDirectoryPageCalls.push(entry);
+     try{const result=await fn(options);entry.phase='resolved';entry.result={state:result?.state||null,items:Array.isArray(result?.items)?result.items.length:null,hasMore:result?.hasMore??null};return result;}
+     catch(error){entry.phase='rejected';entry.error=String(error?.stack||error);throw error;}
+    };
+   },fn=>{realDirectoryPage=fn;});
   defineMock('nargisDirectoryFilters',()=>window.__mockDirectoryFilters||realDirectoryFilters,fn=>{realDirectoryFilters=fn;});
   defineMock('nargisDirectorySpecialties',()=>window.__mockDirectorySpecialties||realDirectorySpecialties,fn=>{realDirectorySpecialties=fn;});
   defineMock('nargisDirectorySelection',()=>window.__mockDirectorySelection||realDirectorySelection,fn=>{realDirectorySelection=fn;});
@@ -52,6 +63,24 @@ async function installMocks(context,role){
  },{role,userId,businessId,pngUrl});
 }
 function assertNoPhotoWrites(attempts){assert.ok(attempts.every(item=>!item.path.includes('/rest/v1/entity_photos')),'activity photo uploads must stay mocked and never reach Supabase');}
+async function collectResidentDiagnostics(page,stage,consoleErrors,requestFailures){
+ const state=await page.evaluate(()=>({
+  shell:window.__nargisResidentShellDiagnostics||null,
+  role:document.body.dataset.appRole||null,
+  bodyAttributes:{booting:document.body.hasAttribute('data-booting'),reactShellReady:document.body.hasAttribute('data-react-shell-ready')},
+  hash:location.hash,
+  directoryPageType:typeof window.nargisDirectoryPage,
+  directoryCalls:window.__nargisDirectoryPageCalls||[],
+  directoryMounted:!!document.querySelector('.resident-directory'),
+  directoryText:(document.querySelector('.resident-directory')?.innerText||'').slice(0,1200),
+  routeStageText:(document.querySelector('.resident-route-stage')?.innerText||'').slice(0,600),
+  resultGridCount:document.querySelectorAll('.resident-directory .directory-result-grid').length,
+  cardCount:document.querySelectorAll('.resident-directory .resident-business-card').length,
+  discoveryResources:performance.getEntriesByType('resource').map(x=>x.name).filter(x=>/resident-discovery-v2|resident-directory-workspace/.test(x))
+ }));
+ return {stage,state,consoleErrors:[...consoleErrors],requestFailures:[...requestFailures]};
+}
+
 async function interceptSupabase(page){
  const blocked=[];
  page.on('request',request=>{const url=new URL(request.url());if(url.hostname===supabaseHost&&!['GET','OPTIONS'].includes(request.method()))blocked.push({method:request.method(),path:url.pathname});});
@@ -137,10 +166,20 @@ async function interceptSupabase(page){
   const cardContext=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   await installMocks(cardContext,'resident');
   const cardPage=await cardContext.newPage(),cardBlocked=await interceptSupabase(cardPage);
+   const cardConsoleErrors=[],cardRequestFailures=[];
+   cardPage.on('pageerror',error=>cardConsoleErrors.push(String(error?.stack||error)));
+   cardPage.on('console',message=>{if(message.type()==='error')cardConsoleErrors.push(message.text());});
+   cardPage.on('requestfailed',request=>cardRequestFailures.push({url:request.url(),failure:request.failure()?.errorText||'unknown'}));
   await cardPage.goto(origin+'/index.html#directory-ui',{waitUntil:'domcontentloaded',timeout:60000});
   await cardPage.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:15000});
   await signalBootReady(cardPage);
-  await cardPage.waitForSelector('.resident-business-card .resident-business-photo',{timeout:20000});
+  try{
+    await cardPage.waitForSelector('.resident-business-card .resident-business-photo',{timeout:20000});
+   }catch(error){
+    const diagnostics=await collectResidentDiagnostics(cardPage,'activity-card-before-photo-selector',cardConsoleErrors,cardRequestFailures);
+    process.stderr.write('ACTIVITY CARD DIAGNOSTICS '+JSON.stringify(diagnostics)+'\\n');
+    throw error;
+   }
   const cardBox=await cardPage.locator('.lock-card-cover').first().boundingBox();
   assert.ok(Math.abs(cardBox.width/cardBox.height-1)<.03,'resident listing card photo must be square');
   await cardPage.screenshot({path:path.join(output,'activity-photo-card-live-390x844.png'),fullPage:true});
