@@ -46,7 +46,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
       - name: Verify isolated PostgreSQL 17
-        run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17\\.'
+        run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17'
       - name: Build disposable NARGIS schema and fixtures
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/unified-moderation-v1-fixture.sql
       - name: Apply unified moderation migration twice
