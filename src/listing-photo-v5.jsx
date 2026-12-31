@@ -28,7 +28,7 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
   if(!id||!ref.current||typeof window.nargisListingPhotoV5!=='function'){setPhoto({key,src:''});setResolved(true);return;}
   const controller=new AbortController();
   const load=()=>{const requestEpoch=listingPhotoCacheEpoch;window.nargisListingPhotoV5(kind,id,owner,{signal:controller.signal}).then(async row=>{
-   const value=row?.src||'';if(value&&loading!=='eager'){const image=new Image();image.src=value;try{await image.decode();}catch{}}
+   const value=row?.src||'';if(value){const image=new Image();image.src=value;try{await image.decode();}catch{}}
    if(!controller.signal.aborted&&requestEpoch===listingPhotoCacheEpoch){rememberListingPhoto(key,value);setPhoto({key,src:value});setResolved(true);}
   }).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED'){setPhoto({key,src:''});setResolved(true);}});};
   if(loading==='eager'){load();return()=>controller.abort();}
