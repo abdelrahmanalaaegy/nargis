@@ -380,7 +380,15 @@ begin
         description=coalesce(s.proposed_data->>'description',description),
         price=case when s.proposed_data ? 'price' then nullif(s.proposed_data->>'price','')::numeric else price end,
         available=case when s.proposed_data ? 'available' then (s.proposed_data->>'available')::boolean else available end,
-        status=case when p_auto_approval then 'pending' else 'approved' end,
+        status=case
+          when not p_auto_approval then 'approved'
+          when (s.proposed_data ? 'name' and s.proposed_data->>'name' is distinct from name)
+            or (s.proposed_data ? 'kind' and s.proposed_data->>'kind' is distinct from kind)
+            or (s.proposed_data ? 'description' and s.proposed_data->>'description' is distinct from description)
+            or (s.proposed_data ? 'price' and nullif(s.proposed_data->>'price','')::numeric is distinct from price)
+          then 'pending'
+          else status
+        end,
         review_reason=case when p_auto_approval then review_reason else null end,
         review_reason_code=case when p_auto_approval then review_reason_code else null end,
         review_engine_version=case when p_auto_approval then review_engine_version else 'catalog-rules-v1' end,
