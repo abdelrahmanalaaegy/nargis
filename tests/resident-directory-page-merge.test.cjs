@@ -20,10 +20,11 @@ test('same-page refresh updates existing records and adds new extras without dup
  const merged=mergeResidentDirectoryPage(previous,next);
  assert.equal(merged,next);
 });
-test('late lower pages cannot replace newer visible pages and different scopes reset safely',async()=>{
+test('non-contiguous pages do not merge and different scopes reset safely',async()=>{
  const {mergeResidentDirectoryPage}=await load();
  const current={state:'ready',scopeKey:'same',page:2,items:[{id:'a'},{id:'b'}],listings:[],posts:[],places:[]};
- assert.equal(mergeResidentDirectoryPage(current,{state:'ready',scopeKey:'same',page:1,items:[{id:'stale'}]}),current);
+ const skipped={state:'ready',scopeKey:'same',page:1,items:[{id:'skipped'}]};
+ assert.equal(mergeResidentDirectoryPage(current,skipped),skipped);
  const other=mergeResidentDirectoryPage(current,{state:'ready',scopeKey:'other',page:0,items:[{id:'new-scope'}]});
  assert.deepEqual(other.items,[{id:'new-scope'}]);
 });

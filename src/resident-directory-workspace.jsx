@@ -97,9 +97,11 @@ export function createResidentDirectory(shared) {
             const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
-              setResult(old=>old.state==='ready'&&old.scopeKey===scopeKey
+              setResult(old=>old.state==='ready'&&old.requestKey===requestKey
                 ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
-                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page,errorMessage});
+                :old.state==='ready'&&old.scopeKey===scopeKey
+                  ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
+                  :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page,errorMessage});
             });
             window.nargisRefreshError?.();
           }
