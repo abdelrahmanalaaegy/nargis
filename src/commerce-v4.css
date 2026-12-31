@@ -357,6 +357,9 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
  object-fit:contain!important;object-position:center center!important;margin:0!important;
 }
 .shell .resident-square-media>.resident-store-photo-fallback{display:grid!important;place-items:center!important;gap:8px}
+.shell .resident-square-media>.resident-store-photo-pending,.shell .resident-business-photo-pending{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;background:linear-gradient(100deg,#f1f5f9 25%,#e8edf3 40%,#f1f5f9 65%)!important;background-size:220% 100%!important;animation:resident-photo-shimmer 1.2s ease-in-out infinite}
+.shell .resident-business-photo-pending.is-error,.shell .resident-store-photo-pending.is-error{background:#f1f5f9!important;animation:none}
+@keyframes resident-photo-shimmer{to{background-position-x:-220%}}
 .shell .resident-square-media>.listing-photo-pending{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;background:transparent!important}
 .shell .resident-square-media>.listing-photo-label{position:relative;z-index:2}
 .shell .resident-business-photo-frame>.resident-business-photo-image{opacity:1!important}
