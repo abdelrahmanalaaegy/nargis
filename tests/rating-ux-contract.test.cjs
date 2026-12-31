@@ -84,7 +84,7 @@ test('resident cards distinguish rating loading and failure from a new unrated b
  assert.match(shared,/ratingState='ready'/);
  assert.match(shared,/<RatingStars rating=\{rating\} reserve state=\{ratingState\}\/>/);
  assert.match(directory,/ratingState=\{ratingFeed\.loadingIds\.includes\(String\(row\.id\)\)\?'loading':ratingFeed\.errorIds\.includes\(String\(row\.id\)\)\?'error':'ready'\}/);
- assert.match(home,/ratingState=\{ratingFeed\.loadingIds\.includes\(String\(row\.id\)\)\?'loading':ratingFeed\.errorIds\.includes\(String\(row\.id\)\)\?'error':'ready'\}/);
+ assert.match(home,/ratingState=\{ratingFeed\.loading\?'loading':ratingFeed\.error\?'error':'ready'\}/);
 });
 test('rating writes use targeted invalidation rather than broad request-cache clearing',()=>{
  assert.match(backend,/nargisShouldInvalidateRequestCaches\(path\).*submit_business_rating.*reply_business_rating.*moderate_business_rating/);
