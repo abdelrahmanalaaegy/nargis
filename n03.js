@@ -108,7 +108,8 @@ function smartSearchRankV51(rows,q,fields=['name','description']){
   const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' ');
   let score=0;
   if(query&&values.some(value=>value===query))score+=120;
-  else if(query&&values.some(value=>value.startsWith(query)))score+=90;
+  else if(query&&rowTokens.includes(query))score+=110;
+  else if(query&&values.some(value=>value.startsWith(query)))score+=80;
   else if(query&&joined.includes(query))score+=65;
   const rowTokens=joined.split(' ').filter(Boolean);
   for(const token of tokens){
