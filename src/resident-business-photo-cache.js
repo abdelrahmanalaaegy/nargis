@@ -1,4 +1,4 @@
-const cache=new Map(),ttlMs=30000,maxEntries=80;
+const cache=new Map(),ttlMs=120000,maxEntries=80;
 function readEntry(id){
  const key=String(id||''),entry=cache.get(key);
  if(!entry)return {hit:false,photo:null};
