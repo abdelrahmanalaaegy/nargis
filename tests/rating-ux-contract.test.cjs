@@ -97,6 +97,26 @@ test('activity detail keeps thumbnail and cover distinct and reserves loading la
  assert.match(cache,/result\.business=\{\.\.\.\(base\.business\|\|\{\}\),\.\.\.\(next\.business\|\|\{\}\)\}/);
  assert.match(css,/directory-refresh-status-overlay\{position:fixed/);
 });
+test('detail cover cache waits for image decode before marking a cover reusable',()=>{
+ const cache=fs.readFileSync('src/resident-store-card-cache.js','utf8');
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(cache,/decodeImage\(result\.photoCover\)/);
+ assert.match(store,/photoState:'loading'/);
+ assert.match(store,/residentStoreCoverCache\.remember\(id,data\)\.then/);
+});
+test('detail contact actions remain above the expandable description',()=>{
+ const store=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.ok(store.indexOf('className="resident-store-actions"')<store.indexOf('className={\'resident-store-description\''));
+ assert.match(store,/descriptionExpanded\?'عرض أقل':'عرض المزيد'/);
+});
+test('route loading and pending listing photos use neutral skeletons',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ const styles=fs.readFileSync('src/styles.css','utf8');
+ const photos=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
+ assert.match(main,/nargis-route-loading__hero/);
+ assert.match(styles,/nargis-route-loading__actions/);
+ assert.match(photos,/<span className="listing-photo-pending" aria-hidden="true"\/>/);
+});
 test('eager listing photos are decoded before display',()=>{
  const listingPhoto=fs.readFileSync('src/listing-photo-v5.jsx','utf8');
  assert.match(listingPhoto,/if\(value\)\{const image=new Image\(\);image\.src=value;try\{await image\.decode\(\);\}catch\{\}\}/);

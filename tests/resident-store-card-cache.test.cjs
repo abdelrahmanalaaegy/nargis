@@ -67,15 +67,16 @@ test('confirmed missing detail cover falls back to the cached card thumbnail',as
 
 test('detail cover cache restores the resolved cover and caches confirmed empty states',async()=>{
  const {createResidentStoreCoverCache,mergeResidentStoreResult}=await import('../src/resident-store-card-cache.js');
- const cache=createResidentStoreCoverCache({maxEntries:2});
+ let decoded=0;const cache=createResidentStoreCoverCache({maxEntries:2,decodeImage:async()=>{decoded++;}});
  const snapshot={state:'partial',business:{id:'b1',name:'نشاط'},photoCover:null,photoCard:'data:image/jpeg;base64,THUMB',photoState:'loading',extrasState:'loading'};
  const loaded=mergeResidentStoreResult(snapshot,{state:'ready',business:{id:'b1',name:'نشاط'},photoCover:'data:image/jpeg;base64,COVER',photoState:'ready',extrasState:'ready'});
- cache.remember('b1',loaded);
+ await cache.remember('b1',loaded);
+ assert.equal(decoded,1);
  assert.equal(cache.read('b1').photoCover,'data:image/jpeg;base64,COVER');
  assert.equal(cache.read('b1').photoState,'ready');
  const empty=mergeResidentStoreResult(snapshot,{state:'ready',business:{id:'b1',name:'نشاط'},photoCover:null,photoCard:'data:image/jpeg;base64,THUMB',extrasState:'ready'});
  assert.equal(empty.photoState,'empty');
- cache.remember('b1',empty);
+ await cache.remember('b1',empty);
  assert.equal(cache.read('b1').photoState,'empty');
  assert.equal(cache.read('b1').photoCard,'data:image/jpeg;base64,THUMB');
  cache.remember('b2',{photoCover:'cover-2',extrasState:'ready'});

@@ -126,17 +126,38 @@ export function mergeResidentStoreCardSnapshot(previous,snapshot){
  };
 }
 
-export function createResidentStoreCoverCache({maxEntries=60}={}){
- const entries=new Map();
+export function createResidentStoreCoverCache({maxEntries=60,decodeImage=decodeResidentStoreCoverImage}={}){
+ const entries=new Map(),pending=new Map();
  const read=id=>entries.get(String(id||''))||null;
  const remember=(id,result)=>{
-  if(!id||!result||typeof result!=='object')return read(id);
+  if(!id||!result||typeof result!=='object')return Promise.resolve(read(id));
   const photoState=result.photoCover?'ready':(result.photoState==='empty'||result.extrasState==='ready'?'empty':result.photoState==='error'||result.extrasState==='error'?'error':'loading');
-  if(photoState==='loading')return read(id);
-  const key=String(id),entry={photoCover:result.photoCover||null,photoCoverLegacy:!!result.photoCoverLegacy,photoCard:result.photoCard||null,photoCardLegacy:!!result.photoCardLegacy,photoState};
+  if(photoState==='loading')return Promise.resolve(read(id));
+  const key=String(id);
+  if(photoState==='ready'){
+   const existing=read(key);
+   if(existing?.photoCover===result.photoCover&&existing.photoCoverLegacy===!!result.photoCoverLegacy)return Promise.resolve(existing);
+   if(pending.has(key))return pending.get(key);
+   const task=Promise.resolve().then(()=>decodeImage(result.photoCover)).then(()=>{
+    const entry={photoCover:result.photoCover,photoCoverLegacy:!!result.photoCoverLegacy,photoCard:result.photoCard||null,photoCardLegacy:!!result.photoCardLegacy,photoState:'ready'};
+    entries.delete(key);entries.set(key,entry);
+    while(entries.size>Math.max(1,maxEntries))entries.delete(entries.keys().next().value);
+    return entry;
+   }).finally(()=>pending.delete(key));
+   pending.set(key,task);return task;
+  }
+  const entry={photoCover:null,photoCoverLegacy:false,photoCard:result.photoCard||null,photoCardLegacy:!!result.photoCardLegacy,photoState};
   entries.delete(key);entries.set(key,entry);
   while(entries.size>Math.max(1,maxEntries))entries.delete(entries.keys().next().value);
-  return entry;
+  return Promise.resolve(entry);
  };
- return {read,remember,clear:()=>entries.clear(),size:()=>entries.size};
+ return {read,remember,clear:()=>{entries.clear();pending.clear();},size:()=>entries.size};
+}
+function decodeResidentStoreCoverImage(src){
+ if(!src||typeof Image==='undefined')return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new Error('Cover image failed to load'));image.src=src;
+  if(typeof image.decode==='function')image.decode().then(resolve,reject);
+  else if(image.complete&&image.naturalWidth>0)resolve();
+ });
 }
