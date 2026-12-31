@@ -20,16 +20,23 @@ import './smart-navigation.css';
 import './commerce-v4.css';
 if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
 class RouteChunkBoundary extends React.Component {
-  constructor(props){super(props);this.state={failed:false};}
+  constructor(props){super(props);this.state={failed:false,diagnostic:null};}
   static getDerivedStateFromError(){return {failed:true};}
   componentDidCatch(error,info){
     const message=String(error?.message||error||'Unknown route render error').slice(0,320);
     const componentStack=String(info?.componentStack||'').slice(0,1800);
     const errorStack=String(error?.stack||'').slice(0,1800);
-    try{window.nargisRecordStartupDiagnostic?.('route-chunk-error',{message,componentStack,errorStack});}
+    let recorded=null;
+    try{recorded=window.nargisRecordStartupDiagnostic?.('route-chunk-error',{message,componentStack,errorStack})||null;}
     catch{}
+    const diagnostic=recorded&&typeof recorded==='object'?{
+      message:String(recorded.message||'').slice(0,320),
+      componentStack:String(recorded.componentStack||'').slice(0,1800),
+      errorStack:String(recorded.errorStack||'').slice(0,1800)
+    }:null;
+    this.setState({diagnostic});
   }
-  render(){return this.state.failed?<main className="smart-page"><section className="resident-empty"><h2>تعذر تحميل الصفحة</h2><p>تحقق من الاتصال ثم حاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>location.reload()}>إعادة المحاولة</button></section></main>:this.props.children;}
+  render(){return this.state.failed?<main className="smart-page"><section className="resident-empty"><h2>تعذر تحميل الصفحة</h2><p>تحقق من الاتصال ثم حاول مرة أخرى.</p>{this.state.diagnostic?<details className="resident-diagnostic-details"><summary>تفاصيل الخطأ لإرسالها للدعم</summary><p>تم إخفاء بيانات الاتصال والمعلومات الشخصية قدر الإمكان.</p><pre dir="ltr" style={{maxHeight:240,overflowY:'auto',whiteSpace:'pre-wrap',overflowWrap:'anywhere',textAlign:'left',fontSize:12,padding:12,borderRadius:8,background:'#F1F5F9',color:'#0F172A'}}>{JSON.stringify(this.state.diagnostic,null,2)}</pre></details>:<p>لم نتمكن من عرض تفاصيل التشخيص على هذا الجهاز.</p>}<button className="btn secondary" type="button" onClick={()=>location.reload()}>إعادة المحاولة</button></section></main>:this.props.children;}
 }
 function LazyRoute({children}){return <RouteChunkBoundary><React.Suspense fallback={<main className="nargis-route-loading" aria-busy="true"><span className="nargis-route-loading__flower" aria-hidden="true"/></main>}>{children}</React.Suspense></RouteChunkBoundary>;}
 installNavigation();
