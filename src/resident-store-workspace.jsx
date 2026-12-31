@@ -5,7 +5,8 @@ import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
 import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard,subscribeResidentStoreCard} from './resident-catalog-shared.jsx';
-import {resolveResidentStoreRouteResult,mergeResidentStoreResult,mergeResidentStoreCardSnapshot} from './resident-store-card-cache.js';
+import {mergeResidentStoreResult} from './resident-store-card-cache.js';
+import {useResidentStoreCardSnapshot} from './use-resident-store-card-snapshot.js';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
 
@@ -52,30 +53,9 @@ export function createResidentStore(shared) {
     const id=(()=>{try{return decodeURIComponent(parts[1]||'');}catch{return '__invalid__';}})();
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
-    const cardSummary=getResidentStoreCard(id);
-    const [resultState,setResultState]=useState(()=>({id,result:residentStoreCardSnapshot(cardSummary)||{state:'loading'}}));
-    const currentRouteIdRef=useRef(id);currentRouteIdRef.current=id;
-    const result=resolveResidentStoreRouteResult(resultState,id,residentStoreCardSnapshot(cardSummary));
-    const setResult=next=>setResultState(previous=>{
-      if(currentRouteIdRef.current!==id)return previous;
-      const current=previous.id===id?previous.result:residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'};
-      const value=typeof next==='function'?next(current):mergeResidentStoreResult(current,next);
-      return {id,result:value};
-    });
-    useEffect(()=>{
-      const refreshSnapshot=()=>{
-        const snapshot=residentStoreCardSnapshot(getResidentStoreCard(id));
-        if(!snapshot)return;
-        setResultState(previous=>{
-          if(currentRouteIdRef.current!==id)return previous;
-          const current=previous.id===id?previous.result:{state:'loading'};
-          return {id,result:mergeResidentStoreCardSnapshot(current,snapshot)};
-        });
-      };
-      const unsubscribe=subscribeResidentStoreCard(id,refreshSnapshot);
-      refreshSnapshot();
-      return unsubscribe;
-    },[id]);
+    const getSnapshot=storeId=>residentStoreCardSnapshot(getResidentStoreCard(storeId));
+    const [result,setSnapshotResult]=useResidentStoreCardSnapshot(id,{getSnapshot,subscribe:subscribeResidentStoreCard});
+    const setResult=next=>setSnapshotResult(previous=>typeof next==='function'?next(previous):mergeResidentStoreResult(previous,next));
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
