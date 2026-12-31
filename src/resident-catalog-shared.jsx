@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {createResidentStoreCardCache,shouldInvalidateResidentStoreCardCache} from './resident-store-card-cache.js';
 
 export const homeCategories=[
   ['food','مطاعم وأكل','food'],['grocery','بقالة وأكل','grocery'],['health','دكاترة وصيدليات','health'],['beauty','كوافير وتجميل','beauty'],['services','صنايعية وصيانة','services'],['home_services','خدمات للبيت','home_services'],['shops','محلات ومنتجات','shops'],['homebiz','شغل من البيت','homebiz'],['delivery','توصيل ونقل','delivery'],['car_services','خدمات العربيات','car_services'],['education','تعليم وحضانات','education'],['games','رياضة وخروجات','games']
@@ -40,30 +41,18 @@ export function useResidentFavoriteState(rows,active,ready,demo) {
 }
 
 
-const residentStoreCardCache=new Map();
-const RESIDENT_STORE_CARD_CACHE_TTL_MS=120000,RESIDENT_STORE_CARD_CACHE_MAX=32;
-export function rememberResidentStoreCard(row){
- if(!row||row.demo||!row.id)return;
- const photo=window.nargisCachedApprovedBusinessPhoto?.(String(row.id))||null;
- const value={id:String(row.id),name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo};
- residentStoreCardCache.delete(value.id);residentStoreCardCache.set(value.id,{value,at:Date.now()});
- while(residentStoreCardCache.size>RESIDENT_STORE_CARD_CACHE_MAX)residentStoreCardCache.delete(residentStoreCardCache.keys().next().value);
-}
-export function getResidentStoreCard(id){
- const key=String(id||''),entry=residentStoreCardCache.get(key);if(!entry)return null;
- if(Date.now()-entry.at>=RESIDENT_STORE_CARD_CACHE_TTL_MS){residentStoreCardCache.delete(key);return null;}
- residentStoreCardCache.delete(key);residentStoreCardCache.set(key,entry);return entry.value;
-}
+const residentStoreCardCache=createResidentStoreCardCache({loadPhoto:id=>typeof window.nargisApprovedBusinessPhoto==='function'?window.nargisApprovedBusinessPhoto(id):Promise.resolve('')});
+export function rememberResidentStoreCard(row){return residentStoreCardCache.remember(row);}
+export function getResidentStoreCard(id){return residentStoreCardCache.get(id);}
 if(typeof window!=='undefined')window.nargisGetResidentStoreCard=getResidentStoreCard;
 function clearResidentStoreCardCache(event){
- const endpoint=String(event?.detail?.endpoint||'').split('?')[0];
- if(endpoint&&!['/rest/v1/businesses','/rest/v1/entity_photos'].includes(endpoint))return;
- residentStoreCardCache.clear();
+ const endpoint=event?.detail?.endpoint;
+ if(shouldInvalidateResidentStoreCardCache(endpoint))residentStoreCardCache.clear();
 }
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-data-cache-invalidated',clearResidentStoreCardCache);
- window.addEventListener('nargis-auth-changed',clearResidentStoreCardCache);
- window.addEventListener('nargis-demo-change',clearResidentStoreCardCache);
+ window.addEventListener('nargis-auth-changed',()=>residentStoreCardCache.clear());
+ window.addEventListener('nargis-demo-change',()=>residentStoreCardCache.clear());
 }
 
 export function ResidentApprovedBusinessCard({row,index,rating,ratingState='ready',Icon,ApprovedBusinessPhoto,RatingStars,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {

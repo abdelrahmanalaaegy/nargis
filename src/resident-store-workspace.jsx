@@ -5,6 +5,7 @@ import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
 import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard} from './resident-catalog-shared.jsx';
+import {resolveResidentStoreRouteResult,mergeResidentStoreResult} from './resident-store-card-cache.js';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
 
@@ -22,8 +23,8 @@ function visibleBusinessSocialLinks(value){
 }
 function residentStoreCardSnapshot(card){
  if(!card)return null;
- const photo=card.photo||null,primary=photo?.card?.src?photo.card:photo;
- return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.cover?.src||primary?.src||null,photoCoverLegacy:!!(photo?.cover?.legacy??primary?.legacy),extrasState:'loading'};
+ const photo=card.photo||null;
+ return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:photo?.src||null,photoCoverLegacy:false,extrasState:'loading'};
 }
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
@@ -52,7 +53,15 @@ export function createResidentStore(shared) {
     const itemPage=Number.isSafeInteger(Number(parts[2]))&&Number(parts[2])>=0?Math.min(Number(parts[2]),10000):0;
     const offerPage=Number.isSafeInteger(Number(parts[3]))&&Number(parts[3])>=0?Math.min(Number(parts[3]),10000):0;
     const cardSummary=getResidentStoreCard(id);
-    const [result,setResult]=useState(()=>residentStoreCardSnapshot(cardSummary)||{state:'loading'});
+    const [resultState,setResultState]=useState(()=>({id,result:residentStoreCardSnapshot(cardSummary)||{state:'loading'}}));
+    const currentRouteIdRef=useRef(id);currentRouteIdRef.current=id;
+    const result=resolveResidentStoreRouteResult(resultState,id,residentStoreCardSnapshot(cardSummary));
+    const setResult=next=>setResultState(previous=>{
+      if(currentRouteIdRef.current!==id)return previous;
+      const current=previous.id===id?previous.result:residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'};
+      const value=typeof next==='function'?next(current):next;
+      return {id,result:value};
+    });
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
@@ -70,18 +79,18 @@ export function createResidentStore(shared) {
       let cancelled=false;const controller=new AbortController();setResult(residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{
         if(cancelled)return;
-        setResult(data);
+        setResult(old=>mergeResidentStoreResult(old,data));
         if(data.state!=='ready')return;
         window.nargisRecordStoreInteraction?.(id,'view');
         if(typeof data.loadExtras!=='function'){setResult(old=>({...old,extrasState:'error'}));return;}
         data.loadExtras({signal:controller.signal}).then(extras=>{
           if(cancelled)return;
-          setResult(old=>old.state==='ready'&&old.business?.id===id?{...old,...extras,photoCard:extras.photoCard||old.photoCard||null,photoCardLegacy:extras.photoCard?extras.photoCardLegacy:!!old.photoCardLegacy,photoCover:extras.photoCover||old.photoCover||null,photoCoverLegacy:extras.photoCover?extras.photoCoverLegacy:!!old.photoCoverLegacy,availabilityText:extras.availabilityText||old.availabilityText||''}:old);
+          setResult(old=>old.business?.id===id?{...mergeResidentStoreResult(old,extras),extrasState:extras.extrasState||'ready',availabilityText:extras.availabilityText||old.availabilityText||''}:old);
           if(extras.items?.length||extras.offers?.length)window.nargisRecordStoreInteraction?.(id,'catalog');
         }).catch(error=>{
-          if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>old.state==='ready'?{...old,extrasState:'error'}:old);
+          if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['ready','partial'].includes(old.state)?{...old,extrasState:'error'}:old);
         });
-      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>old.state==='partial'?{...old,refreshError:true}:{state:'error'});});
+      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['partial','ready'].includes(old.state)?{...old,refreshError:true}:{state:'error'});});
       return()=>{cancelled=true;controller.abort();};
     },[active,ready,id,itemPage,offerPage,retry]);
     useEffect(()=>{
