@@ -201,6 +201,15 @@ function AppShell({entryRole}={}) {
   const [legacyReady,setLegacyReady]=useState(false);
   const [residentStylesReady,setResidentStylesReady]=useState(()=>role!=='resident');
   const [residentDiscoveryStylesReady,setResidentDiscoveryStylesReady]=useState(false);
+  useEffect(()=>{
+    if(window.__NARGIS_TEST_DIAGNOSTICS__!==true)return;
+    window.__nargisResidentShellDiagnostics={
+      role,routeHash,legacyReady,residentStylesReady,residentDiscoveryStylesReady,
+      reactShellReady:document.body.hasAttribute('data-react-shell-ready'),
+      booting:document.body.hasAttribute('data-booting'),
+      directoryPageType:typeof window.nargisDirectoryPage
+    };
+  },[role,routeHash,legacyReady,residentStylesReady,residentDiscoveryStylesReady]);
   const [installSlot,setInstallSlot]=useState(null);
   const [pullRefreshing,setPullRefreshing]=useState(false);
   const [pullMessage,setPullMessage]=useState('');
