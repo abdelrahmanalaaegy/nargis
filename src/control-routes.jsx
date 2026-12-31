@@ -7,8 +7,7 @@ export function createControlRoutes(shared) {
   const {applications,referenceArt,Icon,ContentSkeleton,LazyRoute}=shared;
 const controlLinks=[
   ['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],
-  ['#moderate/catalog_items/all/0','المنتجات والمنيو','package',['catalog_items']],
-  ['#moderate/offers/all/0','العروض','tag',['offers']],
+  ['#unified-moderation','مراجعة البيانات والصور','clipboard-check',['moderation_submissions_v1']],
   ['#moderate/community_posts/all/0','المنشورات','message-square',['community_posts']],
   ['#moderate/request_replies/all/0','ردود مين عنده؟','messages-square',['request_replies']],
   ['#moderate/business_verifications/pending/0','طلبات التوثيق','shield-check',['business_verifications']],
@@ -22,6 +21,7 @@ const controlLinks=[
   let homePromise;
   const loadHome=()=>homePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
   const ControlHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
+  const UnifiedModeration=React.lazy(()=>import('./unified-moderation-admin.jsx'));
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
   const AdminImportantPlaces=React.lazy(()=>import('./important-places.jsx').then(m=>({default:m.AdminImportantPlaces})));
   const BusinessRecommendationsAdmin=React.lazy(()=>import('./business-recommendations-admin.jsx'));
@@ -34,6 +34,7 @@ const controlLinks=[
   const MerchantTermsAdmin=React.lazy(()=>import('./merchant-terms-admin.jsx'));
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
+      {routeHash==='#unified-moderation'&&<LazyRoute key={routeHash}><UnifiedModeration ready={legacyReady}/></LazyRoute>}
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {routeHash==='#important-places-admin'&&<LazyRoute key={routeHash}><AdminImportantPlaces ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {routeHash==='#business-recommendations-admin'&&<LazyRoute key={routeHash}><BusinessRecommendationsAdmin ready={legacyReady}/></LazyRoute>}
