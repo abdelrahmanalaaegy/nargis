@@ -22,17 +22,14 @@ test('cover and search image inputs are part of the business create/edit form',(
  assert.match(api,/photo_kind:'in\.\(card,cover\)'/);
 });
 
-test('activity photos are sent to admin review while ordinary activity edits preserve their publication rules',()=>{
- assert.match(api,/for\(const kind of \['cover','card'\]\)/);
- assert.match(api,/body:existingPhoto\?\{image_b64,status:'pending',review_reason:null\}:\{business_id:savedBusiness\.id,photo_kind:kind,image_b64,status:'pending'\}/);
- const photoSave=api.slice(api.indexOf('// Activity photos are submitted'),api.indexOf('if(selected.length)'));
- assert.match(photoSave,/select:'id,status,created_at'[\s\S]*?created_at:'eq.'\+existingPhoto\.created_at/);
- assert.doesNotMatch(photoSave,/review_revision/);
- assert.match(photoSave,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
- assert.ok(api.includes("String(form.original_name||'').trim()===payload.name"));
- const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));
- assert.match(save,/body:editing\?\(\{\.\.\.payload/);
- assert.match(save,/form\.original_name[\s\S]*?status:'pending'/);
+test('activity data and both photo kinds enter the same moderation submission',()=>{
+ const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisMerchantTermsStatus'));
+ assert.match(save,/for\(const kind of \['cover','card'\]\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(api,/p_proposed_data:proposedData,p_proposed_photos:normalized/);
+ assert.doesNotMatch(save,/api\.rest\('entity_photos'/);
+ assert.doesNotMatch(save,/api\.rest\('businesses'.*method:/s);
+ assert.match(form,/photos\}\);/);
 });
 
 test('business management keeps photo upload separate while the dedicated photo route remains mounted',()=>{
