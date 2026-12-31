@@ -50,11 +50,11 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
    if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.abort();
    return route.continue();
   });
-  await page.goto(origin+'/control.html',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.goto(origin+'/control.html#unified-moderation',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>document.body.hasAttribute('data-react-shell-ready'),null,{timeout:20000});
   await page.waitForFunction(()=>document.body.dataset.appRole==='control',null,{timeout:15000});
   await page.waitForFunction(()=>typeof window.nargisAdminModerationQueueV1==='function',null,{timeout:15000});
-  await page.evaluate(()=>{location.hash='#unified-moderation';});
+  await page.waitForFunction(()=>location.hash==='#unified-moderation',null,{timeout:10000});
   await page.locator('.unified-moderation-admin').waitFor({state:'visible',timeout:30000}).catch(async error=>{throw new Error('Unified admin route did not render. body='+String(await page.locator('body').innerText()).slice(0,1800)+'; pageErrors='+errors.join('; ')+'; cause='+error.message);});
   assert.equal(await page.locator('.unified-moderation-card').count(),2,'one card must represent each pending unified submission');
   const first=page.locator('.unified-moderation-card').filter({hasText:'نشاط موحد للاختبار'});
