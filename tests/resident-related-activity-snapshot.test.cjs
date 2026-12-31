@@ -17,7 +17,8 @@ test('cache expires at its TTL and enforces the maximum entry count',async()=>{
  let now=1000;const cache=createResidentStoreCardCache({now:()=>now});
  for(let i=0;i<33;i++)cache.remember({id:String(i),name:'Activity '+i});
  assert.equal(cache.size(),32);assert.equal(cache.get('0'),null);assert.equal(cache.get('32').name,'Activity 32');
- now+=599999;assert.equal(cache.get('32').name,'Activity 32');\n now+=1;assert.equal(cache.get('32'),null);
+ now+=599999;assert.equal(cache.get('32').name,'Activity 32');
+ now+=1;assert.equal(cache.get('32'),null);
 });
 
 test('cache invalidation targets business and approved-photo changes, plus global events',async()=>{
