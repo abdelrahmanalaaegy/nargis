@@ -102,7 +102,7 @@ test('saving a new product keeps the form ready for the next product and preserv
   assert.match(source, /أضف المنتج التالي مباشرة/);
   assert.match(source, /productPhotoFile/);
   assert.match(source, /prepareSquareListingPhoto\(productPhotoFile\)/);
-  assert.match(source, /nargisSaveListingPhotoV5\('product',saved\.id,preparedPhoto\)/);
+  assert.match(source, /nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
   assert.doesNotMatch(source, /ListingPhotoEditor key=\{\'saved-\'\+savedItemId\}/);
 });
 test('activity tabs and controls retain spacing on narrow screens', () => {
