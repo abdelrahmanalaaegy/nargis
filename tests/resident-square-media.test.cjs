@@ -5,7 +5,7 @@ const fs=require('node:fs');
 test('resident business, product, offer and store photos use the shared square media frame',()=>{
  const main=fs.readFileSync('src/main.jsx','utf8'),listing=fs.readFileSync('src/listing-photo-v5.jsx','utf8'),store=fs.readFileSync('src/resident-store-workspace.jsx','utf8'),css=fs.readFileSync('src/commerce-v4.css','utf8');
  assert.match(main,/ResidentSquareMedia ref=\{card\}/);
- assert.match(main,/setResidentPhoto\\(\\{id:businessId,status:'ready',value\\}\\)/);
+ assert.match(main,/setResidentPhoto\(\{id:businessId,status:'ready',value\}\)/);
  assert.match(listing,/return <ResidentSquareMedia/);
  assert.match(store,/<ResidentSquareMedia className="resident-store-photo-stack">/);
  assert.match(css,/\.resident-square-media\{[\s\S]*aspect-ratio:1\/1!important/);
