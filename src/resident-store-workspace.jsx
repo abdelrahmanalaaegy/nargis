@@ -4,8 +4,8 @@ import {SmartPlacement,useSmartPlacements} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars,RatingPanel} from './ratings.jsx';
 import {ListingPhoto} from './listing-photo-v5.jsx';
 import {primeListingDetail} from './listing-detail-prefetch.js';
-import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard} from './resident-catalog-shared.jsx';
-import {resolveResidentStoreRouteResult,mergeResidentStoreResult} from './resident-store-card-cache.js';
+import {useResidentFavoriteState,getResidentStoreCard,rememberResidentStoreCard,subscribeResidentStoreCard} from './resident-catalog-shared.jsx';
+import {resolveResidentStoreRouteResult,mergeResidentStoreResult,mergeResidentStoreCardSnapshot} from './resident-store-card-cache.js';
 import {ResidentImageViewer} from './resident-image-viewer.jsx';
 import './resident-related-cards.css';
 
@@ -62,6 +62,20 @@ export function createResidentStore(shared) {
       const value=typeof next==='function'?next(current):mergeResidentStoreResult(current,next);
       return {id,result:value};
     });
+    useEffect(()=>{
+      const refreshSnapshot=()=>{
+        const snapshot=residentStoreCardSnapshot(getResidentStoreCard(id));
+        if(!snapshot)return;
+        setResultState(previous=>{
+          if(currentRouteIdRef.current!==id)return previous;
+          const current=previous.id===id?previous.result:{state:'loading'};
+          return {id,result:mergeResidentStoreCardSnapshot(current,snapshot)};
+        });
+      };
+      const unsubscribe=subscribeResidentStoreCard(id,refreshSnapshot);
+      refreshSnapshot();
+      return unsubscribe;
+    },[id]);
     const [relatedBusinesses,setRelatedBusinesses]=useState({state:'idle',items:[]});
     const [retry,setRetry]=useState(0);
     const [saving,setSaving]=useState(false),[notice,setNotice]=useState('');
