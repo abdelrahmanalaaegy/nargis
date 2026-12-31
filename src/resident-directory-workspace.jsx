@@ -78,7 +78,7 @@ export function createResidentDirectory(shared) {
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState(current=>specialties.length?current:'loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
-      let cancelled=false,requestStarted=false;
+      let cancelled=false,requestStarted=false,baseReceived=false;
       const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
@@ -86,7 +86,7 @@ export function createResidentDirectory(shared) {
       setResult(old=>old.state==='ready'&&old.requestKey===requestKey
         ?{...old,refreshing:true,refreshError:false}
         :old.state==='ready'&&old.scopeKey===scopeKey
-          ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:page<=Number(old.page||0),loadingMore:page>Number(old.page||0),refreshError:false}
+          ?{...old,queryKey:q,requestKey,scopeKey,refreshing:page<=Number(old.page||0),loadingMore:page>Number(old.page||0),refreshError:false}
           :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
       const refreshTask=window.nargisRefreshTaskStarted?.();
       const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
@@ -97,6 +97,7 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             if(cancelled||!request.isCurrent())return;
+            baseReceived=true;
             const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,scopeKey,page,refreshing:false,loadingMore:hasExtras&&page>0,refreshError:false};
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
@@ -111,6 +112,7 @@ export function createResidentDirectory(shared) {
           },
           onError:error=>{
             if(cancelled||!request.isCurrent())return;
+            if(!baseReceived&&page>Number(result.page||0))setPage(Number(result.page)||0);
             const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
