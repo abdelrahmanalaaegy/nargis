@@ -263,5 +263,7 @@ test('page merge rejects invalid scopes and skipped pages while merging same-pag
   assert.equal(mergeResidentDirectoryPage(previous, differentScope), differentScope);
   assert.equal(mergeResidentDirectoryPage(previous, missingScope), missingScope);
   assert.equal(mergeResidentDirectoryPage(previous, skippedPage), skippedPage);
-  const refreshed=mergeResidentDirectoryPage(previous,samePage);\n  assert.notEqual(refreshed,samePage);\n  assert.deepEqual(refreshed.items.map(row=>row.id),['old','replacement']);
+  const refreshed=mergeResidentDirectoryPage(previous,samePage);
+  assert.notEqual(refreshed,samePage);
+  assert.deepEqual(refreshed.items.map(row=>row.id),['old','replacement']);
 });
