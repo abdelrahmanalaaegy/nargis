@@ -17,16 +17,16 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
  useEffect(()=>{
   if(!id||!ref.current||typeof window.nargisListingPhotoV5!=='function')return;
   const cached=listingPhotoCache.get(key);
-  if(cached&&Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);setPhoto({key,src:cached.value});return;}
+  if(cached&&Date.now()-cached.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,cached);setPhoto({key,...(typeof cached.value==='string'?{src:cached.value}:cached.value)});return;}
   if(cached)listingPhotoCache.delete(key);
   const controller=new AbortController();
-  const load=()=>{const requestEpoch=listingPhotoCacheEpoch;window.nargisListingPhotoV5(kind,id,owner,{signal:controller.signal}).then(row=>{if(!controller.signal.aborted&&requestEpoch===listingPhotoCacheEpoch){const value=row?.src||'';if(value){rememberListingPhoto(key,value);setPhoto({key,src:value});}else setPhoto(null);}}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setPhoto(null)});};
+  const load=()=>{const requestEpoch=listingPhotoCacheEpoch;window.nargisListingPhotoV5(kind,id,owner,{signal:controller.signal}).then(row=>{if(!controller.signal.aborted&&requestEpoch===listingPhotoCacheEpoch){const value={src:row?.src||'',status:row?.status||'',review_reason:row?.review_reason||''};if(value.src){rememberListingPhoto(key,value);setPhoto({key,...value});}else setPhoto(null);}}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setPhoto(null)});};
   if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:'120px'});observer.observe(ref.current);return()=>{controller.abort();observer.disconnect()}}
   load();return()=>controller.abort();
  },[kind,id,owner,key]);
  const open=()=>{if(!onOpen)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?`فتح ${alt||'الصورة'}`:undefined} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key?<img src={photo.src} alt={alt} loading="lazy" decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
+ return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?`فتح ${alt||'الصورة'}`:undefined} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key?<><img src={photo.src} alt={alt} loading="lazy" decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>{owner&&photo.status==='rejected'&&photo.review_reason?<small className="business-form-status">سبب رفض الصورة: {photo.review_reason}</small>:owner&&photo.status==='pending'?<small className="business-form-status">الصورة قيد مراجعة الإدارة</small>:null}</>:<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>}</span>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
@@ -67,10 +67,11 @@ export async function prepareSquareListingPhoto(file){
   throw Error('الصورة تفاصيلها كتير وحجمها النهائي كبير. جرّب صورة أوضح بخلفية أبسط.');
  }finally{if(bitmap)bitmap.close?.();if(url)URL.revokeObjectURL(url);}
 }
-export function ListingPhotoEditor({kind,id}) {
+export function ListingPhotoEditor({kind,id,focusField=''}) {
  const [state,setState]=useState('loading'),[photo,setPhoto]=useState(null),[draft,setDraft]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[deleting,setDeleting]=useState(false);
  const generation=useRef(0),fileRef=useRef(null);
  useEffect(()=>{const controller=new AbortController();generation.current++;setBusy(false);setState('loading');setDraft(null);setPhoto(null);setMessage('');window.nargisListingPhotoV5(kind,id,true,{signal:controller.signal}).then(row=>{if(!controller.signal.aborted){setPhoto(row);setState('ready')}}).catch(error=>{if(!controller.signal.aborted&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setState('error')});return()=>{controller.abort();generation.current++}},[kind,id]);
+ useEffect(()=>{if(state==='ready'&&focusField==='image'){fileRef.current?.focus();fileRef.current?.scrollIntoView({block:'center',behavior:'smooth'});}},[state,focusField]);
  const choose=async e=>{const file=e.target.files?.[0],token=++generation.current;setDraft(null);setMessage('');if(!file){setBusy(false);return;}setBusy(true);try{const src=await prepareSquareListingPhoto(file);if(token===generation.current){if(!src)throw Error('تعذر تجهيز الصورة.');setDraft(src);setMessage('الصورة جاهزة للحفظ.')}}catch(error){if(token===generation.current)setMessage(window.nargisSafeUiErrorMessage?.(error,'تعذر تجهيز الصورة.')||'تعذر تجهيز الصورة.')}finally{if(token===generation.current)setBusy(false)}};
  const save=async()=>{if(!draft||busy)return;const token=++generation.current;setBusy(true);setMessage('');try{const saved=await window.nargisSaveListingPhotoV5(kind,id,draft);if(token===generation.current){window.nargisSuccessV51?.('تم حفظ الصورة');setPhoto(saved);setDraft(null);if(fileRef.current)fileRef.current.value='';setMessage('تم حفظ الصورة.')}}catch(error){if(token===generation.current)setMessage(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ الصورة.')||'تعذر حفظ الصورة.')}finally{if(token===generation.current)setBusy(false)}};
  const remove=async()=>{
@@ -82,6 +83,6 @@ export function ListingPhotoEditor({kind,id}) {
   finally{setDeleting(false);}
  };
  return <section className="panel listing-photo-editor-v5"><h2>{kind==='offer'?'صورة العرض':'صورة المنتج أو الخدمة'}</h2>
- {state==='loading'?<p role="status">جاري تحميل الصورة…</p>:state==='error'?<p role="status">تعذر تحميل الصورة. أعد فتح الصفحة.</p>:<>{(draft||photo?.src)&&<div className="listing-photo-preview-frame-v5"><img src={draft||photo.src} alt="معاينة الصورة" className="listing-photo-preview-v5"/></div>}{photo?.status==='suspended'?<p role="status">الصورة موقوفة من الإدارة.</p>:<><label className="field">اختيار صورة<input ref={fileRef} type="file" accept="image/*,.heic,.heif" onChange={choose} disabled={busy}/></label><button type="button" className="btn" disabled={!draft||busy||deleting} onClick={save}>حفظ الصورة</button>{photo?.src?<button type="button" className="btn secondary" disabled={busy||deleting} onClick={remove}>{deleting?'جارٍ حذف الصورة…':'حذف الصورة'}</button>:null}</>}</>}
+ {state==='loading'?<p role="status">جاري تحميل الصورة…</p>:state==='error'?<p role="status">تعذر تحميل الصورة. أعد فتح الصفحة.</p>:<>{(draft||photo?.src)&&<div className="listing-photo-preview-frame-v5"><img src={draft||photo.src} alt="معاينة الصورة" className="listing-photo-preview-v5"/></div>}{photo?.status==='suspended'?<p role="status">الصورة موقوفة من الإدارة.</p>:<>{photo?.status==='rejected'&&photo?.review_reason?<p className="business-form-status" role="status">سبب رفض الصورة: {photo.review_reason}</p>:photo?.status==='pending'?<p className="business-form-status" role="status">الصورة قيد مراجعة الإدارة ولن تظهر للسكان قبل اعتمادها.</p>:null}<label className="field">اختيار صورة<input data-review-field="image" ref={fileRef} type="file" accept="image/*,.heic,.heif" onChange={choose} disabled={busy}/></label><button type="button" className="btn" disabled={!draft||busy||deleting} onClick={save}>حفظ الصورة</button>{photo?.src?<button type="button" className="btn secondary" disabled={busy||deleting} onClick={remove}>{deleting?'جارٍ حذف الصورة…':'حذف الصورة'}</button>:null}</>}</>}
  <p role="status" aria-live="polite">{message}</p></section>;
 }

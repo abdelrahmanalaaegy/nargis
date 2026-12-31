@@ -85,7 +85,7 @@ test('merchant cannot expose a pending or rejected product photo to the public',
 test('merchant product photo editor has a visible contain preview and no technical guidance paragraph',()=>{
  assert.match(photos,/listing-photo-preview-frame-v5/);
  assert.match(photos,/listing-photo-preview-v5/);
- assert.match(runtime,/body:old\?\{image_b64:data\}:\{\[key\]:id,image_b64:data,status:'approved'\}/);
+ assert.match(runtime,/body:old\?\{image_b64:data,status:'pending',review_reason:null\}:\{\[key\]:id,image_b64:data,status:'pending'\}/);
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
 
@@ -120,7 +120,7 @@ test('photo save and delete execute minimal writes then verify with an uncached 
  const windowMock={nargisListingPhotoV5:async()=>{
   reads++;
   if(reads===1)return null;
-  return {id:'photo-1',status:'approved',revision:2};
+  return {id:'photo-1',status:'pending',revision:2};
  }};
  const api={hasSession:()=>true,rest:async(...args)=>{writes.push(args);}};
  const compile=source=>new Function('window','api','listingPhotoKeyV5','validId','demoOn','photoDataURL',source+';return window;');

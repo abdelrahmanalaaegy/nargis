@@ -13,6 +13,7 @@ import './vibrant-v2.css';
 
 import './visual-lock.css';
 import './visual-lock-inner.css';
+import './review-snapshot.css';
 
 import {installNavigation} from './navigation-core.jsx';
 import './smart-navigation.css';

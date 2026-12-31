@@ -11,6 +11,7 @@ const admin=read('n09.js');
 const proposal=read('docs/proposals/activity-dual-photo-schema.sql');
 const css=read('src/commerce-v4.css');
 const photoWorkspaceCss=read('src/business-photo-workspace.css');
+const photoWorkspaceCss=read('src/business-photo-workspace.css');
 
 test('activity photo editor exposes independent square 1:1 cover and search photo slots',()=>{
  assert.match(workspace,/card:\{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'/);
@@ -21,24 +22,29 @@ test('activity photo editor exposes independent square 1:1 cover and search phot
  assert.match(workspace,/إلغاء اختيار الصورة/);
  assert.match(photoWorkspaceCss,/\.activity-photo-stage\{[^}]*aspect-ratio:1\/1/);
  assert.match(photoWorkspaceCss,/\.activity-photo-source\{[^}]*object-fit:contain/);
+ assert.match(workspace,/Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
+ assert.match(workspace,/ctx\.fillStyle='#f8fafc'/);
+ assert.match(workspace,/إلغاء اختيار الصورة/);
+ assert.match(photoWorkspaceCss,/\.activity-photo-stage\{[^}]*aspect-ratio:1\/1/);
+ assert.match(photoWorkspaceCss,/\.activity-photo-source\{[^}]*object-fit:contain/);
  assert.match(workspace,/PHOTO_LIMIT=128000/);
  assert.match(workspace,/file\.size/);
  assert.match(workspace,/المقاس المناسب: \{spec\.ratio\}/);
- assert.match(workspace,/exists\?'تعديل':'حفظ'/);
- assert.match(workspace,/تم حفظ الصورة ونشرها مباشرة/);
+ assert.match(workspace,/exists\?'إعادة إرسال الصورة':'إرسال الصورة للمراجعة'/);
+ assert.match(workspace,/تم إرسال الصورة للمراجعة\. ستظهر للسكان بعد اعتماد الإدارة/);
  assert.doesNotMatch(workspace,/onPointerDown|onPointerMove|إظهار الصورة كاملة|استخدم صورة واحدة للمكانين|حفظ وإرسال للمراجعة|إعادة محاولة رفع الصور المتعثرة/);
 });
 
-test('business photos publish immediately and update the matching photo kind without weakening ownership checks',()=>{
+test('business photos wait for admin approval and update the matching photo kind without weakening ownership checks',()=>{
  assert.match(api,/window\.nargisSaveBusinessPhoto=async function/);
  assert.match(api,/api\.rest\('businesses',[\s\S]*?owner_id:'eq\.'\+user\.id[\s\S]*?deleted_at:'is\.null'/);
  assert.match(api,/api\.rest\('entity_photos',[\s\S]*?photo_kind:'eq\.'\+kind[\s\S]*?status:'neq\.suspended'/);
  assert.match(api,/method:existing\?'PATCH':'POST'/);
- assert.match(api,/existing\?\{image_b64,status:'approved'\}:\{business_id:id,photo_kind:kind,image_b64,status:'approved'\}/);
- assert.match(api,/rows\[0\]\.status!=='approved'/);
+ assert.match(api,/existing\?\{image_b64,status:'pending',review_reason:null\}:\{business_id:id,photo_kind:kind,image_b64,status:'pending'\}/);
+ assert.match(api,/rows\[0\]\.status!=='pending'/);
  assert.match(api,/photo_kind==='card'/);
  assert.match(api,/photo_kind==='cover'/);
- assert.match(api,/status==='approved'\?approved:row\.status==='pending'\?pending/);
+ assert.match(api,/status==='approved'\?approved:row\.status==='pending'\?pending:row\.status==='rejected'\?rejected/);
 });
 
 test('legacy activity photos remain available as uncropped fallback for both views',()=>{

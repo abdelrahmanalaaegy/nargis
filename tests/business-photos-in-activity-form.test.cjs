@@ -22,16 +22,17 @@ test('cover and search image inputs are part of the business create/edit form',(
  assert.match(api,/photo_kind:'in\.\(card,cover\)'/);
 });
 
-test('activity photos publish immediately and ordinary edits do not send approved activities back to review',()=>{
+test('activity photos are sent to admin review while ordinary activity edits preserve their publication rules',()=>{
  assert.match(api,/for\(const kind of \['cover','card'\]\)/);
- assert.match(api,/status:'approved'/);
- const photoSave=api.slice(api.indexOf('// Activity photos are saved'),api.indexOf('if(selected.length)'));
+ assert.match(api,/body:existingPhoto\?\{image_b64,status:'pending',review_reason:null\}:\{business_id:savedBusiness\.id,photo_kind:kind,image_b64,status:'pending'\}/);
+ const photoSave=api.slice(api.indexOf('// Activity photos are submitted'),api.indexOf('if(selected.length)'));
  assert.match(photoSave,/select:'id,status,created_at'[\s\S]*?created_at:'eq.'\+existingPhoto\.created_at/);
  assert.doesNotMatch(photoSave,/review_revision/);
  assert.match(photoSave,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
- assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
+ assert.ok(api.includes("String(form.original_name||'').trim()===payload.name"));
  const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));
- assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
+ assert.match(save,/body:editing\?\(\{\.\.\.payload/);
+ assert.match(save,/form\.original_name[\s\S]*?status:'pending'/);
 });
 
 test('business management keeps photo upload separate while the dedicated photo route remains mounted',()=>{
