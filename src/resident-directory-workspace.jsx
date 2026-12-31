@@ -60,7 +60,7 @@ export function createResidentDirectory(shared) {
     useEffect(()=>{if(!active||!ready)return;let cancelled=false;setTaxonomyState('loading');Promise.resolve().then(()=>window.nargisDirectorySpecialties()).then(rows=>{if(!cancelled){setSpecialties(rows);setTaxonomyState('ready');}}).catch(()=>{if(!cancelled)setTaxonomyState('error');});return()=>{cancelled=true;};},[active,ready,taxonomyRetry]);
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisDirectoryPage!=='function')return;
-      let cancelled=false,requestStarted=false,basePublished=false;
+      let cancelled=false,requestStarted=false;
       const request=directoryRequestGate.current.begin();
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]);
@@ -77,7 +77,6 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             if(cancelled||!request.isCurrent())return;
-            basePublished=true;
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
               lastSuccessfulLoad.current=Date.now();
@@ -98,11 +97,9 @@ export function createResidentDirectory(shared) {
             const errorMessage=window.nargisRequestErrorMessage?.(error)||'تعذر تحميل النتائج. حاول مرة أخرى.';
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
-              setResult(old=>basePublished&&old.state==='ready'&&old.requestKey===requestKey
-                ?{...old,refreshing:false,refreshError:false,extrasState:'error',errorMessage}
-                :old.state==='ready'&&old.requestKey===requestKey
-                  ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
-                  :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
+              setResult(old=>old.state==='ready'&&old.requestKey===requestKey
+                ?{...old,refreshing:false,refreshError:true,extrasState:old.extrasState==='loading'?'error':old.extrasState,errorMessage}
+                :{state:'error',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,errorMessage});
             });
             window.nargisRefreshError?.();
           }
