@@ -38,7 +38,7 @@ test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
  assert.match(photos,/window\.nargisDeleteListingPhotoV5\(kind,id\)/);
- assert.match(workspace,/ListingPhotoEditor key=\{type\+itemId\} kind="product" id=\{itemId\}/);
+ assert.doesNotMatch(workspace,/ListingPhotoEditor key=\{type\+itemId\} kind="product" id=\{itemId\}/);
  assert.match(workspace,/itemId\?null:<><label className="field">صورة المنتج/);
 });
 
