@@ -28,3 +28,15 @@ test('activity photo cache distinguishes loading, empty and failed photo states'
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(failed.get('business-failed').photoState,'error');
 });
+
+test('activity detail receives resolved photo and confirmed empty states from its snapshot',async()=>{
+ const {mergeResidentStoreCardSnapshot,clearResidentStoreCardSnapshot}=await import('../src/resident-store-card-cache.js');
+ const partial={state:'partial',photoState:'loading',photoCover:null,business:{id:'b1',name:'نشاط'}};
+ const photo=mergeResidentStoreCardSnapshot(partial,{state:'partial',photoState:'ready',photoCover:'data:image/jpeg;base64,AAAA',photoCoverLegacy:false,business:{id:'b1',name:'نشاط'}});
+ assert.equal(photo.photoState,'ready');
+ assert.equal(photo.photoCover,'data:image/jpeg;base64,AAAA');
+ const empty=mergeResidentStoreCardSnapshot(partial,{state:'partial',photoState:'empty',photoCover:null,business:{id:'b1',name:'نشاط'}});
+ assert.equal(empty.photoState,'empty');
+ const cleared=clearResidentStoreCardSnapshot({...photo,state:'ready',_residentCardSnapshotPhoto:true});
+ assert.equal(cleared.photoState,'loading');
+});
