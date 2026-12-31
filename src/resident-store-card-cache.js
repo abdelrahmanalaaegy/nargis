@@ -13,15 +13,28 @@ export function createResidentStoreCardCache({now=()=>Date.now(),loadPhoto=()=>P
  };
  const remember=row=>{
   if(!row||row.demo||!row.id)return null;
-  const id=String(row.id),value={id,name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo:null};
-  const entry={value,at:now()};entries.delete(id);entries.set(id,entry);
+  const id=String(row.id);
+  let entry=entries.get(id);
+  if(entry&&now()-entry.at>=ttl){entries.delete(id);entry=null;}
+  if(!entry)entry={value:null,at:now(),photoLoading:false};
+  entry.value={id,name:String(row.name||''),description:String(row.description||''),category:String(row.category||''),categoryId:String(row.categoryId||row.category_id||''),area:String(row.area||''),areaId:String(row.areaId||row.area_id||''),publicPhone:String(row.publicPhone||row.public_phone||''),photo:entry.value?.photo||null,photoState:entry.value?.photo?'ready':entry.value?.photoState||'loading'};
+  entry.at=now();entries.delete(id);entries.set(id,entry);
   while(entries.size>max)entries.delete(entries.keys().next().value);
-  Promise.resolve().then(()=>loadPhoto(id)).then(src=>{
-   if(!src||entries.get(id)!==entry)return;
-   entry.value={...entry.value,photo:{src}};
-   notify(id);
-  }).catch(()=>{});
-  return value;
+  if(!entry.value.photo&&!entry.photoLoading&&entry.value.photoState==='loading'){
+   entry.photoLoading=true;
+   Promise.resolve().then(()=>loadPhoto(id)).then(src=>{
+    if(entries.get(id)!==entry)return;
+    entry.photoLoading=false;
+    entry.value={...entry.value,photo:src?{src}:null,photoState:src?'ready':'empty'};
+    notify(id);
+   }).catch(()=>{
+    if(entries.get(id)!==entry)return;
+    entry.photoLoading=false;
+    entry.value={...entry.value,photoState:'error'};
+    notify(id);
+   });
+  }
+  return entry.value;
  };
  const subscribe=(id,listener)=>{
   const key=String(id||'');if(!key||typeof listener!=='function')return()=>{};
