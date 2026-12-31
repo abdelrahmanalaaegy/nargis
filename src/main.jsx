@@ -133,9 +133,9 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     let cancelled=false;
     const cached=readResidentBusinessPhotoCache(businessId);
     if(cached.hit){setResidentPhoto({id:businessId,status:'ready',value:cached.photo});return;}
-    setPhoto({id:businessId,status:'loading',value:null});
+    setResidentPhoto({id:businessId,status:'loading',value:null});
     const load=()=>loadResidentBusinessPhoto(businessId).then(value=>{
-      if(!cancelled)setPhoto({id:businessId,status:'ready',value});
+      if(!cancelled)setResidentPhoto({id:businessId,status:'ready',value});
     }).catch(()=>{
       if(!cancelled)setResidentPhoto({id:businessId,status:'error',value:null});
     });
@@ -154,7 +154,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
   const hasPhoto=current.status==='ready'&&current.value?.src;
   const pending=current.status==='loading'||current.status==='error';
   return <ResidentSquareMedia ref={card} className={className+' resident-business-photo-frame'+(hasPhoto?' has-approved-photo':' resident-business-photo-fallback tone-'+(index%6+1))} aria-hidden="true">
-    {hasPhoto?<img className={'resident-business-photo resident-business-photo-image'+(current.value.legacy?' resident-business-photo-legacy':'')} src={current.value.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{invalidateResidentBusinessPhotoCache(businessId);setPhoto({id:businessId,status:'error',value:null});}}/>:pending?<span className={'resident-business-photo-pending'+(current.status==='error'?' is-error':'')}/>:<ReferenceCategoryArt name={art}/>}
+    {hasPhoto?<img className={'resident-business-photo resident-business-photo-image'+(current.value.legacy?' resident-business-photo-legacy':'')} src={current.value.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>{invalidateResidentBusinessPhotoCache(businessId);setResidentPhoto({id:businessId,status:'error',value:null});}}/>:pending?<span className={'resident-business-photo-pending'+(current.status==='error'?' is-error':'')}/>:<ReferenceCategoryArt name={art}/>}
   </ResidentSquareMedia>;
 }
 function ContentSkeleton({kind='card'}) {
