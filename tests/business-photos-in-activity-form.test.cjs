@@ -36,7 +36,7 @@ test('business management keeps photo upload separate while the dedicated photo 
  assert.doesNotMatch(form,/href=\{\x60#photo\/business\//);
  assert.match(form,/href=\{\x60#edit\/\$\{encodeURIComponent\(businessId\)\}\x60\}/);
  assert.match(routes,/routeHash\.startsWith\('#edit\/'\)/);
- assert.match(routes,/const BusinessPhotoWorkspace=React\.lazy\(/);
+ assert.match(routes,/BusinessForm key=\{'business-photo-unified:'/);
  assert.match(routes,/routeHash\.startsWith\('#photo\/business\/'\)/);
  assert.match(shell,/hash\.startsWith\('#photo\/business\/'\)/);
  assert.match(shell,/routeHash\.startsWith\('#photo\/business\/'\)/);
