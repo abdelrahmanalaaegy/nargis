@@ -899,7 +899,7 @@ window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,pr
  const normalized={};
  for(const [kind,value] of Object.entries(photos||{})){
   if(value==null||value==='')continue;
-  const raw=String(value).replace(/^data:image\\/(?:jpeg|webp);base64,/,'');
+  const raw=String(value).replace(/^data:image\/(?:jpeg|webp);base64,/,'');
   if(!photoDataURL(raw))throw Error('صيغة الصورة غير صالحة.');
   normalized[kind]=raw;
  }
