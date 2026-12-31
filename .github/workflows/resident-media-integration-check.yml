@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: resident-media-integration-check
+  group: resident-media-integration-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
