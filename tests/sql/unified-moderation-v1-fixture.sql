@@ -26,7 +26,7 @@ create table public.businesses(
  public_phone text not null,contact_consent boolean not null,
  status text not null default 'pending' check(status in ('pending','approved','rejected','suspended')),
  public_location text,hours_text text,service_mode text not null default 'contact',
- subcategory_id uuid,social_links jsonb not null default '{}'::jsonb,
+ subcategory_id uuid,social_links jsonb not null default '{}'::jsonb,mall_place_id uuid,
  paused boolean not null default false,deleted_at timestamptz,admin_deleted_at timestamptz,
  created_at timestamptz not null default now()
 );
