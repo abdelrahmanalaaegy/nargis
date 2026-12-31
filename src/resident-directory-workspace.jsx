@@ -65,9 +65,11 @@ export function createResidentDirectory(shared) {
       const area=document.getElementById('region')?.value||'all';
       const requestKey=JSON.stringify([q,cat,sort,page,area]),scopeKey=JSON.stringify([q,cat,sort,area]);
       const delay=q.trim()&&q!==previousQuery.current?400:0;previousQuery.current=q;
-      setResult(old=>old.state==='ready'&&old.scopeKey===scopeKey
-        ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
-        :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
+      setResult(old=>old.state==='ready'&&old.requestKey===requestKey
+        ?{...old,refreshing:true,refreshError:false}
+        :old.state==='ready'&&old.scopeKey===scopeKey
+          ?{...old,queryKey:q,requestKey,scopeKey,page,refreshing:true,refreshError:false}
+          :{state:'loading',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false,queryKey:q,requestKey,scopeKey,page});
       const refreshTask=window.nargisRefreshTaskStarted?.();
       const cancelScheduled=scheduleResidentDirectoryRequest(()=>{
         requestStarted=true;
@@ -77,20 +79,18 @@ export function createResidentDirectory(shared) {
           signal:request.signal,
           onBase:(initial,hasExtras)=>{
             if(cancelled||!request.isCurrent())return;
-            const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':(initial.extrasState||'ready'),queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
+            const initialResult={state:'ready',...initial,extrasState:hasExtras?'loading':initial.extrasState,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
+            const stagedResult=mergeResidentDirectoryPage(result,initialResult);
             window.nargisStageRefresh?.(()=>{
               if(cancelled||!request.isCurrent())return;
               lastSuccessfulLoad.current=Date.now();
-              setResult(old=>mergeResidentDirectoryPage(old,initialResult));
+              setResult(stagedResult);
             });
           },
           onComplete:complete=>{
             if(cancelled||!request.isCurrent())return;
-            const completeResult={state:'ready',...complete,extrasState:'ready',queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false};
-            window.nargisStageRefresh?.(()=>{
-              if(cancelled||!request.isCurrent())return;
-              setResult(old=>mergeResidentDirectoryPage(old,completeResult));
-            });
+            const merged=mergeResidentDirectoryPage(result,{state:'ready',...complete,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
+            window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?merged:old));
           },
           onError:error=>{
             if(cancelled||!request.isCurrent())return;

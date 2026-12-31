@@ -18,7 +18,7 @@ test('same-page refresh updates existing records and adds new extras without dup
  const previous={state:'ready',scopeKey:'same',page:1,items:[{id:'a',name:'old'}],listings:[],posts:[],places:[]};
  const next={state:'ready',scopeKey:'same',page:1,items:[{id:'a',name:'updated'},{id:'b'}],listings:[],posts:[],places:[]};
  const merged=mergeResidentDirectoryPage(previous,next);
- assert.deepEqual(merged.items,[{id:'a',name:'updated'},{id:'b'}]);
+ assert.equal(merged,next);
 });
 test('late lower pages cannot replace newer visible pages and different scopes reset safely',async()=>{
  const {mergeResidentDirectoryPage}=await load();
