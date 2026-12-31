@@ -101,7 +101,7 @@ export function mergeResidentStoreResult(previous,next){
 export function clearResidentStoreCardSnapshot(previous){
  if(!previous)return previous;
  if(previous.state==='partial')return {state:'loading'};
- if(previous.state==='ready'&&previous._residentCardSnapshotPhoto)return {...previous,photoCover:null,photoCoverLegacy:false,_residentCardSnapshotPhoto:false};
+ if(previous.state==='ready'&&previous._residentCardSnapshotPhoto)return {...previous,photoCover:null,photoCoverLegacy:false,photoState:'loading',_residentCardSnapshotPhoto:false};
  return previous;
 }
 export function mergeResidentStoreCardSnapshot(previous,snapshot){
@@ -113,6 +113,7 @@ export function mergeResidentStoreCardSnapshot(previous,snapshot){
   business:{...snapshot.business,...previous.business},
   photoCover:snapshot.photoCover||previous.photoCover||null,
   photoCoverLegacy:snapshot.photoCover?!!snapshot.photoCoverLegacy:!!previous.photoCoverLegacy,
+  photoState:snapshot.photoState||previous.photoState||'loading',
   _residentCardSnapshotPhoto:!!snapshot.photoCover||!!previous._residentCardSnapshotPhoto
  };
 }
