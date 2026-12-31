@@ -269,6 +269,44 @@ begin
 end
 $offer_review$;
 
+do $stale_revision$
+declare
+  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
+  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
+  v_business constant uuid:='10000000-0000-0000-0000-000000000001';
+  v_group uuid;
+  v_result jsonb;
+  v_submission uuid;
+  v_failed boolean:=false;
+  v_name text;
+  v_description text;
+begin
+  perform set_config('request.jwt.claim.sub',v_owner::text,true);
+  select id into v_group from public.moderation_submission_groups_v1
+    where entity_type='businesses' and entity_id=v_business;
+  v_result:=public.submit_moderation_submission_v1(
+    'businesses',v_business,v_business,v_group,
+    jsonb_build_object('name','Stale Proposed Name'),
+    '{}'::jsonb
+  );
+  v_submission:=(v_result->>'submission_id')::uuid;
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  update public.businesses set description='Changed after merchant submission' where id=v_business;
+  begin
+    perform public.decide_moderation_submission_v1(v_submission,'approve',null);
+  exception when sqlstate '40001' then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'stale business revision was incorrectly approved'; end if;
+  select name,description into v_name,v_description from public.businesses where id=v_business;
+  if v_name<>'Must Roll Back' or v_description<>'Changed after merchant submission' then
+    raise exception 'stale approval changed the published record';
+  end if;
+  if not exists(select 1 from public.moderation_submissions_v1 where id=v_submission and status='pending') then
+    raise exception 'stale approval did not leave the attempt pending for refresh';
+  end if;
+end
+$stale_revision$;
+
 -- The tables are owner/admin readable only; authenticated clients cannot write around the RPCs.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -291,4 +329,15 @@ begin
   end if;
 end
 $other_rls$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $admin_rls$
+begin
+  if (select count(*) from public.moderation_submissions_v1)<1 then
+    raise exception 'admin cannot read moderation submissions';
+  end if;
+  if (select count(*) from public.moderation_submission_groups_v1)<1 then
+    raise exception 'admin cannot read submission groups';
+  end if;
+end
+$admin_rls$;
 reset role;
