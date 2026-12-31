@@ -341,3 +341,7 @@ html { scroll-padding-top: 88px; scroll-padding-bottom: calc(116px + env(safe-ar
 .activity-cover.review-photo-cover{aspect-ratio:1/1;height:auto;max-height:320px}
 
 .shell .owned-business-photo{width:48px;height:48px;aspect-ratio:1/1;object-fit:cover;border-radius:12px}
+/* Resident offer photos: square cards with the complete image visible. */
+.shell .resident-offers .offer-card>a{display:block;align-self:start;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:12px}
+.shell .resident-offers .offer-card-photo.listing-photo-v5{display:grid;width:100%;height:auto;min-height:0;aspect-ratio:1/1;object-fit:contain;background:#f8fafc}
+.shell .resident-offers .offer-card-photo.listing-photo-v5>img{width:100%;height:100%;object-fit:contain}
