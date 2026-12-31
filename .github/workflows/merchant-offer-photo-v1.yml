@@ -1,0 +1,102 @@
+name: Merchant offer photo pending owner — isolated PostgreSQL 17
+
+on:
+  push:
+    branches: [fix/merchant-offer-lifecycle-rls-v1]
+    paths:
+      - 'supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql'
+      - 'supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql'
+      - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
+      - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
+      - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
+      - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql'
+      - 'tests/sql/merchant-authenticated-business-lookup-assertions.sql'
+      - 'tests/sql/merchant-offer-controls-v1-*.sql'
+      - 'tests/sql/merchant-offer-photo-v1-*.sql'
+      - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
+      - '.github/workflows/merchant-offer-photo-v1.yml'
+  pull_request:
+    branches: [main, feat/merchant-offer-inline-photo-v1]
+    paths:
+      - 'supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql'
+      - 'supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql'
+      - 'supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql'
+      - 'supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql'
+      - 'supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql'
+      - 'supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql'
+      - 'supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql'
+      - 'tests/sql/merchant-authenticated-business-lookup-assertions.sql'
+      - 'tests/sql/merchant-offer-controls-v1-*.sql'
+      - 'tests/sql/merchant-offer-photo-v1-*.sql'
+      - 'tests/sql/merchant-offer-lifecycle-repair-*.sql'
+      - '.github/workflows/merchant-offer-photo-v1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-postgres-17:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.136
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Verify isolated PostgreSQL 17
+        run: psql -v ON_ERROR_STOP=1 -Atc "SELECT version();" | grep -q 'PostgreSQL 17\.'
+      - name: Build isolated offer-photo RLS fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-fixture.sql
+      - name: Apply existing owner predicate and new offer-photo migration
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223170000_nargis_smart_ad_delivery_rls_fastpath_v2.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224200000_nargis_community_news_approval_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150718_nargis_offer_photo_pending_owner_v1.sql
+      - name: Verify owner access and public moderation boundary
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-photo-v1-assertions.sql
+      - name: Seed lifecycle-specific offer and photo
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-seed.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-seed.sql
+      - name: Apply merchant offer lifecycle migration
+        if: hashFiles('supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150729_nargis_merchant_offer_controls_v1.sql
+      - name: Apply and reapply independent lifecycle RLS repair
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150751_nargis_merchant_offer_lifecycle_rls_repair_v1.sql
+      - name: Apply authenticated public-business lookup grant
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228170000_nargis_authenticated_business_lookup_v1.sql
+      - name: Verify authenticated public-business lookup access
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-authenticated-business-lookup-assertions.sql
+      - name: Verify merchant offer lifecycle and resident visibility
+        if: hashFiles('tests/sql/merchant-offer-controls-v1-assertions.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-controls-v1-assertions.sql
+      - name: Verify independent lifecycle RLS repair
+        if: hashFiles('tests/sql/merchant-offer-lifecycle-repair-assertions.sql') != ''
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/merchant-offer-lifecycle-repair-assertions.sql

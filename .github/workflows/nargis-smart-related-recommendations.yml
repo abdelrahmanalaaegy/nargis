@@ -1,0 +1,114 @@
+name: NARGIS smart related recommendations — isolated PostgreSQL 17
+on:
+  push:
+    branches: [fix/nargis-recommendations-dedupe-cleanup-v1]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261226011710_business_related_recommendations.sql'
+      - 'supabase/migrations/20261226011717_business_recommendation_admin.sql'
+      - 'supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql'
+      - 'supabase/migrations/20261226225423_business_related_recommendations_limit_ten.sql'
+      - 'supabase/migrations/20261226230117_business_related_recommendations_limit_ten_restore_mall_filters.sql'
+      - 'supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql'
+      - 'src/business-recommendation-admin-panel.jsx'
+      - 'src/important-places.jsx'
+      - 'src/important-places.css'
+      - 'src/resident-store-workspace.jsx'
+      - 'src/resident-related-cards.css'
+      - 'src/resident-image-viewer.jsx'
+      - 'src/resident-image-viewer.css'
+      - 'src/smart-navigation.jsx'
+      - 'src/resident-discovery-v2.css'
+      - 'reference-ui.js'
+      - 'backend.js'
+      - 'scripts/legacy-role-split.mjs'
+      - 'tests/business-recommendation-admin.test.cjs'
+      - 'tests/business-related-recommendations.test.cjs'
+      - 'tests/browser/resident-related-recommendations.browser.cjs'
+      - 'tests/sql/business-related-recommendations-fixture.sql'
+      - 'tests/sql/business-related-recommendations-assertions.sql'
+      - 'tests/sql/business-recommendation-concurrency.sh'
+      - '.github/workflows/nargis-smart-related-recommendations.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres-17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated_ci_only
+          POSTGRES_DB: nargis_recommendations
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nargis_recommendations"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: nargis_recommendations
+      PGUSER: postgres
+      PGPASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - name: Run full JavaScript regression suite
+        run: |
+          npm ci
+          npm test
+      - name: Build isolated resident browser preview
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: npm run build
+      - name: Install isolated browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Verify resident recommendations and mall exclusion on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
+      # Keep mobile screenshots available for visual review of the resident preview.
+      - name: Upload 360px resident screenshots for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: resident-360-browser-screenshots
+          path: artifacts/resident-360/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated taxonomy and activity fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-fixture.sql
+      - name: Apply dynamic mall directory migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011700_dynamic_commercial_venues_and_mall_link.sql
+      - name: Apply recommendation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011710_business_related_recommendations.sql
+      - name: Apply admin-managed recommendation relations migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226011717_business_recommendation_admin.sql
+      - name: Apply symmetric relation deduplication migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226050000_business_recommendation_deduplication_v1.sql
+      - name: Apply ten-result recommendation cap migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226225423_business_related_recommendations_limit_ten.sql
+      - name: Apply recommendation cap reconciliation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226230117_business_related_recommendations_limit_ten_restore_mall_filters.sql
+      - name: Apply weighted and Nargis-scoped recommendation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227120000_business_related_recommendations_scoring_and_area_scope.sql
+      - name: Verify matching, ranking, privacy, and anonymous RPC access
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/business-related-recommendations-assertions.sql
+      - name: Verify concurrent symmetric recommendation writes
+        run: bash tests/sql/business-recommendation-concurrency.sh

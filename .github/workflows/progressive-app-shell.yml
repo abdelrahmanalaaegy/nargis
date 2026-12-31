@@ -1,0 +1,174 @@
+name: NARGIS Progressive App Shell
+on:
+  push:
+    branches: [work/nargis-fast-startup-v1, work/nargis-performance-fix-v2, work/nargis-resident-hardening-v1, integration/nargis-quality-v1, integration/nargis-final-hardening-v1, integration/nargis-guest-ads-final-v1, integration/nargis-final-release-candidate-v1, work/nargis-performance-repair-v1, feat/admin-offer-merchant-state-v1]
+    paths:
+      - '.github/workflows/progressive-app-shell.yml'
+      - 'src/**'
+      - 'index.html'
+      - 'business.html'
+      - 'control.html'
+      - 'startup.js'
+      - 'backend.js'
+      - 'reference-ui.js'
+      - 'n07.js'
+      - 'tests/merchant-offer-controls.test.cjs'
+      - 'tests/browser/**'
+      - 'tests/*.test.cjs'
+      - 'tests/visual/**'
+      - 'scripts/admin-rtl-visual.cjs'
+      - 'scripts/admin-records-visual.cjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'public/**'
+      - '**/*.css'
+  workflow_dispatch:
+  pull_request:
+    branches: [work/nargis-performance-repair-v1, work/nargis-performance-fix-v2, integration/nargis-final-hardening-v1, feat/merchant-offer-inline-photo-v1, feat/admin-offer-merchant-state-v1, main]
+    paths:
+      - '.github/workflows/progressive-app-shell.yml'
+      - 'src/**'
+      - 'index.html'
+      - 'business.html'
+      - 'control.html'
+      - 'startup.js'
+      - 'backend.js'
+      - 'reference-ui.js'
+      - 'n07.js'
+      - 'tests/merchant-offer-controls.test.cjs'
+      - 'tests/browser/**'
+      - 'tests/visual/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'public/**'
+      - '**/*.css'
+permissions:
+  contents: read
+
+concurrency:
+  group: nargis-progressive-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run unit and contract tests
+        run: npm test
+      - name: Check out main baseline (private-repository safe)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: main
+          path: baseline-main
+          persist-credentials: false
+      - name: Build main baseline and performance branch with isolated configuration
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/baseline-main/node_modules"
+          npm --prefix "$GITHUB_WORKSPACE/baseline-main" run build
+          mv "$GITHUB_WORKSPACE/baseline-main/dist" /tmp/nargis-main-dist
+          rm -rf "$GITHUB_WORKSPACE/baseline-main"
+          npm run build -- --outDir "$GITHUB_WORKSPACE/dist"
+      - name: Install isolated browser test runner
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Verify Resident New Year date window, live visibility, mobile layout, and offers CTA
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: node tests/browser/resident-new-year.browser.cjs
+      - name: Verify Resident home banner replacement and automatic restoration in Chromium
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: node tests/browser/resident-home-banner.browser.cjs
+      - name: Verify merchant offer save and photo-only retry without duplicate submission
+        run: node tests/browser/merchant-offer-photo-retry.browser.cjs
+      - name: Verify merchant terms gate and admin acceptance lists with Supabase fully mocked
+        run: node tests/browser/merchant-terms-acceptance.browser.cjs
+      - name: Verify merchant onboarding, profile routing, back guard, and mobile keyboard viewport
+        run: node tests/browser/business-onboarding-flow.browser.cjs
+      - name: Verify authenticated Business account and notices legacy routes on mobile
+        run: node tests/browser/business-legacy-routes.browser.cjs
+      - name: Verify admin compliance monitor and refresh on mobile
+        run: node tests/browser/admin-business-compliance.browser.cjs
+      - name: Verify important places category, details, and mall admin interactions
+        run: node tests/browser/important-places-admin.browser.cjs
+      - name: Run isolated Admin RTL visual regression
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
+          NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
+        run: |
+          ./node_modules/.bin/vite --host 127.0.0.1 --port 4173 --strictPort >/tmp/nargis-admin-vite.log 2>&1 &
+          VITE_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null; then break; fi
+            if ! kill -0 "$VITE_PID" 2>/dev/null; then cat /tmp/nargis-admin-vite.log; exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/tests/visual/admin-sections-preview.html -o /dev/null || { cat /tmp/nargis-admin-vite.log; exit 1; }
+          node scripts/admin-rtl-visual.cjs
+          node scripts/admin-records-visual.cjs
+      - name: Upload Admin RTL visual evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nargis-admin-rtl-visual
+          path: |
+            admin-rtl-evidence/
+            admin-records-evidence/
+            admin-header-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Verify dual activity photo crop, WebP retry, and detail page at mobile width with Supabase fully mocked
+        run: node tests/browser/activity-dual-photo-mobile.preview.cjs
+      - name: Verify merchant activity photo failures and manual retry on Cloudflare Preview (Supabase reads mocked; writes blocked)
+        env:
+          NARGIS_BUSINESS_PREVIEW_URL: https://work-nargis-business-home-ph.nargis-business.pages.dev
+        run: node tests/browser/business-home-photo-resilience.preview.cjs
+      - name: Measure shell and legacy readiness in Chromium for all roles
+        run: node tests/browser/progressive-app-shell.browser.cjs
+      - name: Verify all three apps at mobile width and capture before-after screens
+        run: node tests/browser/human-readable-ui.mobile.cjs
+      - name: Verify resident/business data loading, guest smart ads, and browser cache isolation
+        run: node tests/browser/data-loading.browser.cjs
+      - name: Verify resident related recommendations against mocked live RPC responses on mobile
+        run: node tests/browser/resident-related-recommendations.browser.cjs
+      - name: Restore Playwright after browser fixtures
+        if: always() && !cancelled()
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Profile role CSS usage and admin data startup in Chromium
+        if: always() && !cancelled()
+        run: node tests/browser/role-performance.browser.cjs
+      - name: Compare main vs. performance branch under 4G and 4x CPU
+        if: always() && !cancelled()
+        run: node tests/browser/performance-comparison.browser.cjs /tmp/nargis-main-dist dist
+      - name: Upload before-after mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nargis-mobile-before-after
+          path: artifacts/mobile/
+          if-no-files-found: warn
+      - name: Publish before-after measurements in the job summary
+        if: always() && hashFiles('nargis-performance-comparison.json') != ''
+        run: cat nargis-performance-comparison.json >> "$GITHUB_STEP_SUMMARY"
