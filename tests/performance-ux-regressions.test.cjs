@@ -33,8 +33,8 @@ test('resident search fans out independent result sources concurrently', () => {
   assert.match(referenceUi, /const shops=await shopsPromise/);
   assert.match(referenceUi, /const loadExtras=async/);
   assert.match(referenceUi, /extrasState:'loading',loadExtras/);
-  assert.match(directory, /const \{loadExtras,\.\.\.initial\}=data/);
-  assert.match(directory, /return loadExtras\(\)\.then/);
+  assert.match(directory, /onBase:\\(initial,hasExtras\\)=>/);
+  assert.match(directory, /onComplete:complete=>/);
   assert.match(directory, /result\.extrasState==='loading'/);
   assert.match(directory, /result\.extrasState==='error'/);
 });
