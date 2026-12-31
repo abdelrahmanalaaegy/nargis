@@ -105,9 +105,11 @@ function smartSearchRankV51(rows,q,fields=['name','description']){
  const query=personalInterestNormalizeV1(q),tokens=query.split(' ').filter(x=>x&&!stop.has(x));
  const aliases=personalInterestSearchTopicsV1(q).flatMap(topic=>personalInterestAliasesV1[topic]||[]).map(personalInterestNormalizeV1).filter(Boolean);
  return (rows||[]).map((row,index)=>{
-  const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' '),rowTokens=joined.split(' ').filter(Boolean);
+  const values=fields.map(field=>personalInterestNormalizeV1(row?.[field])).filter(Boolean),joined=values.join(' '),rowTokens=joined.split(' ').filter(Boolean),primary=personalInterestNormalizeV1(row?.[fields[0]]),primaryTokens=primary.split(' ').filter(Boolean);
   let score=0;
-  if(query&&values.some(value=>value===query))score+=120;
+  if(query&&primary===query)score+=150;
+  else if(query&&primaryTokens.includes(query))score+=135;
+  else if(query&&values.some(value=>value===query))score+=120;
   else if(query&&rowTokens.includes(query))score+=110;
   else if(query&&values.some(value=>value.startsWith(query)))score+=80;
   else if(query&&joined.includes(query))score+=65;
