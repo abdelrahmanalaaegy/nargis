@@ -25,9 +25,9 @@ async function installMocks(context,role){
   window.__savedActivityPhotos=[];
   window.__savedDedicatedPhotos=[];
   window.__mockBusinessPhotoData=async()=>({state:'ready',business:{id:businessId},approved:{cover:{id:'saved-cover',src:pngUrl},card:{id:'saved-card',src:pngUrl}},pending:{}});
-  window.__mockSaveBusinessPhoto=async(id,kind,image_b64)=>{window.__savedDedicatedPhotos.push({kind,image_b64});return {id:'saved-'+kind,status:'approved',photo_kind:kind};};
+  window.__mockSaveBusinessPhoto=async(id,kind,image_b64)=>{window.__savedDedicatedPhotos.push({kind,image_b64});return {id:'saved-'+kind,status:'pending',photo_kind:kind};};
   window.__mockBusinessFormData=async()=>({state:'ready',categories:[['shops','متاجر']],specialties:[{id:'specialty-1',category_id:'shops',name:'ملابس',group:'التخصصات'}],directorySections:[],directoryMap:[],modes:{contact:'تواصل'},business:{name:'نشاط معاينة الصور',category_id:'shops',subcategory_id:'specialty-1',area_id:'n1',description:'وصف نشاط معاينة الصور يساعد الجيران على فهم الخدمة.',public_location:'',hours_text:'',service_mode:'contact',public_phone:'01012345678',social_links:{},contact_consent:true,directory_section_ids:['shops'],activity_photos:{},complianceIssues:[]}});
-  window.__mockSaveBusiness=async(id,form)=>{window.__savedActivityPhotos=Object.entries(form.photos||{}).map(([kind,image_b64])=>({kind,image_b64}));return {id:businessId,status:'approved'};};
+  window.__mockSaveBusiness=async(id,form)=>{window.__savedActivityPhotos=Object.entries(form.photos||{}).map(([kind,image_b64])=>({kind,image_b64}));return {id:businessId,status:'pending'};};
   let realBusinessData,realBusinessSave,realBusinessPhotoData,realBusinessPhotoSave,realStoreData,realDirectoryPage,realDirectoryFilters,realDirectorySpecialties,realDirectorySelection,realApprovedPhoto,realRatings,realFavorites,realMerchantCheck,realPublicComments;
   const defineMock=(name,getter,setter)=>Object.defineProperty(window,name,{configurable:true,get:getter,set:setter});
   defineMock('nargisBusinessFormData',()=>window.__mockBusinessFormData||realBusinessData,fn=>{realBusinessData=fn;});
@@ -102,7 +102,7 @@ async function interceptSupabase(page){
   assert.equal(await inputs.nth(0).evaluate(input=>input.files?.length||0),0,'canceling a local selection must clear the file input');
   await inputs.nth(0).setInputFiles({name:'cover.png',mimeType:'image/png',buffer:Buffer.from(widePng,'base64')});
   await page.waitForFunction(()=>document.querySelectorAll('.business-activity-photo-preview img').length===2,null,{timeout:10000});
-  await page.screenshot({path:path.join(output,'activity-photo-direct-publish-390x844.png'),fullPage:true});
+  await page.screenshot({path:path.join(output,'activity-photo-submission-390x844.png'),fullPage:true});
   await page.getByRole('button',{name:'حفظ التعديلات'}).click();
   await page.waitForFunction(()=>window.__savedActivityPhotos.length===2,null,{timeout:10000});
   const saved=await page.evaluate(()=>window.__savedActivityPhotos);
@@ -129,7 +129,7 @@ async function interceptSupabase(page){
   await page.waitForFunction(expected=>document.querySelector('.activity-photo-slot .activity-photo-source')?.getAttribute('src')===expected,savedPhotoSrc,{timeout:10000});
   assert.equal(await photoSlots.first().locator('.activity-photo-source').getAttribute('src'),savedPhotoSrc,'cancel must restore the saved image in the dedicated photo route');
   await dedicatedInput.setInputFiles({name:'wide-cover.png',mimeType:'image/png',buffer:Buffer.from(widePng,'base64')});
-  await photoSlots.first().getByRole('button',{name:'تعديل'}).click();
+  await photoSlots.first().getByRole('button',{name:'إعادة إرسال الصورة'}).click();
   await page.waitForFunction(()=>window.__savedDedicatedPhotos.length===1,null,{timeout:10000});
   const dedicated=await page.evaluate(()=>window.__savedDedicatedPhotos[0]);
   const dedicatedDimensions=await page.evaluate(async row=>{const bytes=Uint8Array.from(atob(row.image_b64),ch=>ch.charCodeAt(0));const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));const result={width:bitmap.width,height:bitmap.height};bitmap.close();return result;},dedicated);
