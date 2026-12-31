@@ -18,10 +18,12 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await context.addInitScript(({userId,businessId,submissionA,submissionB,image})=>{
    localStorage.setItem('nargis-demo','false');
-   const claims=btoa(JSON.stringify({iss:'https://tvjghotcgsdzafnkeudn.supabase.co/auth/v1',ref:'tvjghotcgsdzafnkeudn',sub:userId,session_id:'92000000-0000-0000-0000-000000000284'}));
-   const session={access_token:'e30.'+claims+'.synthetic-signature',refresh_token:'unified-admin-test',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:userId,email:'admin-test@example.invalid'}};
-   localStorage.setItem('nargis-session-v2',JSON.stringify(session));
-   localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify(session));
+   localStorage.setItem('nargis-session-v2:tvjghotcgsdzafnkeudn',JSON.stringify({
+    access_token:'synthetic-admin-interaction-access',
+    refresh_token:'synthetic-admin-interaction-refresh',
+    expires_at:Math.floor(Date.now()/1000)+3600,
+    user:{id:userId,email:'admin-test@example.invalid'}
+   }));
    window.__decisions=[];
    const rows=[
     {id:submissionA,group_id:'40000000-0000-0000-0000-000000000284',attempt_no:1,entity_type:'businesses',entity_id:businessId,business_id:businessId,owner_id:'owner-1',status:'pending',submitted_at:'2026-12-31T08:00:00Z',proposed_data:{name:'نشاط موحد للاختبار',description:'وصف جديد للنشاط',category_id:'shops',area_id:'n1',mall_place_id:null},previous_data:{name:'النشاط المنشور',description:'الوصف المنشور',category_id:'shops',area_id:'n1',mall_place_id:null},proposed_photos:{cover:image},previous_photos:[{photo_kind:'cover',image_b64:image}],auto_review_status:null},
