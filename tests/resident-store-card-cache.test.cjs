@@ -1,8 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createResidentStoreCardCache}=await import('../src/resident-store-card-cache.js');
+const load=()=>import('../src/resident-store-card-cache.js');
 test('re-remembering an activity preserves its photo and does not start a duplicate request',async()=>{
+ const {createResidentStoreCardCache}=await load();
  let resolvePhoto,calls=0;
  const cache=createResidentStoreCardCache({loadPhoto:()=>{calls++;return new Promise(resolve=>{resolvePhoto=resolve;});}});
  const row={id:'business-1',name:'نشاط تجريبي',category:'مطاعم'};
@@ -17,6 +18,7 @@ test('re-remembering an activity preserves its photo and does not start a duplic
  assert.equal(calls,1);
 });
 test('activity photo cache distinguishes loading, empty and failed photo states',async()=>{
+ const {createResidentStoreCardCache}=await load();
  const empty=createResidentStoreCardCache({loadPhoto:()=>Promise.resolve('')});
  empty.remember({id:'business-empty',name:'بدون صورة'});
  await new Promise(resolve=>setImmediate(resolve));
