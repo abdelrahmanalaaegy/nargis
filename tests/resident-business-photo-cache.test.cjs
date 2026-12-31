@@ -27,3 +27,12 @@ test('photo cache shares an in-flight approved-photo request',async()=>{
  assert.equal(first.src,second.src);
  delete global.window;
 });
+
+test('approved photo API data URLs are retained as real photos',async()=>{
+ global.window={addEventListener(){},nargisApprovedBusinessPhoto:async()=> 'data:image/jpeg;base64,AAAA'};
+ const {loadResidentBusinessPhoto,readResidentBusinessPhotoCache}=await load();
+ const photo=await loadResidentBusinessPhoto('b3');
+ assert.equal(photo.src,'data:image/jpeg;base64,AAAA');
+ assert.equal(readResidentBusinessPhotoCache('b3').photo.src,photo.src);
+ delete global.window;
+});
