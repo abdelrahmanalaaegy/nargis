@@ -13,11 +13,11 @@ const merchantWriteGrantsMigration=fs.readFileSync('supabase/migrations/20261224
 const photoOwnerPolicyMigration=fs.readFileSync('supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
- assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
+ assert.match(runtime,/window\.nargisSubmitModerationV1\(type,itemId\|\|null,businessId,payload,photos\)/);
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
- assert.match(runtime,/endpoint:'\/rest\/v1\/'\+type/);
+ assert.match(runtime,/p_entity_type:entityType,p_entity_id:entityId\|\|null,p_business_id:businessId\|\|null/);
 });
 
 test('merchant product removal is owner-scoped, confirmed, and preserves linked reports',()=>{
