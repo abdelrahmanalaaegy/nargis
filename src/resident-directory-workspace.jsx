@@ -39,7 +39,8 @@ export function createResidentDirectory(shared) {
     const directoryRequestGate=useRef(null);
     if(!directoryRequestGate.current)directoryRequestGate.current=createResidentDirectoryRequestGate();
     useEffect(()=>{
-      const changed=()=>{directorySessionCache.clear();setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      directorySessionCache.clear();
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -68,7 +69,7 @@ export function createResidentDirectory(shared) {
       let cancelled=false;
       const selection=window.nargisDirectorySelection?.();
       if(selection){setQ(selection.q||'');setCat(selection.cat||'');setSort(selection.sort||'auto');setPage(selection.page||0);}
-      setFiltersState(current=>filters.length?current:'loading');
+      setFiltersState('loading');if(filters.length)setFiltersState('ready');
       const refreshTask=window.nargisRefreshTaskStarted?.();
       Promise.resolve().then(()=>window.nargisDirectoryFilters?.()||[]).then(rows=>{if(!cancelled)window.nargisStageRefresh?.(()=>{setFilters(Array.isArray(rows)?rows:[]);setFiltersState('ready');});}).catch(()=>{if(!cancelled){window.nargisStageRefresh?.(()=>{if(filters.length)setFiltersState('ready');else setFiltersState('error');});window.nargisRefreshError?.();}}).finally(()=>{if(refreshTask)window.nargisRefreshTaskDone?.(refreshTask);});
       return()=>{cancelled=true;};
