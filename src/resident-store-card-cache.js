@@ -1,5 +1,5 @@
 export function createResidentStoreCardCache({now=()=>Date.now(),loadPhoto=()=>Promise.resolve('')}={}){
- const entries=new Map(),listeners=new Map(),ttl=600000,max=32;
+ const entries=new Map(),listeners=new Map(),ttl=120000,max=32;
  const notify=id=>{
   const current=listeners.get(String(id));
   if(!current)return;

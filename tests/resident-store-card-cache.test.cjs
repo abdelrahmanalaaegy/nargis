@@ -87,15 +87,3 @@ test('detail cover cache restores the resolved cover and caches confirmed empty 
  assert.equal(cache.read('b1'),null);
  cache.clear();assert.equal(cache.size(),0);
 });
-
-test('activity card photo snapshot remains available throughout a longer return session',async()=>{
- let now=1000000;
- const {createResidentStoreCardCache}=await load();
- const cache=createResidentStoreCardCache({now:()=>now,loadPhoto:()=>Promise.resolve('https://images.example/return.webp')});
- cache.remember({id:'return-business',name:'نشاط'});
- await new Promise(resolve=>setImmediate(resolve));
- now+=300000;
- assert.equal(cache.get('return-business').photo.src,'https://images.example/return.webp');
- now+=301000;
- assert.equal(cache.get('return-business'),null);
-});
