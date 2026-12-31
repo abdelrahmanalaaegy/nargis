@@ -369,10 +369,14 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
 };
 
 window.nargisRoleHomeFeed=async function(role,{signal}={}){
- const user=await api.sessionUser({timeoutMs:10000,diagnosticScope:role==='control'?'admin-review':'role-home'});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
+ const traceId=++nargisProfileTraceSequence;nargisProfileStartupTrace('nargisRoleHomeFeed.start',{traceId,role});
+ try{
+ nargisProfileStartupTrace('nargisRoleHomeFeed.sessionUser.start',{traceId});
+ const user=await api.sessionUser({timeoutMs:10000,diagnosticScope:role==='control'?'admin-review':'role-home'});
+ nargisProfileStartupTrace('nargisRoleHomeFeed.sessionUser.resolve',{traceId,hasUser:!!user});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
  if(role==='business'){
   const [profile,rows]=await Promise.all([
-   api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),
+   (async()=>{nargisProfileStartupTrace('profiles.request.start',{traceId,source:'nargisRoleHomeFeed'});try{const rows=await api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal});nargisProfileStartupTrace('profiles.request.resolve',{traceId,source:'nargisRoleHomeFeed',rowCount:Array.isArray(rows)?rows.length:null});return rows;}catch(error){nargisProfileStartupTrace('profiles.request.reject',{traceId,source:'nargisRoleHomeFeed',errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}})(),
    api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
   ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
@@ -381,6 +385,8 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
  }
  const rows=await api.rpc('admin_queue_counts',{}, {timeoutMs:5000,diagnosticScope:'admin-review',signal});if(!Array.isArray(rows)||!rows.length)return {state:'unauthorized'};const queue=Object.fromEntries((rows||[]).map(row=>[String(row.entity_type),Math.max(0,Number(row.total)||0)]));const total=Object.values(queue).reduce((sum,count)=>sum+count,0);
  return {state:'ready',queue,total};
+ }catch(error){nargisProfileStartupTrace('nargisRoleHomeFeed.reject',{traceId,errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}
+ finally{nargisProfileStartupTrace('nargisRoleHomeFeed.end',{traceId,role});}
 };
 
 window.nargisImportantPlaceImage=async function(id){

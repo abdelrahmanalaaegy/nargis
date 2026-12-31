@@ -580,7 +580,8 @@ async function businessStartup(browser) {
     businessesRequestCount: 0,
     profileRespondedAt: 0,
     businessesRespondedAt: 0,
-    forbiddenHosts: []
+    forbiddenHosts: [],
+    profileRequests: []
   };
 
   await page.route('**/*', async route => {
@@ -611,9 +612,12 @@ async function businessStartup(browser) {
       return reply(route, 200, { id: 'business-test-user', email: 'business@example.invalid' });
     }
     if (path === '/rest/v1/profiles') {
-      timing.profileStartedAt ||= Date.now();
+      const profileRequest = { requestId: timing.profileRequests.length + 1, startedAt: Date.now(), method: request.method(), query: url.search };
+      timing.profileRequests.push(profileRequest);
+      timing.profileStartedAt ||= profileRequest.startedAt;
       await sleep(350);
-      timing.profileRespondedAt = Date.now();
+      profileRequest.respondedAt = Date.now();
+      timing.profileRespondedAt = profileRequest.respondedAt;
       return reply(route, 200, [{
         display_name: 'أحمد محمد',
         contact_phone: '01012345678',
@@ -689,8 +693,10 @@ async function businessStartup(browser) {
           return { value: match?.[1] || null, hasScopedKey: source.includes('nargis-session-v2:tvjghotcgsdzafnkeudn'), hasLegacyKey: source.includes("sessionKey='nargis-session-v2'") };
         }).catch(error => ({ error: error.message }))
       })).catch(() => ({}));
-      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
+      const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []).catch(() => []);
+      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, appTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
     }
+    try {
     const visibleAt = Date.now();
     const elapsed = visibleAt - timing.userStartedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
@@ -710,6 +716,12 @@ async function businessStartup(browser) {
       profileRequestMs: timing.profileRespondedAt - timing.profileStartedAt,
       businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt
     }) + '\n');
+    } catch (error) {
+      const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []).catch(() => []);
+      const diagnostic = { timing, profileRequests: timing.profileRequests, requestTrace, appTrace, pageErrors, failedRequests, scriptResponses };
+      process.stderr.write('BUSINESS STARTUP DIAGNOSTICS ' + JSON.stringify(diagnostic) + '\n');
+      throw error;
+    }
   } finally {
     await context.close();
   }
