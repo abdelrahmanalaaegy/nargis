@@ -89,7 +89,7 @@ export function createResidentDirectory(shared) {
           },
           onComplete:complete=>{
             if(cancelled||!request.isCurrent())return;
-            const merged=mergeResidentDirectoryPage(result,{state:'ready',...complete,queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
+            const merged=mergeResidentDirectoryPage(result,{state:'ready',...complete,extrasState:'ready',queryKey:q,requestKey,scopeKey,page,refreshing:false,refreshError:false});
             window.nargisStageRefresh?.(()=>setResult(old=>old.state==='ready'&&old.requestKey===requestKey?merged:old));
           },
           onError:error=>{
