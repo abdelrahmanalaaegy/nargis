@@ -252,7 +252,7 @@ test('page merge deduplicates identified records and preserves records without i
   assert.deepEqual(merged.places.map(row => row.id ?? row.title), ['place-1', 'unkeyed-place-old', 'place-2', 'unkeyed-place-new']);
 });
 
-test('page merge rejects different, missing, and non-contiguous scopes/pages', async () => {
+test('page merge rejects invalid scopes and skipped pages while merging same-page refreshes', async () => {
   const { mergeResidentDirectoryPage } = await loadRequestEngine();
   const previous = { state: 'ready', scopeKey: 'search-a', page: 0, items: [{ id: 'old' }] };
   const differentScope = { state: 'ready', scopeKey: 'search-b', page: 1, items: [{ id: 'new' }] };
@@ -263,5 +263,5 @@ test('page merge rejects different, missing, and non-contiguous scopes/pages', a
   assert.equal(mergeResidentDirectoryPage(previous, differentScope), differentScope);
   assert.equal(mergeResidentDirectoryPage(previous, missingScope), missingScope);
   assert.equal(mergeResidentDirectoryPage(previous, skippedPage), skippedPage);
-  assert.equal(mergeResidentDirectoryPage(previous, samePage), samePage);
+  const refreshed=mergeResidentDirectoryPage(previous,samePage);\n  assert.notEqual(refreshed,samePage);\n  assert.deepEqual(refreshed.items.map(row=>row.id),['old','replacement']);
 });
