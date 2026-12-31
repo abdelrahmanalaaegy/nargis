@@ -6,7 +6,7 @@ import {useRoleHomeFeed} from './role-home-feed.jsx';
 export function createControlRoutes(shared) {
   const {applications,referenceArt,Icon,ContentSkeleton,LazyRoute}=shared;
 const controlLinks=[
-  ['#unified-moderation','مراجعة الأنشطة والمنتجات والعروض','clipboard-check',['moderation_submissions_v1']],
+  ['#unified-moderation','مراجعة الأنشطة والمنتجات والعروض','clipboard-list',['moderation_submissions_v1']],
   ['#unified-moderation','مراجعة البيانات والصور','clipboard-check',['moderation_submissions_v1']],
   ['#moderate/community_posts/all/0','المنشورات','message-square',['community_posts']],
   ['#moderate/request_replies/all/0','ردود مين عنده؟','messages-square',['request_replies']],
