@@ -29,16 +29,17 @@ test('activity photo cache distinguishes loading, empty and failed photo states'
  assert.equal(failed.get('business-failed').photoState,'error');
 });
 
-test('activity detail receives resolved photo and confirmed empty states from its snapshot',async()=>{
+test('activity card snapshots update the thumbnail without replacing the detail cover',async()=>{
  const {mergeResidentStoreCardSnapshot,clearResidentStoreCardSnapshot}=await import('../src/resident-store-card-cache.js');
- const partial={state:'partial',photoState:'loading',photoCover:null,business:{id:'b1',name:'نشاط'}};
- const photo=mergeResidentStoreCardSnapshot(partial,{state:'partial',photoState:'ready',photoCover:'data:image/jpeg;base64,AAAA',photoCoverLegacy:false,business:{id:'b1',name:'نشاط'}});
- assert.equal(photo.photoState,'ready');
- assert.equal(photo.photoCover,'data:image/jpeg;base64,AAAA');
- const empty=mergeResidentStoreCardSnapshot(partial,{state:'partial',photoState:'empty',photoCover:null,business:{id:'b1',name:'نشاط'}});
- assert.equal(empty.photoState,'empty');
+ const partial={state:'partial',photoState:'loading',photoCover:null,photoCard:null,business:{id:'b1',name:'نشاط'}};
+ const photo=mergeResidentStoreCardSnapshot(partial,{state:'partial',photoState:'ready',photoCover:null,photoCard:'data:image/jpeg;base64,AAAA',business:{id:'b1',name:'نشاط'}});
+ assert.equal(photo.photoState,'loading');
+ assert.equal(photo.photoCover,null);
+ assert.equal(photo.photoCard,'data:image/jpeg;base64,AAAA');
  const cleared=clearResidentStoreCardSnapshot({...photo,state:'ready',_residentCardSnapshotPhoto:true});
  assert.equal(cleared.photoState,'loading');
+ assert.equal(cleared.photoCover,null);
+ assert.equal(cleared.photoCard,'data:image/jpeg;base64,AAAA');
 });
 
 test('activity card thumbnails stay separate from the detail cover during refresh',async()=>{
