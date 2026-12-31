@@ -11,17 +11,11 @@ const admin=read('n09.js');
 const proposal=read('docs/proposals/activity-dual-photo-schema.sql');
 const css=read('src/commerce-v4.css');
 const photoWorkspaceCss=read('src/business-photo-workspace.css');
-const photoWorkspaceCss=read('src/business-photo-workspace.css');
 
 test('activity photo editor exposes independent square 1:1 cover and search photo slots',()=>{
  assert.match(workspace,/card:\{width:800,height:800,label:'صورة النشاط في البحث',ratio:'1:1'/);
  assert.match(workspace,/cover:\{width:1200,height:1200,label:'صورة الكوفر',ratio:'1:1'/);
  assert.match(workspace,/canvas\.toDataURL\('image\/webp'/);
- assert.match(workspace,/Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
- assert.match(workspace,/ctx\.fillStyle='#f8fafc'/);
- assert.match(workspace,/إلغاء اختيار الصورة/);
- assert.match(photoWorkspaceCss,/\.activity-photo-stage\{[^}]*aspect-ratio:1\/1/);
- assert.match(photoWorkspaceCss,/\.activity-photo-source\{[^}]*object-fit:contain/);
  assert.match(workspace,/Math\.min\(spec\.width\/image\.naturalWidth,spec\.height\/image\.naturalHeight\)/);
  assert.match(workspace,/ctx\.fillStyle='#f8fafc'/);
  assert.match(workspace,/إلغاء اختيار الصورة/);

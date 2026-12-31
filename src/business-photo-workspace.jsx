@@ -22,7 +22,6 @@ async function encodePhoto(file,kind){
   const scale=Math.min(spec.width/image.naturalWidth,spec.height/image.naturalHeight);
   const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
   ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,spec.width,spec.height);
-  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,spec.width,spec.height);
   ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
    const encoded=canvas.toDataURL('image/webp',quality);
@@ -37,7 +36,6 @@ function PhotoSlot({kind,data,file,onFile,onSave,onReset,busy,message}){
  const spec=LIMITS[kind],url=useObjectUrl(file),inputRef=useRef(null);
  const current=data.pending?.[kind]||data.rejected?.[kind]||data.approved?.[kind]||data.approved?.legacy||null;
  const reviewReason=data.rejected?.[kind]?.review_reason||data.pending?.[kind]?.review_reason||current?.review_reason||'';
- const reviewReason=data.rejected?.[kind]?.review_reason||data.pending?.[kind]?.review_reason||current?.review_reason||'';
  const exists=!!current;
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
@@ -51,12 +49,10 @@ function PhotoSlot({kind,data,file,onFile,onSave,onReset,busy,message}){
 export function BusinessPhotoWorkspace({active,ready,routeHash}){
  const id=(()=>{try{return decodeURIComponent(routeHash.split('/')[2]||'')}catch{return ''}})();
  const focusKind=routeHash.split('/')[3]||'';
- const focusKind=routeHash.split('/')[3]||'';
  const [data,setData]=useState({state:'loading'}),[attempt,setAttempt]=useState(0);
  const [files,setFiles]=useState({card:null,cover:null}),[busy,setBusy]=useState({card:false,cover:false}),[messages,setMessages]=useState({card:'',cover:''});
  const load=async()=>{setData({state:'loading'});try{setData(await window.nargisBusinessPhotoData(id));}catch{setData({state:'error'});}};
  useEffect(()=>{if(active&&ready&&id)load();},[active,ready,id,attempt]);
- useEffect(()=>{if(data.state!=='ready'||!['card','cover'].includes(focusKind))return;const target=document.querySelector('[data-review-photo="'+focusKind+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[data.state,focusKind]);
  useEffect(()=>{if(data.state!=='ready'||!['card','cover'].includes(focusKind))return;const target=document.querySelector('[data-review-photo="'+focusKind+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[data.state,focusKind]);
  const save=async kind=>{
   const file=files[kind];if(!file||busy[kind])return;

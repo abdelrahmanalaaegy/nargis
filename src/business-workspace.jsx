@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
 import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
 import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
-import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
-import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
  const spec=kind==='cover'?{width:1200,height:1200}:{width:800,height:800},url=URL.createObjectURL(file);
@@ -13,7 +11,6 @@ async function encodeActivityPhoto(file,kind){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة.');
   canvas.width=spec.width;canvas.height=spec.height;
   const scale=Math.min(spec.width/image.naturalWidth,spec.height/image.naturalHeight),width=image.naturalWidth*scale,height=image.naturalHeight*scale;
-  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,spec.width,spec.height);
   ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,spec.width,spec.height);
   ctx.drawImage(image,(spec.width-width)/2,(spec.height-height)/2,width,height);
   for(const quality of [.84,.76,.68,.58,.48,.38,.28,.2]){
@@ -45,24 +42,9 @@ function ActivityPhotoField({kind,label,file,saved,onFile,onReset}){
   {file?<button type="button" className="btn secondary business-activity-photo-reset" onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset();}}>إلغاء اختيار الصورة</button>:null}
  </div>;
 }
- useEffect(()=>{if(!file){setUrl('');return;}const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);},[file]);
- return url;
-}
-function ActivityPhotoField({kind,label,file,saved,onFile,onReset}){
- const preview=useActivityPhotoPreview(file),inputRef=useRef(null),src=preview||saved?.src||'';
- return <div className="business-activity-photo-field">
-  <span><b>{label}</b><small>مقاس مربع 1:1 · WebP تلقائيًا</small></span>
-  <input ref={inputRef} type="file" accept="image/*" aria-label={label} onChange={event=>{if(onFile(event.target.files?.[0]||null)===false)event.currentTarget.value='';}}/>
-  <small>{file?.name||(saved?.src?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>
-  {src?<div className="business-activity-photo-preview"><img src={src} alt={'معاينة '+label}/></div>:<div className="business-activity-photo-empty">لا توجد صورة</div>}
-  {file?<button type="button" className="btn secondary business-activity-photo-reset" onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset();}}>إلغاء اختيار الصورة</button>:null}
- </div>;
-}
 
 export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
-  const editParts=routeHash.slice(1).split('/');
-  const focusField=editParts[2]||'';
   const editParts=routeHash.slice(1).split('/');
   const focusField=editParts[2]||'';
   const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
@@ -91,7 +73,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     return()=>{cancelled=true;controller.abort();};
   },[active,ready,editId,attempt]);
   useEffect(()=>{if(state!=='ready'||!focusField||!['name','category_id','subcategory_id','description','public_location','hours_text','service_mode','public_phone','image'].includes(focusField))return;if(focusField==='image'){const details=formRef.current?.querySelector('.business-optional-details');if(details)details.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=formRef.current?.querySelector('[data-review-photo="cover"]');target?.focus();target?.scrollIntoView({block:'center',behavior:'smooth'});}));return;}const target=formRef.current?.querySelector('[name="'+focusField+'"]');if(target){const details=target.closest('details:not([open])');if(details)details.open=true;target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,focusField]);
-  useEffect(()=>{if(state!=='ready'||!focusField||!['name','category_id','subcategory_id','description','public_location','hours_text','service_mode','public_phone','image'].includes(focusField))return;if(focusField==='image'){const details=formRef.current?.querySelector('.business-optional-details');if(details)details.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=formRef.current?.querySelector('[data-review-photo="cover"]');target?.focus();target?.scrollIntoView({block:'center',behavior:'smooth'});}));return;}const target=formRef.current?.querySelector('[name="'+focusField+'"]');if(target){const details=target.closest('details:not([open])');if(details)details.open=true;target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,focusField]);
   const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{Cc}]+/gu,'').toLowerCase();
   useEffect(()=>{
     const name=String(form.name||'').trim();
@@ -108,7 +89,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const specialties=useMemo(()=>config.specialties.filter(x=>x.category_id===form.category_id),[config.specialties,form.category_id]);
   if(!active)return null;
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
-  const selectActivityPhoto=(kind,file)=>{if(!file)return true;if(!String(file.type||'').startsWith('image/')||file.size>8*1024*1024){setNotice('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');return false;}setPhotoFiles(current=>({...current,[kind]:file}));setNotice('');return true;};
   const selectActivityPhoto=(kind,file)=>{if(!file)return true;if(!String(file.type||'').startsWith('image/')||file.size>8*1024*1024){setNotice('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');return false;}setPhotoFiles(current=>({...current,[kind]:file}));setNotice('');return true;};
   const chooseCategory=id=>{setForm(current=>({...current,category_id:id,subcategory_id:'',directory_section_ids:[id]}));setErrors(current=>({...current,subcategory_id:''}));};
   const chooseSpecialty=id=>{setForm(current=>{const mapped=config.directoryMap.filter(x=>x.subcategory_id===id).map(x=>x.section_id).filter(sectionId=>sectionId!==current.category_id&&config.directorySections.some(section=>section.id===sectionId));return {...current,subcategory_id:id,directory_section_ids:[current.category_id,...mapped].slice(0,3)};});setErrors(current=>({...current,subcategory_id:''}));};
@@ -240,20 +220,9 @@ function merchantRepairFocusV1(reason,type){
  if(/تصنيف/.test(value))return 'kind';
  return '';
 }
-function merchantRepairFocusV1(reason,type){
- const value=String(reason||'');
- if(!value)return '';
- if(/صورة/.test(value))return 'image';
- if(/اسم|مكرر/.test(value))return type==='offers'?'title':'name';
- if(/وصف/.test(value))return 'description';
- if(/سعر/.test(value))return 'price';
- if(/تصنيف/.test(value))return 'kind';
- return '';
-}
 export function BusinessManage({active,ready,routeHash,shared}) {
   const {Icon,ReferenceCategoryArt,businessState}=shared;
   const parts=routeHash.slice(1).split('/');
-  const focusField=parts[4]||'';
   const focusField=parts[4]||'';
   const mode=parts[0]==='manage'?'manage':parts[0]==='item'?'item':'';
   const type=mode==='item'?(parts[1]==='offers'||parts[1]==='catalog_items'?parts[1]:'__invalid__'):'catalog_items';
@@ -290,7 +259,6 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const deleteConfirmRef=useRef(null);
   const deleteTriggerRef=useRef(null);
   const deleteWasOpen=useRef(false);
-  useEffect(()=>{if(state!=='ready'||mode!=='item'||!focusField||focusField==='image'&&type==='catalog_items')return;const target=document.querySelector('[data-review-field="'+focusField+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,mode,focusField,type,itemId]);
   useEffect(()=>{if(state!=='ready'||mode!=='item'||!focusField||focusField==='image'&&type==='catalog_items')return;const target=document.querySelector('[data-review-field="'+focusField+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,mode,focusField,type,itemId]);
   useEffect(()=>{
     setActiveTab('overview');
