@@ -117,7 +117,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     const cached=businessId?readResidentBusinessPhotoCache(businessId):{hit:true,photo:null};
     return {id:businessId||'',status:cached.hit?'ready':businessId?'loading':'empty',value:cached.photo||null};
   });
-  const [legacyPhoto,setPhoto]=useState(null);
+  const [photo,setPhoto]=useState(null);
   const businessApp=document.body.dataset.appRole==='business';
   useEffect(()=>{
     if(!businessApp)return;
@@ -147,7 +147,7 @@ function ApprovedBusinessPhoto({businessId,index=0,className='',art='store'}) {
     return()=>{cancelled=true;observer.disconnect();};
   },[businessApp,businessId,index]);
   if(businessApp){
-    if(legacyPhoto?.id===businessId&&legacyPhoto.src)return <img ref={card} className={className+(legacyPhoto.legacy?' resident-business-photo-legacy':'')} src={legacyPhoto.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
+    if(photo?.id===businessId&&photo.src)return <img ref={card} className={className+(photo.legacy?' resident-business-photo-legacy':'')} src={photo.src} alt="" width="800" height="800" loading={index<3?'eager':'lazy'} fetchPriority={index<3?'high':'low'} decoding="async" onError={()=>setPhoto(null)}/>;
     return <span ref={card} className={`${className} resident-business-photo-fallback tone-${index%6+1}`}><ReferenceCategoryArt name={art}/></span>;
   }
   const current=photo.id===businessId?photo:{id:businessId||'',status:businessId?'loading':'empty',value:null};
