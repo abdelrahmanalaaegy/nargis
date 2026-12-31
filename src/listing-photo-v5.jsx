@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 
-const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=90000,listingPhotoCacheMax=100;let listingPhotoCacheEpoch=0;
-function readListingPhotoCache(key){const entry=listingPhotoCache.get(key);if(!entry)return null;if(Date.now()-entry.at>=listingPhotoCacheTtlMs){listingPhotoCache.delete(key);return null;}listingPhotoCache.delete(key);listingPhotoCache.set(key,entry);return entry;}
+const listingPhotoCache=new Map(),listingPhotoCacheTtlMs=30000,listingPhotoCacheMax=40;let listingPhotoCacheEpoch=0;
+function readListingPhotoCache(key){const entry=listingPhotoCache.get(key);if(!entry)return null;if(Date.now()-entry.at<listingPhotoCacheTtlMs){listingPhotoCache.delete(key);listingPhotoCache.set(key,entry);return entry;}listingPhotoCache.delete(key);return null;}
 function clearListingPhotoCache(event){const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(endpoint&&endpoint!=='/rest/v1/listing_photos_v5')return;listingPhotoCacheEpoch++;listingPhotoCache.clear();}
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-data-cache-invalidated',clearListingPhotoCache);
@@ -35,7 +35,7 @@ export function ListingPhoto({kind,id,owner=false,className='',fallback=null,alt
  },[kind,id,owner,key,cacheRevision]);
  const open=()=>{if(!onOpen||photo?.key!==key||!photo.src)return;const image=ref.current?.querySelector('img');const src=image?.currentSrc||image?.src;if(src)onOpen(src);};
  const keydown=event=>{if(onOpen&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}};
- return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto({key,src:''});setResolved(true)}}/>:photo?.key===key&&resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</span>;
+ return <span ref={ref} className={className+' listing-photo-v5'} role={onOpen?'button':undefined} tabIndex={onOpen?0:undefined} aria-label={onOpen?'فتح '+(alt||'الصورة'):undefined} aria-busy={!resolved} onClick={onOpen?open:undefined} onKeyDown={onOpen?keydown:undefined}>{photo?.key===key&&photo.src?<img src={photo.src} alt={alt} loading={loading==='lazy'?'eager':loading} decoding="async" onError={()=>{listingPhotoCache.delete(key);setPhoto(null)}}/>:resolved?<>{fallback}<small className="listing-photo-label">صورة توضيحية</small></>:<><span className="listing-photo-placeholder" aria-hidden="true">{fallback}</span><span className="listing-photo-pending" aria-hidden="true"/></>}</span>;
 }
 export async function prepareSquareListingPhoto(file){
  const imageType=String(file?.type||''),fileName=String(file?.name||'');
