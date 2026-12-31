@@ -1,4 +1,5 @@
 import { ResidentCommerceFilters } from './resident-commerce-filters.jsx';
+import {createResidentDirectorySessionCache} from './resident-directory-cache.js';
 import {homeCategories,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createResidentDirectoryRequestGate, mergeResidentDirectoryPage, runResidentDirectoryRequest, scheduleResidentDirectoryRequest } from './resident-directory-request.js';
@@ -9,27 +10,36 @@ export function createResidentDirectory(shared) {
   const {Icon,ApprovedBusinessPhoto,ContentSkeleton}=shared;
   const ApprovedBusinessCard=props=><ResidentApprovedBusinessCard {...props} Icon={Icon} ApprovedBusinessPhoto={ApprovedBusinessPhoto} RatingStars={RatingStars}/>;
   const CommerceFilters=props=><ResidentCommerceFilters {...props} Icon={Icon} CommerceCategoryArt={CommerceCategoryArt} homeCategories={homeCategories}/>;
+  const directorySessionCache=createResidentDirectorySessionCache();
   function ResidentDirectory({active,ready}) {
-    const [q,setQ]=useState('');
-    const [cat,setCat]=useState('');
-    const [sort,setSort]=useState('auto');
-    const [page,setPage]=useState(0);
-    const [filters,setFilters]=useState([]);
-    const [filtersState,setFiltersState]=useState('loading');
+    const initialArea=document.getElementById('region')?.value||'all';
+    const candidateSession=directorySessionCache.read(initialArea);
+    const restoredSession=candidateSession?.result?.scopeKey===JSON.stringify([candidateSession.q||'',candidateSession.cat||'',candidateSession.sort||'auto',initialArea])&&candidateSession.result?.queryKey===(candidateSession.q||'')?candidateSession:null;
+    const [q,setQ]=useState(()=>restoredSession?.q||'');
+    const [cat,setCat]=useState(()=>restoredSession?.cat||'');
+    const [sort,setSort]=useState(()=>restoredSession?.sort||'auto');
+    const [page,setPage]=useState(()=>Number(restoredSession?.page)||0);
+    const [filters,setFilters]=useState(()=>restoredSession?.filters||[]);
+    const [filtersState,setFiltersState]=useState(()=>restoredSession?.filtersState||'loading');
     const [filtersRetry,setFiltersRetry]=useState(0);
-    const [specialties,setSpecialties]=useState([]);
-    const [taxonomyState,setTaxonomyState]=useState('loading');
+    const [specialties,setSpecialties]=useState(()=>restoredSession?.specialties||[]);
+    const [taxonomyState,setTaxonomyState]=useState(()=>restoredSession?.taxonomyState||'loading');
     const [taxonomyRetry,setTaxonomyRetry]=useState(0);
-    const [result,setResult]=useState({state:'idle',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false});
+    const [result,setResult]=useState(()=>restoredSession?.result||{state:'idle',items:[],listings:[],posts:[],places:[],hasMore:false,demo:false});
     const previousQuery=useRef('');
     const [refresh,setRefresh]=useState(0);
     const [areaVersion,setAreaVersion]=useState(0);
+    useEffect(()=>{
+      const area=document.getElementById('region')?.value||'all';
+      const scopeKey=JSON.stringify([q,cat,sort,area]);
+      if(result.state==='ready'&&!result.demo&&result.scopeKey===scopeKey&&result.queryKey===q&&Number(result.page)===Number(page))directorySessionCache.remember(area,{q,cat,sort,page,filters,filtersState,specialties,taxonomyState,result});
+    },[q,cat,sort,page,filters,filtersState,specialties,taxonomyState,result]);
     const lastSuccessfulLoad=useRef(0);
     const lastResumeRefresh=useRef(0);
     const directoryRequestGate=useRef(null);
     if(!directoryRequestGate.current)directoryRequestGate.current=createResidentDirectoryRequestGate();
     useEffect(()=>{
-      const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
+      const changed=()=>{directorySessionCache.clear();setPage(0);window.nargisDirectoryUpdate?.({page:0});setRefresh(x=>x+1);};
       const refreshOnResume=()=>{
         const now=Date.now(),cooldown=lastSuccessfulLoad.current?60000:15000;
         if(now-lastSuccessfulLoad.current<cooldown||now-lastResumeRefresh.current<1000)return;
@@ -46,6 +56,12 @@ export function createResidentDirectory(shared) {
       const region=document.getElementById('region');if(!region)return;
       const changed=()=>{setPage(0);window.nargisDirectoryUpdate?.({page:0});setAreaVersion(x=>x+1);};region.addEventListener('change',changed);
       return()=>region.removeEventListener('change',changed);
+    },[]);
+    useEffect(()=>{
+      const endpoints=new Set(['/rest/v1/businesses','/rest/v1/app_sections','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/posts','/rest/v1/important_places']);
+      const invalidate=event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(!endpoint||endpoints.has(endpoint))directorySessionCache.clear();};
+      window.addEventListener('nargis-data-cache-invalidated',invalidate);
+      return()=>window.removeEventListener('nargis-data-cache-invalidated',invalidate);
     },[]);
     useEffect(()=>{
       if(!active||!ready)return;
