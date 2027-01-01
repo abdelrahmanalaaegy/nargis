@@ -701,16 +701,54 @@ async function businessStartup(browser) {
     const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []);
     const roleFeedStart = appTrace.find(event => event.event === 'nargisRoleHomeFeed.start' && event.role === 'business');
     const traceId = roleFeedStart?.traceId;
-    const apiUserResolve = appTrace.find(event => event.event === 'api.user.resolve' && event.hasUser && event.traceId === traceId);
-    const apiUserResolvedAt = Number(apiUserResolve?.at) || 0;
-    const profileRequestStart = appTrace.find(event => event.event === 'profiles.request.start' && event.source === 'nargisRoleHomeFeed' && event.traceId === traceId);
-    const businessesRequestStart = appTrace.find(event => event.event === 'businesses.request.start' && event.source === 'nargisRoleHomeFeed' && event.traceId === traceId);
-    const elapsed = visibleAt - apiUserResolvedAt;
+    const profileRequestStart = appTrace.find(event =>
+      event.event === 'profiles.request.start' &&
+      ['nargisRoleHomeFeed', 'nargisMerchantProfileStatus'].includes(event.source)
+    );
+    const profileResolveEvent = profileRequestStart?.source === 'nargisRoleHomeFeed'
+      ? 'nargisRoleHomeFeed.apiUser.resolve'
+      : profileRequestStart?.source === 'nargisMerchantProfileStatus'
+        ? 'nargisMerchantProfileStatus.apiUser.resolve'
+        : '';
+    const profilePathResolve = appTrace.find(event =>
+      event.event === profileResolveEvent &&
+      event.hasUser &&
+      event.traceId === profileRequestStart?.traceId
+    );
+    const profileApiUserResolve = appTrace.find(event =>
+      event.event === 'api.user.resolve' &&
+      event.hasUser &&
+      event.traceId === profileRequestStart?.traceId
+    );
+    const profileApiUserResolvedAt = Number(profileApiUserResolve?.at) || 0;
+    const roleFeedPathResolve = appTrace.find(event =>
+      event.event === 'nargisRoleHomeFeed.apiUser.resolve' &&
+      event.hasUser &&
+      event.traceId === traceId
+    );
+    const roleFeedApiUserResolve = appTrace.find(event =>
+      event.event === 'api.user.resolve' &&
+      event.hasUser &&
+      event.traceId === traceId
+    );
+    const roleFeedApiUserResolvedAt = Number(roleFeedApiUserResolve?.at) || 0;
+    const businessesRequestStart = appTrace.find(event =>
+      event.event === 'businesses.request.start' &&
+      event.source === 'nargisRoleHomeFeed' &&
+      event.traceId === traceId
+    );
+    const elapsed = visibleAt - roleFeedApiUserResolvedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
-    assert.ok(apiUserResolvedAt > 0, 'api.user must resolve in the Business startup path before data requests');
-    assert.ok(profileRequestStart && businessesRequestStart, 'startup trace must identify the source of both Business data requests');
-    assert.ok(timing.profileStartedAt >= apiUserResolvedAt, 'profile query must start after api.user resolves');
-    assert.ok(timing.businessesStartedAt >= apiUserResolvedAt, 'business query must start after api.user resolves');
+    assert.ok(profilePathResolve && profileApiUserResolve && profileRequestStart &&
+      profilePathResolve.sequence < profileRequestStart.sequence &&
+      profileApiUserResolve.sequence < profileRequestStart.sequence,
+      'the actual profiles network owner must resolve api.user on its own trace before profiles.request.start');
+    assert.ok(roleFeedPathResolve && roleFeedApiUserResolve && businessesRequestStart &&
+      roleFeedPathResolve.sequence < businessesRequestStart.sequence &&
+      roleFeedApiUserResolve.sequence < businessesRequestStart.sequence,
+      'RoleHomeFeed api.user must resolve on its own trace before businesses.request.start');
+    assert.ok(timing.profileStartedAt >= profileApiUserResolvedAt, 'profile query must start after its network-owner api.user resolves');
+    assert.ok(timing.businessesStartedAt >= roleFeedApiUserResolvedAt, 'business query must start after RoleHomeFeed api.user resolves');
     assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
     assert.equal(timing.profileRequests.length, 1, 'Business startup must share one profiles request across profile verification and feed loading');
     assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
