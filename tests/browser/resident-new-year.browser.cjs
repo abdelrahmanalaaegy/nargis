@@ -187,7 +187,31 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     const restore = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
       id: 'resident-focus-restore-user', createdAt: '2026-12-31T20:00:00.000Z'
     }, false, true); opened.push(restore);
-    await restore.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    try {
+      await restore.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    } catch (error) {
+      const diagnostic = await restore.page.evaluate(async () => {
+        let account = null, accountError = null;
+        try { account = await window.nargisResidentWelcomeAccount?.(); }
+        catch (cause) { accountError = String(cause); }
+        return {
+          url: location.href,
+          now: new Date().toISOString(),
+          cairoDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
+          account,
+          accountError,
+          rootPresent: Boolean(document.getElementById('root')),
+          rootHtml: document.getElementById('root')?.innerHTML?.slice(0, 2000) || null,
+          scriptModules: Array.from(document.querySelectorAll('script[type="module"]')).map(script => script.src),
+          dialogCount: document.querySelectorAll('[role="dialog"]').length,
+          bodyText: document.body.innerText.slice(0, 1200),
+          activeElement: document.activeElement?.outerHTML?.slice(0, 500) || null
+        };
+      });
+      throw new Error('Focus-restore fixture failed to render welcome dialog: ' + JSON.stringify({
+        diagnostic, pageErrors: restore.errors, originalError: error.message
+      }));
+    }
     await restore.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق نافذة الترحيب');
     await restore.page.keyboard.press('Escape');
     await restore.page.getByRole('dialog').waitFor({ state: 'detached' });
