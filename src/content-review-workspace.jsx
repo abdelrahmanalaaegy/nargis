@@ -75,7 +75,7 @@ function RequestCard({row,admin=false,onDecision,busy,reason,onReason}){
   {admin&&row.previous_attempts?.length?<details className="content-review-history"><summary>محاولات المراجعة السابقة ({row.previous_attempts.length})</summary>{row.previous_attempts.map(item=><p key={item.attempt_no}>المحاولة {item.attempt_no} · {states[item.status]||item.status}{item.rejection_reason?' — '+item.rejection_reason:''}</p>)}</details>:null}
   {row.rejection_reason?<p className="content-review-reason"><b>سبب الرفض:</b> {row.rejection_reason}</p>:null}
   {admin&&<div className="content-review-decision">
-   <label>سبب الرفض (إلزامي عند الرفض)<textarea value={reason||''} onChange={e=>onReason(row.request_id,e.target.value)} minLength={5} maxLength={500} rows={2} placeholder="اكتب سببًا محددًا يساعد التاجر على تصحيح التعديل."/></label>
+   <label>سبب الرفض (اذكر العنصر وسبب عدم قبوله)<textarea value={reason||''} onChange={e=>onReason(row.request_id,e.target.value)} minLength={5} maxLength={500} rows={2} placeholder="اكتب سببًا محددًا يساعد التاجر على تصحيح التعديل."/></label>
    <div className="content-review-actions">
     <button type="button" className="btn" disabled={busy} onClick={()=>onDecision(row,'approved')}>{busy?'جارٍ التنفيذ…':'اعتماد كل التغييرات'}</button>
     <button type="button" className="btn secondary" disabled={busy||String(reason||'').trim().length<5} onClick={()=>onDecision(row,'rejected')}>رفض الطلب</button>
@@ -111,7 +111,7 @@ export function AdminContentReview({active,ready}){
  const decide=async(row,decision)=>{
   if(busy)return;
   const reason=String(reasons[row.request_id]||'').trim();
-  if(decision==='rejected'&&reason.length<5){setNotice('اكتب سببًا واضحًا للرفض (5 أحرف على الأقل).');return;}
+  if(decision==='rejected'&&reason.length<10){setNotice('اكتب سببًا واضحًا للرفض (10 أحرف على الأقل).');return;}
   setBusy(row.request_id);setNotice('');
   try{
    const result=await window.nargisAdminDecideContentReview({request_id:row.request_id,decision,reason,expected_revision:Number(row.base_revision)});
