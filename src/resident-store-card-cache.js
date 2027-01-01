@@ -99,6 +99,9 @@ export function mergeResidentStoreResult(previous,next){
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
   photoState:next?.photoCover?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading')),
+  itemsState:next?.itemsState||(Array.isArray(next?.items)?'ready':base.itemsState||'loading'),
+  offersState:next?.offersState||(Array.isArray(next?.offers)?'ready':base.offersState||'loading'),
+  extrasState:next?.extrasState||base.extrasState||'loading',
   _residentCardSnapshotPhoto:next?.photoCover?false:!!base._residentCardSnapshotPhoto
  };
 }
@@ -161,4 +164,30 @@ function decodeResidentStoreCoverImage(src){
   if(typeof image.decode==='function')image.decode().then(resolve,reject);
   else if(image.complete&&image.naturalWidth>0)resolve();
  });
+}
+
+ 
+export function createResidentStoreAggregateCache({now=()=>Date.now(),ttlMs=120000,maxEntries=32}={}){
+ const entries=new Map();
+ const read=id=>{
+  const key=String(id||''),entry=entries.get(key);
+  if(!entry)return null;
+  if(now()-entry.at>=Math.max(1,ttlMs)){entries.delete(key);return null;}
+  entries.delete(key);entries.set(key,entry);
+  return entry.value;
+ };
+ const remember=(id,result)=>{
+  const key=String(id||'');
+  if(!key||!result||typeof result!=='object')return null;
+  const previous=read(key);
+  const value=previous?mergeResidentStoreResult(previous,result):result;
+  entries.set(key,{value,at:now()});
+  while(entries.size>Math.max(1,maxEntries))entries.delete(entries.keys().next().value);
+  return value;
+ };
+ const clear=id=>{
+  if(id!==undefined&&id!==null){entries.delete(String(id));return;}
+  entries.clear();
+ };
+ return {read,remember,clear,size:()=>entries.size};
 }
