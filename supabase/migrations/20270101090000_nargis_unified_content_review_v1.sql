@@ -427,7 +427,7 @@ begin
   if p_request_id is null or p_decision not in ('approved','rejected') then
     raise exception 'invalid decision' using errcode='22023';
   end if;
-  if p_decision='rejected' and (p_reason is null or char_length(btrim(p_reason)) not between 5 and 500) then
+  if p_decision='rejected' and (p_reason is null or char_length(btrim(p_reason)) not between 10 and 500) then
     raise exception 'rejection reason required (5-500 characters)' using errcode='22023';
   end if;
 
