@@ -98,7 +98,7 @@ export function mergeResidentStoreResult(previous,next){
   photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:!!base.photoCoverLegacy,
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
-  photoState:next?.photoCover?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading')),
+  photoState:next?.photoCover?'ready':(base.photoCover&&next?.photoState==='loading'?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading'))),
   itemsState:next?.itemsState||(Array.isArray(next?.items)?'ready':base.itemsState||'loading'),
   offersState:next?.offersState||(Array.isArray(next?.offers)?'ready':base.offersState||'loading'),
   extrasState:next?.extrasState||base.extrasState||'loading',
