@@ -80,7 +80,7 @@ export function createResidentStore(shared) {
     useEffect(()=>{
       if(!active||!ready||typeof window.nargisResidentStoreData!=='function')return;
       const cached=residentStoreAggregateCache.read(id);
-      if(cached&&Number(cached.itemPage||0)===itemPage&&Number(cached.offerPage||0)===offerPage&&cached.itemsState==='ready'&&cached.offersState==='ready')return;
+      const warm=!!cached&&Number(cached.itemPage||0)===itemPage&&Number(cached.offerPage||0)===offerPage&&cached.itemsState==='ready'&&cached.offersState==='ready'&&cached.photoState!=='error';
       let cancelled=false;const controller=new AbortController();
       setSnapshotResult(cached||residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{
@@ -90,6 +90,7 @@ export function createResidentStore(shared) {
         if(data.photoCover)residentStoreCoverCache.remember(id,data).catch(()=>{});
         if(data.state!=='ready')return;
         window.nargisRecordStoreInteraction?.(id,'view');
+        if(warm)return;
         if(typeof data.loadExtras!=='function'){setResult(old=>({...old,extrasState:'error',itemsState:'error',offersState:'error'}));return;}
         data.loadExtras({signal:controller.signal}).then(extras=>{
           if(cancelled)return;
