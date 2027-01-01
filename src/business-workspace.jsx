@@ -347,7 +347,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
           setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وصورته وإرسالهما للمراجعة. يمكنك إضافة منتج آخر الآن.');
           setSaving(false);return;
         }
-        window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':type==='offers'?'تم حفظ العرض وصورته':'تم حفظ المنتج أو الخدمة. تابع حالته');
+        window.nargisSuccessV51?.(saved?.review_request_id?'تم إرسال العرض للمراجعة؛ النسخة المنشورة لم تتغير.':saved?.status==='approved'?'تم النشر بنجاح':'تم حفظ المنتج أو الخدمة. تابع حالته');
         location.hash='#manage/'+encodeURIComponent(businessId);
       }
     }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');setSaving(false);}
