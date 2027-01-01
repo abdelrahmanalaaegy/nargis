@@ -158,7 +158,7 @@ begin
     if p_payload ? 'contact_consent' and p_payload->'contact_consent'<>'true'::jsonb then
       raise exception 'public contact consent is required' using errcode='22023';
     end if;
-    if p_payload ? 'service_mode' and p_payload->>'service_mode' not in ('contact','visit','delivery','home_visit','appointment') then
+    if p_payload ? 'service_mode' and (jsonb_typeof(p_payload->'service_mode') is distinct from 'string' or char_length(p_payload->>'service_mode') not between 1 and 40) then
       raise exception 'invalid service mode' using errcode='22023';
     end if;
     if p_payload ? 'social_links' and jsonb_typeof(p_payload->'social_links') is distinct from 'object' then
