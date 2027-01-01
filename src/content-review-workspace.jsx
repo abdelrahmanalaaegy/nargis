@@ -63,6 +63,7 @@ function RequestCard({row,admin=false,onDecision,busy,reason,onReason}){
   </div><span className={'content-review-status status-'+row.status}>{states[row.status]||row.status}</span></header>
   <FieldComparison row={row}/>
   <MediaComparison row={row}/>
+  {admin&&row.previous_attempts?.length?<details className="content-review-history"><summary>محاولات المراجعة السابقة ({row.previous_attempts.length})</summary>{row.previous_attempts.map(item=><p key={item.attempt_no}>المحاولة {item.attempt_no} · {states[item.status]||item.status}{item.rejection_reason?' — '+item.rejection_reason:''}</p>)}</details>:null}
   {row.rejection_reason?<p className="content-review-reason"><b>سبب الرفض:</b> {row.rejection_reason}</p>:null}
   {admin&&<div className="content-review-decision">
    <label>سبب الرفض (إلزامي عند الرفض)<textarea value={reason||''} onChange={e=>onReason(row.request_id,e.target.value)} minLength={5} maxLength={500} rows={2} placeholder="اكتب سببًا محددًا يساعد التاجر على تصحيح التعديل."/></label>
