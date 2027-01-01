@@ -3,6 +3,8 @@ import './resident-new-year.css';
 
 const NEW_YEAR_CAMPAIGN_START = Date.parse('2026-12-27T22:00:00.000Z'); // Dec 28, 00:00 in Cairo
 const NEW_YEAR_CAMPAIGN_END = Date.parse('2027-01-03T22:00:00.000Z'); // Jan 4, 00:00 in Cairo
+let welcomeAttemptedInMemory = false;
+
 const CAIRO_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
 });
@@ -27,7 +29,6 @@ export default function ResidentNewYearBanner() {
   const [active, setActive] = useState(() => isNewYearCelebrationActive());
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const dialogRef = useRef(null);
-  const welcomeAttemptedRef = useRef(false);
 
   useEffect(() => {
     const refresh = () => setActive(isNewYearCelebrationActive());
@@ -36,8 +37,8 @@ export default function ResidentNewYearBanner() {
   }, []);
 
   useEffect(() => {
-    if (!active || welcomeAttemptedRef.current) return undefined;
-    welcomeAttemptedRef.current = true;
+    if (!active || welcomeAttemptedInMemory) return undefined;
+    welcomeAttemptedInMemory = true;
     try {
       if (window.localStorage.getItem('nargis-resident-new-year-welcome-v2') === 'shown') return undefined;
       window.localStorage.setItem('nargis-resident-new-year-welcome-v2', 'shown');
