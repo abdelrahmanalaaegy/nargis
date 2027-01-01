@@ -69,7 +69,7 @@ export function createResidentHome(shared) {
       </form>
       <div className="resident-install-slot" ref={installSlotRef}/>
       {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}
-      {!newYearActive&&visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
+      {visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
         <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
         <span className="resident-offer-copy"><b>كل احتياجاتك<br/><strong>أقرب مما تتخيل</strong></b><small>محلات ومطاعم وخدمات وعروض في منطقتك</small></span>
         <span className="resident-offer-action">استكشف منطقتك ←</span>
