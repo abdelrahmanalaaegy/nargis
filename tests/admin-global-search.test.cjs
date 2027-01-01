@@ -9,13 +9,11 @@ const legacy=fs.readFileSync('n07.js','utf8');
 const css=fs.readFileSync('src/role-experiences-v2.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261227011207_admin_global_search_v1.sql','utf8');
 
-test('admin dashboard shows only non-zero queues and includes all 12 review types',()=>{
+test('admin dashboard uses one unified activity-and-offer review queue plus the remaining moderation queues',()=>{
   assert.ok(home.includes('.filter(item=>item.count>0)'));
   assert.ok(home.includes('مفيش حاجة محتاجة إجراء دلوقتي'));
   const expected=[
-    '#moderate/businesses/pending/0',
-    '#moderate/catalog_items/all/0',
-    '#moderate/offers/all/0',
+    '#content-reviews-admin',
     '#moderate/community_posts/all/0',
     '#moderate/request_replies/all/0',
     '#moderate/business_verifications/pending/0',
@@ -27,6 +25,8 @@ test('admin dashboard shows only non-zero queues and includes all 12 review type
     '#moderate/group_campaigns/pending/0'
   ];
   for(const href of expected)assert.ok(routes.includes(href),'missing queue: '+href);
+  assert.ok(home.includes("'#content-reviews-admin','مراجعة المحتوى الموحدة'"));
+  assert.doesNotMatch(routes,/#moderate\\/catalog_items/);
 });
 
 test('admin home global search submits to the protected result route',()=>{
