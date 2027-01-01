@@ -1,6 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -11,54 +10,42 @@ const residentHome = readFileSync(path.join(root, 'src/resident-home-workspace.j
 const businessHome = readFileSync(path.join(root, 'src/business-home-workspace.jsx'), 'utf8');
 const controlHome = readFileSync(path.join(root, 'src/control-home-workspace.jsx'), 'utf8');
 
-test('New Year banner is mounted only in the resident home route', () => {
-  assert.ok(residentHome.includes("import ResidentNewYearBanner, { isNewYearCelebrationActive } from './resident-new-year.jsx'"));
-  assert.ok(residentHome.includes('<ResidentNewYearBanner'));
+test('New Year fireworks are rendered as a decorative overlay on the resident home page', () => {
+  assert.ok(residentHome.includes("import ResidentNewYearFireworks, { isNewYearCelebrationActive } from './resident-new-year.jsx'"));
+  assert.ok(residentHome.includes('<ResidentNewYearFireworks active={newYearActive}/>'));
+  assert.ok(residentHome.indexOf('<ResidentNewYearFireworks') > residentHome.indexOf('<footer className="resident-home-footer">'));
   assert.ok(residentHome.includes('isNewYearCelebrationActive'));
-  assert.ok(residentHome.includes("newYearActive&&visibleSections?.has('offers')"));
   assert.ok(residentHome.includes('setInterval(refresh,60_000)'));
+  assert.ok(!residentHome.includes('<ResidentNewYearBanner'));
   assert.ok(!businessHome.includes('resident-new-year'));
   assert.ok(!controlHome.includes('resident-new-year'));
 });
 
-test('New Year banner and welcome use Cairo local dates, not the device timezone', () => {
+test('Fireworks are scattered through the full home page without blocking activity interactions', () => {
+  assert.ok(component.includes('Array.from({ length: 9 }'));
+  assert.ok(styles.includes('.resident-new-year-fireworks{position:absolute'));
+  assert.ok(styles.includes('inset:0'));
+  assert.ok(styles.includes('pointer-events:none'));
+  assert.ok(styles.includes('.resident-home{position:relative}'));
+  for (let index = 1; index <= 9; index++) assert.ok(styles.includes('.resident-new-year-firework--' + index));
+});
+
+test('New Year fireworks use Cairo local dates and the agreed campaign window', () => {
   assert.ok(component.includes("timeZone: 'Africa/Cairo'"));
   assert.ok(component.includes("date >= '2026-12-28' && date < '2027-01-04'"));
   assert.ok(component.includes("NEW_YEAR_CAMPAIGN_START = Date.parse('2026-12-27T22:00:00.000Z'"));
   assert.ok(component.includes("NEW_YEAR_CAMPAIGN_END = Date.parse('2027-01-03T22:00:00.000Z'"));
-  assert.ok(!component.includes('isNewYearWelcomeEligible'));
 });
 
-test('New Year visual effects respect reduced-motion preferences', () => {
+test('Fireworks respect reduced-motion preferences and remain decorative', () => {
   assert.ok(styles.includes('prefers-reduced-motion:reduce'));
-  assert.ok(styles.includes('.resident-new-year__confetti{display:none}'));
+  assert.ok(styles.includes('.resident-new-year-firework{animation:none;opacity:.24'));
+  assert.ok(component.includes('aria-hidden="true"'));
 });
 
-test('welcome dialog manages focus and supports keyboard dismissal', () => {
-  assert.ok(component.includes('ref={dialogRef}'));
-  assert.ok(component.includes('tabIndex={-1}'));
-  assert.ok(component.includes('focusables()[0]?.focus()'));
-  assert.ok(component.includes("event.key === 'Escape'"));
-  assert.ok(component.includes("event.key !== 'Tab'"));
-  assert.ok(component.includes('previousFocus?.isConnected'));
-  assert.ok(component.includes('previousFocus.focus()'));
-  assert.ok(component.includes('إغلاق نافذة الترحيب'));
-  assert.ok(component.includes('ابدأ الاستكشاف'));
-  assert.ok(styles.includes('.resident-new-year-welcome-backdrop{position:fixed'));
-  assert.ok(styles.includes('width:min(100%,350px)'));
-});
-
-test('welcome is independent of authentication and is shown once per browser', () => {
-  assert.ok(component.includes("window.localStorage.getItem('nargis-resident-new-year-welcome-v2')"));
-  assert.ok(component.includes("window.localStorage.setItem('nargis-resident-new-year-welcome-v2', 'shown')"));
+test('New Year fireworks contain no welcome dialog, modal, or per-device dismissal state', () => {
+  assert.ok(!component.includes('role="dialog"'));
+  assert.ok(!component.includes('localStorage'));
+  assert.ok(!component.includes('welcomeOpen'));
   assert.ok(!component.includes('nargisResidentWelcomeAccount'));
-  assert.ok(!component.includes('account?.id'));
-  assert.ok(component.includes('let welcomeAttemptedInMemory = false;'));
-  assert.ok(component.includes('if (!active || welcomeAttemptedInMemory) return undefined;'));
 });
-
-test('campaign expiry is shared by the banner and the welcome dialog', () => {
-  assert.ok(component.includes('{welcomeOpen && active ? ('));
-});
-
-
