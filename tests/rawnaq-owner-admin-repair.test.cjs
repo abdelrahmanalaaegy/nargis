@@ -91,14 +91,16 @@ test('admin list distinguishes owner soft-delete from administrative archive and
   assert.match(acl,/grant execute on function nargis_private\.admin_businesses_control_v1/);
 });
 
-test('owner ordinary edits keep publication state and activity photos approved',()=>{
+test('owner ordinary edits are staged with photos and preserve the published snapshot',()=>{
   const start=ownerSaveUi.indexOf('window.nargisSaveBusiness=async function');
   const end=ownerSaveUi.indexOf('window.nargisSoftDeleteBusiness',start);
   const save=ownerSaveUi.slice(start,end);
-  assert.match(save,/body:editing\?\(\{\.\.\.payload/);
+  assert.match(save,/if\(editing\)[\s\S]*?merchant_submit_content_review_v1/);
   assert.match(save,/String\(form\.original_name/);
-  assert.match(save,/status:'pending'/);
-  assert.match(save,/photoRows\[0\]\.status!=='approved'/);
+  assert.match(save,/p_expected_revision:Number\(currentBusiness\.review_revision\)/);
+  assert.match(save,/p_assets:form\.photos\|\|\{\}/);
+  assert.match(save,/return \{id,status:'pending',review_revision/);
+  assert.doesNotMatch(save,/api\.rest\('entity_photos'[\s\S]*?method:'PATCH'/);
 });
 
 test('admin moderation route supports rejection with a required reason',()=>{
