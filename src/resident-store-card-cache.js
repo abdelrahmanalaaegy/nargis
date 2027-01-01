@@ -86,10 +86,10 @@ export function mergeResidentStoreResult(previous,next){
    const incomplete=typeof next.loadExtras==='function'&&incoming?.length===0;
    const stale=hasIncomingPage&&incomingPage<previousPage;
    if(!incoming)result[field]=existing;
-   else if(incomplete||stale)result[field]=existing;
+   else if(incomplete||failed||stale)result[field]=existing;
    else result[field]=mergeResidentStoreRows(existing,incoming,hasIncomingPage&&incomingPage>previousPage);
    result[pageKey]=hasIncomingPage?Math.max(previousPage,incomingPage):(base[pageKey]??next[pageKey]);
-   if(incomplete||stale)result[moreKey]=base[moreKey]??next[moreKey];
+   if(incomplete||failed||stale)result[moreKey]=base[moreKey]??next[moreKey];
    else if(next[moreKey]!==undefined)result[moreKey]=next[moreKey];
   }
  }
