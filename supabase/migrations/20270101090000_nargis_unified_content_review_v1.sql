@@ -289,7 +289,7 @@ begin
     'subcategory_id',case when v_subcategory is null then 'بدون تخصص'
       else coalesce((select s.name from public.business_subcategories s where s.id=v_subcategory),'تخصص محدد') end,
     'area_id',coalesce((select a.name from public.areas a where a.id=v_area),v_area),
-    'directory_section_ids',coalesce((select jsonb_agg(coalesce(s.name,section_id) order by coalesce(s.sort_order,999),section_id)
+    'directory_section_ids',coalesce((select jsonb_agg(coalesce(s.name,section_id) order by section_id)
       from unnest(v_sections) section_id left join public.app_sections s on s.id=section_id),'[]'::jsonb),
     'mall_place_id',case when v_mall is null then 'لا يوجد' else 'مول محدد' end
   );
