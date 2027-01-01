@@ -449,7 +449,7 @@ begin
         on conflict(offer_id) do update set image_b64=excluded.image_b64,status='approved',review_reason=null;
       end if;
     else
-      if o.status='pending' then update public.offers set status='rejected' where id=o.id; end if;
+      if o.status='pending' then update public.offers set status='rejected',review_reason=btrim(p_reason) where id=o.id; end if;
     end if;
   end if;
 
