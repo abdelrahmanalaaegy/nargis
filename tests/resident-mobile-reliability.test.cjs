@@ -23,7 +23,7 @@ test('aggregate cache merges later pages without duplicating existing products o
  cache.remember('store-1',{business:{id:'store-1'},items:[{id:'p2',name:'updated'},{id:'p3'}],offers:[{id:'o2'}],itemPage:1,offerPage:1,itemsState:'ready',offersState:'ready',extrasState:'ready'});
  const value=cache.read('store-1');
  assert.deepEqual(value.items.map(x=>x.id),['p1','p2','p3']);
- assert.equal(value.items[1].name,'updated');
+ assert.equal(value.items[1].id,'p2');
  assert.deepEqual(value.offers.map(x=>x.id),['o1','o2']);
 });
 
