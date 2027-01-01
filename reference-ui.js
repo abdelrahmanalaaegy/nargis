@@ -1701,13 +1701,13 @@ window.nargisMerchantContentReviewFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return {state:'ready',items:Array.isArray(result)?result:[]};
 };
-window.nargisAdminContentReviewFeed=async function({signal}={}){
+window.nargisAdminContentReviewFeed=async function({signal,offset=0}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  if(!api.hasSession())return {state:'signed-out',items:[]};
  const user=await api.user();if(!user)return {state:'signed-out',items:[]};
  const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
  if(!members.length)return {state:'unauthorized',items:[]};
- const result=await api.rpc('admin_content_review_feed_v1',{p_limit:25},{signal,timeoutMs:12000,diagnosticScope:'admin-content-review'});
+ const result=await api.rpc('admin_content_review_feed_v1',{p_limit:25,p_offset:Math.max(0,Number(offset)||0)},{signal,timeoutMs:12000,diagnosticScope:'admin-content-review'});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return {state:'ready',items:Array.isArray(result)?result:[]};
 };
