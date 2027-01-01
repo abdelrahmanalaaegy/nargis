@@ -34,22 +34,26 @@ async function encodePhoto(file,kind){
 }
 function PhotoSlot({kind,data,file,onFile,onSave,onReset,busy,message}){
  const spec=LIMITS[kind],url=useObjectUrl(file),inputRef=useRef(null);
- const current=data.approved?.[kind]||data.pending?.[kind]||data.approved?.legacy||null;
+ const current=data.pending?.[kind]||data.rejected?.[kind]||data.approved?.[kind]||data.approved?.legacy||null;
+ const reviewReason=data.rejected?.[kind]?.review_reason||data.pending?.[kind]?.review_reason||current?.review_reason||'';
  const exists=!!current;
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
-  <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input ref={inputRef} type="file" accept="image/*" aria-label={spec.label} onChange={e=>{if(onFile(e.target.files?.[0]||null)===false)e.currentTarget.value='';}}/></label>
+  <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input ref={inputRef} type="file" data-review-photo={kind} accept="image/*" aria-label={spec.label} onChange={e=>{if(onFile(e.target.files?.[0]||null)===false)e.currentTarget.value='';}}/></label>
   {url?<div className="activity-photo-stage"><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage"><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
-  <div className="activity-photo-actions"><button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الحفظ…':exists?'تعديل':'حفظ'}</button>{file?<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset(kind);}}>إلغاء اختيار الصورة</button>:null}</div>
+  {reviewReason?<p className="business-form-status" role="status">سبب رفض الصورة: {reviewReason}</p>:data.pending?.[kind]?<p className="business-form-status" role="status">الصورة قيد مراجعة الإدارة ولن تظهر للسكان قبل اعتمادها.</p>:null}
+  <div className="activity-photo-actions"><button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الإرسال…':exists?'إعادة إرسال الصورة':'إرسال الصورة للمراجعة'}</button>{file?<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset(kind);}}>إلغاء اختيار الصورة</button>:null}</div>
   {message?<p role="status" aria-live="polite">{message}</p>:null}
  </section>;
 }
 export function BusinessPhotoWorkspace({active,ready,routeHash}){
  const id=(()=>{try{return decodeURIComponent(routeHash.split('/')[2]||'')}catch{return ''}})();
+ const focusKind=routeHash.split('/')[3]||'';
  const [data,setData]=useState({state:'loading'}),[attempt,setAttempt]=useState(0);
  const [files,setFiles]=useState({card:null,cover:null}),[busy,setBusy]=useState({card:false,cover:false}),[messages,setMessages]=useState({card:'',cover:''});
  const load=async()=>{setData({state:'loading'});try{setData(await window.nargisBusinessPhotoData(id));}catch{setData({state:'error'});}};
  useEffect(()=>{if(active&&ready&&id)load();},[active,ready,id,attempt]);
+ useEffect(()=>{if(data.state!=='ready'||!['card','cover'].includes(focusKind))return;const target=document.querySelector('[data-review-photo="'+focusKind+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[data.state,focusKind]);
  const save=async kind=>{
   const file=files[kind];if(!file||busy[kind])return;
   setBusy(current=>({...current,[kind]:true}));setMessages(current=>({...current,[kind]:''}));
@@ -57,7 +61,7 @@ export function BusinessPhotoWorkspace({active,ready,routeHash}){
    const image_b64=await encodePhoto(file,kind);
    await window.nargisSaveBusinessPhoto(id,kind,image_b64);
    setFiles(current=>({...current,[kind]:null}));
-   setMessages(current=>({...current,[kind]:'تم حفظ الصورة ونشرها مباشرة.'}));
+   setMessages(current=>({...current,[kind]:'تم إرسال الصورة للمراجعة. ستظهر للسكان بعد اعتماد الإدارة.'}));
    await load();
   }catch(error){setMessages(current=>({...current,[kind]:error?.message||'تعذر حفظ الصورة. حاول مرة أخرى.'}));}
   finally{setBusy(current=>({...current,[kind]:false}));}

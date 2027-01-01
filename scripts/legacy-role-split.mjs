@@ -4,6 +4,8 @@ const groups={
   ['async function favorites(v){','route=function(){',['favorites']]
  ],
  control:[
+ ['function reviewFieldLabelV1(','const route02=route;',['reviewFieldLabelV1','reviewValueV1','reviewImageV1','reviewSnapshotV1','reviewReasonEditorV1','reviewItems']],
+ ['async function photoReviewNames09(','const route08=route;',['photoReviewNames09','photoReview09','listingPhotoReviewV1']],
  ['async function admin(v){','async function favorites(v){',['admin']],
  ['async function audit06(','const route05=route;',['audit06']],
  ['function moderationSpec(','// N07_ADMIN_BLOCK_END',['moderationSpec','moderate07','adminGlobalSearch07','admin07']],
