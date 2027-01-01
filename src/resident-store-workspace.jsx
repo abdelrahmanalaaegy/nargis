@@ -35,7 +35,7 @@ function residentStoreCardSnapshot(card){
  const photo=card.photo||null,cachedCover=residentStoreCoverCache.read(card.id);
  return {state:'partial',business:{id:card.id,name:card.name,description:card.description||'',category_id:card.categoryId||'',area_id:card.areaId||'',public_phone:card.publicPhone||'',social_links:{}},categoryLabel:card.category||'',areaLabel:card.area||'',items:[],offers:[],itemsState:'loading',offersState:'loading',hasMoreItems:false,hasMoreOffers:false,itemPage:0,offerPage:0,photoCover:cachedCover?.photoCover||null,photoCoverLegacy:!!cachedCover?.photoCoverLegacy,photoCard:cachedCover?.photoCard||photo?.src||null,photoCardLegacy:!!cachedCover?.photoCardLegacy,photoState:cachedCover?.photoState||'loading',_residentCardSnapshotPhoto:false,extrasState:'loading'};
 }
-function getResidentStoreCardSnapshot(id){return residentStoreAggregateCache.read(id)||residentStoreCardSnapshot(getResidentStoreCard(id));}
+function getResidentStoreCardSnapshot(id){const cached=residentStoreAggregateCache.read(id);return cached?{...cached,metadataRefreshing:true}:residentStoreCardSnapshot(getResidentStoreCard(id));}
 export function createResidentStore(shared) {
   const {Icon,ApprovedBusinessPhoto,ReferenceCategoryArt,catName,areaName}=shared;
   function ResidentRelatedCard({row,index,rating,saved:storedSaved=false,favoriteState='ready',onFavoriteSaved}) {
@@ -82,11 +82,11 @@ export function createResidentStore(shared) {
       const cached=residentStoreAggregateCache.read(id);
       const warm=!!cached&&Number(cached.itemPage||0)===itemPage&&Number(cached.offerPage||0)===offerPage&&cached.itemsState==='ready'&&cached.offersState==='ready'&&cached.photoState!=='error';
       let cancelled=false;const controller=new AbortController();
-      setSnapshotResult(cached||residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
+      setSnapshotResult(cached?{...cached,metadataRefreshing:true}:residentStoreCardSnapshot(getResidentStoreCard(id))||{state:'loading'});
       window.nargisResidentStoreData(id,itemPage,offerPage,{signal:controller.signal}).then(data=>{
         if(cancelled)return;
-        residentStoreAggregateCache.remember(id,data);
-        setResult(old=>old.business?.id===id?mergeResidentStoreResult(old,data):data);
+        residentStoreAggregateCache.remember(id,{...data,metadataRefreshing:false});
+        setResult(old=>old.business?.id===id?mergeResidentStoreResult(old,{...data,metadataRefreshing:false}):{...data,metadataRefreshing:false});
         if(data.photoCover)residentStoreCoverCache.remember(id,data).catch(()=>{});
         if(data.state!=='ready')return;
         window.nargisRecordStoreInteraction?.(id,'view');
@@ -102,11 +102,11 @@ export function createResidentStore(shared) {
         }).catch(error=>{
           if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['ready','partial'].includes(old.state)?{...old,extrasState:'error',itemsState:old.itemsState==='ready'?'ready':'error',offersState:old.offersState==='ready'?'ready':'error'}:old);
         });
-      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['partial','ready'].includes(old.state)?{...old,refreshError:true}:{state:'error'});});
+      }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setResult(old=>['partial','ready'].includes(old.state)?{...old,refreshError:true,metadataRefreshing:false}:{state:'error'});});
       return()=>{cancelled=true;controller.abort();};
     },[active,ready,id,itemPage,offerPage,retry]);
     useEffect(()=>{
-      if(!active||!ready||result.state!=='ready'||!result.business?.id||result.business.mall_place_id||typeof window.nargisResidentRelatedBusinesses!=='function'){
+      if(!active||!ready||result.state!=='ready'||result.metadataRefreshing||!result.business?.id||result.business.mall_place_id||typeof window.nargisResidentRelatedBusinesses!=='function'){
         setRelatedBusinesses({state:'idle',items:[]});return;
       }
       let cancelled=false;const controller=new AbortController();setRelatedBusinesses({state:'loading',items:[]});
@@ -114,7 +114,7 @@ export function createResidentStore(shared) {
         if(!cancelled)setRelatedBusinesses({state:'ready',items:Array.isArray(items)?items:[]});
       }).catch(error=>{if(!cancelled&&error?.name!=='AbortError'&&error?.code!=='NARGIS_ABORTED')setRelatedBusinesses({state:'error',items:[]});});
       return()=>{cancelled=true;controller.abort();};
-    },[active,ready,result.state,result.business?.id,result.business?.mall_place_id,retry]);
+    },[active,ready,result.state,result.metadataRefreshing,result.business?.id,result.business?.mall_place_id,retry]);
     const detailAds=useSmartPlacements(active&&ready&&result.state==='ready',['A08'],{page:'detail',query:result.business?.name||'',category:result.business?.category_id||'',businessId:result.business?.id});
     if(!active)return null;
     const money=value=>value==null?'السعر عند التواصل':`${new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(value))} ج.م`;
