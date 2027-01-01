@@ -15,9 +15,9 @@ const legacyModeration=read('n07.js');
 const catalogAuto=read('supabase/migrations/20261223190000_nargis_catalog_auto_moderation_v1.sql');
 
 test('unified review requests are private, owner-bound, idempotent, and one-pending-per-entity',()=>{
- assert.match(migration,/CREATE TABLE IF NOT EXISTS nargis_private\.content_review_requests/);
- assert.match(migration,/ALTER TABLE nargis_private\.content_review_requests ENABLE ROW LEVEL SECURITY/);
- assert.match(migration,/REVOKE ALL ON nargis_private\.content_review_requests[^;]*authenticated/);
+ assert.match(migration,/create table if not exists nargis_private\.content_review_requests/i);
+ assert.match(migration,/alter table nargis_private\.content_review_requests enable row level security/i);
+ assert.match(migration,/revoke all on nargis_private\.content_review_requests[^;]*authenticated/i);
  assert.match(migration,/unique\(owner_id,idempotency_key\)/);
  assert.match(migration,/content_review_requests_one_pending_entity_idx[\s\S]*?where status='pending'/);
  assert.match(migration,/where owner_id=v_owner and idempotency_key=p_idempotency_key/);
