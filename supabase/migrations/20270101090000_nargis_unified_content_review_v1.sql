@@ -274,12 +274,13 @@ begin
       'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'owner_name',(select p.display_name from public.profiles p where p.id=r.owner_id),'status',r.status,
       'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
       'submitted_at',r.submitted_at,
-      'current_assets',case when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
+      'previous_attempts',(select coalesce(jsonb_agg(jsonb_build_object('attempt_no',p.attempt_no,'status',p.status,'rejection_reason',p.rejection_reason,'submitted_at',p.submitted_at,'decided_at',p.decided_at) order by p.attempt_no),'[]'::jsonb) from nargis_private.content_review_requests p where p.case_id=r.case_id and p.id<>r.id),
+      'current_assets',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then '{}'::jsonb when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
         (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
           where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
         else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
           from public.listing_photos_v5 p where p.offer_id=r.entity_id) end,
-      'current',case when r.operation='create' then null when r.entity_type='business' then
+      'current',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then null when r.operation='create' then null when r.entity_type='business' then
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
           'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
@@ -295,7 +296,7 @@ begin
     from nargis_private.content_review_requests r
     where r.status='pending'
     order by r.submitted_at desc,r.id
-    limit greatest(1,least(coalesce(p_limit,50),100))
+    limit greatest(1,least(coalesce(p_limit,25),25))
   ) q;
   return v_rows;
 end
@@ -333,8 +334,7 @@ begin
         from public.listing_photos_v5 p where p.offer_id=r.entity_id) end
   ) order by r.submitted_at desc,r.id desc),'[]'::jsonb)
   into v_rows
-  from nargis_private.content_review_requests r
-  where r.owner_id=auth.uid();
+  from (select * from nargis_private.content_review_requests where owner_id=auth.uid() order by submitted_at desc,id desc limit 50) r;
 
   -- Catalog items keep their automated rules engine; expose its decisions in the same merchant
   -- history without creating a manual admin approval path.
@@ -348,7 +348,8 @@ begin
   into v_rows
   from nargis_private.catalog_item_auto_review_audit a
   join public.businesses b on b.id=a.business_id
-  where b.owner_id=auth.uid();
+  where b.owner_id=auth.uid()
+  order by a.created_at desc,a.id desc limit 50;
   return v_rows;
 end
 $function$;
