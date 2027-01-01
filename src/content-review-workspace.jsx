@@ -141,7 +141,7 @@ export function MerchantContentReview({active,ready}){
     </div><span className={'content-review-status status-'+status}>{states[status]||status}</span></header>
     {!isAuto?<><FieldComparison row={row}/><MediaComparison row={row}/></>:null}
     {row.rejection_reason||row.payload?.reason?<p className="content-review-reason"><b>{isAuto?'ملاحظة التقييم الآلي':'سبب الرفض'}:</b> {row.rejection_reason||row.payload?.reason}</p>:null}
-    {!isAuto&&status==='rejected'?<a className="btn secondary" href={target}>تعديل وإعادة الإرسال</a>:null}
+    {status==='rejected'?<a className="btn secondary" href={target}>{isAuto?'تعديل وإعادة التقييم آليًا':'تعديل وإعادة الإرسال'}</a>:null}
    </article>;
   }):<section className="content-review-empty">لا توجد طلبات مراجعة مسجلة حتى الآن.</section>}
  </main>;
