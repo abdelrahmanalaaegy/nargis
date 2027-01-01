@@ -316,9 +316,9 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
     'entity_id',r.entity_id,'business_id',r.business_id,'base_revision',r.base_revision,'operation',r.operation,
-    'status',r.status,'payload',r.payload,'assets',r.assets,
+    'status',r.status,'payload',r.payload,'assets',case when r.attempt_no=(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then r.assets else '{}'::jsonb end,
     'rejection_reason',r.rejection_reason,'submitted_at',r.submitted_at,'decided_at',r.decided_at,
-    'current',case when r.operation='create' then null when r.entity_type='business' then
+    'current',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then null when r.operation='create' then null when r.entity_type='business' then
       (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
         'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
         'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
@@ -327,7 +327,7 @@ begin
       else (select jsonb_build_object('title',o.title,'description',o.description,'price',o.price,
         'old_price',o.old_price,'starts_at',o.starts_at,'ends_at',o.ends_at,'until_sold_out',o.until_sold_out,
         'status',o.status) from public.offers o where o.id=r.entity_id) end,
-    'current_assets',case when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
+    'current_assets',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then '{}'::jsonb when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
       (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
         where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
       else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
