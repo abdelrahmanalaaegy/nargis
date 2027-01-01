@@ -82,6 +82,94 @@ BEGIN
 END
 $admin_business_decision$;
 
+DO $new_business_and_offer_creation$
+DECLARE
+ result jsonb;
+ feed jsonb;
+ new_business uuid;
+ new_offer uuid;
+ request_id uuid;
+BEGIN
+ PERFORM set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+ result:=public.merchant_create_business_review_v1(
+  jsonb_build_object(
+   'name','نشاط جديد للاختبار','description','وصف نشاط جديد مناسب للاختبار',
+   'category_id','shops','subcategory_id','dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+   'area_id','n1','public_phone','01012345678','contact_consent',true,
+   'service_mode','contact','social_links','{}'::jsonb,
+   'directory_section_ids',jsonb_build_array('shops','food')
+  ),
+  jsonb_build_object('cover','UklGRlIAAABXRUJQVlA4','card','UklGRlIAAABXRUJQVlA4'),
+  'business-create-key-000000001'
+ );
+ new_business:=(result->>'business_id')::uuid;request_id:=(result->>'request_id')::uuid;
+ IF result->>'state'<>'submitted' OR (SELECT status FROM public.businesses WHERE id=new_business)<>'pending' THEN
+  RAISE EXCEPTION 'new business was not created as an unpublished review request';
+ END IF;
+ IF EXISTS(SELECT 1 FROM public.entity_photos WHERE business_id=new_business) THEN
+  RAISE EXCEPTION 'new business photos were published before approval';
+ END IF;
+ result:=public.merchant_create_business_review_v1(
+  jsonb_build_object(
+   'name','نشاط جديد للاختبار','description','وصف نشاط جديد مناسب للاختبار',
+   'category_id','shops','subcategory_id','dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+   'area_id','n1','public_phone','01012345678','contact_consent',true,
+   'service_mode','contact','social_links','{}'::jsonb,
+   'directory_section_ids',jsonb_build_array('shops','food')
+  ),
+  jsonb_build_object('cover','UklGRlIAAABXRUJQVlA4','card','UklGRlIAAABXRUJQVlA4'),
+  'business-create-key-000000001'
+ );
+ IF (result->>'business_id')::uuid<>new_business OR (result->>'request_id')::uuid<>request_id THEN
+  RAISE EXCEPTION 'business create idempotency created a duplicate';
+ END IF;
+
+ PERFORM set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+ feed:=public.admin_content_review_feed_v1(50);
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(feed) x WHERE x->>'request_id'=request_id::text AND x->>'operation'='create' AND x->'current'='null'::jsonb) THEN
+  RAISE EXCEPTION 'new business review did not show a create snapshot without a published version';
+ END IF;
+ result:=public.admin_decide_content_review_v1(request_id,'approved',null,1);
+ IF result->>'state'<>'saved' OR (SELECT status FROM public.businesses WHERE id=new_business)<>'approved' THEN
+  RAISE EXCEPTION 'new business approval did not publish the business';
+ END IF;
+ IF (SELECT count(*) FROM public.entity_photos WHERE business_id=new_business AND status='approved')<>2 THEN
+  RAISE EXCEPTION 'new business photos were not approved atomically';
+ END IF;
+ IF (SELECT count(*) FROM public.business_directory_sections WHERE business_id=new_business)<>2 THEN
+  RAISE EXCEPTION 'new business directory memberships were not applied';
+ END IF;
+
+ PERFORM set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+ result:=public.merchant_create_offer_review_v1(
+  new_business,
+  jsonb_build_object('title','عرض جديد','description','وصف عرض جديد مناسب','price',25,
+    'old_price',null,'starts_at',now()-interval '1 minute','ends_at',now()+interval '1 day','until_sold_out',false),
+  jsonb_build_object('image_b64','UklGRlIAAABXRUJQVlA4'),
+  'offer-create-key-0000000001'
+ );
+ new_offer:=(result->>'entity_id')::uuid;request_id:=(result->>'request_id')::uuid;
+ IF result->>'state'<>'submitted' OR (SELECT status FROM public.offers WHERE id=new_offer)<>'pending' THEN
+  RAISE EXCEPTION 'new offer was not created as a pending unified request';
+ END IF;
+ IF EXISTS(SELECT 1 FROM public.listing_photos_v5 WHERE offer_id=new_offer) THEN
+  RAISE EXCEPTION 'new offer photo was written before approval';
+ END IF;
+ PERFORM set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+ feed:=public.admin_content_review_feed_v1(50);
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(feed) x WHERE x->>'request_id'=request_id::text AND x->>'operation'='create' AND x->'current'='null'::jsonb) THEN
+  RAISE EXCEPTION 'new offer review did not show a create snapshot';
+ END IF;
+ result:=public.admin_decide_content_review_v1(request_id,'approved',null,1);
+ IF result->>'state'<>'saved' OR (SELECT status FROM public.offers WHERE id=new_offer)<>'approved' THEN
+  RAISE EXCEPTION 'new offer approval did not publish the offer';
+ END IF;
+ IF (SELECT image_b64 FROM public.listing_photos_v5 WHERE offer_id=new_offer)<>'UklGRlIAAABXRUJQVlA4' THEN
+  RAISE EXCEPTION 'new offer photo was not published atomically';
+ END IF;
+END
+$new_business_and_offer_creation$;
+
 DO $offer_rejection_and_resubmission$
 DECLARE
  request_id uuid;
