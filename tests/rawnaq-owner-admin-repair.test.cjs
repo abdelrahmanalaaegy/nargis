@@ -95,9 +95,9 @@ test('owner identity edits require review while activity photos enter their own 
   const start=ownerSaveUi.indexOf('window.nargisSaveBusiness=async function');
   const end=ownerSaveUi.indexOf('window.nargisSoftDeleteBusiness',start);
   const save=ownerSaveUi.slice(start,end);
-  assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
   assert.match(save,/String\(form\.original_name/);
-  assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
   assert.match(save,/for\(const kind of \['cover','card'\]\)/);
 });
 

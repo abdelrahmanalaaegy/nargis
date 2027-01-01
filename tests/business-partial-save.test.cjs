@@ -7,7 +7,7 @@ const migration=fs.readFileSync('supabase/migrations/20261211140249_nargis_centr
 test('business data, directory placement, and activity photos stay in one pending submission until approval',()=>{
  const saved=backend.slice(backend.indexOf('window.nargisSaveBusiness='),backend.indexOf('window.nargisMerchantTermsStatus'));
  assert.match(saved,/directory_section_ids/);
- assert.match(saved,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
  assert.doesNotMatch(saved,/save_business_directory_sections/);
  assert.match(backend,/p_proposed_data:proposedData,p_proposed_photos:normalized/);
  assert.match(migration,/save_business_directory_sections\([\s\S]*?\) returns integer/);
