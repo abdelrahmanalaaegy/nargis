@@ -695,7 +695,7 @@ async function businessStartup(browser) {
     const roleHomeFeedSource = fs.readFileSync(path.join(process.cwd(), 'reference-ui.js'), 'utf8');
     const roleHomeFeedStart = roleHomeFeedSource.indexOf('window.nargisRoleHomeFeed=async function(role,{signal}={}){');
     const roleHomeFeedUser = roleHomeFeedSource.indexOf('const user=await api.sessionUser(', roleHomeFeedStart);
-    const roleHomeFeedParallelReads = roleHomeFeedSource.indexOf('const [profile,rows]=await Promise.all([', roleHomeFeedStart);
+    const roleHomeFeedParallelReads = roleHomeFeedSource.indexOf('const [profile,rows,submissionRows]=await Promise.all([', roleHomeFeedStart);
     assert.ok(roleHomeFeedStart >= 0 && roleHomeFeedUser > roleHomeFeedStart && roleHomeFeedParallelReads > roleHomeFeedUser, 'business feed must resolve the authenticated session before starting profile and business reads');
     assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
     assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
