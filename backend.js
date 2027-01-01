@@ -725,7 +725,6 @@ if(typeof window!=='undefined'){
  if(typeof window.addEventListener==='function')window.addEventListener('nargis-startup-diagnostic',event=>queueStartupDiagnostics(event.detail));
  try{queueStartupDiagnostics((window.nargisGetStartupDiagnostics?.()||[]).slice(-15))}catch{}
  window.nargisIdentityKey=()=>api.identityKey();
- window.nargisResidentWelcomeAccount=async()=>{const user=await api.sessionUser({timeoutMs:2600,diagnosticScope:'resident-new-year-welcome'});return user?.id&&user?.created_at?{id:user.id,createdAt:user.created_at}:null;};
  window.nargisRequestErrorMessage=nargisRequestErrorMessage;
  window.nargisSafeUiErrorMessage=nargisSafeUiErrorMessage;
  window.nargisSafeUiText=nargisSafeUiText;
