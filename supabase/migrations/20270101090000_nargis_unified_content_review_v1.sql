@@ -119,11 +119,11 @@ begin
   if v_revision<>p_expected_revision then
     raise exception 'content changed; refresh before submitting' using errcode='40001';
   end if;
-  if exists(select 1 from jsonb_object_keys(p_payload) k where not (k=any(v_allowed))) then
+  if exists(select 1 from jsonb_object_keys(p_payload) as k(key) where not (k.key=any(v_allowed))) then
     raise exception 'unsupported content fields' using errcode='22023';
   end if;
-  if exists(select 1 from jsonb_object_keys(p_assets) k
-    where not (k=any(case when p_entity_type='business' then array['cover','card'] else array['image_b64'] end))) then
+  if exists(select 1 from jsonb_object_keys(p_assets) as k(key)
+    where not (k.key=any(case when p_entity_type='business' then array['cover','card'] else array['image_b64'] end))) then
     raise exception 'unsupported media fields' using errcode='22023';
   end if;
   if p_payload='{}'::jsonb and p_assets='{}'::jsonb then raise exception 'empty review submission' using errcode='22023'; end if;
@@ -155,6 +155,12 @@ begin
     if p_payload ? 'contact_consent' and p_payload->'contact_consent'<>'true'::jsonb then
       raise exception 'public contact consent is required' using errcode='22023';
     end if;
+    if p_payload ? 'service_mode' and p_payload->>'service_mode' not in ('contact','visit','delivery','home_visit','appointment') then
+      raise exception 'invalid service mode' using errcode='22023';
+    end if;
+    if p_payload ? 'social_links' and jsonb_typeof(p_payload->'social_links') is distinct from 'object' then
+      raise exception 'invalid social links' using errcode='22023';
+    end if;
     if p_payload ? 'directory_section_ids' then
       if jsonb_typeof(p_payload->'directory_section_ids') is distinct from 'array' then
         raise exception 'invalid directory selection' using errcode='22023';
@@ -166,7 +172,7 @@ begin
         where jsonb_typeof(x.value) is distinct from 'string' or btrim(x.value#>>'{}')='') then
         raise exception 'invalid directory selection' using errcode='22023';
       end if;
-      if (select count(distinct x) from jsonb_array_elements_text(p_payload->'directory_section_ids') x)
+      if (select count(distinct x.section_id) from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id))
         <> jsonb_array_length(p_payload->'directory_section_ids') then
         raise exception 'duplicate directory selection' using errcode='22023';
       end if;
