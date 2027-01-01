@@ -639,17 +639,33 @@ window.nargisResidentStoreData=async function(id,itemPage=0,offerPage=0,{signal}
  const loadExtras=async({signal:extraSignal}={})=>{
   const requestSignal=extraSignal||signal;
   const params=(type,offset,select)=>{const p=queryParams(type,{area:region?.value||'all'});p.select=select;p.business_id='eq.'+id;p.limit='25';p.offset=String(offset*24);return p;};
-  const [items,offers,photos,availability]=await Promise.all([
+  const settled=await Promise.allSettled([
    api.rest('catalog_items',params('catalog_items',ip,'id,name,description,price,kind,businesses!inner(id)'),{signal:requestSignal}),
    api.rest('offers',params('offers',op,'id,title,description,price,old_price,ends_at,until_sold_out,businesses!inner(id)'),{signal:requestSignal}),
-   api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',or:'(photo_kind.in.(card,cover,legacy),photo_kind.is.null)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'3'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []}),
-   api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal:requestSignal}).catch(error=>{if(requestSignal?.aborted)throw error;return []})
+   api.rest('entity_photos',{select:'image_b64,photo_kind',business_id:'eq.'+id,status:'eq.approved',or:'(photo_kind.in.(card,cover,legacy),photo_kind.is.null)',order:'photo_kind.asc,created_at.desc,id.desc',limit:'3'},{signal:requestSignal}),
+   api.rest('business_availability',{select:'state,expires_at',business_id:'eq.'+id,limit:'1'},{signal:requestSignal})
   ]);
   if(requestSignal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
+  const [itemsResult,offersResult,photosResult,availabilityResult]=settled;
+  const items=itemsResult.status==='fulfilled'?itemsResult.value:[];
+  const offers=offersResult.status==='fulfilled'?offersResult.value:[];
+  const photos=photosResult.status==='fulfilled'?photosResult.value:[];
+  const availability=availabilityResult.status==='fulfilled'?availabilityResult.value:[];
   const legacy=photos.find(row=>!row.photo_kind||row.photo_kind==='legacy'),card=photos.find(row=>row.photo_kind==='card')||legacy,cover=photos.find(row=>row.photo_kind==='cover')||legacy;
-  return {items:items.slice(0,24),offers:offers.slice(0,24),hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,photoCard:card?photoDataURL(card.image_b64):null,photoCardLegacy:!!card&&((card.photo_kind||'legacy')==='legacy'),photoCover:cover?photoDataURL(cover.image_b64):null,photoCoverLegacy:!!cover&&((cover.photo_kind||'legacy')==='legacy'),availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):'',extrasState:'ready'};
+  const photoCard=card?photoDataURL(card.image_b64):null,photoCover=cover?photoDataURL(cover.image_b64):null;
+  return {
+   items:items.slice(0,24),offers:offers.slice(0,24),
+   hasMoreItems:items.length>24,hasMoreOffers:offers.length>24,itemPage:ip,offerPage:op,
+   itemsState:itemsResult.status==='fulfilled'?'ready':'error',
+   offersState:offersResult.status==='fulfilled'?'ready':'error',
+   extrasState:itemsResult.status==='fulfilled'&&offersResult.status==='fulfilled'?'ready':'partial',
+   photoCard,photoCardLegacy:!!card&&((card.photo_kind||'legacy')==='legacy'),
+   photoCover,photoCoverLegacy:!!cover&&((cover.photo_kind||'legacy')==='legacy'),
+   photoState:photosResult.status==='rejected'?'error':!cover?'empty':photoCover?'ready':'error',
+   availabilityText:availability?.[0]&&Date.parse(availability[0].expires_at)>Date.now()?availabilityText12(availability[0]):''
+  };
  };
- return {state:'ready',business:businesses[0],items:[],offers:[],hasMoreItems:false,hasMoreOffers:false,itemPage:ip,offerPage:op,photoCover:null,photoCoverLegacy:false,availabilityText:'',extrasState:'loading',loadExtras};
+ return {state:'ready',business:businesses[0],items:[],offers:[],itemsState:'loading',offersState:'loading',hasMoreItems:false,hasMoreOffers:false,itemPage:ip,offerPage:op,photoCover:null,photoCoverLegacy:false,photoCard:null,photoCardLegacy:false,photoState:'loading',availabilityText:'',extrasState:'loading',loadExtras};
 };
 // Restore the approved loyalty workflow on the React-owned store.
 window.nargisStoreLoyalty=async function(id){
