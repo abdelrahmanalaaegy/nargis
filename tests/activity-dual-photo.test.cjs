@@ -41,7 +41,7 @@ test('business photo replacements remain private review assets until atomic appr
  assert.match(api,/window\.nargisBusinessPhotoData=async function/);
  assert.match(api,/merchant_content_review_feed_v1/);
  assert.match(api,/status==='approved'\?approved:row\.status==='pending'\?pending/);
- assert.match(api,/latest\?\.assets\?\[kind\]/);
+ assert.match(api,/latest\?\.assets\?\.\[kind\]/);
 });
 
 test('legacy activity photos remain available as uncropped fallback for both views',()=>{
