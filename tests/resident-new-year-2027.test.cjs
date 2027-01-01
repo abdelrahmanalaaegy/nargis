@@ -65,9 +65,9 @@ test('campaign expiry is shared by the banner and the welcome dialog', () => {
 test('resident welcome account bridge maps the active session user and fails closed', async () => {
   const start = backend.indexOf('window.nargisResidentWelcomeAccount=async()=>');
   assert.ok(start >= 0, 'backend must expose the resident welcome account bridge');
-  const end = backend.indexOf(';', start) + 1;
+  const end = backend.indexOf('window.nargisRequestErrorMessage', start);
   assert.ok(end > start, 'backend bridge assignment must be complete');
-  const bridgeSource = backend.slice(start, end);
+  const bridgeSource = backend.slice(start, end).trim();
   let receivedOptions = null;
   const sandbox = {
     window: {},
