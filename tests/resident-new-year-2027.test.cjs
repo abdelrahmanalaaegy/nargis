@@ -79,10 +79,10 @@ test('resident welcome account bridge maps the active session user and fails clo
     }
   };
   vm.runInNewContext(bridgeSource, sandbox);
-  assert.deepEqual(await sandbox.window.nargisResidentWelcomeAccount(), {
+  assert.deepEqual(JSON.parse(JSON.stringify(await sandbox.window.nargisResidentWelcomeAccount())), {
     id: 'resident-session-user', createdAt: '2026-12-31T20:00:00.000Z'
   });
-  assert.deepEqual(receivedOptions, { timeoutMs: 2600, diagnosticScope: 'resident-new-year-welcome' });
+  assert.deepEqual(JSON.parse(JSON.stringify(receivedOptions)), { timeoutMs: 2600, diagnosticScope: 'resident-new-year-welcome' });
 
   sandbox.api.sessionUser = async () => null;
   assert.equal(await sandbox.window.nargisResidentWelcomeAccount(), null);
