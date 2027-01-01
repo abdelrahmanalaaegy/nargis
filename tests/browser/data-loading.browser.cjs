@@ -699,11 +699,12 @@ async function businessStartup(browser) {
     try {
     const visibleAt = Date.now();
     const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []);
-    const apiUserResolvedAt = appTrace
-      .filter(event => event.event === 'nargisRoleHomeFeed.apiUser.resolve' && event.hasUser)
-      .reduce((latest, event) => Math.max(latest, Number(event.at) || 0), 0);
-    const profileRequestStart = appTrace.find(event => event.event === 'profiles.request.start' && event.source === 'nargisRoleHomeFeed');
-    const businessesRequestStart = appTrace.find(event => event.event === 'businesses.request.start' && event.source === 'nargisRoleHomeFeed');
+    const roleFeedStart = appTrace.find(event => event.event === 'nargisRoleHomeFeed.start' && event.role === 'business');
+    const traceId = roleFeedStart?.traceId;
+    const apiUserResolve = appTrace.find(event => event.event === 'api.user.resolve' && event.hasUser && event.traceId === traceId);
+    const apiUserResolvedAt = Number(apiUserResolve?.at) || 0;
+    const profileRequestStart = appTrace.find(event => event.event === 'profiles.request.start' && event.source === 'nargisRoleHomeFeed' && event.traceId === traceId);
+    const businessesRequestStart = appTrace.find(event => event.event === 'businesses.request.start' && event.source === 'nargisRoleHomeFeed' && event.traceId === traceId);
     const elapsed = visibleAt - apiUserResolvedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
     assert.ok(apiUserResolvedAt > 0, 'api.user must resolve in the Business startup path before data requests');

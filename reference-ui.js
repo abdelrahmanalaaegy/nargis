@@ -373,7 +373,7 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
  try{
  nargisProfileStartupTrace(role==='business'?'nargisRoleHomeFeed.apiUser.start':'nargisRoleHomeFeed.sessionUser.start',{traceId});
  const user=role==='business'
-  ?await api.user()
+  ?await api.user({traceId})
   :await api.sessionUser({timeoutMs:10000,diagnosticScope:'admin-review'});
  nargisProfileStartupTrace(role==='business'?'nargisRoleHomeFeed.apiUser.resolve':'nargisRoleHomeFeed.sessionUser.resolve',{traceId,hasUser:!!user});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
  if(role==='business'){

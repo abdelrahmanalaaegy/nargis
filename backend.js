@@ -525,8 +525,8 @@ session=nargisLoadSession();
   userLookup=lookup;
   return lookup.promise;
  }
- async function user({verify=false}={}){
-  const traceId=++nargisProfileTraceSequence;
+ async function user({verify=false,traceId:parentTraceId=null}={}){
+  const traceId=Number.isSafeInteger(parentTraceId)?parentTraceId:++nargisProfileTraceSequence;
   nargisProfileStartupTrace('api.user.start',{traceId,verify:!!verify});
   try{const result=await userImpl({verify});nargisProfileStartupTrace('api.user.resolve',{traceId,hasUser:!!result});return result;}
   catch(error){nargisProfileStartupTrace('api.user.reject',{traceId,errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}
