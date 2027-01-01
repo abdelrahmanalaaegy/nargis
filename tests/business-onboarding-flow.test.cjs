@@ -93,7 +93,7 @@ test('business activity onboarding is one visible form with optional extras', ()
   assert.doesNotMatch(workspace, /business-step-indicator|hidden={step!==[1-4]}/);
   assert.match(workspace, /business-optional-details/);
   assert.match(workspace, /business-contact-optional/);
-  assert.match(workspace, /if\(saving\|\|partialSaved\)return/);
+  assert.match(workspace, /if\(saving\)return/);
   assert.match(workspace, /name="contact_consent" required/);
   assert.match(workspace, /checked={form\.contact_consent===true}/);
   assert.match(workspace, /public_phone:data\.business\.public_phone\|\|window\.nargisMerchantContactPhone\|\|''/);
