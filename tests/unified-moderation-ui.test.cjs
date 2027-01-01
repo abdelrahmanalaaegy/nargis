@@ -15,7 +15,7 @@ function block(source,startMarker,endMarker){
 
 test('merchant activity create and edit submit proposed fields and both activity photos in one RPC',()=>{
  const save=block(runtime,'window.nargisSaveBusiness=async function','window.nargisMerchantTermsStatus');
- assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
  assert.doesNotMatch(save,/api\.rest\('businesses'.*method:/s);
  assert.match(save,/mall_place_id/);
  const submit=block(merchant,'const submit=async e=>','  return <div className="business-form-page">');
@@ -25,7 +25,7 @@ test('merchant activity create and edit submit proposed fields and both activity
 
 test('catalog products and offers submit entity data and optional image together without direct row writes',()=>{
  const save=block(runtime,'window.nargisSaveBusinessItem=async function','window.nargisDeleteBusinessPermanentlyV1');
- assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
  assert.doesNotMatch(save,/api\.rest\(type,.*method:/s);
  const submit=block(merchant,'const submit=async e=>','  const changeOfferState=async(row,action)=>');
  assert.match(submit,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
@@ -79,7 +79,7 @@ test('admin queue filters pending rows, paginates, and loads group history on de
 });
 test('all unified moderation SECURITY DEFINER write functions require active sessions',()=>{
  for(const [schema,name] of [['nargis_private.','apply_moderation_submission_v1'],['public.','submit_moderation_submission_v1'],['public.','decide_moderation_submission_v1']]){
-  const start=migration.indexOf('FUNCTION '+schema+name);
+  const start=migration.toLowerCase().indexOf('function '+schema+name);
   assert.ok(start>=0,name+' definition must exist');
   const body=migration.slice(start,migration.indexOf('$function$;',start)+11);
   assert.ok(body.indexOf('perform nargis_private.require_active_session();')>body.indexOf('begin'),name+' must guard before work');

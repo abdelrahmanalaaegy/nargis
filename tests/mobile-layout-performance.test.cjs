@@ -68,7 +68,7 @@ test('critical business and admin feeds avoid auth and membership waterfalls and
  const end=feed.indexOf('window.nargisAdminSectionsFeed=',start);
  const roleFeed=feed.slice(start,end);
  assert.doesNotMatch(roleFeed,/api\.rest\('admin_members'/);
- assert.match(roleFeed,/const \[profile,rows\]=await Promise\.all\(\[\s*api\.rest\('profiles'/);
+ assert.match(roleFeed,/const \[profile,rows,submissionRows\]=await Promise\.all\(\[\s*api\.rest\('profiles'/);
  assert.doesNotMatch(roleFeed,/get_my_business_compliance_v1|nargis-business-compliance-ready/,'quality checks are deferred until the owner opens an activity');
  const criticalReads=roleFeed.slice(roleFeed.indexOf('const [profile,rows]=await Promise.all(['),roleFeed.indexOf(']);',roleFeed.indexOf('const [profile,rows]=await Promise.all(['))+3);
  assert.doesNotMatch(criticalReads,/get_my_business_compliance_v1/);

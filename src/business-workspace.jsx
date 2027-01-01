@@ -47,8 +47,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
   const editParts=routeHash.slice(1).split('/');
   const focusField=editParts[2]||'';
-  const submissionId=(()=>{try{return routeHash.startsWith('#edit-submission/')?(decodeURIComponent(editParts[1]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
-  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(editParts[1]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const submissionId=(()=>{try{return routeHash.startsWith('#edit-submission/')?(decodeURIComponent(routeHash.slice(17).split('/')[0]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6).split('/')[0]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{},mallOptions:[]});
   const [mallSuggestion,setMallSuggestion]=useState('');

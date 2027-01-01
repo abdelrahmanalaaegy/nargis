@@ -25,9 +25,9 @@ test('only SQL-verified merchant demand RPC is eligible for cancellation',()=>{
 });
 
 test('merchant business form reads propagate AbortSignal through REST and verified directory RPC',()=>{
- assert.match(reference,/nargisBusinessFormData=async function\(id='',\{signal\}=\{\}\)/);
+ assert.match(reference,/nargisBusinessFormData=async function\(id='',\{signal,submissionId=''\}=\{\}\)/);
  assert.match(reference,/get_business_directory_sections[\s\S]*?\{signal\}/);
- assert.match(business,/nargisBusinessFormData\(editId,\{signal:controller\.signal\}\)/);
+ assert.match(business,/nargisBusinessFormData\(editId,\{signal:controller\.signal,submissionId\}\)/);
  assert.match(business,/return\(\)=>\{cancelled=true;controller\.abort\(\);\}/);
 });
 
