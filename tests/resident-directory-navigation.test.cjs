@@ -42,3 +42,13 @@ test('Explore exposes load-more only and keeps the existing cards while another 
  assert.doesNotMatch(source,/className="btn secondary" onClick=\{\(\)=>\{const next=Math\.max\(0,page-1\)/);
  assert.match(source,/ratingState=\{ratingFeed\.loading\?'loading':ratingFeed\.error\?'error':'ready'\}/);
 });
+
+test('route scroll restoration consumes the pending position in React layout phase',()=>{
+ const navigation=fs.readFileSync('src/navigation-core.jsx','utf8');
+ const shell=fs.readFileSync('src/main.jsx','utf8');
+ assert.match(navigation,/pendingRestore=\{hash:next,top,token\}/);
+ assert.match(navigation,/export function restoreNavigationPosition\(hash\)/);
+ assert.match(shell,/import React, \{ useEffect, useLayoutEffect, useRef, useState \}/);
+ assert.match(shell,/import \{installNavigation,restoreNavigationPosition\} from '\.\/navigation-core\.jsx'/);
+ assert.match(shell,/useLayoutEffect\(\(\)=>\{restoreNavigationPosition\(routeHash\);\},\[routeHash\]\)/);
+});
