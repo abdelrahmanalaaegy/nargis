@@ -8,12 +8,12 @@ const labels={
  title:'عنوان العرض',price:'السعر',old_price:'السعر السابق',starts_at:'بداية العرض',ends_at:'نهاية العرض',until_sold_out:'حتى نفاد الكمية'
 };
 const states={pending:'قيد المراجعة',approved:'تم الاعتماد',rejected:'مرفوض',superseded:'استُبدل',suspended:'موقوف'};
-const text=value=>{
+const text=(value,key='')=>{
  if(value===null||value===undefined||value==='')return '—';
  if(typeof value==='boolean')return value?'نعم':'لا';
  if(Array.isArray(value))return value.join('، ');
  if(typeof value==='object')return Object.entries(value).map(([k,v])=>k+': '+String(v??'')).join(' · ');
- if(['starts_at','ends_at'].includes(''))return String(value);
+ if(key==='starts_at'||key==='ends_at')return date(value);
  return String(value);
 };
 const date=value=>value?new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'';
@@ -49,8 +49,8 @@ function FieldComparison({row}){
  if(!fields.length)return <p className="content-review-muted">لا توجد تغييرات نصية؛ الطلب خاص بالصور.</p>;
  return <div className="content-review-fields">{fields.map(field=><section key={field.key}>
   <b>{field.label}</b><div className="content-review-values">
-   <div><small>الحالي</small><p>{text(field.oldValue)}</p></div>
-   <div><small>المقترح</small><p>{text(field.newValue)}</p></div>
+   <div><small>الحالي</small><p>{text(field.oldValue,field.key)}</p></div>
+   <div><small>المقترح</small><p>{text(field.newValue,field.key)}</p></div>
   </div>
  </section>)}</div>;
 }
