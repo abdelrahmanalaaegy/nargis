@@ -90,3 +90,12 @@ test('activity detail cache is isolated across auth and demo changes',()=>{
  assert.match(source,/nargis-auth-changed',\(\)=>\{residentStoreCoverCache\.clear\(\);residentStoreAggregateCache\.clear\(\);\}/);
  assert.match(source,/nargis-demo-change',\(\)=>\{residentStoreCoverCache\.clear\(\);residentStoreAggregateCache\.clear\(\);\}/);
 });
+
+test('an empty optional photo lookup does not discard a cover already supplied by the detail response',async()=>{
+ const {mergeResidentStoreResult}=await cacheModule();
+ const value=mergeResidentStoreResult({state:'ready',business:{id:'store-1'},photoCover:'data:image/png;base64,provided',photoState:'ready'},{
+  photoCover:null,photoCard:null,photoState:'empty'
+ });
+ assert.equal(value.photoCover,'data:image/png;base64,provided');
+ assert.equal(value.photoState,'ready');
+});
