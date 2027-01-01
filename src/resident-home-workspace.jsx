@@ -1,6 +1,6 @@
 import {homeCategories,homeCategorySections,CommerceCategoryArt,ResidentApprovedBusinessCard,useResidentFavoriteState} from './resident-catalog-shared.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import ResidentNewYearBanner, { isNewYearCelebrationActive } from './resident-new-year.jsx';
+import ResidentNewYearFireworks, { isNewYearCelebrationActive } from './resident-new-year.jsx';
 import {SmartPlacement,useSmartPlacements,installSmartCommunityAds} from './smart-ads-ui.jsx';
 import {useRatingSummaries,RatingStars} from './ratings.jsx';
 
@@ -68,7 +68,6 @@ export function createResidentHome(shared) {
         <button type="submit" aria-label="بحث"><Icon name="search" size={20}/></button>
       </form>
       <div className="resident-install-slot" ref={installSlotRef}/>
-      <ResidentNewYearBanner/>
       {homeAds.ads.A01&&<SmartPlacement placement="A01" match={homeAds.ads.A01}/>}
       {!newYearActive&&visibleSections?.has('offers')?<a className="resident-offer-link" href="#offers-ui">
         <img src="assets/hd/commerce-v4-market.svg" alt="" width="224" height="149" fetchPriority="high" decoding="async"/>
@@ -97,6 +96,7 @@ export function createResidentHome(shared) {
         <div className="community-hub-grid">{[['used','بيع وشراء المستعمل','used'],['news','أخبار المنطقة','news'],['lost','المفقودات والمعثورات','request'],['urgent','خدمات عاجلة','tools'],['jobs','فرص العمل','store'],['community','مبادرات الجيران','basket']].filter(([route])=>visibleSections?.has(route==='urgent'?'requests':route)).map(([route,label,art])=><a href={'#community/'+route} key={route}><img src={'assets/hd/'+art+'.webp'} alt="" width="508" height="320" loading="lazy"/><b>{label}</b><span aria-hidden="true">‹</span></a>)}</div>
       </section>
       <footer className="resident-home-footer"><b>النرجس</b><span>دليلك المحلي لحياة أقرب</span><a href="#account">الحساب والخصوصية</a></footer>
+      <ResidentNewYearFireworks active={newYearActive}/>
     </div>;
   }
   return ResidentHome;
