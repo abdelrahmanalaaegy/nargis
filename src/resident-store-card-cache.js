@@ -84,6 +84,7 @@ export function mergeResidentStoreResult(previous,next){
    const hasIncomingPage=next[pageKey]!==undefined&&next[pageKey]!==null;
    const incomingPage=hasIncomingPage?(Number(next[pageKey])||0):previousPage;
    const incomplete=typeof next.loadExtras==='function'&&incoming?.length===0;
+   const failed=next[field==='items'?'itemsState':'offersState']==='error';
    const stale=hasIncomingPage&&incomingPage<previousPage;
    if(!incoming)result[field]=existing;
    else if(incomplete||failed||stale)result[field]=existing;
