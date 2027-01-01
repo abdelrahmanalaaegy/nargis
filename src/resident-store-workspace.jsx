@@ -10,8 +10,8 @@ const residentStoreCoverCache=createResidentStoreCoverCache();
 const residentStoreAggregateCache=createResidentStoreAggregateCache();
 if(typeof window!=='undefined'){
  window.addEventListener('nargis-data-cache-invalidated',event=>{const endpoint=String(event?.detail?.endpoint||'').split('?')[0];if(!endpoint||['/rest/v1/businesses','/rest/v1/catalog_items','/rest/v1/offers','/rest/v1/entity_photos'].includes(endpoint)){residentStoreCoverCache.clear();residentStoreAggregateCache.clear();}});
- window.addEventListener('nargis-auth-changed',()=>residentStoreCoverCache.clear());
- window.addEventListener('nargis-demo-change',()=>residentStoreCoverCache.clear());
+ window.addEventListener('nargis-auth-changed',()=>{residentStoreCoverCache.clear();residentStoreAggregateCache.clear();});
+ window.addEventListener('nargis-demo-change',()=>{residentStoreCoverCache.clear();residentStoreAggregateCache.clear();});
 }
 import {useResidentStoreCardSnapshot} from './use-resident-store-card-snapshot.js';
 import {ResidentSquareMedia} from './resident-square-media.jsx';
