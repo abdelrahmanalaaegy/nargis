@@ -56,7 +56,7 @@ test('welcome is independent of authentication and is shown once per browser', (
 });
 
 test('campaign expiry is shared by the banner and the welcome dialog', () => {
-  assert.ok(component.includes('if (!isNewYearCelebrationActive()) {\n        setWelcomeOpen(false);'));
+  assert.ok(component.includes('{welcomeOpen && active ? ('));
 });
 
 
