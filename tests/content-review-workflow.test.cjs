@@ -74,6 +74,8 @@ test('merchant and admin workspaces expose history, field comparison, media comp
  assert.match(runtime,/window\.nargisAdminContentReviewFeed=async function/);
  assert.match(runtime,/window\.nargisAdminDecideContentReview=async function/);
  assert.match(reviewUi,/function FieldComparison/);
+ assert.match(reviewUi,/row\.current_labels\?\./);
+ assert.match(migration,/content_review_business_labels_v1/);
  assert.match(reviewUi,/function MediaComparison/);
  assert.match(reviewUi,/decision==='rejected'&&reason\.length<5/);
  assert.match(reviewUi,/تعديل وإعادة الإرسال/);
