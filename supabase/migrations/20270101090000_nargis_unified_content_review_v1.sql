@@ -281,7 +281,7 @@ begin
         (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
           where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
         else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
-          from public.listing_photos_v5 p where p.offer_id=r.entity_id) end,
+          from public.listing_photos_v5 p where p.offer_id=r.entity_id and p.status='approved') end,
       'current',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then null when r.operation='create' then null when r.entity_type='business' then
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
