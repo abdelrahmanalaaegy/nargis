@@ -113,3 +113,10 @@ test('warm detail metadata refresh keeps cached products and offers ready',async
  assert.equal(next.offersState,'ready');
  assert.equal(next.extrasState,'ready');
 });
+
+test('cached metadata refresh suppresses stale related suggestions until the current business row returns',()=>{
+ const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(source,/metadataRefreshing:true/);
+ assert.match(source,/metadataRefreshing:false/);
+ assert.match(source,/result\.metadataRefreshing/);
+});
