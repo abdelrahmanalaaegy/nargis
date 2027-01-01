@@ -86,6 +86,29 @@ FOR EACH ROW EXECUTE FUNCTION nargis_private.test_bump_review_revision();
 CREATE TRIGGER test_offer_review_revision BEFORE UPDATE ON public.offers
 FOR EACH ROW EXECUTE FUNCTION nargis_private.test_bump_review_revision();
 
+CREATE OR REPLACE FUNCTION nargis_private.test_review_reason_guard()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+ IF NEW.status IS DISTINCT FROM OLD.status THEN
+  IF NEW.status='rejected' THEN
+   IF NOT EXISTS(SELECT 1 FROM public.admin_members WHERE user_id=auth.uid())
+     OR NEW.review_reason IS NULL OR char_length(btrim(NEW.review_reason))<5 THEN
+    RAISE EXCEPTION 'valid admin rejection reason required' USING ERRCODE='42501';
+   END IF;
+  ELSE
+   NEW.review_reason:=NULL;
+  END IF;
+ ELSIF NEW.review_reason IS DISTINCT FROM OLD.review_reason THEN
+  RAISE EXCEPTION 'review reason changes require a status transition' USING ERRCODE='42501';
+ END IF;
+ RETURN NEW;
+END
+$;
+CREATE TRIGGER test_business_review_reason_guard BEFORE UPDATE ON public.businesses
+FOR EACH ROW EXECUTE FUNCTION nargis_private.test_review_reason_guard();
+CREATE TRIGGER test_offer_review_reason_guard BEFORE UPDATE ON public.offers
+FOR EACH ROW EXECUTE FUNCTION nargis_private.test_review_reason_guard();
+
 INSERT INTO public.businesses(id,owner_id,name,description,category_id,subcategory_id,area_id,public_phone,contact_consent,status)
 VALUES ('10000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
  'نشاط منشور','وصف النشاط الحالي','shops','dddddddd-dddd-4ddd-8ddd-dddddddddddd','n1','01012345678',true,'approved');
