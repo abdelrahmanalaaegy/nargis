@@ -244,7 +244,7 @@ begin
   from (
     select jsonb_build_object(
       'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
-      'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'status',r.status,
+      'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'owner_name',(select p.display_name from public.profiles p where p.id=r.owner_id),'status',r.status,
       'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
       'submitted_at',r.submitted_at,
       'current_assets',case when r.entity_type='business' then
@@ -287,12 +287,41 @@ begin
   if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
     'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
-    'entity_id',r.entity_id,'status',r.status,'payload',r.payload,'assets',r.assets,
-    'rejection_reason',r.rejection_reason,'submitted_at',r.submitted_at,'decided_at',r.decided_at
+    'entity_id',r.entity_id,'business_id',r.business_id,'base_revision',r.base_revision,
+    'status',r.status,'payload',r.payload,'assets',r.assets,
+    'rejection_reason',r.rejection_reason,'submitted_at',r.submitted_at,'decided_at',r.decided_at,
+    'current',case when r.entity_type='business' then
+      (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
+        'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
+        'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
+        'social_links',b.social_links,'mall_place_id',b.mall_place_id,'status',b.status)
+       from public.businesses b where b.id=r.entity_id)
+      else (select jsonb_build_object('title',o.title,'description',o.description,'price',o.price,
+        'old_price',o.old_price,'starts_at',o.starts_at,'ends_at',o.ends_at,'until_sold_out',o.until_sold_out,
+        'status',o.status) from public.offers o where o.id=r.entity_id) end,
+    'current_assets',case when r.entity_type='business' then
+      (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
+        where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
+      else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
+        from public.listing_photos_v5 p where p.offer_id=r.entity_id) end
   ) order by r.submitted_at desc,r.id desc),'[]'::jsonb)
   into v_rows
   from nargis_private.content_review_requests r
   where r.owner_id=auth.uid();
+
+  -- Catalog items keep their automated rules engine; expose its decisions in the same merchant
+  -- history without creating a manual admin approval path.
+  select v_rows || coalesce(jsonb_agg(jsonb_build_object(
+    'request_id','auto-'||a.id::text,'case_id',null,'attempt_no',1,'entity_type','catalog_auto',
+    'entity_id',a.catalog_item_id,'business_id',a.business_id,'status',a.decision,
+    'payload',jsonb_build_object('reason_code',a.reason_code,'reason',a.reason,'engine_version',a.engine_version),
+    'assets','{}'::jsonb,'rejection_reason',a.reason,'submitted_at',a.created_at,'decided_at',a.created_at,
+    'current',null,'current_assets','{}'::jsonb
+  ) order by a.created_at desc),'[]'::jsonb)
+  into v_rows
+  from nargis_private.catalog_item_auto_review_audit a
+  join public.businesses b on b.id=a.business_id
+  where b.owner_id=auth.uid();
   return v_rows;
 end
 $function$;
