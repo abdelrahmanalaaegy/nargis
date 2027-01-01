@@ -111,9 +111,8 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
       await test.context.close();
     }
 
-    const firstTime = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-new-year-user-1', createdAt: '2026-12-31T20:00:00.000Z'
-    }); opened.push(firstTime);
+    const firstTime = await openAt(browser, '2027-01-01T12:00:00'); opened.push(firstTime);
+    assert.equal(await firstTime.page.evaluate(() => typeof window.nargisResidentWelcomeAccount), 'undefined', 'welcome must not depend on an authentication bridge');
     const welcome = firstTime.page.getByRole('dialog');
     await welcome.waitFor({ state: 'visible', timeout: 3000 });
     await firstTime.page.getByRole('heading', { name: /سنة جديدة.*وبداية أجمل/ }).waitFor({ state: 'visible' });
@@ -123,30 +122,19 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     await sleep(50);
     assert.equal(await firstTime.page.getByRole('dialog').count(), 0, 'the same account must not see the welcome again on this device');
 
-    const existing = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-existing-user', createdAt: '2026-12-27T20:00:00.000Z'
-    }); opened.push(existing);
-    assert.equal(await existing.page.getByRole('dialog').count(), 0, 'accounts created before the campaign must not receive the welcome');
-
-    const cta = await openAt(browser, '2027-01-02T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-new-year-user-2', createdAt: '2027-01-01T20:00:00.000Z'
-    }); opened.push(cta);
+    const cta = await openAt(browser, '2027-01-02T12:00:00'); opened.push(cta);
     await cta.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
     await cta.page.getByRole('button', { name: 'ابدأ الاستكشاف' }).click();
     assert.equal(await cta.page.getByRole('dialog').count(), 0, 'start exploring button must dismiss the welcome');
 
-    const expiry = await openAt(browser, '2027-01-03T21:59:00', { width: 390, height: 844 }, {
-      id: 'resident-new-year-user-3', createdAt: '2027-01-02T20:00:00.000Z'
-    }); opened.push(expiry);
+    const expiry = await openAt(browser, '2027-01-03T21:59:00'); opened.push(expiry);
     await expiry.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
     await expiry.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-03T22:01:00'; });
     await expiry.page.locator('.resident-new-year').waitFor({ state: 'detached', timeout: 3000 });
     assert.equal(await expiry.page.getByRole('dialog').count(), 0, 'welcome must disappear when the shared New Year banner window ends');
 
 
-    const keyboard = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-keyboard-user', createdAt: '2026-12-31T20:00:00.000Z'
-    }); opened.push(keyboard);
+    const keyboard = await openAt(browser, '2027-01-01T12:00:00'); opened.push(keyboard);
     const keyboardDialog = keyboard.page.getByRole('dialog');
     await keyboardDialog.waitFor({ state: 'visible', timeout: 3000 });
     await keyboard.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق نافذة الترحيب');
@@ -157,20 +145,12 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     await keyboard.page.keyboard.press('Escape');
     await keyboardDialog.waitFor({ state: 'detached' });
 
-    const switched = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-switch-user-a', createdAt: '2026-12-31T20:00:00.000Z'
-    }); opened.push(switched);
-    await switched.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
-    await switched.page.evaluate(() => {
-      localStorage.setItem('nargis-resident-new-year-welcome-v1:resident-switch-user-b', 'shown');
-      window.__WELCOME_ACCOUNT = { id: 'resident-switch-user-b', createdAt: '2026-12-31T20:00:00.000Z' };
-      window.dispatchEvent(new Event('nargis-auth-changed'));
-    });
-    await switched.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 });
+    const anonymous = await openAt(browser, '2027-01-01T12:00:00'); opened.push(anonymous);
+    await anonymous.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    assert.equal(await anonymous.page.evaluate(() => typeof window.nargisResidentWelcomeAccount), 'undefined');
+    assert.deepEqual(anonymous.errors, [], 'anonymous visitor welcome must not produce browser errors');
 
-    const noStorage = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-no-storage', createdAt: '2026-12-31T20:00:00.000Z'
-    }, true); opened.push(noStorage);
+    const noStorage = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, null, true); opened.push(noStorage);
     await noStorage.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
     await noStorage.page.getByRole('button', { name: 'إغلاق نافذة الترحيب' }).click();
     await noStorage.page.evaluate(() => window.dispatchEvent(new Event('nargis-auth-session-updated')));
@@ -226,7 +206,7 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     assert.equal(await restore.page.evaluate(() => document.activeElement?.id), 'focus-origin', 'closing the dialog must restore focus to the previously focused element');
     assert.deepEqual(restore.errors, [], 'focus restoration must not produce browser errors');
 
-    process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, account switching, keyboard focus trap and Escape, blocked-storage fallback, Cairo timezone boundaries, and shared expiry. No external requests.\n');
+    process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, anonymous first-visit welcome, one-time dismissal, keyboard focus trap and Escape, blocked-storage fallback, Cairo timezone boundaries, and shared expiry. No external requests.\n');
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error)); process.exitCode = 1;
   } finally {
