@@ -437,7 +437,8 @@ begin
 
   if r.entity_type='business' then
     select * into b from public.businesses where id=r.entity_id for update;
-    if not found or b.owner_id<>r.owner_id then return jsonb_build_object('state','not_found'); end if;
+    if not found or b.owner_id<>r.owner_id or b.deleted_at is not null then return jsonb_build_object('state','not_found'); end if;
+    if b.status='suspended' then return jsonb_build_object('state','unavailable'); end if;
     if b.review_revision<>r.base_revision then return jsonb_build_object('state','stale'); end if;
     if p_decision='approved' then
       update public.businesses set
