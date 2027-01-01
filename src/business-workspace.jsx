@@ -132,7 +132,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     for(let stepNumber=1;stepNumber<=4;stepNumber++){const stepErrors=collectStepErrors(stepNumber);if(Object.keys(stepErrors).length){focusValidationError(stepErrors);return;}}
     setSaving(true);setNotice('');
     try{
-      const photos={...(form.moderation_photos||{})};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){
+      const photos={};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){
         window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');
         setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');
         location.hash='#mine';

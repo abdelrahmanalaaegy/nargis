@@ -8,10 +8,10 @@ end $$;
 create schema if not exists auth;
 create schema if not exists nargis_private;
 create table if not exists auth.users(id uuid primary key,email text,created_at timestamptz not null default now());
-create or replace function auth.uid() returns uuid language sql stable as $jwt$$
+create or replace function auth.uid() returns uuid language sql stable as $uid$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
-create or replace function auth.jwt() returns jsonb language sql stable as $
+$uid$;
+create or replace function auth.jwt() returns jsonb language sql stable as $jwt$
   select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
     || jsonb_build_object('session_id',md5(auth.uid()::text)::uuid::text)
 $jwt$;

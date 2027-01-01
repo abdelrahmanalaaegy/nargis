@@ -717,7 +717,6 @@ function normalizeBusinessSocialLinks(value){
  if(whatsappPhone){if(!/^01[0125][0-9]{8}$/.test(whatsappPhone))throw Error('أدخل رقم واتساب مصري صحيحًا.');result.whatsapp_phone=whatsappPhone;}
  return result;
 }
-function ensureBusinessFormActive(signal){if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});}
 window.nargisBusinessFormData=async function(id='',{signal,submissionId=''}={}){
  const user=await api.user();if(!user)return {state:'signed-out'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const [profile,references,mallOptions]=await Promise.all([
@@ -727,7 +726,7 @@ window.nargisBusinessFormData=async function(id='',{signal,submissionId=''}={}){
  ]);
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
  let moderationSubmission=null;
- if(submissionId){if(!validId(submissionId))return {state:'error'};const submissions=await api.rest('moderation_submissions_v1',{select:'id,group_id,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,rejection_reason',id:'eq.'+submissionId,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureBusinessFormActive(signal);moderationSubmission=submissions[0];if(!moderationSubmission||moderationSubmission.entity_type!=='businesses'||moderationSubmission.status!=='rejected')return {state:'unavailable'};}
+ if(submissionId){if(!validId(submissionId))return {state:'error'};const submissions=await api.rest('moderation_submissions_v1',{select:'id,group_id,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,rejection_reason',id:'eq.'+submissionId,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});moderationSubmission=submissions[0];if(!moderationSubmission||moderationSubmission.entity_type!=='businesses'||moderationSubmission.status!=='rejected')return {state:'unavailable'};}
  const allowed=new Set(['shops','grocery','food','beauty','services','home_services','homebiz','delivery','health','education','games','car_services']);
  const {directorySections,categoryRows,specialties,directoryMap}=references;
  const activeIds=new Set(directorySections.map(x=>x.id)),businessTypes=categoryRows.filter(row=>allowed.has(row.id)&&activeIds.has(row.id)).map(row=>[row.id,row.name]),modes={...serviceModes12};
