@@ -68,3 +68,13 @@ test('production mode is rejected for every NARGIS deployment', async () => {
     /restricted to their isolated Supabase staging project/i
   );
 });
+
+test('CI validation builds may retain the configured target without changing Pages preview routing', async () => {
+  const { resolveNargisBuildTarget } = await loadResolver();
+  const target = resolveNargisBuildTarget({ ...productionStaging, CI: 'true' });
+  assert.equal(target.url, productionStaging.NARGIS_PHONE_STAGING_URL);
+  assert.throws(
+    () => resolveNargisBuildTarget({ ...productionStaging, CF_PAGES: '1', CF_PAGES_BRANCH: 'fix/admin-mfa', CI: 'true' }),
+    /isolated Supabase project assigned/i
+  );
+});
