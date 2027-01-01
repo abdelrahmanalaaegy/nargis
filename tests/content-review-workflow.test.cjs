@@ -43,7 +43,7 @@ test('approval applies the complete business or offer snapshot and media atomica
 });
 
 test('published content remains unchanged while a request is pending or rejected',()=>{
- const submit=runtime.slice(runtime.indexOf('window.nargisSaveBusiness=async'),runtime.indexOf('window.nargisSoftDeleteBusiness=async'));
+ const businessStart=runtime.indexOf('window.nargisSaveBusiness=async');\n const businessEnd=runtime.indexOf('window.nargisMerchantTermsStatus=',businessStart);\n const submit=runtime.slice(businessStart,businessEnd);
  assert.match(submit,/if\(editing\)[\s\S]*?merchant_submit_content_review_v1/);
  assert.match(submit,/p_assets:form\.photos\|\|\{\}/);
  assert.match(submit,/return \{id,status:'pending',review_revision/);
