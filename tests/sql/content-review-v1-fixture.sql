@@ -15,14 +15,12 @@ BEGIN
  END IF;
 END
 $auth_fixture$;
-SET ROLE supabase_auth_admin;
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 VALUES
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','authenticated','authenticated','review-owner@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','authenticated','authenticated','review-admin@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','authenticated','authenticated','review-other@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 ON CONFLICT(id) DO NOTHING;
-RESET ROLE;
 CREATE OR REPLACE FUNCTION nargis_private.require_active_session() RETURNS void
 LANGUAGE plpgsql AS $ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'active session required' USING ERRCODE='42501'; END IF; END $;
 
