@@ -209,6 +209,22 @@ begin
     end if;
   end if;
 
+  -- Multiple edits submitted before the decision join the same pending request.
+  -- The entity row is already locked above, so concurrent submissions serialize here.
+  select * into v_request from nargis_private.content_review_requests
+    where entity_type=p_entity_type and entity_id=p_entity_id and status='pending'
+    for update;
+  if found then
+    if v_request.base_revision<>v_revision then
+      raise exception 'content changed while review was pending' using errcode='40001';
+    end if;
+    update nargis_private.content_review_requests set
+      payload=payload||p_payload,assets=assets||p_assets
+    where id=v_request.id;
+    return jsonb_build_object('state','submitted','request_id',v_request.id,'case_id',v_request.case_id,
+      'attempt_no',v_request.attempt_no,'status','pending','duplicate',false,'merged',true);
+  end if;
+
   select case_id,attempt_no+1 into v_case,v_attempt
     from nargis_private.content_review_requests
     where entity_type=p_entity_type and entity_id=p_entity_id
@@ -256,7 +272,7 @@ begin
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
           'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
-          'social_links',b.social_links,'mall_place_id',b.mall_place_id,'status',b.status)
+          'social_links',b.social_links,'mall_place_id',b.mall_place_id,'directory_section_ids',(select coalesce(array_agg(d.section_id order by d.section_id),'{}'::text[]) from public.business_directory_sections d where d.business_id=b.id),'status',b.status)
          from public.businesses b where b.id=r.entity_id)
         else
         (select jsonb_build_object('title',o.title,'description',o.description,'price',o.price,
