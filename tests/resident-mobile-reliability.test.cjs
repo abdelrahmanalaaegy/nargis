@@ -65,3 +65,13 @@ test('Resident store extras requests settle independently and expose per-section
  assert.match(source,/offersState:offersResult\.status==='fulfilled'\?'ready':'error'/);
  assert.match(source,/extrasState:itemsResult\.status==='fulfilled'&&offersResult\.status==='fulfilled'\?'ready':'partial'/);
 });
+
+test('a failed catalog or offer refresh preserves previously loaded rows',async()=>{
+ const {mergeResidentStoreResult}=await cacheModule();
+ const previous={state:'ready',business:{id:'store-1'},items:[{id:'p1'}],offers:[{id:'o1'}],itemPage:0,offerPage:0,itemsState:'ready',offersState:'ready',extrasState:'ready'};
+ const next=mergeResidentStoreResult(previous,{items:[],offers:[],itemsState:'error',offersState:'ready',extrasState:'partial',itemPage:0,offerPage:0});
+ assert.deepEqual(next.items.map(x=>x.id),['p1']);
+ assert.deepEqual(next.offers.map(x=>x.id),['o1']);
+ assert.equal(next.itemsState,'error');
+ assert.equal(next.offersState,'ready');
+});
