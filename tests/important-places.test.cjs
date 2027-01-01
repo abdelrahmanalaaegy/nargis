@@ -138,8 +138,8 @@ test('important places use validated Google Maps links instead of coordinates',(
 
 test('Google Maps save RPC validates the link and keeps the existing admin-only write guard',()=>{
  const migration=fs.readFileSync('supabase/migrations/20270102090000_nargis_important_places_google_maps_v2.sql','utf8');
- assert.match(migration,/add column if not exists google_maps_url/);
- assert.match(migration,/require_active_session/);
- assert.match(migration,/google_maps_url !~\\* /);
- assert.match(runtime,/p_google_maps_url:mapsUrl\\|\\|null/);
+ assert.ok(migration.includes('add column if not exists google_maps_url'));
+ assert.ok(migration.includes('require_active_session'));
+ assert.ok(migration.includes('google_maps_url !~*'));
+ assert.ok(runtime.includes('p_google_maps_url:mapsUrl||null'));
 });
