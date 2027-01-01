@@ -30,7 +30,9 @@ test('activity photo editor exposes independent square 1:1 cover and search phot
 });
 
 test('business photo replacements remain private review assets until atomic approval',()=>{
- const save=api.slice(api.indexOf('window.nargisSaveBusinessPhoto='),api.indexOf('window.nargisMerchantContentReviewFeed='));
+ const start=api.indexOf('window.nargisSaveBusinessPhoto=');
+ const end=api.indexOf('\nwindow.',start+1);
+ const save=api.slice(start,end);
  assert.match(save,/api\.rest\('businesses',[\s\S]*?owner_id:'eq\.'\+user\.id[\s\S]*?deleted_at:'is\.null'/);
  assert.match(save,/api\.rpc\('merchant_submit_content_review_v1'/);
  assert.match(save,/p_assets:\{\[kind\]:image_b64\}/);
