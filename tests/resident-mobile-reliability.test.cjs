@@ -41,7 +41,9 @@ test('catalog and offers retain independent loading states when only one request
 test('Resident detail uses the aggregate cache and does not replace a warm detail with a card-only snapshot',()=>{
  const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
  assert.match(source,/residentStoreAggregateCache\.read\(id\)\|\|residentStoreCardSnapshot/);
- assert.match(source,/cached\.itemsState==='ready'&&cached\.offersState==='ready'\)return/);
+ assert.match(source,/const warm=!!cached&&Number\(cached\.itemPage\|\|0\)===itemPage/);
+ assert.match(source,/if\(warm\)return/);
+ assert.match(source,/window\.nargisResidentStoreData\(id,itemPage,offerPage/);
  assert.match(source,/setSnapshotResult\(cached\|\|residentStoreCardSnapshot/);
  assert.match(source,/residentStoreAggregateCache\.remember\(id,extras\)/);
 });
@@ -98,4 +100,16 @@ test('an empty optional photo lookup does not discard a cover already supplied b
  });
  assert.equal(value.photoCover,'data:image/png;base64,provided');
  assert.equal(value.photoState,'ready');
+});
+
+test('warm detail metadata refresh keeps cached products and offers ready',async()=>{
+ const {mergeResidentStoreResult}=await cacheModule();
+ const previous={state:'ready',business:{id:'store-1',mall_place_id:null},items:[{id:'p1'}],offers:[{id:'o1'}],itemPage:0,offerPage:0,itemsState:'ready',offersState:'ready',extrasState:'ready',photoState:'ready'};
+ const next=mergeResidentStoreResult(previous,{state:'ready',business:{id:'store-1',mall_place_id:'mall-1'},items:[],offers:[],itemsState:'loading',offersState:'loading',extrasState:'loading',itemPage:0,offerPage:0,loadExtras:async()=>({})});
+ assert.equal(next.business.mall_place_id,'mall-1');
+ assert.deepEqual(next.items.map(x=>x.id),['p1']);
+ assert.deepEqual(next.offers.map(x=>x.id),['o1']);
+ assert.equal(next.itemsState,'ready');
+ assert.equal(next.offersState,'ready');
+ assert.equal(next.extrasState,'ready');
 });
