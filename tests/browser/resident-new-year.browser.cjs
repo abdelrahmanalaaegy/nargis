@@ -12,9 +12,9 @@ async function waitForServer() {
   }
   throw new Error('Resident New Year Vite preview did not become ready');
 }
-async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null, blockStorage = false, focusRestore = false) {
+async function openAt(browser, date, viewport = { width: 390, height: 844 }, blockStorage = false, focusRestore = false) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  await context.addInitScript(({ value, account, blockStorage }) => {
+  await context.addInitScript(({ value, blockStorage }) => {
     const NativeDate = Date;
     window.__NARGIS_TEST_NOW = value;
     class FixedDate extends NativeDate {
@@ -28,15 +28,11 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
       if (delay === 60000) { window.__residentBannerIntervals.push(delay); return nativeSetInterval(callback, 20, ...args); }
       return nativeSetInterval(callback, delay, ...args);
     };
-    if (account) {
-      window.__WELCOME_ACCOUNT = account;
-      window.nargisResidentWelcomeAccount = async () => window.__WELCOME_ACCOUNT;
-    }
     if (blockStorage) {
       Storage.prototype.getItem = () => { throw new Error('storage blocked'); };
       Storage.prototype.setItem = () => { throw new Error('storage blocked'); };
     }
-  }, { value: date, account, blockStorage });
+  }, { value: date, blockStorage });
   const page = await context.newPage();
   if (focusRestore) {
     await page.route('**/tests/visual/resident-new-year-preview.html', async route => {
@@ -150,7 +146,7 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     assert.equal(await anonymous.page.evaluate(() => typeof window.nargisResidentWelcomeAccount), 'undefined');
     assert.deepEqual(anonymous.errors, [], 'anonymous visitor welcome must not produce browser errors');
 
-    const noStorage = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, null, true); opened.push(noStorage);
+    const noStorage = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, true); opened.push(noStorage);
     await noStorage.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
     await noStorage.page.getByRole('button', { name: 'إغلاق نافذة الترحيب' }).click();
     await noStorage.page.evaluate(() => window.dispatchEvent(new Event('nargis-auth-session-updated')));
@@ -171,22 +167,15 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     }
 
     // The dialog must restore focus to the element focused immediately before it opened.
-    const restore = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
-      id: 'resident-focus-restore-user', createdAt: '2026-12-31T20:00:00.000Z'
-    }, false, true); opened.push(restore);
+    const restore = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, false, true); opened.push(restore);
     try {
       await restore.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
     } catch (error) {
       const diagnostic = await restore.page.evaluate(async () => {
-        let account = null, accountError = null;
-        try { account = await window.nargisResidentWelcomeAccount?.(); }
-        catch (cause) { accountError = String(cause); }
         return {
           url: location.href,
           now: new Date().toISOString(),
           cairoDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
-          account,
-          accountError,
           rootPresent: Boolean(document.getElementById('root')),
           rootHtml: document.getElementById('root')?.innerHTML?.slice(0, 2000) || null,
           scriptModules: Array.from(document.querySelectorAll('script[type="module"]')).map(script => script.src),
