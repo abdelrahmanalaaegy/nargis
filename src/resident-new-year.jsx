@@ -156,10 +156,12 @@ export default function ResidentNewYearBanner() {
       {welcomeOpen && active ? (
         <div className="resident-new-year-welcome-backdrop" onClick={() => setWelcomeOpen(false)}>
           <section
+            ref={dialogRef}
             className="resident-new-year-welcome"
             role="dialog"
             aria-modal="true"
             aria-labelledby="resident-new-year-welcome-title"
+            tabIndex={-1}
             onClick={event => event.stopPropagation()}
           >
             <button className="resident-new-year-welcome__close" type="button" aria-label="إغلاق نافذة الترحيب" onClick={() => setWelcomeOpen(false)}>×</button>
