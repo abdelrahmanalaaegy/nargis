@@ -79,7 +79,7 @@ test('offer lifecycle SQL fixture preserves the original date check and valid ra
 test('merchant offer photo retry has a real browser acceptance test wired into App Shell CI',()=>{
  const workflow=fs.readFileSync('.github/workflows/progressive-app-shell.yml','utf8');
  assert.match(workflow,/merchant-offer-photo-retry\.browser\.cjs/);
- assert.match(workflow,/Verify merchant offer save and photo-only retry/);
+ assert.match(workflow,/Verify merchant offer details and image enter one unified submission/);
 });
 
 test('merchant offer lifecycle CI applies the migrations in sequence on isolated PostgreSQL',()=>{
