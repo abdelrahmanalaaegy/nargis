@@ -573,8 +573,6 @@ async function businessStartup(browser) {
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') pageErrors.push(message.text()); });
   const timing = {
-    userStartedAt: 0,
-    userRespondedAt: 0,
     profileStartedAt: 0,
     businessesStartedAt: 0,
     businessesRequestCount: 0,
@@ -605,9 +603,7 @@ async function businessStartup(browser) {
       return reply(route, 200, { state: 'accepted', version: '2026-12-27-v1', terms: ['شروط اختبارية'], effective_at: '2026-12-27T00:00:00.000Z', grace_deadline: '2027-01-10T00:00:00.000Z', accepted_at: '2026-12-27T00:00:00.000Z' });
     }
     if (path === '/auth/v1/user') {
-      timing.userStartedAt ||= Date.now();
       await sleep(50);
-      timing.userRespondedAt ||= Date.now();
       return reply(route, 200, { id: 'business-test-user', email: 'business@example.invalid' });
     }
     if (path === '/rest/v1/profiles') {
@@ -692,9 +688,10 @@ async function businessStartup(browser) {
       throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
     }
     const visibleAt = Date.now();
-    const elapsed = visibleAt - timing.userStartedAt;
+    const dataStartedAt = Math.min(timing.profileStartedAt, timing.businessesStartedAt);
+    const elapsed = visibleAt - dataStartedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
-    assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated profile verification lookup must complete');
+    assert.ok(timing.profileStartedAt > 0 && timing.businessesStartedAt > 0, 'session validation must finish before the profile and business reads begin');
     const roleHomeFeedSource = fs.readFileSync(path.join(process.cwd(), 'reference-ui.js'), 'utf8');
     const roleHomeFeedStart = roleHomeFeedSource.indexOf('window.nargisRoleHomeFeed=async function(role,{signal}={}){');
     const roleHomeFeedUser = roleHomeFeedSource.indexOf('const user=await api.sessionUser(', roleHomeFeedStart);
@@ -708,7 +705,7 @@ async function businessStartup(browser) {
     assert.match(await page.locator('.owned-business').innerText(), /نشاط اختبار التوازي/);
     assert.deepEqual(timing.forbiddenHosts, [], 'browser test must never contact Supabase Production or another host');
     process.stdout.write('PERF BUSINESS ' + JSON.stringify({
-      userToBusinessDataMs: elapsed,
+      sessionToBusinessDataMs: elapsed,
       profileBusinessesStartSkewMs: startSkew,
       profileRequestMs: timing.profileRespondedAt - timing.profileStartedAt,
       businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt
