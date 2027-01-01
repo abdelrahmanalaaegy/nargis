@@ -1,0 +1,67 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const cacheModule=()=>import('../src/resident-store-card-cache.js');
+
+test('Resident activity aggregate cache restores products and offers after route remount',async()=>{
+ const {createResidentStoreAggregateCache}=await cacheModule();
+ let now=1000;
+ const cache=createResidentStoreAggregateCache({now:()=>now,ttlMs:5000,maxEntries:2});
+ const result={state:'ready',business:{id:'store-1',name:'Farida foods'},items:[{id:'p1'}],offers:[{id:'o1'}],itemPage:0,offerPage:0,itemsState:'ready',offersState:'ready',extrasState:'ready'};
+ cache.remember('store-1',result);
+ assert.deepEqual(cache.read('store-1').items.map(x=>x.id),['p1']);
+ assert.deepEqual(cache.read('store-1').offers.map(x=>x.id),['o1']);
+ now+=5000;
+ assert.equal(cache.read('store-1'),null);
+});
+
+test('aggregate cache merges later pages without duplicating existing products or offers',async()=>{
+ const {createResidentStoreAggregateCache}=await cacheModule();
+ const cache=createResidentStoreAggregateCache();
+ cache.remember('store-1',{state:'ready',business:{id:'store-1'},items:[{id:'p1'},{id:'p2'}],offers:[{id:'o1'}],itemPage:0,offerPage:0,itemsState:'ready',offersState:'ready',extrasState:'ready'});
+ cache.remember('store-1',{business:{id:'store-1'},items:[{id:'p2',name:'updated'},{id:'p3'}],offers:[{id:'o2'}],itemPage:1,offerPage:1,itemsState:'ready',offersState:'ready',extrasState:'ready'});
+ const value=cache.read('store-1');
+ assert.deepEqual(value.items.map(x=>x.id),['p1','p2','p3']);
+ assert.equal(value.items[1].name,'updated');
+ assert.deepEqual(value.offers.map(x=>x.id),['o1','o2']);
+});
+
+test('catalog and offers retain independent loading states when only one request fails',async()=>{
+ const {mergeResidentStoreResult}=await cacheModule();
+ const value=mergeResidentStoreResult({state:'ready',business:{id:'store-1'},items:[],offers:[],itemsState:'loading',offersState:'loading',extrasState:'loading'},{
+  items:[{id:'p1'}],offers:[],itemsState:'ready',offersState:'error',extrasState:'partial'
+ });
+ assert.equal(value.itemsState,'ready');
+ assert.equal(value.offersState,'error');
+ assert.equal(value.extrasState,'partial');
+ assert.deepEqual(value.items.map(x=>x.id),['p1']);
+});
+
+test('Resident detail uses the aggregate cache and does not replace a warm detail with a card-only snapshot',()=>{
+ const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(source,/residentStoreAggregateCache\.read\(id\)\|\|residentStoreCardSnapshot/);
+ assert.match(source,/cached\.itemsState==='ready'&&cached\.offersState==='ready'\)return/);
+ assert.match(source,/setSnapshotResult\(cached\|\|residentStoreCardSnapshot/);
+ assert.match(source,/residentStoreAggregateCache\.remember\(id,extras\)/);
+});
+
+test('Resident activity cover renders the fetched image immediately and falls back after an image error',()=>{
+ const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(source,/photoState==='ready'&&result\.photoCover/);
+ assert.match(source,/onError=\{\(\)=>\{residentStoreAggregateCache\.clear\(id\)/);
+ assert.match(source,/const coverPending=!coverPhoto&&\(result\.photoState==='loading'\|\|!result\.photoState\)/);
+ assert.doesNotMatch(source,/return \{\.\.\.merged,photoState:'loading'\}/);
+});
+
+test('Resident store extras requests settle independently and expose per-section states',()=>{
+ const runtime=fs.readFileSync('reference-ui.js','utf8');
+ const start=runtime.indexOf('window.nargisResidentStoreData=async function');
+ const end=runtime.indexOf('// Restore the approved loyalty workflow',start);
+ const source=runtime.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(source,/Promise\.allSettled\(/);
+ assert.match(source,/itemsState:itemsResult\.status==='fulfilled'\?'ready':'error'/);
+ assert.match(source,/offersState:offersResult\.status==='fulfilled'\?'ready':'error'/);
+ assert.match(source,/extrasState:itemsResult\.status==='fulfilled'&&offersResult\.status==='fulfilled'\?'ready':'partial'/);
+});
