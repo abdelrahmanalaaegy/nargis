@@ -41,3 +41,14 @@ test('inactive important-place images require a live session while active public
  assert.ok(guard>=0&&imageRead>guard);
  assert.match(body,/p\.is_active = true/);
 });
+
+test('Google Maps save RPC requires an active session before admin membership checks',()=>{
+ const googleMapsMigration=fs.readFileSync('supabase/migrations/20270102090000_nargis_important_places_google_maps_v2.sql','utf8');
+ const start=googleMapsMigration.indexOf('CREATE OR REPLACE FUNCTION public.important_place_save_v2');
+ const end=googleMapsMigration.indexOf('$function$;',start)+11;
+ assert.ok(start>=0&&end>start);
+ const body=googleMapsMigration.slice(start,end);
+ const guard=body.indexOf('PERFORM nargis_private.require_active_session();');
+ const identity=body.indexOf('auth.uid()');
+ assert.ok(guard>=0&&(identity<0||guard<identity));
+});

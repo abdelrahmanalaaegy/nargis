@@ -158,7 +158,7 @@ window.nargisMallRecommendationsFeed=async function({signal}={}){
 };
 window.nargisImportantPlacesFeed=async function({signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- const rows=await api.rest('important_places',{select:'id,category,name,description,address,phone,latitude,longitude,has_image,schedule,hours_text,sort_order,updated_at',is_active:'eq.true',category:'neq.mall',order:'sort_order.asc,name.asc',limit:'300'},{public:true,signal});
+ const rows=await api.rest('important_places',{select:'id,category,name,description,address,phone,google_maps_url,has_image,schedule,hours_text,sort_order,updated_at',is_active:'eq.true',category:'neq.mall',order:'sort_order.asc,name.asc',limit:'300'},{public:true,signal});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  return Array.isArray(rows)?rows:[];
 };
@@ -417,14 +417,17 @@ window.nargisImportantPlacesAdminFeed=async function({signal}={}){
  return {state:'ready',rows:Array.isArray(result)?result:[]};
 };
 window.nargisImportantPlaceSave=async function(place){
+ const mapsUrl=String(place?.google_maps_url||'').trim();
+ const validMapsUrl=!mapsUrl||/^https:\/\/(?:www\.)?(?:google\.com\/maps(?:\/|\?|$)|maps\.google\.com(?:\/|\?|$)|maps\.app\.goo\.gl\/)/i.test(mapsUrl);
  if(!place||!['police','hospital','health_unit','ambulance','pharmacy','school','bakery','ration_outlet','mobile_ration','post_office','atm','government_service','youth_center','civil_defense','public_transport','mall','other'].includes(place.category)
  ||typeof place.name!=='string'||place.name.trim().length<2||place.name.trim().length>120
  ||typeof place.address!=='string'||place.address.trim().length<3||place.address.trim().length>240
+ ||!validMapsUrl||mapsUrl.length>500
  ||!Array.isArray(place.schedule)||place.schedule.length>30
- ||(place.image_data_url!=null&&place.image_data_url!==''&&(!/^data:image\/(?:jpeg|png|webp);base64,/.test(place.image_data_url)||place.image_data_url.length>300000)))throw Error('راجع بيانات المكان والصورة والجدول.');
- const result=await api.rpc('important_place_save_v1',{
+ ||(place.image_data_url!=null&&place.image_data_url!==''&&(!/^data:image\/(?:jpeg|png|webp);base64,/.test(place.image_data_url)||place.image_data_url.length>300000)))throw Error('راجع بيانات المكان ورابط Google Maps والصورة والجدول.');
+ const result=await api.rpc('important_place_save_v2',{
   p_id:place.id||null,p_category:place.category,p_name:place.name.trim(),p_description:String(place.description||'').slice(0,1200),
-  p_address:place.address.trim(),p_phone:place.phone||null,p_latitude:place.latitude??null,p_longitude:place.longitude??null,
+  p_address:place.address.trim(),p_phone:place.phone||null,p_google_maps_url:mapsUrl||null,
   p_image_data_url:place.image_data_url===''?'__REMOVE_IMAGE__':place.image_data_url||null,p_schedule:place.schedule,p_hours_text:String(place.hours_text||'').slice(0,240),
   p_is_active:place.is_active!==false,p_sort_order:Number.isSafeInteger(Number(place.sort_order))?Number(place.sort_order):100
  },{timeoutMs:15000,diagnosticScope:'admin-important-places'});
