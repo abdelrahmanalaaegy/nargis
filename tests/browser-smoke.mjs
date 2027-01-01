@@ -17,7 +17,7 @@ try{
     const pageErrors=[];
     page.on('pageerror',error=>pageErrors.push(error.message));
     // The smoke test must never authenticate against or mutate a real Supabase project.
-    await page.route(/supabase\\.co/,route=>route.abort());
+    await page.route(/supabase\.co/,route=>route.abort());
     const response=await page.goto(origin+target.path,{waitUntil:'domcontentloaded',timeout:15000});
     assert.ok(response?.ok(),target.role+' shell did not return HTTP success');
     const metrics=await page.evaluate(()=>{
