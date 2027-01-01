@@ -66,6 +66,10 @@ test('merchant can track and resubmit rejected submissions while preserving the 
  assert.match(runtime,/p_group_id:groupId\|\|null/);
  assert.match(merchant,/submissionId/);
  assert.match(runtime,/moderation_group_id/);
+ assert.match(runtime,/moderation_entity_id:moderationSubmission\.entity_id/);
+ assert.match(runtime,/moderation_business_id:moderationSubmission\.business_id/);
+ assert.match(runtime,/const targetId=id\|\|form\.moderation_entity_id/);
+ assert.match(runtime,/targetBusinessId\|\|null/);
  assert.match(routes,/#edit-submission\//);
  assert.match(routes,/#submission\//);
 });
