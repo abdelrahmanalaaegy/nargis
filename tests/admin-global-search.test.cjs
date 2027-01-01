@@ -26,7 +26,7 @@ test('admin dashboard uses one unified activity-and-offer review queue plus the 
   ];
   for(const href of expected)assert.ok(routes.includes(href),'missing queue: '+href);
   assert.ok(home.includes("'#content-reviews-admin','مراجعة المحتوى الموحدة'"));
-  assert.doesNotMatch(routes,/#moderate\\/catalog_items/);
+  assert.ok(!routes.includes('#moderate/catalog_items'));
 });
 
 test('admin home global search submits to the protected result route',()=>{
