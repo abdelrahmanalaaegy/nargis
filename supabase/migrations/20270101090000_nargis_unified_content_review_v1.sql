@@ -11,6 +11,7 @@ create table if not exists nargis_private.content_review_requests (
   business_id uuid not null references public.businesses(id) on delete restrict,
   owner_id uuid not null references auth.users(id) on delete restrict,
   entity_type text not null check (entity_type in ('business','offer')),
+  operation text not null check (operation in ('create','update')),
   entity_id uuid not null,
   base_revision bigint not null check (base_revision > 0),
   payload jsonb not null check (jsonb_typeof(payload) = 'object'),
@@ -73,6 +74,7 @@ declare
   v_deleted timestamptz;
   v_case uuid;
   v_attempt integer;
+  v_operation text;
   v_request nargis_private.content_review_requests%rowtype;
   v_allowed text[];
   v_image text;
@@ -231,16 +233,19 @@ begin
       'attempt_no',v_request.attempt_no,'status','pending','duplicate',false,'merged',true);
   end if;
 
-  select case_id,attempt_no+1 into v_case,v_attempt
+  select case_id,attempt_no+1,operation into v_case,v_attempt,v_operation
     from nargis_private.content_review_requests
     where entity_type=p_entity_type and entity_id=p_entity_id
     order by attempt_no desc limit 1;
-  if v_case is null then v_case:=gen_random_uuid();v_attempt:=1;end if;
+  if v_case is null then
+    v_case:=gen_random_uuid();v_attempt:=1;
+    v_operation:=case when v_status in ('pending','rejected') then 'create' else 'update' end;
+  end if;
 
   insert into nargis_private.content_review_requests(
-    case_id,attempt_no,business_id,owner_id,entity_type,entity_id,base_revision,payload,assets,idempotency_key
+    case_id,attempt_no,business_id,owner_id,entity_type,operation,entity_id,base_revision,payload,assets,idempotency_key
   ) values (
-    v_case,v_attempt,v_business,v_owner,p_entity_type,p_entity_id,v_revision,p_payload,p_assets,p_idempotency_key
+    v_case,v_attempt,v_business,v_owner,p_entity_type,v_operation,p_entity_id,v_revision,p_payload,p_assets,p_idempotency_key
   ) returning * into v_request;
 
   return jsonb_build_object('state','submitted','request_id',v_request.id,'case_id',v_case,
@@ -265,16 +270,16 @@ begin
   into v_rows
   from (
     select jsonb_build_object(
-      'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
+      'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,'operation',r.operation,
       'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'owner_name',(select p.display_name from public.profiles p where p.id=r.owner_id),'status',r.status,
       'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
       'submitted_at',r.submitted_at,
-      'current_assets',case when r.entity_type='business' then
+      'current_assets',case when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
         (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
           where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
         else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
           from public.listing_photos_v5 p where p.offer_id=r.entity_id) end,
-      'current',case when r.entity_type='business' then
+      'current',case when r.operation='create' then null when r.entity_type='business' then
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
           'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
@@ -309,10 +314,10 @@ begin
   if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
     'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
-    'entity_id',r.entity_id,'business_id',r.business_id,'base_revision',r.base_revision,
+    'entity_id',r.entity_id,'business_id',r.business_id,'base_revision',r.base_revision,'operation',r.operation,
     'status',r.status,'payload',r.payload,'assets',r.assets,
     'rejection_reason',r.rejection_reason,'submitted_at',r.submitted_at,'decided_at',r.decided_at,
-    'current',case when r.entity_type='business' then
+    'current',case when r.operation='create' then null when r.entity_type='business' then
       (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
         'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
         'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
@@ -321,7 +326,7 @@ begin
       else (select jsonb_build_object('title',o.title,'description',o.description,'price',o.price,
         'old_price',o.old_price,'starts_at',o.starts_at,'ends_at',o.ends_at,'until_sold_out',o.until_sold_out,
         'status',o.status) from public.offers o where o.id=r.entity_id) end,
-    'current_assets',case when r.entity_type='business' then
+    'current_assets',case when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
       (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
         where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
       else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
@@ -397,7 +402,8 @@ begin
         hours_text=case when r.payload ? 'hours_text' then nullif(r.payload->>'hours_text','') else b.hours_text end,
         service_mode=coalesce(r.payload->>'service_mode',b.service_mode),
         social_links=coalesce(r.payload->'social_links',b.social_links),
-        mall_place_id=case when r.payload ? 'mall_place_id' then nullif(r.payload->>'mall_place_id','')::uuid else b.mall_place_id end
+        mall_place_id=case when r.payload ? 'mall_place_id' then nullif(r.payload->>'mall_place_id','')::uuid else b.mall_place_id end,
+        status='approved',review_reason=null
       where id=b.id;
       if r.payload ? 'directory_section_ids' then
         delete from public.business_directory_sections where business_id=b.id;
@@ -418,6 +424,8 @@ begin
           end if;
         end if;
       end loop;
+    else
+      if b.status='pending' then update public.businesses set status='rejected',review_reason=btrim(p_reason) where id=b.id; end if;
     end if;
   else
     select * into o from public.offers where id=r.entity_id for update;
@@ -439,6 +447,8 @@ begin
           values(o.id,r.assets->>'image_b64','approved')
         on conflict(offer_id) do update set image_b64=excluded.image_b64,status='approved',review_reason=null;
       end if;
+    else
+      if o.status='pending' then update public.offers set status='rejected' where id=o.id; end if;
     end if;
   end if;
 
@@ -457,13 +467,106 @@ begin
 end
 $function$;
 
+
+create or replace function public.merchant_create_business_review_v1(
+  p_payload jsonb,p_assets jsonb,p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_owner uuid:=auth.uid();
+  v_business uuid;
+  v_request nargis_private.content_review_requests%rowtype;
+  v_result jsonb;
+begin
+  perform nargis_private.require_active_session();
+  if v_owner is null then raise exception 'authentication required' using errcode='42501'; end if;
+  if p_payload is null or jsonb_typeof(p_payload)<>'object' or p_assets is null
+    or jsonb_typeof(p_assets)<>'object' or p_idempotency_key is null
+    or char_length(p_idempotency_key) not between 16 and 100 then
+    raise exception 'invalid business create request' using errcode='22023';
+  end if;
+  select * into v_request from nargis_private.content_review_requests
+    where owner_id=v_owner and idempotency_key=p_idempotency_key;
+  if found then
+    return jsonb_build_object('state','submitted','business_id',v_request.entity_id,
+      'request_id',v_request.id,'case_id',v_request.case_id,'attempt_no',v_request.attempt_no,'duplicate',true);
+  end if;
+  insert into public.businesses(
+    owner_id,name,description,category_id,subcategory_id,area_id,public_phone,contact_consent,
+    public_location,hours_text,service_mode,social_links,mall_place_id,status
+  ) values (
+    v_owner,p_payload->>'name',p_payload->>'description',p_payload->>'category_id',
+    nullif(p_payload->>'subcategory_id','')::uuid,p_payload->>'area_id',p_payload->>'public_phone',
+    coalesce((p_payload->>'contact_consent')::boolean,false),
+    nullif(p_payload->>'public_location',''),nullif(p_payload->>'hours_text',''),
+    coalesce(p_payload->>'service_mode','contact'),coalesce(p_payload->'social_links','{}'::jsonb),
+    nullif(p_payload->>'mall_place_id','')::uuid,'pending'
+  ) returning id into v_business;
+  v_result:=public.merchant_submit_content_review_v1(
+    'business',v_business,p_payload,p_assets,p_idempotency_key,1
+  );
+  return v_result||jsonb_build_object('business_id',v_business);
+end
+$function$;
+
+create or replace function public.merchant_create_offer_review_v1(
+  p_business_id uuid,p_payload jsonb,p_assets jsonb,p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_owner uuid:=auth.uid();
+  v_offer uuid;
+  v_request nargis_private.content_review_requests%rowtype;
+  v_result jsonb;
+begin
+  perform nargis_private.require_active_session();
+  if v_owner is null or p_business_id is null then raise exception 'authentication required' using errcode='42501'; end if;
+  if p_payload is null or jsonb_typeof(p_payload)<>'object' or p_assets is null
+    or jsonb_typeof(p_assets)<>'object' or p_idempotency_key is null
+    or char_length(p_idempotency_key) not between 16 and 100 then
+    raise exception 'invalid offer create request' using errcode='22023';
+  end if;
+  select * into v_request from nargis_private.content_review_requests
+    where owner_id=v_owner and idempotency_key=p_idempotency_key;
+  if found then
+    return jsonb_build_object('state','submitted','entity_id',v_request.entity_id,
+      'request_id',v_request.id,'case_id',v_request.case_id,'attempt_no',v_request.attempt_no,'duplicate',true);
+  end if;
+  if not exists(select 1 from public.businesses b where b.id=p_business_id and b.owner_id=v_owner
+    and b.status='approved' and b.deleted_at is null) then
+    raise exception 'approved owned business required' using errcode='42501';
+  end if;
+  insert into public.offers(
+    business_id,title,description,price,old_price,starts_at,ends_at,until_sold_out,status
+  ) values (
+    p_business_id,p_payload->>'title',p_payload->>'description',(p_payload->>'price')::numeric,
+    nullif(p_payload->>'old_price','')::numeric,(p_payload->>'starts_at')::timestamptz,
+    nullif(p_payload->>'ends_at','')::timestamptz,coalesce((p_payload->>'until_sold_out')::boolean,false),'pending'
+  ) returning id into v_offer;
+  v_result:=public.merchant_submit_content_review_v1(
+    'offer',v_offer,p_payload,p_assets,p_idempotency_key,1
+  );
+  return v_result||jsonb_build_object('entity_id',v_offer,'business_id',p_business_id);
+end
+$function$;
+
 revoke all on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) from public,anon,authenticated;
 revoke all on function public.admin_content_review_feed_v1(integer) from public,anon,authenticated;
 revoke all on function public.merchant_content_review_feed_v1() from public,anon,authenticated;
 revoke all on function public.admin_decide_content_review_v1(uuid,text,text,bigint) from public,anon,authenticated;
+revoke all on function public.merchant_create_business_review_v1(jsonb,jsonb,text) from public,anon,authenticated;
+revoke all on function public.merchant_create_offer_review_v1(uuid,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) to authenticated;
 grant execute on function public.admin_content_review_feed_v1(integer) to authenticated;
 grant execute on function public.merchant_content_review_feed_v1() to authenticated;
 grant execute on function public.admin_decide_content_review_v1(uuid,text,text,bigint) to authenticated;
+grant execute on function public.merchant_create_business_review_v1(jsonb,jsonb,text) to authenticated;
+grant execute on function public.merchant_create_offer_review_v1(uuid,jsonb,jsonb,text) to authenticated;
 
 -- Automated catalog moderation remains the only approval path for catalog_items.
