@@ -255,6 +255,47 @@ begin
 end
 $function$;
 
+create or replace function nargis_private.content_review_business_labels_v1(
+  p_business_id uuid,p_payload jsonb default null
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $labels$
+declare
+  b public.businesses%rowtype;
+  v_category text;
+  v_subcategory uuid;
+  v_area text;
+  v_mall uuid;
+  v_sections text[];
+begin
+  select * into b from public.businesses where id=p_business_id;
+  if not found then return '{}'::jsonb; end if;
+  v_category:=case when p_payload ? 'category_id' then p_payload->>'category_id' else b.category_id end;
+  v_subcategory:=case when p_payload ? 'subcategory_id' then nullif(p_payload->>'subcategory_id','')::uuid else b.subcategory_id end;
+  v_area:=case when p_payload ? 'area_id' then p_payload->>'area_id' else b.area_id end;
+  v_mall:=case when p_payload ? 'mall_place_id' then nullif(p_payload->>'mall_place_id','')::uuid else b.mall_place_id end;
+  if p_payload ? 'directory_section_ids' then
+    select coalesce(array_agg(x.section_id),'{}'::text[]) into v_sections
+    from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id);
+  else
+    select coalesce(array_agg(d.section_id),'{}'::text[]) into v_sections
+    from public.business_directory_sections d where d.business_id=p_business_id;
+  end if;
+  return jsonb_build_object(
+    'category_id',coalesce((select c.name from public.categories c where c.id=v_category),v_category),
+    'subcategory_id',case when v_subcategory is null then 'بدون تخصص'
+      else coalesce((select s.name from public.business_subcategories s where s.id=v_subcategory),'تخصص محدد') end,
+    'area_id',coalesce((select a.name from public.areas a where a.id=v_area),v_area),
+    'directory_section_ids',coalesce((select jsonb_agg(coalesce(s.name,section_id) order by coalesce(s.sort_order,999),section_id)
+      from unnest(v_sections) section_id left join public.app_sections s on s.id=section_id),'[]'::jsonb),
+    'mall_place_id',case when v_mall is null then 'لا يوجد' else 'مول محدد' end
+  );
+end
+$labels$;
+
 create or replace function public.admin_content_review_feed_v1(p_limit integer default 50)
 returns jsonb
 language plpgsql
@@ -276,13 +317,17 @@ begin
       'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'owner_name',(select p.display_name from public.profiles p where p.id=r.owner_id),'status',r.status,
       'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
       'submitted_at',r.submitted_at,
+      'current_labels',case when r.operation='create' then '{}'::jsonb else nargis_private.content_review_business_labels_v1(r.entity_id,null) end,
+      'payload_labels',nargis_private.content_review_business_labels_v1(r.entity_id,r.payload),
       'previous_attempts',(select coalesce(jsonb_agg(jsonb_build_object('attempt_no',p.attempt_no,'status',p.status,'rejection_reason',p.rejection_reason,'submitted_at',p.submitted_at,'decided_at',p.decided_at) order by p.attempt_no),'[]'::jsonb) from nargis_private.content_review_requests p where p.case_id=r.case_id and p.id<>r.id),
       'current_assets',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then '{}'::jsonb when r.operation='create' then '{}'::jsonb when r.entity_type='business' then
         (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
           where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
         else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
           from public.listing_photos_v5 p where p.offer_id=r.entity_id and p.status='approved') end,
-      'current',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then null when r.operation='create' then null when r.entity_type='business' then
+      'current_labels',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) or r.operation='create' then '{}'::jsonb else nargis_private.content_review_business_labels_v1(r.entity_id,null) end,
+    'payload_labels',nargis_private.content_review_business_labels_v1(r.entity_id,r.payload),
+    'current',case when r.attempt_no<>(select max(p.attempt_no) from nargis_private.content_review_requests p where p.case_id=r.case_id) then null when r.operation='create' then null when r.entity_type='business' then
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
           'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
