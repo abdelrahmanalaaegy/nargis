@@ -1,26 +1,40 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './resident-new-year.css';
 
+const NEW_YEAR_CAMPAIGN_START = Date.parse('2026-12-27T22:00:00.000Z'); // Dec 28, 00:00 in Cairo
+const NEW_YEAR_CAMPAIGN_END = Date.parse('2027-01-03T22:00:00.000Z'); // Jan 4, 00:00 in Cairo
+const CAIRO_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+function cairoDateKey(value = new Date()) {
+  const parts = CAIRO_DATE_FORMATTER.formatToParts(value);
+  const part = type => parts.find(item => item.type === type)?.value || '';
+  return part('year') + '-' + part('month') + '-' + part('day');
+}
+
 function isNewYearCelebrationActive(now = new Date()) {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const day = now.getDate();
-  return (year === 2026 && month === 11 && day >= 28) ||
-    (year === 2027 && month === 0 && day <= 3);
+  const date = cairoDateKey(now);
+  return date >= '2026-12-28' && date < '2027-01-04';
 }
 
 function isNewYearWelcomeEligible(account, now = new Date()) {
   const createdAt = Date.parse(account?.createdAt || '');
-  const campaignStart = new Date(2026, 11, 28, 0, 0, 0, 0).getTime();
-  const campaignEnd = new Date(2027, 0, 4, 0, 0, 0, 0).getTime();
+  const instant = now instanceof Date ? now.getTime() : new Date(now).getTime();
   return Boolean(account?.id && Number.isFinite(createdAt) &&
-    createdAt >= campaignStart && createdAt < campaignEnd &&
-    isNewYearCelebrationActive(now));
+    createdAt >= NEW_YEAR_CAMPAIGN_START && createdAt < NEW_YEAR_CAMPAIGN_END &&
+    instant >= NEW_YEAR_CAMPAIGN_START && instant < NEW_YEAR_CAMPAIGN_END);
+}
+
+function getWelcomeFocusables(dialog) {
+  return Array.from(dialog?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])
+    .filter(element => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
 }
 
 export default function ResidentNewYearBanner() {
   const [active, setActive] = useState(() => isNewYearCelebrationActive());
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     const refresh = () => setActive(isNewYearCelebrationActive());
@@ -46,10 +60,14 @@ export default function ResidentNewYearBanner() {
           return;
         }
         const key = 'nargis-resident-new-year-welcome-v1:' + account.id;
-        if (seenInMemory.has(account.id)) return;
+        if (seenInMemory.has(account.id)) {
+          setWelcomeOpen(false);
+          return;
+        }
         try {
           if (window.localStorage.getItem(key) === 'shown') {
             seenInMemory.add(account.id);
+            setWelcomeOpen(false);
             return;
           }
           window.localStorage.setItem(key, 'shown');
@@ -72,6 +90,42 @@ export default function ResidentNewYearBanner() {
       window.removeEventListener('nargis-auth-changed', refreshWelcome);
     };
   }, []);
+
+  useEffect(() => {
+    if (!welcomeOpen) return undefined;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusables = () => getWelcomeFocusables(dialog);
+    focusables()[0]?.focus();
+
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setWelcomeOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (!items.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [welcomeOpen]);
 
   if (!active) return null;
 
@@ -121,4 +175,4 @@ export default function ResidentNewYearBanner() {
   );
 }
 
-export { isNewYearCelebrationActive, isNewYearWelcomeEligible };
+export { cairoDateKey, isNewYearCelebrationActive, isNewYearWelcomeEligible, NEW_YEAR_CAMPAIGN_START, NEW_YEAR_CAMPAIGN_END };
