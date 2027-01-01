@@ -58,6 +58,7 @@ test('submission approval applies business mall fields atomically and retains pu
  assert.match(migration,/moderation_current_photo_snapshot_v1\(s\.entity_type,s\.entity_id\) is distinct from s\.previous_photos/);
 });
 
+// A group's latest attempt wins, so an old rejection cannot resurface after approval.
 test('merchant can track and resubmit rejected submissions while preserving the original group',()=>{
  assert.ok(runtime.includes("api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,status,proposed_data,rejection_reason,submitted_at',owner_id:'eq.'+user.id,order:'submitted_at.desc,attempt_no.desc,id.desc',limit:'100'"));
  assert.ok(runtime.includes("const submissions=[...latestByGroup.values()].filter(row=>['pending','rejected'].includes(row.status))"));
