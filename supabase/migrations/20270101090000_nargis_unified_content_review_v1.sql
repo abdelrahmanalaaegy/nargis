@@ -79,7 +79,7 @@ declare
 begin
   perform nargis_private.require_active_session();
   if v_owner is null then raise exception 'authentication required' using errcode='42501'; end if;
-  if p_entity_type not in ('business','offer')
+  if p_entity_type is null or p_entity_type not in ('business','offer')
      or p_entity_id is null
      or p_payload is null or jsonb_typeof(p_payload)<>'object'
      or p_assets is null or jsonb_typeof(p_assets)<>'object'
@@ -97,7 +97,7 @@ begin
 
   if p_entity_type='business' then
     v_allowed:=array['name','description','category_id','subcategory_id','area_id','public_phone',
-      'contact_consent','public_location','hours_text','service_mode','social_links','mall_place_id'];
+      'contact_consent','public_location','hours_text','service_mode','social_links','mall_place_id','directory_section_ids'];
     select b.id,b.review_revision,b.status,b.deleted_at
       into v_business,v_revision,v_status,v_deleted
       from public.businesses b
@@ -153,6 +153,20 @@ begin
     end if;
     if p_payload ? 'contact_consent' and p_payload->'contact_consent'<>'true'::jsonb then
       raise exception 'public contact consent is required' using errcode='22023';
+    end if;
+    if p_payload ? 'directory_section_ids' then
+      if jsonb_typeof(p_payload->'directory_section_ids')<>'array'
+        or jsonb_array_length(p_payload->'directory_section_ids') not between 1 and 3
+        or not (coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
+          = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids'))))
+        or exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
+          where not exists(select 1 from public.app_sections s where s.id=x and s.is_enabled))
+        or exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
+          where x<>coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
+            and not exists(select 1 from public.business_subcategory_directory_sections m
+              where m.subcategory_id=coalesce(nullif(p_payload->>'subcategory_id','')::uuid,(select subcategory_id from public.businesses where id=p_entity_id)) and m.section_id=x)) then
+        raise exception 'invalid directory selection' using errcode='22023';
+      end if;
     end if;
     foreach v_image in array array['cover','card'] loop
       if p_assets ? v_image and (jsonb_typeof(p_assets->v_image)<>'string'
@@ -216,6 +230,11 @@ begin
       'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'status',r.status,
       'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
       'submitted_at',r.submitted_at,
+      'current_assets',case when r.entity_type='business' then
+        (select coalesce(jsonb_object_agg(p.photo_kind,p.image_b64),'{}'::jsonb) from public.entity_photos p
+          where p.business_id=r.entity_id and p.photo_kind in ('cover','card') and p.status='approved')
+        else (select case when p.image_b64 is null then '{}'::jsonb else jsonb_build_object('image_b64',p.image_b64) end
+          from public.listing_photos_v5 p where p.offer_id=r.entity_id) end,
       'current',case when r.entity_type='business' then
         (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
           'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
@@ -312,6 +331,11 @@ begin
         social_links=coalesce(r.payload->'social_links',b.social_links),
         mall_place_id=case when r.payload ? 'mall_place_id' then nullif(r.payload->>'mall_place_id','')::uuid else b.mall_place_id end
       where id=b.id;
+      if r.payload ? 'directory_section_ids' then
+        delete from public.business_directory_sections where business_id=b.id;
+        insert into public.business_directory_sections(business_id,section_id)
+        select b.id,jsonb_array_elements_text(r.payload->'directory_section_ids');
+      end if;
       foreach v_kind in array array['cover','card'] loop
         if r.assets ? v_kind then
           select image_b64 into v_image from public.entity_photos
