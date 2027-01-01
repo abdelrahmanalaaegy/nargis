@@ -56,7 +56,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const [errors,setErrors]=useState({});
   const [photoFiles,setPhotoFiles]=useState({cover:null,card:null});
   const [saving,setSaving]=useState(false);
-  const [partialSaved,setPartialSaved]=useState(false);
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{if(active&&ready&&state==='profile-required'&&location.hash!=='#profile')location.replace('#profile');},[active,ready,state]);
   const [originalName,setOriginalName]=useState('');
@@ -65,7 +64,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const formRef=useRef(null);
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
-    let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
+    let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');
     window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,public_phone:data.business.public_phone||window.nargisMerchantContactPhone||'',contact_consent:data.business.contact_consent===true,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
@@ -140,12 +139,6 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       }else if(error?.code==='NARGIS_NAME_GUARD_NOT_READY'){
         setNameCheck({status:'unknown'});
         setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.')||'تعذر التحقق من عدم تكرار الاسم. حاول مرة أخرى لاحقًا.');
-      }else if(error?.code==='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED'){
-        setPartialSaved(true);
-        setNotice(window.nargisSafeUiErrorMessage?.(error,'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.')||'تم حفظ بيانات النشاط، لكن تعذر تحديث الأدلة. لا تعِد الإرسال.');
-      }else if(error?.code==='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED'){
-        setPartialSaved(true);setNotice('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. لا تعِد إرسال النشاط؛ افتح تعديل النشاط وارفع الصور مرة أخرى.');
-        if(error.businessId&&location.hash===routeHash)location.hash='#edit/'+encodeURIComponent(error.businessId);
       }else setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.')||'تعذر الحفظ. راجع البيانات وحاول مرة أخرى.');
       setSaving(false);
     }
@@ -201,8 +194,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
                 <label className="field">الموقع الإلكتروني <small>اختياري</small><input name="website" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.website)} aria-describedby={errors.website?'business-error-website':undefined} maxLength="300" placeholder="https://example.com" value={form.social_links?.website||''} onChange={e=>{set('social_links',{...form.social_links,website:e.target.value});setErrors(current=>({...current,website:''}));}}/>{fieldError('website')}</label>
                 <label className="field">رابط جروب واتساب <small>اختياري</small><input name="whatsapp_group" type="url" inputMode="url" dir="ltr" className="business-url-input" aria-invalid={Boolean(errors.whatsapp_group)} aria-describedby={errors.whatsapp_group?'business-error-whatsapp_group':undefined} maxLength="300" placeholder="https://chat.whatsapp.com/..." value={form.social_links?.whatsapp_group||''} onChange={e=>{set('social_links',{...form.social_links,whatsapp_group:e.target.value});setErrors(current=>({...current,whatsapp_group:''}));}}/>{fieldError('whatsapp_group')}<small>ضع رابط دعوة الجروب من واتساب؛ سيظهر للزوار كرابط انضمام مستقل.</small></label>
               </details></details>
-        <div className="business-form-step-actions"><button className="btn business-submit" type="submit" disabled={saving||partialSaved||['duplicate','checking','unknown'].includes(nameCheck.status)}>{saving?(editId?'جارٍ حفظ التعديلات…':'جارٍ إرسال النشاط…'):partialSaved?'تم حفظ بيانات النشاط':editId?'حفظ التعديلات':'إرسال النشاط للمراجعة'}</button></div>
-        <p className="business-form-status" role="status" aria-live="polite">{notice}</p>{partialSaved?<a className="form-back" href="#mine">العودة لأنشطتي دون إعادة الإرسال</a>:null}
+        <div className="business-form-step-actions"><button className="btn business-submit" type="submit" disabled={saving||['duplicate','checking','unknown'].includes(nameCheck.status)}>{saving?(editId?'جارٍ حفظ التعديلات…':'جارٍ إرسال النشاط…'):editId?'حفظ التعديلات':'إرسال النشاط للمراجعة'}</button></div>
+        <p className="business-form-status" role="status" aria-live="polite">{notice}</p>
       </div>
     </form>:null}
   </div>;
