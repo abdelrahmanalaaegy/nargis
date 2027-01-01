@@ -4,6 +4,7 @@ const fs=require('node:fs');
 
 const read=path=>fs.readFileSync(path,'utf8');
 const migration=read('supabase/migrations/20261211140249_nargis_central_sections_v1.sql');
+const reviewMigration=read('supabase/migrations/20270101090000_nargis_unified_content_review_v1.sql');
 const bridge=read('reference-ui.js');
 const app=read('src/main.jsx')+read('src/business-workspace.jsx')+read('src/control-routes.jsx');
 const admin=read('src/admin-sections.jsx');
@@ -37,11 +38,12 @@ test('business profiles can belong to multiple directories without duplication',
   assert.match(migration,/create table if not exists public\.business_directory_sections/);
   assert.match(migration,/primary key \(business_id, section_id\)/);
   assert.match(migration,/save_business_directory_sections/);
-  assert.match(bridge,/save_business_directory_sections/);
   assert.match(bridge,/business_directory_sections/);
   assert.doesNotMatch(app,/الأدلة التي يظهر فيها نشاطك/,'directory evidence is assigned automatically and stays hidden from the merchant form');
   assert.match(app,/directory_section_ids:\[current\.category_id,\.\.\.mapped\]/);
-  assert.match(bridge,/save_business_directory_sections/);
+  assert.match(bridge,/payload\.directory_section_ids=selected/);
+  assert.match(reviewMigration,/delete from public\.business_directory_sections where business_id=b\.id/);
+  assert.match(reviewMigration,/insert into public\.business_directory_sections\(business_id,section_id\)/);
 });
 
 test('games and car services are real business categories with specializations',()=>{
