@@ -609,6 +609,7 @@ begin
 end
 $function$;
 
+revoke all on function nargis_private.content_review_business_labels_v1(uuid,jsonb) from public,anon,authenticated;
 revoke all on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) from public,anon,authenticated;
 revoke all on function public.admin_content_review_feed_v1(integer) from public,anon,authenticated;
 revoke all on function public.merchant_content_review_feed_v1() from public,anon,authenticated;
