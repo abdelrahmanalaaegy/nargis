@@ -162,8 +162,8 @@ begin
       if jsonb_array_length(p_payload->'directory_section_ids') not between 1 and 3 then
         raise exception 'invalid directory selection' using errcode='22023';
       end if;
-      if exists(select 1 from jsonb_array_elements(p_payload->'directory_section_ids') x
-        where jsonb_typeof(x) is distinct from 'string' or btrim(x#>>'{}')='') then
+      if exists(select 1 from jsonb_array_elements(p_payload->'directory_section_ids') as x(value)
+        where jsonb_typeof(x.value) is distinct from 'string' or btrim(x.value#>>'{}')='') then
         raise exception 'invalid directory selection' using errcode='22023';
       end if;
       if (select count(distinct x) from jsonb_array_elements_text(p_payload->'directory_section_ids') x)
@@ -174,14 +174,14 @@ begin
         = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids'))) then
         raise exception 'primary directory is required' using errcode='22023';
       end if;
-      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
-        where not exists(select 1 from public.app_sections s where s.id=x and s.is_enabled)) then
+      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id)
+        where not exists(select 1 from public.app_sections s where s.id=x.section_id and s.is_enabled)) then
         raise exception 'directory is unavailable' using errcode='22023';
       end if;
-      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
-        where x<>coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
+      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id)
+        where x.section_id<>coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
           and not exists(select 1 from public.business_subcategory_directory_sections m
-            where m.subcategory_id=coalesce(nullif(p_payload->>'subcategory_id','')::uuid,(select subcategory_id from public.businesses where id=p_entity_id)) and m.section_id=x)) then
+            where m.subcategory_id=coalesce(nullif(p_payload->>'subcategory_id','')::uuid,(select subcategory_id from public.businesses where id=p_entity_id)) and m.section_id=x.section_id)) then
         raise exception 'unrelated directory selection' using errcode='22023';
       end if;
     end if;
