@@ -22,7 +22,7 @@ VALUES
  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','authenticated','authenticated','review-other@example.test','','{}'::jsonb,'{}'::jsonb,now(),now())
 ON CONFLICT(id) DO NOTHING;
 CREATE OR REPLACE FUNCTION nargis_private.require_active_session() RETURNS void
-LANGUAGE plpgsql AS $ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'active session required' USING ERRCODE='42501'; END IF; END $;
+LANGUAGE plpgsql AS $require_session$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'active session required' USING ERRCODE='42501'; END IF; END $require_session$;
 
 CREATE TABLE public.areas(id text PRIMARY KEY,name text NOT NULL);
 INSERT INTO public.areas VALUES ('n1','النرجس 1'),('n2','النرجس 2');
