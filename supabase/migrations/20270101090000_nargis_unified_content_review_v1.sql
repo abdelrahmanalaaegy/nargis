@@ -90,6 +90,7 @@ begin
      or p_idempotency_key is null or char_length(p_idempotency_key) not between 16 and 100 then
     raise exception 'invalid review submission' using errcode='22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||p_idempotency_key,0));
 
   select * into v_request from nargis_private.content_review_requests
     where owner_id=v_owner and idempotency_key=p_idempotency_key;
