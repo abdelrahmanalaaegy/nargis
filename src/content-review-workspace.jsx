@@ -86,16 +86,28 @@ function RequestCard({row,admin=false,onDecision,busy,reason,onReason}){
 export function AdminContentReview({active,ready}){
  const [state,setState]=useState('loading'),[items,setItems]=useState([]),[attempt,setAttempt]=useState(0);
  const [busy,setBusy]=useState(''),[reasons,setReasons]=useState({}),[notice,setNotice]=useState('');
+ const [offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[loadingMore,setLoadingMore]=useState(false);
  useEffect(()=>{
   if(!active||!ready)return;
-  const controller=new AbortController();let cancelled=false;setState('loading');
-  window.nargisAdminContentReviewFeed({signal:controller.signal}).then(result=>{
+  const controller=new AbortController();let cancelled=false;setState('loading');setOffset(0);setHasMore(false);
+  window.nargisAdminContentReviewFeed({signal:controller.signal,offset:0}).then(result=>{
    if(cancelled||controller.signal.aborted)return;
    if(result?.state!=='ready'){setState(result?.state||'error');return;}
-   setItems(Array.isArray(result.items)?result.items:[]);setState('ready');
+   const rows=Array.isArray(result.items)?result.items:[];setItems(rows);setOffset(rows.length);setHasMore(rows.length===25);setState('ready');
   }).catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.name!=='AbortError')setState('error');});
   return()=>{cancelled=true;controller.abort();};
  },[active,ready,attempt]);
+ const loadMore=async()=>{
+  if(loadingMore||!hasMore)return;
+  setLoadingMore(true);
+  try{
+   const result=await window.nargisAdminContentReviewFeed({offset});
+   if(result?.state!=='ready')throw Error('تعذر تحميل الطلبات الأقدم.');
+   const rows=Array.isArray(result.items)?result.items:[];
+   setItems(old=>[...old,...rows]);setOffset(old=>old+rows.length);setHasMore(rows.length===25);
+  }catch(error){setNotice(error?.message||'تعذر تحميل الطلبات الأقدم.');}
+  finally{setLoadingMore(false);}
+ };
  const decide=async(row,decision)=>{
   if(busy)return;
   const reason=String(reasons[row.request_id]||'').trim();
@@ -120,8 +132,8 @@ export function AdminContentReview({active,ready}){
   <header><small>إدارة النرجس</small><h1>مراجعة المحتوى الموحدة</h1><p>كل طلب يُعتمد أو يُرفض كوحدة واحدة. تظل النسخة المنشورة كما هي أثناء المراجعة.</p></header>
   {notice?<p role="status" className="content-review-notice">{notice}</p>:null}
   {state==='loading'?<p>جارٍ تحميل طلبات المراجعة…</p>:state==='unauthorized'?<p>حسابك لا يملك صلاحية مراجعة المحتوى.</p>:state!=='ready'?<button className="btn secondary" onClick={()=>setAttempt(v=>v+1)}>تعذر تحميل الطلبات — إعادة المحاولة</button>:<>
-   <div className="content-review-toolbar"><b>{queue.length.toLocaleString('ar-EG')} طلبات تنتظر القرار</b><button className="btn secondary" onClick={()=>setAttempt(v=>v+1)}>تحديث القائمة</button></div>
-   {queue.length?queue.map(row=><RequestCard key={row.request_id} row={row} admin busy={busy===row.request_id} reason={reasons[row.request_id]} onReason={(id,value)=>setReasons(old=>({...old,[id]:value}))} onDecision={decide}/>):<section className="content-review-empty">لا توجد طلبات محتوى تنتظر المراجعة حاليًا.</section>}
+   <div className="content-review-toolbar"><b>{queue.length.toLocaleString('ar-EG')} طلبات معروضة</b><button className="btn secondary" onClick={()=>setAttempt(v=>v+1)}>تحديث القائمة</button></div>
+   {queue.length?queue.map(row=><RequestCard key={row.request_id} row={row} admin busy={busy===row.request_id} reason={reasons[row.request_id]} onReason={(id,value)=>setReasons(old=>({...old,[id]:value}))} onDecision={decide}/>):<section className="content-review-empty">لا توجد طلبات محتوى تنتظر المراجعة حاليًا.</section>}{hasMore?<button className="btn secondary content-review-more" disabled={loadingMore} onClick={loadMore}>{loadingMore?'جارٍ تحميل الطلبات…':'عرض طلبات أقدم'}</button>:null}
   </>}
   <p className="content-review-footnote">تقييم المنتجات والمنيو والخدمات يظل آليًا وفق محرك التقييم الحالي، ولا يمكن اعتماد هذه العناصر يدويًا من هذه الشاشة.</p>
  </main>;
