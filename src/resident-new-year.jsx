@@ -18,14 +18,6 @@ function isNewYearCelebrationActive(now = new Date()) {
   return date >= '2026-12-28' && date < '2027-01-04';
 }
 
-function isNewYearWelcomeEligible(account, now = new Date()) {
-  const createdAt = Date.parse(account?.createdAt || '');
-  const instant = now instanceof Date ? now.getTime() : new Date(now).getTime();
-  return Boolean(account?.id && Number.isFinite(createdAt) &&
-    createdAt >= NEW_YEAR_CAMPAIGN_START && createdAt < NEW_YEAR_CAMPAIGN_END &&
-    instant >= NEW_YEAR_CAMPAIGN_START && instant < NEW_YEAR_CAMPAIGN_END);
-}
-
 function getWelcomeFocusables(dialog) {
   return Array.from(dialog?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])
     .filter(element => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
@@ -35,6 +27,7 @@ export default function ResidentNewYearBanner() {
   const [active, setActive] = useState(() => isNewYearCelebrationActive());
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const dialogRef = useRef(null);
+  const welcomeAttemptedRef = useRef(false);
 
   useEffect(() => {
     const refresh = () => setActive(isNewYearCelebrationActive());
@@ -43,53 +36,17 @@ export default function ResidentNewYearBanner() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    let checkSequence = 0;
-    const seenInMemory = new Set();
-    const checkWelcome = async () => {
-      const sequence = ++checkSequence;
-      if (!isNewYearCelebrationActive()) {
-        setWelcomeOpen(false);
-        return;
-      }
-      try {
-        const account = await window.nargisResidentWelcomeAccount?.();
-        if (cancelled || sequence !== checkSequence) return;
-        if (!isNewYearWelcomeEligible(account)) {
-          setWelcomeOpen(false);
-          return;
-        }
-        const key = 'nargis-resident-new-year-welcome-v1:' + account.id;
-        if (seenInMemory.has(account.id)) {
-          setWelcomeOpen(false);
-          return;
-        }
-        try {
-          if (window.localStorage.getItem(key) === 'shown') {
-            seenInMemory.add(account.id);
-            setWelcomeOpen(false);
-            return;
-          }
-          window.localStorage.setItem(key, 'shown');
-        } catch {
-          // Keep this session protected from repeated auth refresh events if storage is unavailable.
-        }
-        seenInMemory.add(account.id);
-        setWelcomeOpen(true);
-      } catch {
-        // A welcome message must never block or interrupt the resident home experience.
-      }
-    };
-    const refreshWelcome = () => { void checkWelcome(); };
-    void checkWelcome();
-    window.addEventListener('nargis-auth-session-updated', refreshWelcome);
-    window.addEventListener('nargis-auth-changed', refreshWelcome);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('nargis-auth-session-updated', refreshWelcome);
-      window.removeEventListener('nargis-auth-changed', refreshWelcome);
-    };
-  }, []);
+    if (!active || welcomeAttemptedRef.current) return undefined;
+    welcomeAttemptedRef.current = true;
+    try {
+      if (window.localStorage.getItem('nargis-resident-new-year-welcome-v2') === 'shown') return undefined;
+      window.localStorage.setItem('nargis-resident-new-year-welcome-v2', 'shown');
+    } catch {
+      // The in-memory ref still prevents repeat display when storage is unavailable.
+    }
+    setWelcomeOpen(true);
+    return undefined;
+  }, [active]);
 
   useEffect(() => {
     if (!welcomeOpen) return undefined;
@@ -177,4 +134,4 @@ export default function ResidentNewYearBanner() {
   );
 }
 
-export { cairoDateKey, isNewYearCelebrationActive, isNewYearWelcomeEligible, NEW_YEAR_CAMPAIGN_START, NEW_YEAR_CAMPAIGN_END };
+export { cairoDateKey, isNewYearCelebrationActive, NEW_YEAR_CAMPAIGN_START, NEW_YEAR_CAMPAIGN_END };
