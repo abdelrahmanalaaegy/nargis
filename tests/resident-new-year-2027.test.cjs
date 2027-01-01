@@ -6,7 +6,6 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const component = readFileSync(path.join(root, 'src/resident-new-year.jsx'), 'utf8');
-const backend = readFileSync(path.join(root, 'backend.js'), 'utf8');
 const styles = readFileSync(path.join(root, 'src/resident-new-year.css'), 'utf8');
 const residentHome = readFileSync(path.join(root, 'src/resident-home-workspace.jsx'), 'utf8');
 const businessHome = readFileSync(path.join(root, 'src/business-home-workspace.jsx'), 'utf8');
@@ -27,8 +26,7 @@ test('New Year banner and welcome use Cairo local dates, not the device timezone
   assert.ok(component.includes("date >= '2026-12-28' && date < '2027-01-04'"));
   assert.ok(component.includes("NEW_YEAR_CAMPAIGN_START = Date.parse('2026-12-27T22:00:00.000Z'"));
   assert.ok(component.includes("NEW_YEAR_CAMPAIGN_END = Date.parse('2027-01-03T22:00:00.000Z'"));
-  assert.ok(component.includes('createdAt >= NEW_YEAR_CAMPAIGN_START && createdAt < NEW_YEAR_CAMPAIGN_END'));
-  assert.ok(component.includes('instant >= NEW_YEAR_CAMPAIGN_START && instant < NEW_YEAR_CAMPAIGN_END'));
+  assert.ok(!component.includes('isNewYearWelcomeEligible'));
 });
 
 test('New Year visual effects respect reduced-motion preferences', () => {
@@ -50,42 +48,15 @@ test('welcome dialog manages focus and supports keyboard dismissal', () => {
   assert.ok(styles.includes('width:min(100%,350px)'));
 });
 
-test('switching to an account that already saw the welcome closes the previous account dialog', () => {
-  assert.ok(component.includes('if (seenInMemory.has(account.id)) {\n          setWelcomeOpen(false);'));
-  assert.ok(component.includes("if (window.localStorage.getItem(key) === 'shown') {\n            seenInMemory.add(account.id);\n            setWelcomeOpen(false);"));
-  assert.ok(component.includes('sequence !== checkSequence'));
+test('welcome is independent of authentication and is shown once per browser', () => {
+  assert.ok(component.includes("window.localStorage.getItem('nargis-resident-new-year-welcome-v2')"));
+  assert.ok(component.includes("window.localStorage.setItem('nargis-resident-new-year-welcome-v2', 'shown')"));
+  assert.ok(!component.includes('nargisResidentWelcomeAccount'));
+  assert.ok(!component.includes('account?.id'));
 });
 
 test('campaign expiry is shared by the banner and the welcome dialog', () => {
   assert.ok(component.includes('if (!isNewYearCelebrationActive()) {\n        setWelcomeOpen(false);'));
-  assert.ok(component.includes('isNewYearWelcomeEligible(account)'));
 });
 
 
-test('resident welcome account bridge maps the active session user and fails closed', async () => {
-  const start = backend.indexOf('window.nargisResidentWelcomeAccount=async()=>');
-  assert.ok(start >= 0, 'backend must expose the resident welcome account bridge');
-  const end = backend.indexOf('window.nargisRequestErrorMessage', start);
-  assert.ok(end > start, 'backend bridge assignment must be complete');
-  const bridgeSource = backend.slice(start, end).trim();
-  let receivedOptions = null;
-  const sandbox = {
-    window: {},
-    api: {
-      sessionUser: async options => {
-        receivedOptions = options;
-        return { id: 'resident-session-user', created_at: '2026-12-31T20:00:00.000Z', email: 'private@example.test' };
-      }
-    }
-  };
-  vm.runInNewContext(bridgeSource, sandbox);
-  assert.deepEqual(JSON.parse(JSON.stringify(await sandbox.window.nargisResidentWelcomeAccount())), {
-    id: 'resident-session-user', createdAt: '2026-12-31T20:00:00.000Z'
-  });
-  assert.deepEqual(JSON.parse(JSON.stringify(receivedOptions)), { timeoutMs: 2600, diagnosticScope: 'resident-new-year-welcome' });
-
-  sandbox.api.sessionUser = async () => null;
-  assert.equal(await sandbox.window.nargisResidentWelcomeAccount(), null);
-  sandbox.api.sessionUser = async () => ({ id: 'resident-session-user' });
-  assert.equal(await sandbox.window.nargisResidentWelcomeAccount(), null);
-});
