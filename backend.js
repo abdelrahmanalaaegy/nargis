@@ -150,7 +150,7 @@ let nargisProfileTraceSequence=0;
 function nargisProfileStartupTrace(event,details={}){
  if(typeof window==='undefined')return;
  const rows=window.__NARGIS_PROFILE_STARTUP_TRACE__||(window.__NARGIS_PROFILE_STARTUP_TRACE__=[]);
- rows.push({event,at:typeof performance!=='undefined'?performance.timeOrigin+performance.now():Date.now(),sequence:++nargisProfileTraceSequence,...details});
+ rows.push({event,at:Date.now(),sequence:++nargisProfileTraceSequence,...details});
 }
 const api=(()=>{
  const url='https://tvjghotcgsdzafnkeudn.supabase.co',key='sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4',sessionKey='nargis-session-v2';
