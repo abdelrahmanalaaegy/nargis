@@ -21,8 +21,8 @@ test('New Year banner is mounted only in the resident home route', () => {
 });
 
 test('New Year banner is automatically limited to Dec 28, 2026 through Jan 3, 2027', () => {
-  assert.match(component, /year === 2026 && month === 11 && day >= 28/);
-  assert.match(component, /year === 2027 && month === 0 && day <= 3/);
+  assert.ok(component.includes("timeZone: 'Africa/Cairo'"));
+  assert.ok(component.includes("date >= '2026-12-28' && date < '2027-01-04'"));
   assert.match(component, /if \(!active\) return null/);
   assert.match(component, /setInterval\(refresh, 60_000\)/);
 });
@@ -52,4 +52,27 @@ test('New Year welcome is a dismissible compact dialog and does not block home n
   assert.match(styles, /resident-new-year-welcome-backdrop\{position:fixed/);
   assert.match(styles, /width:min\(100%,350px\)/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+test('Cairo campaign boundaries are timezone-stable at both midnight edges', () => {
+  assert.ok(component.includes("timeZone: 'Africa/Cairo'"));
+  assert.ok(component.includes("NEW_YEAR_CAMPAIGN_START = Date.parse('2026-12-27T22:00:00.000Z'"));
+  assert.ok(component.includes("NEW_YEAR_CAMPAIGN_END = Date.parse('2027-01-03T22:00:00.000Z'"));
+  assert.ok(component.includes('createdAt >= NEW_YEAR_CAMPAIGN_START && createdAt < NEW_YEAR_CAMPAIGN_END'));
+  assert.ok(component.includes('instant >= NEW_YEAR_CAMPAIGN_START && instant < NEW_YEAR_CAMPAIGN_END'));
+});
+
+test('welcome dialog manages focus and supports keyboard dismissal', () => {
+  assert.ok(component.includes('previousFocus?.isConnected) previousFocus.focus()'));
+  assert.ok(component.includes('firstFocus?.focus()'));
+  assert.ok(component.includes("event.key === 'Escape'"));
+  assert.ok(component.includes("event.key !== 'Tab'"));
+  assert.ok(component.includes('dialogRef'));
+});
+
+test('account changes re-check one-time state and stale session responses are ignored', () => {
+  assert.match(component, /seenInMemory\.has\(account\.id\)[\s\S]*?setWelcomeOpen\(false\)/);
+  assert.match(component, /localStorage\.getItem\(key\) === 'shown'[\s\S]*?setWelcomeOpen\(false\)/);
+  assert.ok(component.includes('sequence !== checkSequence'));
 });
