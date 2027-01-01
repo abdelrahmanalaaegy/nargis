@@ -76,16 +76,16 @@ CREATE TABLE nargis_private.catalog_item_auto_review_audit(
 );
 
 CREATE OR REPLACE FUNCTION nargis_private.test_bump_review_revision()
-RETURNS trigger LANGUAGE plpgsql AS $$
+RETURNS trigger LANGUAGE plpgsql AS $bump_revision$
 BEGIN NEW.review_revision:=OLD.review_revision+1; RETURN NEW; END
-$$;
+$bump_revision$;
 CREATE TRIGGER test_business_review_revision BEFORE UPDATE ON public.businesses
 FOR EACH ROW EXECUTE FUNCTION nargis_private.test_bump_review_revision();
 CREATE TRIGGER test_offer_review_revision BEFORE UPDATE ON public.offers
 FOR EACH ROW EXECUTE FUNCTION nargis_private.test_bump_review_revision();
 
 CREATE OR REPLACE FUNCTION nargis_private.test_review_reason_guard()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $review_reason_guard$
 BEGIN
  IF NEW.status IS DISTINCT FROM OLD.status THEN
   IF NEW.status='rejected' THEN
@@ -101,7 +101,7 @@ BEGIN
  END IF;
  RETURN NEW;
 END
-$;
+$review_reason_guard$;
 CREATE TRIGGER test_business_review_reason_guard BEFORE UPDATE ON public.businesses
 FOR EACH ROW EXECUTE FUNCTION nargis_private.test_review_reason_guard();
 CREATE TRIGGER test_offer_review_reason_guard BEFORE UPDATE ON public.offers
