@@ -10,6 +10,16 @@ const labels={
 const states={pending:'قيد المراجعة',approved:'تم الاعتماد',rejected:'مرفوض',superseded:'استُبدل',suspended:'موقوف'};
 const text=(value,key='')=>{
  if(value===null||value===undefined||value==='')return '—';
+ if(key==='service_mode'){
+  const modes={contact:'بالتواصل والاتفاق',visit:'داخل النشاط',delivery:'توصيل',home_visit:'خدمة منزلية',appointment:'بموعد مسبق'};
+  return modes[value]||String(value);
+ }
+ if(key==='social_links'&&typeof value==='object'&&!Array.isArray(value)){
+  const names={facebook:'فيسبوك',instagram:'إنستجرام',whatsapp:'واتساب',website:'الموقع الإلكتروني',tiktok:'تيك توك',x:'إكس'};
+  return Object.entries(value).map(([k,v])=>(names[k]||k)+': '+v).join(' · ')||'—';
+ }
+ if(key==='subcategory_id'&&/^[0-9a-f-]{36}$/i.test(String(value)))return 'تخصص محدد';
+ if(key==='mall_place_id'&&/^[0-9a-f-]{36}$/i.test(String(value)))return 'مول محدد';
  if(typeof value==='boolean')return value?'نعم':'لا';
  if(Array.isArray(value))return value.join('، ');
  if(typeof value==='object')return Object.entries(value).map(([k,v])=>k+': '+String(v??'')).join(' · ');
