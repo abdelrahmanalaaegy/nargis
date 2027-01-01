@@ -12,7 +12,7 @@ async function waitForServer() {
   }
   throw new Error('Resident New Year Vite preview did not become ready');
 }
-async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null, blockStorage = false) {
+async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null, blockStorage = false, focusRestore = false) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   await context.addInitScript(({ value, account, blockStorage }) => {
     const NativeDate = Date;
@@ -38,6 +38,12 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     }
   }, { value: date, account, blockStorage });
   const page = await context.newPage();
+  if (focusRestore) {
+    await page.route('**/tests/visual/resident-new-year-preview.html', route => route.fulfill({
+      status: 200, contentType: 'text/html',
+      body: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Focus restore test</title></head><body data-app-role="resident"><button id="focus-origin" autofocus>Previous focus</button><main class="resident-new-year-preview"><div id="root"></div></main><section id="offers-ui"><h2>العروض</h2></section><script type="module" src="./resident-new-year-preview.jsx"></script></body></html>'
+    }));
+  }
   const errors = [], externalRequests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/)) externalRequests.push(request.url()); });
@@ -163,6 +169,31 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     await noStorage.page.evaluate(() => window.dispatchEvent(new Event('nargis-auth-session-updated')));
     await sleep(80);
     assert.equal(await noStorage.page.getByRole('dialog').count(), 0, 'in-memory guard must prevent repeated welcome when storage is unavailable');
+
+    // Runtime UTC instants must map to the intended Cairo campaign boundaries.
+    for (const [instant, expected, label] of [
+      ['2026-12-27T21:59:59.999Z', false, 'one millisecond before Cairo campaign start'],
+      ['2026-12-27T22:00:00.000Z', true, 'exact Cairo campaign start'],
+      ['2027-01-03T21:59:59.999Z', true, 'one millisecond before Cairo campaign end'],
+      ['2027-01-03T22:00:00.000Z', false, 'exact Cairo campaign end']
+    ]) {
+      const boundary = await openAt(browser, instant, { width: 390, height: 844 }); opened.push(boundary);
+      assert.equal(await boundary.page.locator('.resident-new-year').count(), expected ? 1 : 0, label + ' (' + instant + ')');
+      assert.deepEqual(boundary.errors, [], label + ' must not throw');
+      await boundary.context.close();
+    }
+
+    // The dialog must restore focus to the element focused immediately before it opened.
+    const restore = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-focus-restore-user', createdAt: '2026-12-31T20:00:00.000Z'
+    }, false, true); opened.push(restore);
+    await restore.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    await restore.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق نافذة الترحيب');
+    await restore.page.keyboard.press('Escape');
+    await restore.page.getByRole('dialog').waitFor({ state: 'detached' });
+    await restore.page.waitForFunction(() => document.activeElement?.id === 'focus-origin');
+    assert.equal(await restore.page.evaluate(() => document.activeElement?.id), 'focus-origin', 'closing the dialog must restore focus to the previously focused element');
+    assert.deepEqual(restore.errors, [], 'focus restoration must not produce browser errors');
 
     process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, account switching, keyboard focus trap and Escape, blocked-storage fallback, Cairo timezone boundaries, and shared expiry. No external requests.\n');
   } catch (error) {
