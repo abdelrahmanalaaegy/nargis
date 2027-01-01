@@ -12,9 +12,9 @@ async function waitForServer() {
   }
   throw new Error('Resident New Year Vite preview did not become ready');
 }
-async function openAt(browser, date, viewport = { width: 390, height: 844 }) {
+async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  await context.addInitScript(value => {
+  await context.addInitScript(({ value, account }) => {
     const NativeDate = Date;
     window.__NARGIS_TEST_NOW = value;
     class FixedDate extends NativeDate {
@@ -28,7 +28,8 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }) {
       if (delay === 60000) { window.__residentBannerIntervals.push(delay); return nativeSetInterval(callback, 20, ...args); }
       return nativeSetInterval(callback, delay, ...args);
     };
-  }, date);
+    if (account) window.nargisResidentWelcomeAccount = async () => account;
+  }, { value: date, account });
   const page = await context.newPage();
   const errors = [], externalRequests = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -89,7 +90,40 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }) {
       assert.deepEqual(test.externalRequests, [], 'mobile preview must remain isolated from external services');
       await test.context.close();
     }
-    process.stdout.write('PASS: date boundaries (Dec 27/28, Jan 3/4), live automatic show/hide, 320/360/390/430px mobile layout, reduced motion, and offers CTA navigation. No external requests.\n');
+
+    const firstTime = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-new-year-user-1', createdAt: '2026-12-31T20:00:00.000Z'
+    }); opened.push(firstTime);
+    const welcome = firstTime.page.getByRole('dialog');
+    await welcome.waitFor({ state: 'visible', timeout: 3000 });
+    await firstTime.page.getByRole('heading', { name: /سنة جديدة.*وبداية أجمل/ }).waitFor({ state: 'visible' });
+    await firstTime.page.getByRole('button', { name: 'إغلاق نافذة الترحيب' }).click();
+    assert.equal(await firstTime.page.getByRole('dialog').count(), 0, 'close button must dismiss the welcome');
+    await firstTime.page.reload({ waitUntil: 'networkidle' });
+    await sleep(50);
+    assert.equal(await firstTime.page.getByRole('dialog').count(), 0, 'the same account must not see the welcome again on this device');
+
+    const existing = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-existing-user', createdAt: '2026-12-27T20:00:00.000Z'
+    }); opened.push(existing);
+    assert.equal(await existing.page.getByRole('dialog').count(), 0, 'accounts created before the campaign must not receive the welcome');
+
+    const cta = await openAt(browser, '2027-01-02T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-new-year-user-2', createdAt: '2027-01-01T20:00:00.000Z'
+    }); opened.push(cta);
+    await cta.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    await cta.page.getByRole('button', { name: 'ابدأ الاستكشاف' }).click();
+    assert.equal(await cta.page.getByRole('dialog').count(), 0, 'start exploring button must dismiss the welcome');
+
+    const expiry = await openAt(browser, '2027-01-03T23:59:00', { width: 390, height: 844 }, {
+      id: 'resident-new-year-user-3', createdAt: '2027-01-02T20:00:00.000Z'
+    }); opened.push(expiry);
+    await expiry.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    await expiry.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-04T00:01:00'; });
+    await expiry.page.locator('.resident-new-year').waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(await expiry.page.getByRole('dialog').count(), 0, 'welcome must disappear when the shared New Year banner window ends');
+
+    process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, and shared expiry. No external requests.\n');
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error)); process.exitCode = 1;
   } finally {
