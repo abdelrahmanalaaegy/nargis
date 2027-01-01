@@ -31,3 +31,25 @@ test('New Year visual effects respect reduced-motion preferences', () => {
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
   assert.match(styles, /resident-new-year__confetti\{display:none\}/);
 });
+
+test('New Year welcome is limited to accounts created during the shared campaign window', () => {
+  assert.match(component, /function isNewYearWelcomeEligible\(account, now = new Date\(\)\)/);
+  assert.match(component, /new Date\(2026, 11, 28, 0, 0, 0, 0\)/);
+  assert.match(component, /new Date\(2027, 0, 4, 0, 0, 0, 0\)/);
+  assert.match(component, /isNewYearCelebrationActive\(now\)/);
+  assert.match(component, /window\.nargisResidentWelcomeAccount\?\.\(\)/);
+  assert.match(component, /nargis-resident-new-year-welcome-v1:/);
+  assert.match(component, /localStorage\.setItem\(key, 'shown'\)/);
+  assert.match(component, /nargis-auth-session-updated/);
+  assert.match(component, /nargis-auth-changed/);
+});
+
+test('New Year welcome is a dismissible compact dialog and does not block home navigation', () => {
+  assert.match(component, /role="dialog"/);
+  assert.match(component, /aria-modal="true"/);
+  assert.match(component, /إغلاق نافذة الترحيب/);
+  assert.match(component, /ابدأ الاستكشاف/);
+  assert.match(styles, /resident-new-year-welcome-backdrop\{position:fixed/);
+  assert.match(styles, /width:min\(100%,350px\)/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
