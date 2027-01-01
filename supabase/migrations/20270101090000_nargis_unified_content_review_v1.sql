@@ -181,7 +181,7 @@ begin
         raise exception 'duplicate directory selection' using errcode='22023';
       end if;
       if not (coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
-        = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids'))) then
+        = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids')))) then
         raise exception 'primary directory is required' using errcode='22023';
       end if;
       if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id)
