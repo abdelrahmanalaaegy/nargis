@@ -329,8 +329,8 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     setSaving(true);setNotice('');
     try{
       const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):type==='offers'&&offerPhotoFile?await prepareSquareListingPhoto(offerPhotoFile):'';
-      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,{...item,review_image:type==='offers'&&itemId?preparedPhoto:''});
-      if(preparedPhoto&&!(type==='offers'&&itemId)){
+      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,{...item,review_image:type==='offers'?preparedPhoto:''});
+      if(preparedPhoto&&type!=='offers'){
         if(!saved?.id)throw Error('تم حفظ البيانات لكن تعذر تأكيد رقم السجل لحفظ الصورة. افتح السجل من القائمة للتحقق.');
         try{if(type==='offers')await window.nargisSaveListingPhotoV5('offer',saved.id,preparedPhoto);else await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}
         catch(photoError){
