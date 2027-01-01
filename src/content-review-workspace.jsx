@@ -65,14 +65,13 @@ function FieldComparison({row}){
  </section>)}</div>;
 }
 function RequestCard({row,admin=false,onDecision,busy,reason,onReason}){
- const typeName=row.entity_type==='business'?'بيانات النشاط':'العرض';
+ const typeName=row.entity_type==='business'?(row.operation==='create'?'إضافة نشاط':'تعديلات النشاط'):row.entity_type==='offer'?(row.operation==='create'?'إضافة عرض':'تعديلات العرض'):'تقييم آلي للمنتج أو الخدمة';
  return <article className="content-review-card">
   <header><div><h2>{row.current?.name||row.payload?.name||row.current?.title||row.payload?.title||typeName}</h2>
    <p>{typeName} · المحاولة رقم {row.attempt_no||1} · {date(row.submitted_at)}</p>
    {admin&&<p>مقدم الطلب: {row.owner_name||'تاجر'}</p>}
   </div><span className={'content-review-status status-'+row.status}>{states[row.status]||row.status}</span></header>
-  <FieldComparison row={row}/>
-  <MediaComparison row={row}/>
+  {row.entity_type==='catalog_auto'?<p className="content-review-muted">هذا القرار صادر من نظام التقييم الآلي، ويمكن تعديل المحتوى وإعادة تقييمه دون موافقة إدارية يدوية.</p>:<><FieldComparison row={row}/><MediaComparison row={row}/></>}
   {admin&&row.previous_attempts?.length?<details className="content-review-history"><summary>محاولات المراجعة السابقة ({row.previous_attempts.length})</summary>{row.previous_attempts.map(item=><p key={item.attempt_no}>المحاولة {item.attempt_no} · {states[item.status]||item.status}{item.rejection_reason?' — '+item.rejection_reason:''}</p>)}</details>:null}
   {row.rejection_reason?<p className="content-review-reason"><b>سبب الرفض:</b> {row.rejection_reason}</p>:null}
   {admin&&<div className="content-review-decision">
