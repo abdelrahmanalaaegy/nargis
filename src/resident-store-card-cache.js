@@ -100,9 +100,9 @@ export function mergeResidentStoreResult(previous,next){
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
   photoState:next?.photoCover?'ready':(base.photoCover&&['loading','error','empty'].includes(next?.photoState)?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading'))),
-  itemsState:next?.itemsState||(Array.isArray(next?.items)?'ready':base.itemsState||'loading'),
-  offersState:next?.offersState||(Array.isArray(next?.offers)?'ready':base.offersState||'loading'),
-  extrasState:next?.extrasState||base.extrasState||'loading',
+  itemsState:typeof next?.loadExtras==='function'&&next?.itemsState==='loading'&&Array.isArray(next?.items)&&next.items.length===0?base.itemsState||'loading':next?.itemsState||(Array.isArray(next?.items)?'ready':base.itemsState||'loading'),
+  offersState:typeof next?.loadExtras==='function'&&next?.offersState==='loading'&&Array.isArray(next?.offers)&&next.offers.length===0?base.offersState||'loading':next?.offersState||(Array.isArray(next?.offers)?'ready':base.offersState||'loading'),
+  extrasState:typeof next?.loadExtras==='function'&&next?.extrasState==='loading'?base.extrasState||'loading':next?.extrasState||base.extrasState||'loading',
   _residentCardSnapshotPhoto:next?.photoCover?false:!!base._residentCardSnapshotPhoto
  };
 }
