@@ -75,6 +75,7 @@ declare
   v_case uuid;
   v_attempt integer;
   v_operation text;
+  v_last_status text;
   v_request nargis_private.content_review_requests%rowtype;
   v_allowed text[];
   v_image text;
@@ -233,10 +234,11 @@ begin
       'attempt_no',v_request.attempt_no,'status','pending','duplicate',false,'merged',true);
   end if;
 
-  select case_id,attempt_no+1,operation into v_case,v_attempt,v_operation
+  select case_id,attempt_no+1,operation,status into v_case,v_attempt,v_operation,v_last_status
     from nargis_private.content_review_requests
     where entity_type=p_entity_type and entity_id=p_entity_id
     order by attempt_no desc limit 1;
+  if v_last_status not in ('rejected','superseded') then v_case:=null; end if;
   if v_case is null then
     v_case:=gen_random_uuid();v_attempt:=1;
     v_operation:=case when v_status in ('pending','rejected') then 'create' else 'update' end;
