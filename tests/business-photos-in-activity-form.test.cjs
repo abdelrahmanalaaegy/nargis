@@ -32,7 +32,7 @@ test('activity photos are staged with activity changes and published only after 
  assert.match(reviewMigration,/insert into public\.entity_photos\(business_id,photo_kind,image_b64,status\)/);
  assert.match(reviewMigration,/update public\.entity_photos set image_b64=r\.assets->>v_kind,status='approved'/);
  assert.match(reviewMigration,/if p_decision='approved' then[\s\S]*?update public\.businesses set/);
- assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
+ assert.match(api,/const unchangedName=editing&&String\(form\.original_name\|\|''\)\.trim\(\)===payload\.name/);
  assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
 });
 
