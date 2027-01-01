@@ -24,21 +24,22 @@ test('activity photo editor exposes independent square 1:1 cover and search phot
  assert.match(workspace,/PHOTO_LIMIT=128000/);
  assert.match(workspace,/file\.size/);
  assert.match(workspace,/المقاس المناسب: \{spec\.ratio\}/);
- assert.match(workspace,/exists\?'تعديل':'حفظ'/);
- assert.match(workspace,/تم حفظ الصورة ونشرها مباشرة/);
+ assert.match(workspace,/إرسال للمراجعة/);
+ assert.match(workspace,/تم إرسال الصورة للمراجعة/);
  assert.doesNotMatch(workspace,/onPointerDown|onPointerMove|إظهار الصورة كاملة|استخدم صورة واحدة للمكانين|حفظ وإرسال للمراجعة|إعادة محاولة رفع الصور المتعثرة/);
 });
 
-test('business photos publish immediately and update the matching photo kind without weakening ownership checks',()=>{
- assert.match(api,/window\.nargisSaveBusinessPhoto=async function/);
- assert.match(api,/api\.rest\('businesses',[\s\S]*?owner_id:'eq\.'\+user\.id[\s\S]*?deleted_at:'is\.null'/);
- assert.match(api,/api\.rest\('entity_photos',[\s\S]*?photo_kind:'eq\.'\+kind[\s\S]*?status:'neq\.suspended'/);
- assert.match(api,/method:existing\?'PATCH':'POST'/);
- assert.match(api,/existing\?\{image_b64,status:'approved'\}:\{business_id:id,photo_kind:kind,image_b64,status:'approved'\}/);
- assert.match(api,/rows\[0\]\.status!=='approved'/);
- assert.match(api,/photo_kind==='card'/);
- assert.match(api,/photo_kind==='cover'/);
+test('business photo replacements remain private review assets until atomic approval',()=>{
+ const save=api.slice(api.indexOf('window.nargisSaveBusinessPhoto='),api.indexOf('window.nargisMerchantContentReviewFeed='));
+ assert.match(save,/api\.rest\('businesses',[\s\S]*?owner_id:'eq\.'\+user\.id[\s\S]*?deleted_at:'is\.null'/);
+ assert.match(save,/api\.rpc\('merchant_submit_content_review_v1'/);
+ assert.match(save,/p_assets:\{\[kind\]:image_b64\}/);
+ assert.match(save,/p_expected_revision:Number\(business\.review_revision\)/);
+ assert.doesNotMatch(save,/api\.rest\('entity_photos',[\s\S]*?method:'PATCH'|method:'POST'/);
+ assert.match(api,/window\.nargisBusinessPhotoData=async function/);
+ assert.match(api,/merchant_content_review_feed_v1/);
  assert.match(api,/status==='approved'\?approved:row\.status==='pending'\?pending/);
+ assert.match(api,/latest\?\.assets\?\[kind\]/);
 });
 
 test('legacy activity photos remain available as uncropped fallback for both views',()=>{
