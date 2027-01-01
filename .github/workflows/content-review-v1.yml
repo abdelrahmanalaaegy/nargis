@@ -63,6 +63,16 @@ jobs:
           NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
           NARGIS_PHONE_STAGING_KEY: 'sb_publishable_ci_build_only_placeholder_000000000000'
         run: npm run build
+      - name: Browser smoke and navigation timing budgets
+        run: |
+          npx --yes --package=playwright@1.57.0 playwright install --with-deps chromium
+          npm run preview -- --host 127.0.0.1 > /tmp/nargis-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          npx --yes --package=playwright@1.57.0 -c 'PLAYWRIGHT_MODULE="$(dirname "$(readlink -f "$(command -v playwright)")")/index.mjs" node tests/browser-smoke.mjs'
 
   isolated-postgres-17:
     if: github.repository == 'abdelrahmanalaaegy/nargis'
