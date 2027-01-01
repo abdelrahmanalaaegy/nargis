@@ -44,7 +44,7 @@ test('Resident detail uses the aggregate cache and does not replace a warm detai
  assert.match(source,/const warm=!!cached&&Number\(cached\.itemPage\|\|0\)===itemPage/);
  assert.match(source,/if\(warm\)return/);
  assert.match(source,/window\.nargisResidentStoreData\(id,itemPage,offerPage/);
- assert.match(source,/setSnapshotResult\(cached\|\|residentStoreCardSnapshot/);
+ assert.match(source,/setSnapshotResult\(cached\?\{\.\.\.cached,metadataRefreshing:true\}/);
  assert.match(source,/residentStoreAggregateCache\.remember\(id,extras\)/);
 });
 
