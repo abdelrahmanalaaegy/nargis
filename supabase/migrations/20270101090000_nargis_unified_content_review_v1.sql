@@ -342,6 +342,8 @@ begin
     ) as item
     from nargis_private.content_review_requests r
     where r.status='pending'
+      and exists(select 1 from public.businesses b where b.id=r.business_id and b.deleted_at is null and b.status<>'suspended')
+      and (r.entity_type<>'offer' or exists(select 1 from public.offers o where o.id=r.entity_id and o.merchant_deleted_at is null and o.status<>'suspended'))
     order by r.submitted_at desc,r.id
     limit greatest(1,least(coalesce(p_limit,25),25))
   ) q;
