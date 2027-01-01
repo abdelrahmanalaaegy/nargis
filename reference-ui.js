@@ -787,22 +787,22 @@ window.nargisSaveBusiness=async function(id,form){
   if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/businesses'}}));
   return {id,status:'pending',review_revision:Number(currentBusiness.review_revision),review_request_id:result.request_id};
  }
- let rows;try{rows=await api.rest('businesses',{}, {method:'POST',body:payload,prefer:'return=representation'});}catch(error){if(error?.code==='23505'||String(error?.message||'').includes('businesses_name_unique_global')){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. اختار اسمًا مميزًا قبل الإرسال.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}throw error;}if(!rows?.length)throw Error('تعذر إرسال النشاط. تأكد من صلاحية الحساب والبيانات.');
- const savedBusiness=rows[0];
- if(!editing){try{storage.set('nargis-preview-draft',{});}catch{}}
- // Activity photos are saved with the business form and published immediately. Community photos keep their review flow.
- for(const kind of ['cover','card']){
-  const image_b64=form.photos?.[kind];if(!image_b64)continue;
-  if(!photoDataURL(image_b64))throw Error('صيغة صورة النشاط غير صالحة.');
-  try{
-   const [existingPhoto]=await api.rest('entity_photos',{select:'id,status,created_at',business_id:'eq.'+savedBusiness.id,photo_kind:'eq.'+kind,status:'neq.suspended',order:'created_at.desc,id.desc',limit:'1'});
-   const photoRows=await api.rest('entity_photos',existingPhoto?{id:'eq.'+existingPhoto.id,created_at:'eq.'+existingPhoto.created_at}:{},{method:existingPhoto?'PATCH':'POST',body:existingPhoto?{image_b64,status:'approved'}:{business_id:savedBusiness.id,photo_kind:kind,image_b64,status:'approved'},prefer:'return=representation'});
-   if(!photoRows?.length||photoRows[0].status!=='approved')throw Error('تعذر نشر الصورة.');
-  }catch(cause){const error=new Error('تم حفظ بيانات النشاط، لكن تعذر حفظ الصور. افتح تعديل النشاط وأعد رفع الصور.');error.code='NARGIS_BUSINESS_SAVED_PHOTOS_FAILED';error.businessId=savedBusiness.id;error.cause=cause;throw error;}
+ const key=window.crypto?.randomUUID?.()||('review-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+ let response;try{response=await api.rpc('merchant_create_business_review_v1',{
+  p_payload:payload,p_assets:form.photos||{},p_idempotency_key:key
+ },{timeoutMs:15000,diagnosticScope:'merchant-content-review'});}catch(error){
+  if(error?.code==='23505'||String(error?.message||'').includes('businesses_name_unique_global')){
+   const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. اختار اسمًا مميزًا قبل الإرسال.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;
+  }
+  throw error;
  }
- if(selected.length){try{await api.rpc('save_business_directory_sections',{p_business_id:savedBusiness.id,p_section_ids:selected});}catch(cause){const error=new Error('تم حفظ بيانات النشاط بالفعل، لكن تعذر تحديث الأدلة التي يظهر فيها. لا تعِد إرسال النشاط؛ راجع أنشطتي وتواصل مع الدعم لتصحيح الأدلة.');error.code='NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED';error.businessId=savedBusiness.id;error.savedBusiness=savedBusiness;error.cause=cause;throw error;}}
- return savedBusiness;
+ const result=Array.isArray(response)?response[0]:response;
+ if(!result||result.state!=='submitted'||!validId(result.business_id))throw Error('لم يؤكد الخادم إرسال النشاط للمراجعة.');
+ try{storage.set('nargis-preview-draft',{});}catch{}
+ if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/businesses'}}));
+ return {id:result.business_id,status:'pending',review_request_id:result.request_id};
 };
+
 window.nargisMerchantTermsStatus=async function({signal}={}){
  const raw=await api.rpc('merchant_terms_status_v1',{}, {signal,timeoutMs:10000,diagnosticScope:'merchant-terms-status'});
  const value=Array.isArray(raw)?raw[0]:raw;
