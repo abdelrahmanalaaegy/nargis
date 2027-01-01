@@ -34,3 +34,7 @@
 .content-review-muted,.content-review-footnote{font-size:.85rem;color:#64748b;line-height:1.7}
 .content-review-footnote{margin:20px 2px}
 @media(max-width:560px){.content-review-card{padding:13px}.content-review-values{grid-template-columns:1fr}.content-review-media img,.content-review-media-empty{height:125px}.content-review-card>header{gap:7px}.content-review-status{font-size:.7rem;padding:4px 8px}}
+
+.content-review-history{margin:14px 0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc}
+.content-review-history summary{cursor:pointer;font-weight:700;font-size:.88rem}
+.content-review-history p{margin:8px 0 0;color:#475569;font-size:.83rem;line-height:1.6}
