@@ -126,6 +126,7 @@ begin
     where not (k=any(case when p_entity_type='business' then array['cover','card'] else array['image_b64'] end))) then
     raise exception 'unsupported media fields' using errcode='22023';
   end if;
+  if p_payload='{}'::jsonb and p_assets='{}'::jsonb then raise exception 'empty review submission' using errcode='22023'; end if;
   if octet_length(p_assets::text)>270000 then raise exception 'media payload too large' using errcode='22023'; end if;
 
   if p_entity_type='business' then
@@ -155,17 +156,33 @@ begin
       raise exception 'public contact consent is required' using errcode='22023';
     end if;
     if p_payload ? 'directory_section_ids' then
-      if jsonb_typeof(p_payload->'directory_section_ids')<>'array'
-        or jsonb_array_length(p_payload->'directory_section_ids') not between 1 and 3
-        or not (coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
-          = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids'))))
-        or exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
-          where not exists(select 1 from public.app_sections s where s.id=x and s.is_enabled))
-        or exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
-          where x<>coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
-            and not exists(select 1 from public.business_subcategory_directory_sections m
-              where m.subcategory_id=coalesce(nullif(p_payload->>'subcategory_id','')::uuid,(select subcategory_id from public.businesses where id=p_entity_id)) and m.section_id=x)) then
+      if jsonb_typeof(p_payload->'directory_section_ids') is distinct from 'array' then
         raise exception 'invalid directory selection' using errcode='22023';
+      end if;
+      if jsonb_array_length(p_payload->'directory_section_ids') not between 1 and 3 then
+        raise exception 'invalid directory selection' using errcode='22023';
+      end if;
+      if exists(select 1 from jsonb_array_elements(p_payload->'directory_section_ids') x
+        where jsonb_typeof(x) is distinct from 'string' or btrim(x#>>'{}')='') then
+        raise exception 'invalid directory selection' using errcode='22023';
+      end if;
+      if (select count(distinct x) from jsonb_array_elements_text(p_payload->'directory_section_ids') x)
+        <> jsonb_array_length(p_payload->'directory_section_ids') then
+        raise exception 'duplicate directory selection' using errcode='22023';
+      end if;
+      if not (coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
+        = any(array(select jsonb_array_elements_text(p_payload->'directory_section_ids'))) then
+        raise exception 'primary directory is required' using errcode='22023';
+      end if;
+      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
+        where not exists(select 1 from public.app_sections s where s.id=x and s.is_enabled)) then
+        raise exception 'directory is unavailable' using errcode='22023';
+      end if;
+      if exists(select 1 from jsonb_array_elements_text(p_payload->'directory_section_ids') x
+        where x<>coalesce(p_payload->>'category_id',(select category_id from public.businesses where id=p_entity_id))
+          and not exists(select 1 from public.business_subcategory_directory_sections m
+            where m.subcategory_id=coalesce(nullif(p_payload->>'subcategory_id','')::uuid,(select subcategory_id from public.businesses where id=p_entity_id)) and m.section_id=x)) then
+        raise exception 'unrelated directory selection' using errcode='22023';
       end if;
     end if;
     foreach v_image in array array['cover','card'] loop
@@ -334,7 +351,7 @@ begin
       if r.payload ? 'directory_section_ids' then
         delete from public.business_directory_sections where business_id=b.id;
         insert into public.business_directory_sections(business_id,section_id)
-        select b.id,jsonb_array_elements_text(r.payload->'directory_section_ids');
+        select b.id,x.section_id from jsonb_array_elements_text(r.payload->'directory_section_ids') as x(section_id);
       end if;
       foreach v_kind in array array['cover','card'] loop
         if r.assets ? v_kind then
