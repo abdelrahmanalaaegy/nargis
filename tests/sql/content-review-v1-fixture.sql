@@ -44,7 +44,7 @@ CREATE TABLE public.admin_members(user_id uuid PRIMARY KEY REFERENCES auth.users
 INSERT INTO public.admin_members VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
 CREATE TABLE public.businesses(
- id uuid PRIMARY KEY,owner_id uuid NOT NULL REFERENCES auth.users(id),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),owner_id uuid NOT NULL REFERENCES auth.users(id),
  name text NOT NULL,description text NOT NULL,category_id text NOT NULL REFERENCES public.categories(id),
  subcategory_id uuid REFERENCES public.business_subcategories(id),area_id text NOT NULL REFERENCES public.areas(id),
  public_phone text NOT NULL,contact_consent boolean NOT NULL,
@@ -54,7 +54,7 @@ CREATE TABLE public.businesses(
  review_revision bigint NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.offers(
- id uuid PRIMARY KEY,business_id uuid NOT NULL REFERENCES public.businesses(id),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),business_id uuid NOT NULL REFERENCES public.businesses(id),
  title text NOT NULL,description text NOT NULL,price numeric(12,2) NOT NULL,old_price numeric(12,2),
  starts_at timestamptz NOT NULL,ends_at timestamptz,until_sold_out boolean NOT NULL DEFAULT false,
  status text NOT NULL DEFAULT 'approved',merchant_deleted_at timestamptz,
