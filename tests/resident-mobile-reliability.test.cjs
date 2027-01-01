@@ -75,3 +75,12 @@ test('a failed catalog or offer refresh preserves previously loaded rows',async(
  assert.equal(next.itemsState,'error');
  assert.equal(next.offersState,'ready');
 });
+
+test('a transient photo request error keeps an already visible activity cover',async()=>{
+ const {mergeResidentStoreResult}=await cacheModule();
+ const value=mergeResidentStoreResult({state:'ready',business:{id:'store-1'},photoCover:'data:image/png;base64,old',photoState:'ready'},{
+  photoCover:null,photoState:'error'
+ });
+ assert.equal(value.photoCover,'data:image/png;base64,old');
+ assert.equal(value.photoState,'ready');
+});
