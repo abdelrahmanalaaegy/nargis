@@ -48,7 +48,7 @@ CREATE TABLE public.businesses(
  public_phone text NOT NULL,contact_consent boolean NOT NULL,
  public_location text,hours_text text,service_mode text NOT NULL DEFAULT 'contact',
  social_links jsonb NOT NULL DEFAULT '{}'::jsonb,mall_place_id uuid,
- status text NOT NULL DEFAULT 'approved',deleted_at timestamptz,
+ status text NOT NULL DEFAULT 'approved',deleted_at timestamptz,review_reason text,
  review_revision bigint NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.offers(
