@@ -19,3 +19,17 @@
 @keyframes resident-new-year-twinkle{0%,100%{transform:scale(.8) rotate(-12deg);opacity:.65}50%{transform:scale(1.2) rotate(12deg);opacity:1}}
 @media(max-width:380px){.resident-new-year{padding:14px 13px}.resident-new-year__copy{max-width:70%}.resident-new-year__art{min-width:92px;width:30%}.resident-new-year__orb{width:82px;height:82px}.resident-new-year__copy h2{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.resident-new-year__confetti i,.resident-new-year__firework,.resident-new-year__spark{animation:none}.resident-new-year__confetti{display:none}}
+
+.resident-new-year-welcome-backdrop{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;padding:18px;background:#160b25a8;backdrop-filter:blur(4px);animation:resident-welcome-fade .2s ease-out}
+.resident-new-year-welcome{position:relative;width:min(100%,350px);overflow:hidden;padding:25px 22px 22px;border:1px solid #ffd98b;border-radius:24px;background:radial-gradient(circle at 90% 5%,#ffe7a555 0 48px,transparent 49px),linear-gradient(145deg,#fff 0%,#fff8f3 100%);color:#28143c;text-align:center;box-shadow:0 24px 70px #12051f55;animation:resident-welcome-pop .28s cubic-bezier(.2,.8,.2,1)}
+.resident-new-year-welcome:before{position:absolute;top:0;inset-inline:0;height:7px;background:linear-gradient(90deg,#ffe000,#f02b45,#8b0000)}
+.resident-new-year-welcome__close{position:absolute;top:12px;inset-inline-end:12px;display:grid;place-items:center;width:34px;height:34px;border:1px solid #eadce7;border-radius:50%;background:#fff;color:#6c526d;font-size:24px;line-height:1;cursor:pointer}
+.resident-new-year-welcome__sparkles{display:block;margin:5px 0 9px;color:#d18b00;font-size:26px;letter-spacing:8px}
+.resident-new-year-welcome__eyebrow{display:inline-block;margin-bottom:9px;padding:6px 12px;border-radius:999px;background:#fff0d7;color:#9b4a19;font-size:11px;font-weight:900}
+.resident-new-year-welcome h2{margin:0 0 10px;color:#781b36;font-size:23px;font-weight:950;line-height:1.45}
+.resident-new-year-welcome p{margin:0 0 19px;color:#655568;font-size:13px;font-weight:650;line-height:1.9}
+.resident-new-year-welcome__action{width:100%;min-height:44px;border:0;border-radius:14px;background:linear-gradient(100deg,#c8102e,#8b0000);color:#fff;font:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 7px 17px #c8102e30}
+.resident-new-year-welcome button:focus-visible{outline:3px solid #d69b19;outline-offset:3px}
+@keyframes resident-welcome-fade{from{opacity:0}to{opacity:1}}
+@keyframes resident-welcome-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.resident-new-year-welcome-backdrop,.resident-new-year-welcome{animation:none}}
