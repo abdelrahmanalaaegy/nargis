@@ -91,6 +91,18 @@ test('legacy role split extracts control and merchant APIs from the shared runti
     assert.doesNotMatch(parts.common, new RegExp('window\\.' + api + '='));
   }
 
+
+  for (const name of ['reviewFieldLabelV1','reviewValueV1','reviewImageV1','reviewSnapshotV1','reviewReasonEditorV1','reviewItems','photoReviewNames09','photoReview09','listingPhotoReviewV1']) {
+    assert.match(parts.control, new RegExp('(?:async )?function ' + name + '\\('));
+    assert.doesNotMatch(parts.common, new RegExp('(?:async )?function ' + name + '\\('));
+    assert.doesNotMatch(parts.business, new RegExp('(?:async )?function ' + name + '\\('));
+    assert.doesNotMatch(parts.resident, new RegExp('(?:async )?function ' + name + '\\('));
+  }
+  assert.ok(parts.common.includes('window.nargisSubmitModerationV1='));
+  const mainSource = fs.readFileSync('src/main.jsx', 'utf8');
+  assert.ok(mainSource.includes("if(document.body.dataset.appRole==='control')import('./review-snapshot.css');"));
+  assert.ok(!/^import ['\"]\.\/review-snapshot\.css['\"];$/m.test(mainSource));
+
   assert.match(parts.common, /window\.nargisRoleHomeFeed=/);
   assert.match(parts.common, /window\.nargisMerchantAdsV2Read=/);
   assert.match(parts.resident, /^'use strict';/);
