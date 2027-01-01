@@ -281,7 +281,7 @@ begin
     select coalesce(array_agg(x.section_id),'{}'::text[]) into v_sections
     from jsonb_array_elements_text(p_payload->'directory_section_ids') as x(section_id);
   else
-    select coalesce(array_agg(d.section_id),'{}'::text[]) into v_sections
+    select coalesce(array_agg(d.section_id order by d.section_id),'{}'::text[]) into v_sections
     from public.business_directory_sections d where d.business_id=p_business_id;
   end if;
   return jsonb_build_object(
