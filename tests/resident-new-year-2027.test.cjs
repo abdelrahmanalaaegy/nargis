@@ -1,10 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const component = readFileSync(path.join(root, 'src/resident-new-year.jsx'), 'utf8');
+const backend = readFileSync(path.join(root, 'backend.js'), 'utf8');
 const styles = readFileSync(path.join(root, 'src/resident-new-year.css'), 'utf8');
 const residentHome = readFileSync(path.join(root, 'src/resident-home-workspace.jsx'), 'utf8');
 const businessHome = readFileSync(path.join(root, 'src/business-home-workspace.jsx'), 'utf8');
@@ -57,4 +59,33 @@ test('switching to an account that already saw the welcome closes the previous a
 test('campaign expiry is shared by the banner and the welcome dialog', () => {
   assert.ok(component.includes('if (!isNewYearCelebrationActive()) {\n        setWelcomeOpen(false);'));
   assert.ok(component.includes('isNewYearWelcomeEligible(account)'));
+});
+
+
+test('resident welcome account bridge maps the active session user and fails closed', async () => {
+  const start = backend.indexOf('window.nargisResidentWelcomeAccount=async()=>');
+  assert.ok(start >= 0, 'backend must expose the resident welcome account bridge');
+  const end = backend.indexOf(';', start) + 1;
+  assert.ok(end > start, 'backend bridge assignment must be complete');
+  const bridgeSource = backend.slice(start, end);
+  let receivedOptions = null;
+  const sandbox = {
+    window: {},
+    api: {
+      sessionUser: async options => {
+        receivedOptions = options;
+        return { id: 'resident-session-user', created_at: '2026-12-31T20:00:00.000Z', email: 'private@example.test' };
+      }
+    }
+  };
+  vm.runInNewContext(bridgeSource, sandbox);
+  assert.deepEqual(await sandbox.window.nargisResidentWelcomeAccount(), {
+    id: 'resident-session-user', createdAt: '2026-12-31T20:00:00.000Z'
+  });
+  assert.deepEqual(receivedOptions, { timeoutMs: 2600, diagnosticScope: 'resident-new-year-welcome' });
+
+  sandbox.api.sessionUser = async () => null;
+  assert.equal(await sandbox.window.nargisResidentWelcomeAccount(), null);
+  sandbox.api.sessionUser = async () => ({ id: 'resident-session-user' });
+  assert.equal(await sandbox.window.nargisResidentWelcomeAccount(), null);
 });
