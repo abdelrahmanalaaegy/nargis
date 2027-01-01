@@ -6,6 +6,7 @@ const form=fs.readFileSync('src/business-workspace.jsx','utf8');
 const api=fs.readFileSync('reference-ui.js','utf8');
 const routes=fs.readFileSync('src/business-routes.jsx','utf8');
 const shell=fs.readFileSync('src/main.jsx','utf8');
+const reviewMigration=fs.readFileSync('supabase/migrations/20270101090000_nargis_unified_content_review_v1.sql','utf8');
 
 test('cover and search image inputs are part of the business create/edit form',()=>{
  assert.match(form,/business-activity-photos/);
@@ -22,15 +23,16 @@ test('cover and search image inputs are part of the business create/edit form',(
  assert.match(api,/photo_kind:'in\.\(card,cover\)'/);
 });
 
-test('activity photos publish immediately and ordinary edits do not send approved activities back to review',()=>{
- assert.match(api,/for\(const kind of \['cover','card'\]\)/);
- assert.match(api,/status:'approved'/);
- const photoSave=api.slice(api.indexOf('// Activity photos are saved'),api.indexOf('if(selected.length)'));
- assert.match(photoSave,/select:'id,status,created_at'[\s\S]*?created_at:'eq.'\+existingPhoto\.created_at/);
- assert.doesNotMatch(photoSave,/review_revision/);
- assert.match(photoSave,/NARGIS_BUSINESS_SAVED_PHOTOS_FAILED/);
+test('activity photos are staged with activity changes and published only after one approval',()=>{
+ const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisMerchantTermsStatus='));
+ assert.match(save,/merchant_submit_content_review_v1/);
+ assert.match(save,/p_assets:form\.photos\|\|\{\}/);
+ assert.match(save,/merchant_create_business_review_v1/);
+ assert.doesNotMatch(save,/api\.rest\('entity_photos'[\s\S]*?method:'POST'/);
+ assert.match(reviewMigration,/insert into public\.entity_photos\(business_id,photo_kind,image_b64,status\)/);
+ assert.match(reviewMigration,/update public\.entity_photos set image_b64=r\.assets->>v_kind,status='approved'/);
+ assert.match(reviewMigration,/if p_decision='approved' then[\s\S]*?update public\.businesses set/);
  assert.match(api,/form\.original_name\|\|''\)===payload\.name[\s\S]*?form\.original_category_id/);
- const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisSoftDeleteBusiness='));
  assert.doesNotMatch(save,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
 });
 
