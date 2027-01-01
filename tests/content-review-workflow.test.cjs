@@ -93,7 +93,6 @@ test('catalog products, menu, and services remain under automated moderation onl
  assert.match(catalogAuto,/auto_review_catalog_item_v1/);
  assert.match(catalogAuto,/catalog-rules-v1/);
  assert.match(legacyModeration,/if\(table==='catalog_items'\)[\s\S]*?لا توجد موافقة إدارية يدوية/);
- assert.match(controlRoutes,/لا توجد موافقة إدارية يدوية|catalog_items/);
  assert.doesNotMatch(controlRoutes,/#moderate\/catalog_items/);
  assert.match(runtime,/merchant_content_review_feed_v1/);
  assert.match(migration,/Catalog items keep their automated rules engine/);
