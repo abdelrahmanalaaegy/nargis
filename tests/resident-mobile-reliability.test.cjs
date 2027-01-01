@@ -48,7 +48,7 @@ test('Resident detail uses the aggregate cache and does not replace a warm detai
 
 test('Resident activity cover renders the fetched image immediately and falls back after an image error',()=>{
  const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- assert.match(source,/photoState==='ready'&&result\.photoCover/);
+ assert.match(source,/result\.photoState==='ready'&&result\.photoCover/);
  assert.match(source,/onError=\{\(\)=>\{residentStoreAggregateCache\.clear\(id\)/);
  assert.match(source,/const coverPending=!coverPhoto&&\(result\.photoState==='loading'\|\|!result\.photoState\)/);
  assert.doesNotMatch(source,/return \{\.\.\.merged,photoState:'loading'\}/);
