@@ -53,6 +53,8 @@ test('welcome is independent of authentication and is shown once per browser', (
   assert.ok(component.includes("window.localStorage.setItem('nargis-resident-new-year-welcome-v2', 'shown')"));
   assert.ok(!component.includes('nargisResidentWelcomeAccount'));
   assert.ok(!component.includes('account?.id'));
+  assert.ok(component.includes('let welcomeAttemptedInMemory = false;'));
+  assert.ok(component.includes('if (!active || welcomeAttemptedInMemory) return undefined;'));
 });
 
 test('campaign expiry is shared by the banner and the welcome dialog', () => {
