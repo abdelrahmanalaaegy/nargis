@@ -903,7 +903,7 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
  if(type==='offers'){
-  const match=typeof form.review_image==='string'?/^data:image\\/(?:jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(form.review_image):null;
+  const match=typeof form.review_image==='string'?/^data:image\/(?:jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(form.review_image):null;
   if(form.review_image&&!match)throw Error('صيغة صورة العرض غير صالحة.');
   const assets=match?{image_b64:match[1]}:{};
   if(match&&!photoDataURL(match[1]))throw Error('صيغة صورة العرض غير صالحة.');
