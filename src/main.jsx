@@ -287,10 +287,8 @@ function AppShell({entryRole}={}) {
     const verify=async()=>{
       setMerchantProfile('checking');
       try{
-        const module=await import('./role-home-feed.jsx');
-        const feed=await module.preloadRoleHomeFeed('business');
-        const state=feed?.state==='ready'?'complete':feed?.state==='profile-required'?'incomplete':null;
-        if(!state)throw Error('Merchant profile status unavailable');
+        const state=await window.nargisMerchantProfileStatus?.();
+        if(!['complete','incomplete'].includes(state))throw Error('Merchant profile status unavailable');
         if(!alive)return;
         setMerchantProfile(state);
         const destination=merchantProfileRouteDecision(state,location.hash,merchantProfileRouteInitialized.current);

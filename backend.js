@@ -145,13 +145,6 @@ function nargisWaitWithTimeoutV1(promise,timeoutMs){
  let timer;
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=new Error('انتهت مهلة انتظار جلسة الدخول.');e.code='NARGIS_TIMEOUT';reject(e);},timeoutMs);})]).finally(()=>clearTimeout(timer));
 }
-// Temporary PR #290 startup tracing; passive in-memory diagnostics only.
-let nargisProfileTraceSequence=0;
-function nargisProfileStartupTrace(event,details={}){
- if(typeof window==='undefined')return;
- const rows=window.__NARGIS_PROFILE_STARTUP_TRACE__||(window.__NARGIS_PROFILE_STARTUP_TRACE__=[]);
- rows.push({event,at:Date.now(),sequence:++nargisProfileTraceSequence,...details});
-}
 const api=(()=>{
  const url='https://tvjghotcgsdzafnkeudn.supabase.co',key='sb_publishable_1MDK1fz0-JC3Zf0gwVlL6A_PfVTH2Q4',sessionKey='nargis-session-v2';
  let session=null,refreshing=null,sessionEpoch=0,identityEpoch=0,recoveryToken=null,authAttempt=0,userCache=null,userLookup=null,sessionUserVerified=false;
@@ -502,7 +495,7 @@ session=nargisLoadSession();
   // The access token is still validated by Supabase RLS on every data request; this avoids a redundant /auth/v1/user waterfall.
   return session.user;
  }
- async function userImpl({verify=false}={}){
+ async function user({verify=false}={}){
   const token=await access();
   if(!token||token!==session?.access_token)return null;
   // The authenticated session already carries its verified user; avoid a network lookup for UI reads.
@@ -524,12 +517,6 @@ session=nargisLoadSession();
   })();
   userLookup=lookup;
   return lookup.promise;
- }
- async function user({verify=false,traceId:parentTraceId=null}={}){
-  const traceId=Number.isSafeInteger(parentTraceId)?parentTraceId:++nargisProfileTraceSequence;
-  nargisProfileStartupTrace('api.user.start',{traceId,verify:!!verify});
-  try{const result=await userImpl({verify});nargisProfileStartupTrace('api.user.resolve',{traceId,hasUser:!!result});return result;}
-  catch(error){nargisProfileStartupTrace('api.user.reject',{traceId,errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}
  }
  async function signOut(){
  const perform=async()=>{

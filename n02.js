@@ -23,32 +23,7 @@ function buildingDigits02(value){return String(value??'').trim().replace(/[٠-٩
 function validBuilding02(area,value){const s=buildingDigits02(value);return /^[1-9][0-9]{0,2}$/.test(s)&&Number(s)<=(area==='n1'?645:area==='n2'?309:0);}
 function validName02(value){const s=String(value??'').trim().normalize('NFKC'),letters=s.replace(/[^\p{L}]/gu,'').toLowerCase();if(s.length<2||s.length>60||!/^\p{L}[\p{L}\p{M} .'-]*$/u.test(s)||letters.length<2)return false;const words=s.toLowerCase().split(/[\s.'-]+/).map(x=>x.replace(/[^\p{L}]/gu,'')).filter(Boolean);return words.every(w=>w.length>=2&&w.length<=24&&!/(\p{L})\1{2,}/u.test(w)&&!/(\p{L}{2,4})\1{2,}/u.test(w)&&(w.length<8||Math.max(...[...new Set(w)].map(c=>[...w].filter(x=>x===c).length))<=w.length/2));}
 function profileComplete02(profile,role){return role==='control'||!!(validName02(profile?.display_name)&&/^01[0125][0-9]{8}$/.test(profile?.contact_phone||'')&&(role==='resident'?validBuilding02(profile.area_id,profile.building_number):(!profile.building_number||validBuilding02(profile.area_id,profile.building_number))));}
-const merchantProfileRowsCache02=new Map(),merchantProfileRowsInflight02=new Map();let merchantProfileRowsEpoch02=0;
-function clearMerchantProfileRows02(){merchantProfileRowsEpoch02++;merchantProfileRowsCache02.clear();merchantProfileRowsInflight02.clear();}
-if(typeof window!=='undefined'){
- window.addEventListener('nargis-auth-changed',clearMerchantProfileRows02);
- window.addEventListener('nargis-merchant-profile-saved',clearMerchantProfileRows02);
- window.addEventListener('nargis-data-cache-invalidated',event=>{const endpoint=String(event.detail?.endpoint||'').split('?')[0];if(endpoint==='/rest/v1/profiles')clearMerchantProfileRows02();});
- window.nargisMerchantProfileRows=async function(userId,{source='unknown',traceId=null}={}){
-  const id=String(userId||'');if(!id)throw Error('Merchant profile user is required.');
-  const cached=merchantProfileRowsCache02.get(id);
-  if(cached&&Date.now()-cached.at<5000){nargisProfileStartupTrace('profiles.request.cache-hit',{traceId,source});return cached.rows;}
-  const existing=merchantProfileRowsInflight02.get(id);
-  if(existing){nargisProfileStartupTrace('profiles.request.join',{traceId,source});return existing;}
-  const epoch=merchantProfileRowsEpoch02;
-  nargisProfileStartupTrace('profiles.request.start',{traceId,source});
-  const request=api.rest('profiles',{select:'id,display_name,area_id,contact_phone,building_number',id:'eq.'+id,limit:'2'},{timeoutMs:10000}).then(rows=>{
-   nargisProfileStartupTrace('profiles.request.resolve',{traceId,source,rowCount:Array.isArray(rows)?rows.length:null});
-   if(epoch===merchantProfileRowsEpoch02)merchantProfileRowsCache02.set(id,{at:Date.now(),rows});
-   return rows;
-  },error=>{
-   nargisProfileStartupTrace('profiles.request.reject',{traceId,source,errorCode:String(error?.code||error?.status||error?.name||'unknown')});
-   throw error;
-  }).finally(()=>{if(merchantProfileRowsInflight02.get(id)===request)merchantProfileRowsInflight02.delete(id);});
-  merchantProfileRowsInflight02.set(id,request);return request;
- };
-}
-if(typeof window!=='undefined')window.nargisMerchantProfileStatus=async function(){const traceId=++nargisProfileTraceSequence;nargisProfileStartupTrace('nargisMerchantProfileStatus.start',{traceId});try{nargisProfileStartupTrace('nargisMerchantProfileStatus.apiUser.start',{traceId});const user=await api.user({traceId});nargisProfileStartupTrace('nargisMerchantProfileStatus.apiUser.resolve',{traceId,hasUser:!!user});if(!user)return 'signed-out';const rows=await window.nargisMerchantProfileRows(user.id,{source:'nargisMerchantProfileStatus',traceId});if(!Array.isArray(rows)||rows.length>1)throw Error('Invalid merchant profile response');window.nargisMerchantContactPhone=String(rows[0]?.contact_phone||'');return profileComplete02(rows[0],'business')?'complete':'incomplete';}catch(error){nargisProfileStartupTrace('nargisMerchantProfileStatus.reject',{traceId,errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}finally{nargisProfileStartupTrace('nargisMerchantProfileStatus.end',{traceId});}};
+if(typeof window!=='undefined')window.nargisMerchantProfileStatus=async function(){const user=await api.user();if(!user)return 'signed-out';const rows=await api.rest('profiles',{select:'id,display_name,area_id,contact_phone,building_number',id:'eq.'+user.id});if(!Array.isArray(rows)||rows.length>1)throw Error('Invalid merchant profile response');window.nargisMerchantContactPhone=String(rows[0]?.contact_phone||'');return profileComplete02(rows[0],'business')?'complete':'incomplete';};
 if(typeof window!=='undefined')window.nargisAdminBusinessComplianceFeed=async function({signal}={}){return api.rpc('admin_business_compliance_feed_v1',{}, {signal,timeoutMs:15000,diagnosticScope:'admin-business-compliance'});};
 if(typeof window!=='undefined')window.nargisAdminMerchantTermsFeed=async function({signal}={}){
  const raw=await api.rpc('admin_merchant_terms_feed_v1',{}, {signal,timeoutMs:15000,diagnosticScope:'admin-merchant-terms'});

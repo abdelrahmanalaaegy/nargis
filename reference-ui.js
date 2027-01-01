@@ -369,33 +369,18 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
 };
 
 window.nargisRoleHomeFeed=async function(role,{signal}={}){
- const traceId=++nargisProfileTraceSequence;nargisProfileStartupTrace('nargisRoleHomeFeed.start',{traceId,role});
- try{
- nargisProfileStartupTrace(role==='business'?'nargisRoleHomeFeed.apiUser.start':'nargisRoleHomeFeed.sessionUser.start',{traceId});
- const user=role==='business'
-  ?await api.user({traceId})
-  :await api.sessionUser({timeoutMs:10000,diagnosticScope:'admin-review'});
- nargisProfileStartupTrace(role==='business'?'nargisRoleHomeFeed.apiUser.resolve':'nargisRoleHomeFeed.sessionUser.resolve',{traceId,hasUser:!!user});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
+ const user=await api.sessionUser({timeoutMs:10000,diagnosticScope:role==='control'?'admin-review':'role-home'});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
  if(role==='business'){
-  const profileRequest=window.nargisMerchantProfileRows(user.id,{source:'nargisRoleHomeFeed',traceId});
-  const businessesRequest=(()=>{
-   nargisProfileStartupTrace('businesses.request.start',{traceId,source:'nargisRoleHomeFeed'});
-   return api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal}).then(
-    rows=>{nargisProfileStartupTrace('businesses.request.resolve',{traceId,source:'nargisRoleHomeFeed',rowCount:Array.isArray(rows)?rows.length:null});return rows;},
-    error=>{nargisProfileStartupTrace('businesses.request.reject',{traceId,source:'nargisRoleHomeFeed',errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}
-   );
-  })();
-  const [profile,rows]=await Promise.all([profileRequest,businessesRequest]);
-  if(!Array.isArray(profile)||profile.length>1)throw Error('Invalid merchant profile response');
-  window.nargisMerchantContactPhone=String(profile[0]?.contact_phone||'');
+  const [profile,rows]=await Promise.all([
+   api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),
+   api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
+  ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
   return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null}))};
  }
  const rows=await api.rpc('admin_queue_counts',{}, {timeoutMs:5000,diagnosticScope:'admin-review',signal});if(!Array.isArray(rows)||!rows.length)return {state:'unauthorized'};const queue=Object.fromEntries((rows||[]).map(row=>[String(row.entity_type),Math.max(0,Number(row.total)||0)]));const total=Object.values(queue).reduce((sum,count)=>sum+count,0);
  return {state:'ready',queue,total};
- }catch(error){nargisProfileStartupTrace('nargisRoleHomeFeed.reject',{traceId,errorCode:String(error?.code||error?.status||error?.name||'unknown')});throw error;}
- finally{nargisProfileStartupTrace('nargisRoleHomeFeed.end',{traceId,role});}
 };
 
 window.nargisImportantPlaceImage=async function(id){

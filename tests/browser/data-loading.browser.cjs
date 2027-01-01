@@ -580,8 +580,7 @@ async function businessStartup(browser) {
     businessesRequestCount: 0,
     profileRespondedAt: 0,
     businessesRespondedAt: 0,
-    forbiddenHosts: [],
-    profileRequests: []
+    forbiddenHosts: []
   };
 
   await page.route('**/*', async route => {
@@ -612,12 +611,9 @@ async function businessStartup(browser) {
       return reply(route, 200, { id: 'business-test-user', email: 'business@example.invalid' });
     }
     if (path === '/rest/v1/profiles') {
-      const profileRequest = { requestId: timing.profileRequests.length + 1, startedAt: Date.now(), method: request.method(), query: url.search };
-      timing.profileRequests.push(profileRequest);
-      timing.profileStartedAt ||= profileRequest.startedAt;
+      timing.profileStartedAt ||= Date.now();
       await sleep(350);
-      profileRequest.respondedAt = Date.now();
-      timing.profileRespondedAt = profileRequest.respondedAt;
+      timing.profileRespondedAt = Date.now();
       return reply(route, 200, [{
         display_name: 'أحمد محمد',
         contact_phone: '01012345678',
@@ -693,64 +689,15 @@ async function businessStartup(browser) {
           return { value: match?.[1] || null, hasScopedKey: source.includes('nargis-session-v2:tvjghotcgsdzafnkeudn'), hasLegacyKey: source.includes("sessionKey='nargis-session-v2'") };
         }).catch(error => ({ error: error.message }))
       })).catch(() => ({}));
-      const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []).catch(() => []);
-      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, appTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
+      throw new Error('Business startup did not render an owned activity. ' + JSON.stringify({ browserState, timing, requestTrace, pageErrors, failedRequests, scriptResponses }) + '\\n' + error.message);
     }
-    try {
     const visibleAt = Date.now();
-    const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []);
-    const roleFeedStart = appTrace.find(event => event.event === 'nargisRoleHomeFeed.start' && event.role === 'business');
-    const traceId = roleFeedStart?.traceId;
-    const profileRequestStart = appTrace.find(event =>
-      event.event === 'profiles.request.start' &&
-      ['nargisRoleHomeFeed', 'nargisMerchantProfileStatus'].includes(event.source)
-    );
-    const profileResolveEvent = profileRequestStart?.source === 'nargisRoleHomeFeed'
-      ? 'nargisRoleHomeFeed.apiUser.resolve'
-      : profileRequestStart?.source === 'nargisMerchantProfileStatus'
-        ? 'nargisMerchantProfileStatus.apiUser.resolve'
-        : '';
-    const profilePathResolve = appTrace.find(event =>
-      event.event === profileResolveEvent &&
-      event.hasUser &&
-      event.traceId === profileRequestStart?.traceId
-    );
-    const profileApiUserResolve = appTrace.find(event =>
-      event.event === 'api.user.resolve' &&
-      event.hasUser &&
-      event.traceId === profileRequestStart?.traceId
-    );
-    const profileApiUserResolvedAt = Number(profileApiUserResolve?.at) || 0;
-    const roleFeedPathResolve = appTrace.find(event =>
-      event.event === 'nargisRoleHomeFeed.apiUser.resolve' &&
-      event.hasUser &&
-      event.traceId === traceId
-    );
-    const roleFeedApiUserResolve = appTrace.find(event =>
-      event.event === 'api.user.resolve' &&
-      event.hasUser &&
-      event.traceId === traceId
-    );
-    const roleFeedApiUserResolvedAt = Number(roleFeedApiUserResolve?.at) || 0;
-    const businessesRequestStart = appTrace.find(event =>
-      event.event === 'businesses.request.start' &&
-      event.source === 'nargisRoleHomeFeed' &&
-      event.traceId === traceId
-    );
-    const elapsed = visibleAt - roleFeedApiUserResolvedAt;
+    const elapsed = visibleAt - timing.userStartedAt;
     const startSkew = Math.abs(timing.profileStartedAt - timing.businessesStartedAt);
-    assert.ok(profilePathResolve && profileApiUserResolve && profileRequestStart &&
-      profilePathResolve.sequence < profileRequestStart.sequence &&
-      profileApiUserResolve.sequence < profileRequestStart.sequence,
-      'the actual profiles network owner must resolve api.user on its own trace before profiles.request.start');
-    assert.ok(roleFeedPathResolve && roleFeedApiUserResolve && businessesRequestStart &&
-      roleFeedPathResolve.sequence < businessesRequestStart.sequence &&
-      roleFeedApiUserResolve.sequence < businessesRequestStart.sequence,
-      'RoleHomeFeed api.user must resolve on its own trace before businesses.request.start');
-    assert.ok(timing.profileStartedAt >= profileApiUserResolvedAt, 'profile query must start after its network-owner api.user resolves');
-    assert.ok(timing.businessesStartedAt >= roleFeedApiUserResolvedAt, 'business query must start after RoleHomeFeed api.user resolves');
+    assert.ok(timing.userStartedAt > 0 && timing.userRespondedAt > timing.userStartedAt, 'authenticated user lookup must complete first');
+    assert.ok(timing.profileStartedAt >= timing.userRespondedAt, 'profile query must start after api.user resolves');
+    assert.ok(timing.businessesStartedAt >= timing.userRespondedAt, 'business query must start after api.user resolves');
     assert.ok(startSkew < 150, 'profile and businesses requests must start concurrently while the dashboard stays hidden; observed skew=' + startSkew + 'ms');
-    assert.equal(timing.profileRequests.length, 1, 'Business startup must share one profiles request across profile verification and feed loading');
     assert.equal(timing.businessesRequestCount, 1, 'startup prefetch and dashboard mount must share one businesses request');
     assert.ok(timing.profileRespondedAt > 0 && timing.businessesRespondedAt > 0, 'both startup resources must complete');
     assert.ok(elapsed >= 300, 'business startup timing must include delayed data requests');
@@ -763,12 +710,6 @@ async function businessStartup(browser) {
       profileRequestMs: timing.profileRespondedAt - timing.profileStartedAt,
       businessesRequestMs: timing.businessesRespondedAt - timing.businessesStartedAt
     }) + '\n');
-    } catch (error) {
-      const appTrace = await page.evaluate(() => window.__NARGIS_PROFILE_STARTUP_TRACE__ || []).catch(() => []);
-      const diagnostic = { timing, profileRequests: timing.profileRequests, requestTrace, appTrace, pageErrors, failedRequests, scriptResponses };
-      process.stderr.write('BUSINESS STARTUP DIAGNOSTICS ' + JSON.stringify(diagnostic) + '\n');
-      throw error;
-    }
   } finally {
     await context.close();
   }
