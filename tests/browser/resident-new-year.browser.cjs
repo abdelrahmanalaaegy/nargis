@@ -99,6 +99,8 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, blo
       assert.ok(geometry.copyLeft >= geometry.bannerLeft - 1 && geometry.copyRight <= geometry.bannerRight + 1, 'copy must remain inside the banner at ' + width + 'px: ' + JSON.stringify(geometry));
       assert.ok(geometry.ctaLeft >= geometry.copyLeft - 1 && geometry.ctaRight <= geometry.copyRight + 1, 'CTA must remain inside the copy column at ' + width + 'px: ' + JSON.stringify(geometry));
       assert.equal(geometry.confettiDisplay, 'none', 'reduced-motion preference must suppress confetti');
+      await test.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+      await test.page.getByRole('dialog').getByRole('button', { name: 'إغلاق نافذة الترحيب' }).click();
       await test.page.getByRole('link', { name: /اكتشف عروض المنطقة/ }).click();
       await test.page.waitForFunction(() => location.hash === '#offers-ui');
       await test.page.getByRole('heading', { name: 'العروض' }).waitFor({ state: 'visible' });
