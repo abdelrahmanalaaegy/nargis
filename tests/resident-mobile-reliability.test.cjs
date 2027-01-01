@@ -40,7 +40,7 @@ test('catalog and offers retain independent loading states when only one request
 
 test('Resident detail uses the aggregate cache and does not replace a warm detail with a card-only snapshot',()=>{
  const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
- assert.match(source,/residentStoreAggregateCache\.read\(id\)\|\|residentStoreCardSnapshot/);
+ assert.match(source,/function getResidentStoreCardSnapshot\(id\)\{const cached=residentStoreAggregateCache\.read\(id\);return cached\?\{\.\.\.cached,metadataRefreshing:true\}/);
  assert.match(source,/const warm=!!cached&&Number\(cached\.itemPage\|\|0\)===itemPage/);
  assert.match(source,/if\(warm\)return/);
  assert.match(source,/window\.nargisResidentStoreData\(id,itemPage,offerPage/);
