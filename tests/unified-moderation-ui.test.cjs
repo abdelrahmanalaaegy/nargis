@@ -15,7 +15,7 @@ function block(source,startMarker,endMarker){
 
 test('merchant activity create and edit submit proposed fields and both activity photos in one RPC',()=>{
  const save=block(runtime,'window.nargisSaveBusiness=async function','window.nargisMerchantTermsStatus');
- assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
  assert.doesNotMatch(save,/api\.rest\('businesses'.*method:/s);
  assert.match(save,/mall_place_id/);
  const submit=block(merchant,'const submit=async e=>','  return <div className="business-form-page">');
@@ -25,7 +25,7 @@ test('merchant activity create and edit submit proposed fields and both activity
 
 test('catalog products and offers submit entity data and optional image together without direct row writes',()=>{
  const save=block(runtime,'window.nargisSaveBusinessItem=async function','window.nargisDeleteBusinessPermanentlyV1');
- assert.match(save,/nargisSubmitModerationV1\(type,itemId\|\|null,businessId,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
  assert.doesNotMatch(save,/api\.rest\(type,.*method:/s);
  const submit=block(merchant,'const submit=async e=>','  const changeOfferState=async(row,action)=>');
  assert.match(submit,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);

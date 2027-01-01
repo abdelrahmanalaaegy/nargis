@@ -25,7 +25,7 @@ test('cover and search image inputs are part of the business create/edit form',(
 test('activity data and both photo kinds enter the same moderation submission',()=>{
  const save=api.slice(api.indexOf('window.nargisSaveBusiness='),api.indexOf('window.nargisMerchantTermsStatus'));
  assert.match(save,/for\(const kind of \['cover','card'\]\)/);
- assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,photos\)/);
+ assert.match(save,/nargisSubmitModerationV1\('businesses',id\|\|null,id\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
  assert.match(api,/p_proposed_data:proposedData,p_proposed_photos:normalized/);
  assert.doesNotMatch(save,/api\.rest\('entity_photos'/);
  assert.doesNotMatch(save,/api\.rest\('businesses'.*method:/s);
