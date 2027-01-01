@@ -102,6 +102,9 @@ test('catalog products, menu, and services remain under automated moderation onl
 test('admin decisions require a current revision and a reason for rejection',()=>{
  assert.match(migration,/p_decision='rejected' and \(p_reason is null or char_length\(btrim\(p_reason\)\) not between 5 and 500\)/);
  assert.match(migration,/p_expected_revision<>r\.base_revision/);
+ assert.match(migration,/b\.review_revision<>r\.base_revision/);
+ assert.match(migration,/o\.review_revision<>r\.base_revision/);
+ assert.match(migration,/v_last_status not in \('rejected','superseded'\)/);
  assert.match(migration,/if r\.status<>'pending' then return jsonb_build_object\('state','already_decided'/);
  assert.match(runtime,/p_expected_revision:Number\(expected_revision\)/);
 });
