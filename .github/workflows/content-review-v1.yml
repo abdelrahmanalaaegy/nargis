@@ -17,8 +17,7 @@ on:
       - 'src/content-review-workspace.*'
       - 'src/main.jsx'
       - 'supabase/migrations/20270101090000_nargis_unified_content_review_v1.sql'
-      - 'tests/content-review-workflow.test.cjs'
-      - 'tests/sql/content-review-v1-*.sql'
+      - 'tests/**'
       - '.github/workflows/content-review-v1.yml'
   pull_request:
     branches: [main]
