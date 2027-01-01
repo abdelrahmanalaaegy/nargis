@@ -55,7 +55,7 @@ function MediaComparison({row}){
  </section>)}</div>;
 }
 function FieldComparison({row}){
- const fields=editableFields(row);
+ const fields=editableFields(row).map(field=>({...field,oldValue:row.current_labels?.[field.key]??field.oldValue,newValue:row.payload_labels?.[field.key]??field.newValue}));
  if(!fields.length)return <p className="content-review-muted">لا توجد تغييرات نصية؛ الطلب خاص بالصور.</p>;
  return <div className="content-review-fields">{fields.map(field=><section key={field.key}>
   <b>{field.label}</b><div className="content-review-values">
