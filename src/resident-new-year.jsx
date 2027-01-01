@@ -30,15 +30,17 @@ export default function ResidentNewYearBanner() {
 
   useEffect(() => {
     let cancelled = false;
+    let checkSequence = 0;
     const seenInMemory = new Set();
     const checkWelcome = async () => {
+      const sequence = ++checkSequence;
       if (!isNewYearCelebrationActive()) {
         setWelcomeOpen(false);
         return;
       }
       try {
         const account = await window.nargisResidentWelcomeAccount?.();
-        if (cancelled) return;
+        if (cancelled || sequence !== checkSequence) return;
         if (!isNewYearWelcomeEligible(account)) {
           setWelcomeOpen(false);
           return;
