@@ -156,7 +156,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   };
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
-    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'أي تعديل على بيانات النشاط أو صوره يُرسل للمراجعة قبل نشره.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>{form.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {form.review_reason}</p>:null}
+    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'أي تعديل على بيانات النشاط أو صوره يُرسل للمراجعة قبل نشره.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>{form.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {form.review_reason}</p>:null}{form.moderation_history?.length>1?<details className="panel"><summary>سجل المحاولات السابقة ({form.moderation_history.length})</summary><ol>{form.moderation_history.map(item=><li key={item.id}>المحاولة {item.attempt_no}: {item.status==='approved'?'معتمدة':item.status==='rejected'?'مرفوضة':'قيد المراجعة'} {item.rejection_reason||''}</li>)}</ol></details>:null}
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
     
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}

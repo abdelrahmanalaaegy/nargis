@@ -18,7 +18,7 @@ export function MerchantSubmissionForm({active,ready,routeHash}){
    if(cancelled||controller.signal.aborted)return;
    if(result.state!=='ready'){setState(result.state||'error');return;}
    if(result.row.entity_type==='businesses'){location.replace('#edit-submission/'+encodeURIComponent(submissionId));return;}
-   if(!['catalog_items','offers'].includes(result.row.entity_type)){setState('unavailable');return;}
+   if(!['catalog_items','offers'].includes(result.row.entity_type)||!['pending','rejected'].includes(result.row.status)){setState('unavailable');return;}
    setRow(result.row);setHistory(result.history||[]);
    const data={...result.row.proposed_data};if(result.row.entity_type==='offers'){data.starts_at=dateInput(data.starts_at);data.ends_at=dateInput(data.ends_at);}
    setForm(data);setState('ready');
