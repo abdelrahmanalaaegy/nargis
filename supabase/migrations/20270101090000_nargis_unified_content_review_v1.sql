@@ -620,7 +620,7 @@ revoke all on function public.admin_decide_content_review_v1(uuid,text,text,bigi
 revoke all on function public.merchant_create_business_review_v1(jsonb,jsonb,text) from public,anon,authenticated;
 revoke all on function public.merchant_create_offer_review_v1(uuid,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) to authenticated;
-grant execute on function public.admin_content_review_feed_v1(integer) to authenticated;
+grant execute on function public.admin_content_review_feed_v1(integer,integer) to authenticated;
 grant execute on function public.merchant_content_review_feed_v1() to authenticated;
 grant execute on function public.admin_decide_content_review_v1(uuid,text,text,bigint) to authenticated;
 grant execute on function public.merchant_create_business_review_v1(jsonb,jsonb,text) to authenticated;
