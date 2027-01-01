@@ -348,10 +348,12 @@ begin
     'current',null,'current_assets','{}'::jsonb
   ) order by a.created_at desc),'[]'::jsonb)
   into v_rows
-  from nargis_private.catalog_item_auto_review_audit a
-  join public.businesses b on b.id=a.business_id
-  where b.owner_id=auth.uid()
-  order by a.created_at desc,a.id desc limit 50;
+  from (
+    select a.* from nargis_private.catalog_item_auto_review_audit a
+    join public.businesses b on b.id=a.business_id
+    where b.owner_id=auth.uid()
+    order by a.created_at desc,a.id desc limit 50
+  ) a;
   return v_rows;
 end
 $function$;
