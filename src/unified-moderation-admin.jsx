@@ -42,7 +42,7 @@ export default function UnifiedModerationAdmin({ready=true}){
   const reason=String(reasons[row.id]||'').trim();
   if(decision==='reject'&&!reason){setNotice('سبب الرفض مطلوب قبل تنفيذ القرار.');return;}
   setBusy(row.id);setNotice('');
-  try{await window.nargisDecideModerationV1(row.id,decision,reason);setRows(current=>current.map(x=>x.id===row.id?{...x,status:decision==='approve'?'approved':'rejected',rejection_reason:decision==='reject'?reason:null}:x));setNotice(decision==='approve'?'تم اعتماد الطلب وبياناته وصوره معًا.':'تم رفض الطلب مع حفظ سبب الرفض.');}
+  try{await window.nargisDecideModerationV1(row.id,decision,reason);setRows(current=>current.filter(x=>x.id!==row.id));setNotice(decision==='approve'?'تم اعتماد الطلب وبياناته وصوره معًا.':'تم رفض الطلب مع حفظ سبب الرفض.');}
   catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ القرار. حدّث القائمة وحاول مرة أخرى.')||'تعذر تنفيذ القرار. حدّث القائمة وحاول مرة أخرى.');}
   finally{setBusy('');}
  };
