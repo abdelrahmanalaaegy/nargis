@@ -902,22 +902,32 @@ window.nargisSaveBusinessItem=async function(type,businessId,itemId,form){
   if(name.length<2||name.length>100||description.length>500||(price!==null&&(!Number.isFinite(price)||price<0||price>9999999999))||!['product','menu','service'].includes(form.kind))throw Error('راجع اسم '+itemLabel+' والوصف والسعر والتصنيف.');
   payload={name,kind:form.kind,description,price,available:form.available!==false};
  }
- if(type==='offers'&&editing){
-  const [currentOffer]=await api.rest('offers',{select:'id,review_revision,status',id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',limit:'1'},{forceRefresh:true});
-  if(!currentOffer||!Number.isSafeInteger(Number(currentOffer.review_revision)))throw Error('تعذر التحقق من نسخة العرض الحالية. حدّث الصفحة وحاول مرة أخرى.');
-  const match=typeof form.review_image==='string'?/^data:image\/(?:jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(form.review_image):null;
+ if(type==='offers'){
+  const match=typeof form.review_image==='string'?/^data:image\\/(?:jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(form.review_image):null;
   if(form.review_image&&!match)throw Error('صيغة صورة العرض غير صالحة.');
   const assets=match?{image_b64:match[1]}:{};
   if(match&&!photoDataURL(match[1]))throw Error('صيغة صورة العرض غير صالحة.');
   const key=window.crypto?.randomUUID?.()||('review-'+Date.now()+'-'+Math.random().toString(36).slice(2));
-  const response=await api.rpc('merchant_submit_content_review_v1',{
-   p_entity_type:'offer',p_entity_id:itemId,p_payload:payload,p_assets:assets,
-   p_idempotency_key:key,p_expected_revision:Number(currentOffer.review_revision)
+  let response,result;
+  if(editing){
+   const [currentOffer]=await api.rest('offers',{select:'id,review_revision,status',id:'eq.'+itemId,business_id:'eq.'+businessId,merchant_deleted_at:'is.null',limit:'1'},{forceRefresh:true});
+   if(!currentOffer||!Number.isSafeInteger(Number(currentOffer.review_revision)))throw Error('تعذر التحقق من نسخة العرض الحالية. حدّث الصفحة وحاول مرة أخرى.');
+   response=await api.rpc('merchant_submit_content_review_v1',{
+    p_entity_type:'offer',p_entity_id:itemId,p_payload:payload,p_assets:assets,
+    p_idempotency_key:key,p_expected_revision:Number(currentOffer.review_revision)
+   },{timeoutMs:15000,diagnosticScope:'merchant-content-review'});
+   result=Array.isArray(response)?response[0]:response;
+   if(!result||result.state!=='submitted')throw Error('لم يؤكد الخادم إرسال العرض للمراجعة.');
+   window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/offers'}}));
+   return {...currentOffer,status:'pending',review_request_id:result.request_id};
+  }
+  response=await api.rpc('merchant_create_offer_review_v1',{
+   p_business_id:businessId,p_payload:payload,p_assets:assets,p_idempotency_key:key
   },{timeoutMs:15000,diagnosticScope:'merchant-content-review'});
-  const result=Array.isArray(response)?response[0]:response;
-  if(!result||result.state!=='submitted')throw Error('لم يؤكد الخادم إرسال العرض للمراجعة.');
+  result=Array.isArray(response)?response[0]:response;
+  if(!result||result.state!=='submitted'||!validId(result.entity_id))throw Error('لم يؤكد الخادم إرسال العرض للمراجعة.');
   window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/offers'}}));
-  return {...currentOffer,status:'pending',review_request_id:result.request_id};
+  return {id:result.entity_id,status:'pending',review_request_id:result.request_id};
  }
  const rows=await api.rest(type,editing?{id:'eq.'+itemId,business_id:'eq.'+businessId}:{},{method:editing?'PATCH':'POST',body:editing?{...payload,status:'pending'}:{...payload,business_id:businessId,...(type==='catalog_items'?{status:'pending'}:{})},prefer:'return=representation'});
  if(!rows?.length)throw Error('تعذر حفظ '+itemLabel+'. راجع البيانات وصلاحية النشاط.');
