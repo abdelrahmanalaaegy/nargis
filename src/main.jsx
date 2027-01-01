@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { merchantProfileRouteDecision } from './merchant-onboarding.js';
 import {ResidentSquareMedia} from './resident-square-media.jsx';
 import {loadResidentBusinessPhoto,readResidentBusinessPhotoCache,invalidateResidentBusinessPhotoCache} from './resident-business-photo-cache.js';
@@ -16,7 +16,7 @@ import './vibrant-v2.css';
 import './visual-lock.css';
 import './visual-lock-inner.css';
 
-import {installNavigation} from './navigation-core.jsx';
+import {installNavigation,restoreNavigationPosition} from './navigation-core.jsx';
 import './smart-navigation.css';
 import './commerce-v4.css';
 if(document.body.dataset.appRole==='business')import('./merchant-redesign.css');
@@ -193,6 +193,7 @@ function AppShell({entryRole}={}) {
   const navRef = useRef(null);
   const merchantProfileRouteInitialized=useRef(false);
   const [routeHash,setRouteHash]=useState(()=>location.hash||'#'+(applications[role]?.start||'home'));
+  useLayoutEffect(()=>{restoreNavigationPosition(routeHash);},[routeHash]);
   const [merchantAuth,setMerchantAuth]=useState(()=>role==='business'?'checking':'authenticated');
   const [merchantTerms,setMerchantTerms]=useState(()=>role==='business'?{state:'loading'}:{state:'accepted'});
   const [merchantProfile,setMerchantProfile]=useState(()=>role==='business'?'checking':'complete');
