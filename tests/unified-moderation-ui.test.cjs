@@ -64,7 +64,7 @@ test('merchant can track and resubmit rejected submissions while preserving the 
  assert.match(runtime,/window\.nargisResubmitModerationV1=async function/);
  assert.match(runtime,/p_group_id:groupId\|\|null/);
  assert.match(merchant,/submissionId/);
- assert.match(merchant,/moderation_group_id/);
+ assert.match(runtime,/moderation_group_id/);
  assert.match(routes,/#edit-submission\//);
  assert.match(routes,/#submission\//);
 });
