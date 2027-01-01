@@ -152,7 +152,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   };
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
-    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
+    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'كل تعديل على بيانات النشاط أو صوره يُرسل في طلب مراجعة واحد. تظل النسخة المنشورة كما هي حتى اعتماد الطلب.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
     
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
@@ -329,8 +329,8 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     setSaving(true);setNotice('');
     try{
       const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):type==='offers'&&offerPhotoFile?await prepareSquareListingPhoto(offerPhotoFile):'';
-      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);
-      if(preparedPhoto){
+      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,{...item,review_image:type==='offers'&&itemId?preparedPhoto:''});
+      if(preparedPhoto&&!(type==='offers'&&itemId)){
         if(!saved?.id)throw Error('تم حفظ البيانات لكن تعذر تأكيد رقم السجل لحفظ الصورة. افتح السجل من القائمة للتحقق.');
         try{if(type==='offers')await window.nargisSaveListingPhotoV5('offer',saved.id,preparedPhoto);else await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}
         catch(photoError){
