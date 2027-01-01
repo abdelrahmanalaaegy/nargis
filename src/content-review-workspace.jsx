@@ -38,7 +38,7 @@ const editableFields=(row)=>{
  const current=row.current||{},proposed=row.payload||{};
  return Object.keys(proposed).filter(key=>key!=='directory_section_ids'||proposed[key]).map(key=>({
   key,label:labels[key]||key,oldValue:current[key],newValue:proposed[key],
-  changed:JSON.stringify(current[key]??null)!==JSON.stringify(proposed[key]??null)
+  changed:JSON.stringify(key==='directory_section_ids'?[...(current[key]||[])].sort():(current[key]??null))!==JSON.stringify(key==='directory_section_ids'?[...(proposed[key]||[])].sort():(proposed[key]??null))
  })).filter(item=>item.changed);
 };
 function MediaComparison({row}){
