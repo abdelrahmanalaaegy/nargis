@@ -322,9 +322,12 @@ window.nargisDeleteBusinessItem=async function(type,businessId,itemId){
 window.nargisBusinessPhotoData=async function(id){
  if(!validId(id)||demoOn())return {state:'unavailable'};
  const user=await api.user();if(!user)return {state:'signed-out'};
- const [business]=await api.rest('businesses',{select:'id,name,status',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
+ const [business]=await api.rest('businesses',{select:'id,name,status,review_revision',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
  if(!business||business.status==='suspended')return {state:'unavailable'};
- const rows=await api.rest('entity_photos',{select:'id,business_id,image_b64,photo_kind,status,review_revision,review_reason,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'30'});
+ const [rows,history]=await Promise.all([
+  api.rest('entity_photos',{select:'id,business_id,image_b64,photo_kind,status,review_revision,review_reason,created_at',business_id:'eq.'+id,order:'created_at.desc,id.desc',limit:'30'}),
+  api.rpc('merchant_content_review_feed_v1',{}).catch(()=>[])
+ ]);
  const approved={},pending={};
  for(const row of rows||[]){
   const kind=row.photo_kind||'legacy',target=row.status==='approved'?approved:row.status==='pending'?pending:null;
@@ -333,19 +336,24 @@ window.nargisBusinessPhotoData=async function(id){
   if(kind==='legacy'){if(!target.legacy)target.legacy={id:row.id,src,legacy:true,status:row.status};}
   else if(['card','cover'].includes(kind)&&!target[kind])target[kind]={id:row.id,src,legacy:false,status:row.status,reviewReason:row.review_reason||''};
  }
+ const requests=Array.isArray(history)?history:[],latest=requests.find(row=>row.entity_type==='business'&&row.entity_id===id&&row.status==='pending');
+ for(const kind of ['cover','card'])if(latest?.assets?.[kind]){const src=photoDataURL(latest.assets[kind]);if(src)pending[kind]={src,status:'pending',reviewReason:''};}
  return {state:'ready',business,approved,pending};
 };
 window.nargisSaveBusinessPhoto=async function(id,kind,image_b64){
  if(!validId(id)||!['card','cover'].includes(kind)||demoOn()||!api.hasSession())throw Error('سجّل الدخول إلى نشاطك أولًا.');
  if(!photoDataURL(image_b64))throw Error('صيغة الصورة غير صالحة أو حجمها أكبر من المسموح.');
  const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول وحاول مرة أخرى.');
- const [business]=await api.rest('businesses',{select:'id,status',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
+ const [business]=await api.rest('businesses',{select:'id,status,review_revision',id:'eq.'+id,owner_id:'eq.'+user.id,deleted_at:'is.null',limit:'1'});
  if(!business||business.status==='suspended')throw Error('لا يمكن تعديل صور هذا النشاط حاليًا.');
- const [existing]=await api.rest('entity_photos',{select:'id,status,review_revision',business_id:'eq.'+id,photo_kind:'eq.'+kind,status:'neq.suspended',order:'created_at.desc,id.desc',limit:'1'});
- if(existing?.status==='suspended')throw Error('الصورة موقوفة من الإدارة.');
- const rows=await api.rest('entity_photos',existing?{id:'eq.'+existing.id,review_revision:'eq.'+existing.review_revision}:{},{method:existing?'PATCH':'POST',body:existing?{image_b64,status:'approved'}:{business_id:id,photo_kind:kind,image_b64,status:'approved'},prefer:'return=representation'});
- if(!rows?.length||rows[0].status!=='approved')throw Error('تعذر حفظ الصورة. حاول مرة أخرى.');
- return {id:rows[0].id,status:rows[0].status,photo_kind:kind};
+ const key=window.crypto?.randomUUID?.()||('review-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+ const response=await api.rpc('merchant_submit_content_review_v1',{
+  p_entity_type:'business',p_entity_id:id,p_payload:{},p_assets:{[kind]:image_b64},
+  p_idempotency_key:key,p_expected_revision:Number(business.review_revision)
+ },{timeoutMs:15000,diagnosticScope:'merchant-content-review'});
+ const result=Array.isArray(response)?response[0]:response;
+ if(!result||result.state!=='submitted')throw Error('لم يؤكد الخادم إرسال الصورة للمراجعة.');
+ return {id:result.request_id,status:'pending',photo_kind:kind};
 };
 window.nargisOpenDirectory=(q='',cat='')=>videoOpenDirectory(q,cat);
 window.nargisSaveFavorite=async function(id){
@@ -723,7 +731,7 @@ window.nargisBusinessFormData=async function(id='',{signal}={}){
  const {directorySections,categoryRows,specialties,directoryMap}=references;
  const activeIds=new Set(directorySections.map(x=>x.id)),businessTypes=categoryRows.filter(row=>allowed.has(row.id)&&activeIds.has(row.id)).map(row=>[row.id,row.name]),modes={...serviceModes12};
  let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:String(profile[0]?.contact_phone||''),social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:false,directory_section_ids:['shops'],mall_place_id:null};
- if(id){if(!validId(id))return {state:'error'};const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,mall_place_id,status,deleted_at',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};business={...business,...rows[0],contact_consent:true};const [memberships,complianceRows,photoRows]=await Promise.all([api.rpc('get_business_directory_sections',{p_business_id:id},{signal}),api.rpc('get_my_business_compliance_v1',{}, {signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return []; }),api.rest('entity_photos',{select:'photo_kind,image_b64,status,created_at',business_id:'eq.'+id,photo_kind:'in.(card,cover)',status:'eq.approved',order:'created_at.desc,id.desc',limit:'10'},{signal})]);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));const compliance=(Array.isArray(complianceRows)?complianceRows:[]).find(row=>String(row.business_id)===String(id));business.complianceIssues=Array.isArray(compliance?.issue_codes)?compliance.issue_codes:[];business.activity_photos={};for(const photo of photoRows||[]){if(['card','cover'].includes(photo.photo_kind)&&!business.activity_photos[photo.photo_kind]){const src=photoDataURL(photo.image_b64);if(src)business.activity_photos[photo.photo_kind]={src};}}if(business.complianceIssues.includes('category_inactive')){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];business.subcategory_id='';}else if(business.complianceIssues.includes('specialty_missing_or_inactive'))business.subcategory_id='';}
+ if(id){if(!validId(id))return {state:'error'};const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,mall_place_id,status,deleted_at,review_revision',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};business={...business,...rows[0],contact_consent:true};const [memberships,complianceRows,photoRows]=await Promise.all([api.rpc('get_business_directory_sections',{p_business_id:id},{signal}),api.rpc('get_my_business_compliance_v1',{}, {signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return []; }),api.rest('entity_photos',{select:'photo_kind,image_b64,status,created_at',business_id:'eq.'+id,photo_kind:'in.(card,cover)',status:'eq.approved',order:'created_at.desc,id.desc',limit:'10'},{signal})]);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));const compliance=(Array.isArray(complianceRows)?complianceRows:[]).find(row=>String(row.business_id)===String(id));business.complianceIssues=Array.isArray(compliance?.issue_codes)?compliance.issue_codes:[];business.activity_photos={};for(const photo of photoRows||[]){if(['card','cover'].includes(photo.photo_kind)&&!business.activity_photos[photo.photo_kind]){const src=photoDataURL(photo.image_b64);if(src)business.activity_photos[photo.photo_kind]={src};}}if(business.complianceIssues.includes('category_inactive')){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];business.subcategory_id='';}else if(business.complianceIssues.includes('specialty_missing_or_inactive'))business.subcategory_id='';}
  else{const draft=storage.get('nargis-preview-draft',{});if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,40):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};}
  if(!id&&!businessTypes.some(row=>row[0]===business.category_id)){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];}
  if(id&&business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
@@ -765,7 +773,21 @@ window.nargisSaveBusiness=async function(id,form){
  const [active,mappedSections]=await Promise.all([api.rest('app_sections',{select:'id',is_enabled:'eq.true',limit:'100'}),api.rest('business_subcategory_directory_sections',{select:'section_id',subcategory_id:'eq.'+payload.subcategory_id,limit:'10'})]);
  const activeIds=new Set(active.map(x=>x.id));
  const selected=[...new Set([payload.category_id,...mappedSections.map(row=>row.section_id)])].filter(sectionId=>activeIds.has(sectionId)).slice(0,3);
- let rows;try{rows=await api.rest('businesses',editing?{id:'eq.'+id,owner_id:'eq.'+user.id}:{},{method:editing?'PATCH':'POST',body:editing?({...payload,...((String(form.original_name||'')===payload.name&&String(form.original_category_id||'')===payload.category_id&&String(form.original_subcategory_id||'')===String(payload.subcategory_id||'')&&String(form.original_area_id||'')===payload.area_id&&String(form.original_mall_place_id||'')===String(payload.mall_place_id||''))?{}:{status:'pending'})}):payload,prefer:'return=representation'});}catch(error){if(error?.code==='23505'||String(error?.message||'').includes('businesses_name_unique_global')){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. اختار اسمًا مميزًا قبل الإرسال.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}throw error;}if(!rows?.length)throw Error('تعذر إرسال النشاط. تأكد من صلاحية الحساب والبيانات.');
+ payload.directory_section_ids=selected;
+ if(editing){
+  const [currentBusiness]=await api.rest('businesses',{select:'id,review_revision',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{forceRefresh:true});
+  if(!currentBusiness||!Number.isSafeInteger(Number(currentBusiness.review_revision)))throw Error('تعذر التحقق من نسخة النشاط الحالية. حدّث الصفحة وحاول مرة أخرى.');
+  const key=window.crypto?.randomUUID?.()||('review-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+  const response=await api.rpc('merchant_submit_content_review_v1',{
+   p_entity_type:'business',p_entity_id:id,p_payload:payload,p_assets:form.photos||{},
+   p_idempotency_key:key,p_expected_revision:Number(currentBusiness.review_revision)
+  },{timeoutMs:15000,diagnosticScope:'merchant-content-review'});
+  const result=Array.isArray(response)?response[0]:response;
+  if(!result||result.state!=='submitted')throw Error('لم يؤكد الخادم إرسال طلب المراجعة.');
+  if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint:'/rest/v1/businesses'}}));
+  return {id,status:'pending',review_revision:Number(currentBusiness.review_revision),review_request_id:result.request_id};
+ }
+ let rows;try{rows=await api.rest('businesses',{}, {method:'POST',body:payload,prefer:'return=representation'});}catch(error){if(error?.code==='23505'||String(error?.message||'').includes('businesses_name_unique_global')){const duplicate=new Error('اسم النشاط مسجل بالفعل على النرجس. اختار اسمًا مميزًا قبل الإرسال.');duplicate.code='NARGIS_DUPLICATE_BUSINESS_NAME';throw duplicate;}throw error;}if(!rows?.length)throw Error('تعذر إرسال النشاط. تأكد من صلاحية الحساب والبيانات.');
  const savedBusiness=rows[0];
  if(!editing){try{storage.set('nargis-preview-draft',{});}catch{}}
  // Activity photos are saved with the business form and published immediately. Community photos keep their review flow.
@@ -1643,4 +1665,36 @@ window.nargisAdminCatalogArchiveDecision=async function({catalog_item_id,action,
   for(const endpoint of ['/rest/v1/catalog_items','/rest/v1/listing_photos_v5'])window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint}}));
  }
  return data;
+};
+
+window.nargisMerchantContentReviewFeed=async function({signal}={}){
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ if(!api.hasSession())return {state:'signed-out',items:[]};
+ const result=await api.rpc('merchant_content_review_feed_v1',{}, {signal,timeoutMs:12000,diagnosticScope:'merchant-content-review'});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ return {state:'ready',items:Array.isArray(result)?result:[]};
+};
+window.nargisAdminContentReviewFeed=async function({signal}={}){
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ if(!api.hasSession())return {state:'signed-out',items:[]};
+ const user=await api.user();if(!user)return {state:'signed-out',items:[]};
+ const members=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
+ if(!members.length)return {state:'unauthorized',items:[]};
+ const result=await api.rpc('admin_content_review_feed_v1',{p_limit:100},{signal,timeoutMs:12000,diagnosticScope:'admin-content-review'});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ return {state:'ready',items:Array.isArray(result)?result:[]};
+};
+window.nargisAdminDecideContentReview=async function({request_id,decision,reason,expected_revision}={}){
+ if(!validId(request_id)||!['approved','rejected'].includes(decision)
+   ||(decision==='rejected'&&(typeof reason!=='string'||reason.trim().length<5||reason.trim().length>500))
+   ||!Number.isSafeInteger(Number(expected_revision)))throw Error('بيانات قرار المراجعة غير صالحة.');
+ if(!api.hasSession())throw Object.assign(new Error('انتهت جلسة الإدارة. سجّل الدخول مجددًا.'),{status:401});
+ const response=await api.rpc('admin_decide_content_review_v1',{
+  p_request_id:request_id,p_decision:decision,p_reason:decision==='rejected'?reason.trim():null,
+  p_expected_revision:Number(expected_revision)
+ },{timeoutMs:15000,diagnosticScope:'admin-content-review'});
+ const result=Array.isArray(response)?response[0]:response;
+ if(!result||!['saved','stale','already_decided','not_found'].includes(result.state))throw Error('لم يؤكد الخادم تنفيذ قرار المراجعة.');
+ if(result.state==='saved')for(const endpoint of ['/rest/v1/businesses','/rest/v1/offers','/rest/v1/entity_photos','/rest/v1/listing_photos_v5'])window.dispatchEvent(new CustomEvent('nargis-data-cache-invalidated',{detail:{endpoint}}));
+ return result;
 };
