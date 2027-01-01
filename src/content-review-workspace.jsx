@@ -105,6 +105,8 @@ export function AdminContentReview({active,ready}){
    const result=await window.nargisAdminDecideContentReview({request_id:row.request_id,decision,reason,expected_revision:Number(row.base_revision)});
    if(result.state==='stale'){setNotice('تغير المحتوى منذ إرسال الطلب. أعد تحميل القائمة قبل اتخاذ القرار.');setAttempt(v=>v+1);return;}
    if(result.state==='already_decided'){setNotice('سبق اتخاذ قرار في هذا الطلب. تم تحديث القائمة.');setAttempt(v=>v+1);return;}
+   if(result.state==='unavailable'){setNotice('المحتوى موقوف أو لم يعد متاحًا للمراجعة. تم تحديث القائمة.');setAttempt(v=>v+1);return;}
+   if(result.state==='not_found'){setNotice('لم يعد المحتوى موجودًا أو لم تعد صلاحية المراجعة متاحة.');setAttempt(v=>v+1);return;}
    if(result.state!=='saved')throw Error('تعذر العثور على طلب المراجعة.');
    setNotice(decision==='approved'?'تم اعتماد الطلب بالكامل.':'تم رفض الطلب مع حفظ السبب.');
    setAttempt(v=>v+1);
