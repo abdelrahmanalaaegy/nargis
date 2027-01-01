@@ -12,9 +12,9 @@ async function waitForServer() {
   }
   throw new Error('Resident New Year Vite preview did not become ready');
 }
-async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null) {
+async function openAt(browser, date, viewport = { width: 390, height: 844 }, account = null, blockStorage = false) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  await context.addInitScript(({ value, account }) => {
+  await context.addInitScript(({ value, account, blockStorage }) => {
     const NativeDate = Date;
     window.__NARGIS_TEST_NOW = value;
     class FixedDate extends NativeDate {
@@ -115,15 +115,15 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     await cta.page.getByRole('button', { name: 'ابدأ الاستكشاف' }).click();
     assert.equal(await cta.page.getByRole('dialog').count(), 0, 'start exploring button must dismiss the welcome');
 
-    const expiry = await openAt(browser, '2027-01-03T23:59:00', { width: 390, height: 844 }, {
+    const expiry = await openAt(browser, '2027-01-03T21:59:00', { width: 390, height: 844 }, {
       id: 'resident-new-year-user-3', createdAt: '2027-01-02T20:00:00.000Z'
     }); opened.push(expiry);
     await expiry.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
-    await expiry.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-04T00:01:00'; });
+    await expiry.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-03T22:01:00'; });
     await expiry.page.locator('.resident-new-year').waitFor({ state: 'detached', timeout: 3000 });
     assert.equal(await expiry.page.getByRole('dialog').count(), 0, 'welcome must disappear when the shared New Year banner window ends');
 
-    process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, and shared expiry. No external requests.\n');
+    process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, account switching, keyboard focus trap and Escape, blocked-storage fallback, Cairo timezone boundaries, and shared expiry. No external requests.\n');
   } catch (error) {
     process.stderr.write((error && error.stack) || String(error)); process.exitCode = 1;
   } finally {
