@@ -36,11 +36,13 @@ function PhotoSlot({kind,data,file,onFile,onSave,onReset,busy,message}){
  const spec=LIMITS[kind],url=useObjectUrl(file),inputRef=useRef(null);
  const current=data.approved?.[kind]||data.pending?.[kind]||data.approved?.legacy||null;
  const exists=!!current;
+ const proposed=data.pending?.[kind]||null;
  return <section className="activity-photo-slot">
   <header><div><b>{spec.label}</b><small>المقاس المناسب: {spec.ratio}</small></div></header>
   <label className="activity-photo-file-picker"><span>اختيار الصورة</span><small>{file?.name||'لم يتم اختيار صورة'}</small><input ref={inputRef} type="file" accept="image/*" aria-label={spec.label} onChange={e=>{if(onFile(e.target.files?.[0]||null)===false)e.currentTarget.value='';}}/></label>
   {url?<div className="activity-photo-stage"><img className="activity-photo-source" src={url} alt={'معاينة '+spec.label}/></div>:current?.src?<div className="activity-photo-stage"><img className="activity-photo-source" src={current.src} alt={spec.label}/></div>:<div className="activity-photo-empty">لا توجد صورة</div>}
-  <div className="activity-photo-actions"><button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الحفظ…':exists?'تعديل':'حفظ'}</button>{file?<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset(kind);}}>إلغاء اختيار الصورة</button>:null}</div>
+  {proposed?.src&&!url?<div className="activity-photo-stage"><img className="activity-photo-source" src={proposed.src} alt={'الصورة المقترحة '+spec.label}/><small>نسخة جديدة قيد المراجعة — الصورة المنشورة لم تتغير</small></div>:null}
+  <div className="activity-photo-actions"><button type="button" className="btn business-submit" disabled={busy||!file} onClick={()=>onSave(kind)}>{busy?'جارٍ الإرسال…':'إرسال للمراجعة'}</button>{file?<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset(kind);}}>إلغاء اختيار الصورة</button>:null}</div>
   {message?<p role="status" aria-live="polite">{message}</p>:null}
  </section>;
 }
@@ -57,7 +59,7 @@ export function BusinessPhotoWorkspace({active,ready,routeHash}){
    const image_b64=await encodePhoto(file,kind);
    await window.nargisSaveBusinessPhoto(id,kind,image_b64);
    setFiles(current=>({...current,[kind]:null}));
-   setMessages(current=>({...current,[kind]:'تم حفظ الصورة ونشرها مباشرة.'}));
+   setMessages(current=>({...current,[kind]:'تم إرسال الصورة للمراجعة. تظل الصورة المنشورة الحالية ظاهرة حتى اعتماد التعديل.'}));
    await load();
   }catch(error){setMessages(current=>({...current,[kind]:error?.message||'تعذر حفظ الصورة. حاول مرة أخرى.'}));}
   finally{setBusy(current=>({...current,[kind]:false}));}
