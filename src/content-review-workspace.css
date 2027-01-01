@@ -38,3 +38,5 @@
 .content-review-history{margin:14px 0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc}
 .content-review-history summary{cursor:pointer;font-weight:700;font-size:.88rem}
 .content-review-history p{margin:8px 0 0;color:#475569;font-size:.83rem;line-height:1.6}
+
+.content-review-more{display:block;min-width:180px;margin:16px auto}
