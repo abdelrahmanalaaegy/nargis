@@ -1,0 +1,377 @@
+-- Unified merchant content-review requests v1.
+-- Existing published rows and media remain public until one atomic admin decision.
+-- Catalog item approval remains governed by catalog-rules-v1; this workflow does not
+-- replace or bypass its automated moderation engine.
+create schema if not exists nargis_private;
+
+create table if not exists nargis_private.content_review_requests (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null,
+  attempt_no integer not null check (attempt_no > 0),
+  business_id uuid not null references public.businesses(id) on delete restrict,
+  owner_id uuid not null references auth.users(id) on delete restrict,
+  entity_type text not null check (entity_type in ('business','offer')),
+  entity_id uuid not null,
+  base_revision bigint not null check (base_revision > 0),
+  payload jsonb not null check (jsonb_typeof(payload) = 'object'),
+  assets jsonb not null default '{}'::jsonb check (jsonb_typeof(assets) = 'object'),
+  status text not null default 'pending' check (status in ('pending','approved','rejected','superseded')),
+  rejection_reason text check (rejection_reason is null or char_length(rejection_reason) between 5 and 500),
+  idempotency_key text not null check (char_length(idempotency_key) between 16 and 100),
+  submitted_at timestamptz not null default now(),
+  decided_at timestamptz,
+  decided_by uuid references auth.users(id) on delete set null,
+  unique(owner_id,idempotency_key),
+  unique(case_id,attempt_no)
+);
+
+create index if not exists content_review_requests_owner_history_idx
+  on nargis_private.content_review_requests(owner_id,submitted_at desc,id desc);
+create index if not exists content_review_requests_admin_queue_idx
+  on nargis_private.content_review_requests(submitted_at,id)
+  where status='pending';
+create unique index if not exists content_review_requests_one_pending_entity_idx
+  on nargis_private.content_review_requests(entity_type,entity_id)
+  where status='pending';
+
+create table if not exists nargis_private.content_review_audit (
+  id bigint generated always as identity primary key,
+  request_id uuid not null references nargis_private.content_review_requests(id) on delete restrict,
+  case_id uuid not null,
+  attempt_no integer not null,
+  reviewer_id uuid not null references auth.users(id) on delete restrict,
+  decision text not null check (decision in ('approved','rejected')),
+  reason text,
+  base_revision bigint not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists content_review_audit_case_idx
+  on nargis_private.content_review_audit(case_id,created_at desc,id desc);
+
+alter table nargis_private.content_review_requests enable row level security;
+alter table nargis_private.content_review_audit enable row level security;
+revoke all on nargis_private.content_review_requests,nargis_private.content_review_audit from public,anon,authenticated;
+revoke all on sequence nargis_private.content_review_audit_id_seq from public,anon,authenticated;
+
+create or replace function public.merchant_submit_content_review_v1(
+  p_entity_type text,
+  p_entity_id uuid,
+  p_payload jsonb,
+  p_assets jsonb,
+  p_idempotency_key text,
+  p_expected_revision bigint
+) returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_owner uuid := auth.uid();
+  v_business uuid;
+  v_revision bigint;
+  v_status text;
+  v_deleted timestamptz;
+  v_case uuid;
+  v_attempt integer;
+  v_request nargis_private.content_review_requests%rowtype;
+  v_allowed text[];
+  v_image text;
+begin
+  perform nargis_private.require_active_session();
+  if v_owner is null then raise exception 'authentication required' using errcode='42501'; end if;
+  if p_entity_type not in ('business','offer')
+     or p_entity_id is null
+     or p_payload is null or jsonb_typeof(p_payload)<>'object'
+     or p_assets is null or jsonb_typeof(p_assets)<>'object'
+     or p_expected_revision is null or p_expected_revision<1
+     or p_idempotency_key is null or char_length(p_idempotency_key) not between 16 and 100 then
+    raise exception 'invalid review submission' using errcode='22023';
+  end if;
+
+  select * into v_request from nargis_private.content_review_requests
+    where owner_id=v_owner and idempotency_key=p_idempotency_key;
+  if found then
+    return jsonb_build_object('state','submitted','request_id',v_request.id,'case_id',v_request.case_id,
+      'attempt_no',v_request.attempt_no,'status',v_request.status,'duplicate',true);
+  end if;
+
+  if p_entity_type='business' then
+    v_allowed:=array['name','description','category_id','subcategory_id','area_id','public_phone',
+      'contact_consent','public_location','hours_text','service_mode','social_links','mall_place_id'];
+    select b.id,b.review_revision,b.status,b.deleted_at
+      into v_business,v_revision,v_status,v_deleted
+      from public.businesses b
+      where b.id=p_entity_id and b.owner_id=v_owner
+      for update;
+  else
+    v_allowed:=array['title','description','price','old_price','starts_at','ends_at','until_sold_out'];
+    select o.business_id,o.review_revision,o.status,o.merchant_deleted_at
+      into v_business,v_revision,v_status,v_deleted
+      from public.offers o join public.businesses b on b.id=o.business_id
+      where o.id=p_entity_id and b.owner_id=v_owner
+        and b.status='approved' and b.deleted_at is null
+      for update of o;
+  end if;
+  if v_business is null then raise exception 'content not found or not owned' using errcode='42501'; end if;
+  if v_status='suspended' or v_deleted is not null then
+    raise exception 'content is not editable' using errcode='42501';
+  end if;
+  if v_revision<>p_expected_revision then
+    raise exception 'content changed; refresh before submitting' using errcode='40001';
+  end if;
+  if exists(select 1 from jsonb_object_keys(p_payload) k where not (k=any(v_allowed))) then
+    raise exception 'unsupported content fields' using errcode='22023';
+  end if;
+  if exists(select 1 from jsonb_object_keys(p_assets) k
+    where not (k=any(case when p_entity_type='business' then array['cover','card'] else array['image_b64'] end))) then
+    raise exception 'unsupported media fields' using errcode='22023';
+  end if;
+  if octet_length(p_assets::text)>270000 then raise exception 'media payload too large' using errcode='22023'; end if;
+
+  if p_entity_type='business' then
+    if p_payload ? 'name' and char_length(btrim(p_payload->>'name')) not between 2 and 40 then
+      raise exception 'invalid business name' using errcode='22023';
+    end if;
+    if p_payload ? 'description' and char_length(btrim(p_payload->>'description')) not between 5 and 500 then
+      raise exception 'invalid business description' using errcode='22023';
+    end if;
+    if p_payload ? 'public_phone' and (p_payload->>'public_phone') !~ '^01[0125][0-9]{8}$' then
+      raise exception 'invalid public phone' using errcode='22023';
+    end if;
+    if p_payload ? 'area_id' and not exists(select 1 from public.areas a where a.id=p_payload->>'area_id') then
+      raise exception 'invalid area' using errcode='22023';
+    end if;
+    if p_payload ? 'category_id' and not exists(select 1 from public.categories c where c.id=p_payload->>'category_id' and c.business_enabled) then
+      raise exception 'invalid category' using errcode='22023';
+    end if;
+    if p_payload ? 'subcategory_id' and p_payload->>'subcategory_id' is not null
+      and not exists(select 1 from public.business_subcategories s
+        where s.id=(p_payload->>'subcategory_id')::uuid and s.enabled
+          and s.category_id=coalesce(p_payload->>'category_id',
+            (select category_id from public.businesses where id=p_entity_id))) then
+      raise exception 'invalid specialty' using errcode='22023';
+    end if;
+    if p_payload ? 'contact_consent' and p_payload->'contact_consent'<>'true'::jsonb then
+      raise exception 'public contact consent is required' using errcode='22023';
+    end if;
+    foreach v_image in array array['cover','card'] loop
+      if p_assets ? v_image and (jsonb_typeof(p_assets->v_image)<>'string'
+        or length(p_assets->>v_image) not between 16 and 128000
+        or (p_assets->>v_image) !~ '^(/9j/[A-Za-z0-9+/]*={0,2}|UklGR[A-Za-z0-9+/]*={0,2})$') then
+        raise exception 'invalid business image' using errcode='22023';
+      end if;
+    end loop;
+  else
+    if p_payload ? 'title' and char_length(btrim(p_payload->>'title')) not between 2 and 50 then
+      raise exception 'invalid offer title' using errcode='22023';
+    end if;
+    if p_payload ? 'description' and char_length(btrim(p_payload->>'description')) not between 5 and 140 then
+      raise exception 'invalid offer description' using errcode='22023';
+    end if;
+    if p_payload ? 'price' and ((p_payload->>'price')::numeric<0 or (p_payload->>'price')::numeric>9999999999) then
+      raise exception 'invalid offer price' using errcode='22023';
+    end if;
+    if p_assets ? 'image_b64' and (jsonb_typeof(p_assets->'image_b64')<>'string'
+      or length(p_assets->>'image_b64') not between 16 and 128000
+      or (p_assets->>'image_b64') !~ '^(/9j/[A-Za-z0-9+/]*={0,2}|UklGR[A-Za-z0-9+/]*={0,2})$') then
+      raise exception 'invalid offer image' using errcode='22023';
+    end if;
+  end if;
+
+  select case_id,attempt_no+1 into v_case,v_attempt
+    from nargis_private.content_review_requests
+    where entity_type=p_entity_type and entity_id=p_entity_id
+    order by attempt_no desc limit 1;
+  if v_case is null then v_case:=gen_random_uuid();v_attempt:=1;end if;
+
+  insert into nargis_private.content_review_requests(
+    case_id,attempt_no,business_id,owner_id,entity_type,entity_id,base_revision,payload,assets,idempotency_key
+  ) values (
+    v_case,v_attempt,v_business,v_owner,p_entity_type,p_entity_id,v_revision,p_payload,p_assets,p_idempotency_key
+  ) returning * into v_request;
+
+  return jsonb_build_object('state','submitted','request_id',v_request.id,'case_id',v_case,
+    'attempt_no',v_attempt,'status','pending','duplicate',false);
+end
+$function$;
+
+create or replace function public.admin_content_review_feed_v1(p_limit integer default 50)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare v_rows jsonb;
+begin
+  perform nargis_private.require_active_session();
+  if auth.uid() is null or not exists(select 1 from public.admin_members a where a.user_id=auth.uid()) then
+    raise exception 'admin required' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(item order by item->>'submitted_at' desc,item->>'request_id'), '[]'::jsonb)
+  into v_rows
+  from (
+    select jsonb_build_object(
+      'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
+      'entity_id',r.entity_id,'business_id',r.business_id,'owner_id',r.owner_id,'status',r.status,
+      'base_revision',r.base_revision,'payload',r.payload,'assets',r.assets,'rejection_reason',r.rejection_reason,
+      'submitted_at',r.submitted_at,
+      'current',case when r.entity_type='business' then
+        (select jsonb_build_object('name',b.name,'description',b.description,'category_id',b.category_id,
+          'subcategory_id',b.subcategory_id,'area_id',b.area_id,'public_phone',b.public_phone,
+          'public_location',b.public_location,'hours_text',b.hours_text,'service_mode',b.service_mode,
+          'social_links',b.social_links,'mall_place_id',b.mall_place_id,'status',b.status)
+         from public.businesses b where b.id=r.entity_id)
+        else
+        (select jsonb_build_object('title',o.title,'description',o.description,'price',o.price,
+          'old_price',o.old_price,'starts_at',o.starts_at,'ends_at',o.ends_at,'until_sold_out',o.until_sold_out,
+          'status',o.status)
+         from public.offers o where o.id=r.entity_id)
+      end
+    ) as item
+    from nargis_private.content_review_requests r
+    where r.status='pending'
+    order by r.submitted_at desc,r.id
+    limit greatest(1,least(coalesce(p_limit,50),100))
+  ) q;
+  return v_rows;
+end
+$function$;
+
+create or replace function public.merchant_content_review_feed_v1()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare v_rows jsonb;
+begin
+  perform nargis_private.require_active_session();
+  if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'request_id',r.id,'case_id',r.case_id,'attempt_no',r.attempt_no,'entity_type',r.entity_type,
+    'entity_id',r.entity_id,'status',r.status,'payload',r.payload,'assets',r.assets,
+    'rejection_reason',r.rejection_reason,'submitted_at',r.submitted_at,'decided_at',r.decided_at
+  ) order by r.submitted_at desc,r.id desc),'[]'::jsonb)
+  into v_rows
+  from nargis_private.content_review_requests r
+  where r.owner_id=auth.uid();
+  return v_rows;
+end
+$function$;
+
+create or replace function public.admin_decide_content_review_v1(
+  p_request_id uuid,p_decision text,p_reason text default null,p_expected_revision bigint default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  r nargis_private.content_review_requests%rowtype;
+  b public.businesses%rowtype;
+  o public.offers%rowtype;
+  v_image text;
+  v_kind text;
+begin
+  perform nargis_private.require_active_session();
+  if auth.uid() is null or not exists(select 1 from public.admin_members a where a.user_id=auth.uid()) then
+    raise exception 'admin required' using errcode='42501';
+  end if;
+  if p_request_id is null or p_decision not in ('approved','rejected') then
+    raise exception 'invalid decision' using errcode='22023';
+  end if;
+  if p_decision='rejected' and (p_reason is null or char_length(btrim(p_reason)) not between 5 and 500) then
+    raise exception 'rejection reason required (5-500 characters)' using errcode='22023';
+  end if;
+
+  select * into r from nargis_private.content_review_requests where id=p_request_id for update;
+  if not found then return jsonb_build_object('state','not_found'); end if;
+  if r.status<>'pending' then return jsonb_build_object('state','already_decided','status',r.status); end if;
+  if p_expected_revision is null or p_expected_revision<>r.base_revision then
+    return jsonb_build_object('state','stale');
+  end if;
+
+  if r.entity_type='business' then
+    select * into b from public.businesses where id=r.entity_id for update;
+    if not found or b.owner_id<>r.owner_id then return jsonb_build_object('state','not_found'); end if;
+    if b.review_revision<>r.base_revision then return jsonb_build_object('state','stale'); end if;
+    if p_decision='approved' then
+      update public.businesses set
+        name=coalesce(r.payload->>'name',b.name),
+        description=coalesce(r.payload->>'description',b.description),
+        category_id=coalesce(r.payload->>'category_id',b.category_id),
+        subcategory_id=case when r.payload ? 'subcategory_id' then nullif(r.payload->>'subcategory_id','')::uuid else b.subcategory_id end,
+        area_id=coalesce(r.payload->>'area_id',b.area_id),
+        public_phone=coalesce(r.payload->>'public_phone',b.public_phone),
+        contact_consent=coalesce((r.payload->>'contact_consent')::boolean,b.contact_consent),
+        public_location=case when r.payload ? 'public_location' then nullif(r.payload->>'public_location','') else b.public_location end,
+        hours_text=case when r.payload ? 'hours_text' then nullif(r.payload->>'hours_text','') else b.hours_text end,
+        service_mode=coalesce(r.payload->>'service_mode',b.service_mode),
+        social_links=coalesce(r.payload->'social_links',b.social_links),
+        mall_place_id=case when r.payload ? 'mall_place_id' then nullif(r.payload->>'mall_place_id','')::uuid else b.mall_place_id end
+      where id=b.id;
+      foreach v_kind in array array['cover','card'] loop
+        if r.assets ? v_kind then
+          select image_b64 into v_image from public.entity_photos
+            where business_id=b.id and photo_kind=v_kind
+            order by created_at desc,id desc limit 1 for update;
+          if found then
+            update public.entity_photos set image_b64=r.assets->>v_kind,status='approved',review_reason=null
+              where id=(select id from public.entity_photos where business_id=b.id and photo_kind=v_kind order by created_at desc,id desc limit 1);
+          else
+            insert into public.entity_photos(business_id,photo_kind,image_b64,status)
+              values(b.id,v_kind,r.assets->>v_kind,'approved');
+          end if;
+        end if;
+      end loop;
+    end if;
+  else
+    select * into o from public.offers where id=r.entity_id for update;
+    if not found or o.business_id<>r.business_id then return jsonb_build_object('state','not_found'); end if;
+    if o.review_revision<>r.base_revision then return jsonb_build_object('state','stale'); end if;
+    if p_decision='approved' then
+      update public.offers set
+        title=coalesce(r.payload->>'title',o.title),
+        description=coalesce(r.payload->>'description',o.description),
+        price=coalesce((r.payload->>'price')::numeric,o.price),
+        old_price=case when r.payload ? 'old_price' then nullif(r.payload->>'old_price','')::numeric else o.old_price end,
+        starts_at=coalesce((r.payload->>'starts_at')::timestamptz,o.starts_at),
+        ends_at=case when r.payload ? 'ends_at' then nullif(r.payload->>'ends_at','')::timestamptz else o.ends_at end,
+        until_sold_out=coalesce((r.payload->>'until_sold_out')::boolean,o.until_sold_out),
+        status='approved'
+      where id=o.id;
+      if r.assets ? 'image_b64' then
+        insert into public.listing_photos_v5(offer_id,image_b64,status)
+          values(o.id,r.assets->>'image_b64','approved')
+        on conflict(offer_id) do update set image_b64=excluded.image_b64,status='approved',review_reason=null;
+      end if;
+    end if;
+  end if;
+
+  update nargis_private.content_review_requests set
+    status=p_decision,
+    rejection_reason=case when p_decision='rejected' then btrim(p_reason) else null end,
+    decided_at=now(),decided_by=auth.uid()
+  where id=r.id;
+  insert into nargis_private.content_review_audit(
+    request_id,case_id,attempt_no,reviewer_id,decision,reason,base_revision
+  ) values(r.id,r.case_id,r.attempt_no,auth.uid(),p_decision,
+    case when p_decision='rejected' then btrim(p_reason) else null end,r.base_revision);
+
+  return jsonb_build_object('state','saved','request_id',r.id,'decision',p_decision,
+    'case_id',r.case_id,'attempt_no',r.attempt_no);
+end
+$function$;
+
+revoke all on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) from public,anon,authenticated;
+revoke all on function public.admin_content_review_feed_v1(integer) from public,anon,authenticated;
+revoke all on function public.merchant_content_review_feed_v1() from public,anon,authenticated;
+revoke all on function public.admin_decide_content_review_v1(uuid,text,text,bigint) from public,anon,authenticated;
+grant execute on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) to authenticated;
+grant execute on function public.admin_content_review_feed_v1(integer) to authenticated;
+grant execute on function public.merchant_content_review_feed_v1() to authenticated;
+grant execute on function public.admin_decide_content_review_v1(uuid,text,text,bigint) to authenticated;
+
+-- Automated catalog moderation remains the only approval path for catalog_items.
