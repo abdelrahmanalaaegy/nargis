@@ -28,8 +28,15 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
       if (delay === 60000) { window.__residentBannerIntervals.push(delay); return nativeSetInterval(callback, 20, ...args); }
       return nativeSetInterval(callback, delay, ...args);
     };
-    if (account) window.nargisResidentWelcomeAccount = async () => account;
-  }, { value: date, account });
+    if (account) {
+      window.__WELCOME_ACCOUNT = account;
+      window.nargisResidentWelcomeAccount = async () => window.__WELCOME_ACCOUNT;
+    }
+    if (blockStorage) {
+      Storage.prototype.getItem = () => { throw new Error('storage blocked'); };
+      Storage.prototype.setItem = () => { throw new Error('storage blocked'); };
+    }
+  }, { value: date, account, blockStorage });
   const page = await context.newPage();
   const errors = [], externalRequests = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -122,6 +129,40 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
     await expiry.page.evaluate(() => { window.__NARGIS_TEST_NOW = '2027-01-03T22:01:00'; });
     await expiry.page.locator('.resident-new-year').waitFor({ state: 'detached', timeout: 3000 });
     assert.equal(await expiry.page.getByRole('dialog').count(), 0, 'welcome must disappear when the shared New Year banner window ends');
+
+
+    const keyboard = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-keyboard-user', createdAt: '2026-12-31T20:00:00.000Z'
+    }); opened.push(keyboard);
+    const keyboardDialog = keyboard.page.getByRole('dialog');
+    await keyboardDialog.waitFor({ state: 'visible', timeout: 3000 });
+    await keyboard.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق نافذة الترحيب');
+    await keyboard.page.keyboard.press('Shift+Tab');
+    await keyboard.page.waitForFunction(() => document.activeElement?.textContent?.includes('ابدأ الاستكشاف'));
+    await keyboard.page.keyboard.press('Tab');
+    await keyboard.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق نافذة الترحيب');
+    await keyboard.page.keyboard.press('Escape');
+    await keyboardDialog.waitFor({ state: 'detached' });
+
+    const switched = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-switch-user-a', createdAt: '2026-12-31T20:00:00.000Z'
+    }); opened.push(switched);
+    await switched.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    await switched.page.evaluate(() => {
+      localStorage.setItem('nargis-resident-new-year-welcome-v1:resident-switch-user-b', 'shown');
+      window.__WELCOME_ACCOUNT = { id: 'resident-switch-user-b', createdAt: '2026-12-31T20:00:00.000Z' };
+      window.dispatchEvent(new Event('nargis-auth-changed'));
+    });
+    await switched.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 });
+
+    const noStorage = await openAt(browser, '2027-01-01T12:00:00', { width: 390, height: 844 }, {
+      id: 'resident-no-storage', createdAt: '2026-12-31T20:00:00.000Z'
+    }, true); opened.push(noStorage);
+    await noStorage.page.getByRole('dialog').waitFor({ state: 'visible', timeout: 3000 });
+    await noStorage.page.getByRole('button', { name: 'إغلاق نافذة الترحيب' }).click();
+    await noStorage.page.evaluate(() => window.dispatchEvent(new Event('nargis-auth-session-updated')));
+    await sleep(80);
+    assert.equal(await noStorage.page.getByRole('dialog').count(), 0, 'in-memory guard must prevent repeated welcome when storage is unavailable');
 
     process.stdout.write('PASS: banner date boundaries, automatic show/hide, mobile layout, reduced motion, offers CTA, new-account welcome eligibility, one-time dismissal, account switching, keyboard focus trap and Escape, blocked-storage fallback, Cairo timezone boundaries, and shared expiry. No external requests.\n');
   } catch (error) {
