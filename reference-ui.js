@@ -374,7 +374,7 @@ window.nargisRoleHomeFeed=async function(role,{signal}={}){
   const [profile,rows,submissionRows]=await Promise.all([
    api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),
    api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal}),
-   api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,status,proposed_data,rejection_reason,submitted_at',owner_id:'eq.'+user.id,order:'submitted_at.desc,attempt_no.desc,id.desc',limit:'100'},{timeoutMs:10000,signal})
+   api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,status,proposed_data,rejection_reason,submitted_at',owner_id:'eq.'+user.id,order:'submitted_at.desc,attempt_no.desc,id.desc',limit:'100'},{timeoutMs:10000,signal}).catch(error=>{if(signal?.aborted)throw error;return [];})
   ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
@@ -917,7 +917,7 @@ window.nargisMerchantSubmissionData=async function(submissionId,{signal}={}){
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  if(!rows.length)return {state:'unavailable'};
  const row=rows[0];
- const history=await api.rest('moderation_submissions_v1',{select:'id,attempt_no,status,rejection_reason,submitted_at,decided_at',group_id:'eq.'+row.group_id,owner_id:'eq.'+user.id,order:'attempt_no.asc',limit:'100'},{signal,forceRefresh:true});
+ const history=await api.rest('moderation_submissions_v1',{select:'id,attempt_no,status,rejection_reason,submitted_at,decided_at',group_id:'eq.'+row.group_id,owner_id:'eq.'+user.id,order:'attempt_no.asc',limit:'100'},{signal,forceRefresh:true}).catch(error=>{if(signal?.aborted)throw error;return [];});
  return {state:'ready',row,history:Array.isArray(history)?history:[]};
 };
 window.nargisResubmitModerationV1=async function(submissionId,proposedData,photos={}){
