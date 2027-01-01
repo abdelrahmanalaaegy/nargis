@@ -36,6 +36,14 @@ function moderationSpec(table,state,page){
 }
 async function moderate07(v,table,state='pending',page='0',rawQuery=''){
  if(!await needAdmin(v)||!current(v))return;
+ if(['businesses','offers'].includes(table)){
+  setView(v,'<a class="back" href="#admin-center">‹ الإدارة</a><h1>مراجعة المحتوى الموحدة</h1><p class="notice">طلبات الأنشطة والعروض تُراجع كوحدة واحدة من شاشة المراجعة الموحدة، مع الاحتفاظ بالنسخة المنشورة حتى القرار.</p><a class="btn" href="#content-reviews-admin">فتح طلبات المراجعة</a>');
+  return;
+ }
+ if(table==='catalog_items'){
+  setView(v,'<a class="back" href="#admin-center">‹ الإدارة</a><h1>تقييم المنتجات والمنيو والخدمات</h1><p class="notice">هذا المحتوى يخضع لمحرك التقييم الآلي. لا توجد موافقة إدارية يدوية لهذا المسار.</p><a class="btn secondary" href="#catalog-archive">فتح أرشيف المنتجات</a>');
+  return;
+ }
  const {meta,states,params,n}=moderationSpec(table,state,page);
  const newsOnly=table==='community_posts'&&rawQuery==='news',displayLabel=newsOnly?'أخبار المنطقة':meta.label;
  if(newsOnly)params.kind='eq.news';
