@@ -34,6 +34,7 @@ const controlLinks=[
   const MerchantTermsAdmin=React.lazy(()=>import('./merchant-terms-admin.jsx'));
   return function ControlRoutes({routeHash,legacyReady}) {
     return <>
+      {routeHash==='#content-reviews-admin'&&<LazyRoute key={routeHash}><AdminContentReview active ready={legacyReady}/></LazyRoute>}
       {routeHash==='#admin-sections'&&<LazyRoute key={routeHash}><AdminSections ready={legacyReady}/></LazyRoute>}
       {routeHash==='#important-places-admin'&&<LazyRoute key={routeHash}><AdminImportantPlaces ready={legacyReady} Icon={Icon}/></LazyRoute>}
       {routeHash==='#business-recommendations-admin'&&<LazyRoute key={routeHash}><BusinessRecommendationsAdmin ready={legacyReady}/></LazyRoute>}
