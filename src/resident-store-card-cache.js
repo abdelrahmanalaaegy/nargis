@@ -95,11 +95,11 @@ export function mergeResidentStoreResult(previous,next){
   }
  }
  return {...result,
-  photoCover:next?.photoCover||(next?.photoState==='empty'?null:base.photoCover||null),
-  photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:next?.photoState==='empty'?false:!!base.photoCoverLegacy,
+  photoCover:next?.photoCover||base.photoCover||null,
+  photoCoverLegacy:next?.photoCover?!!next.photoCoverLegacy:!!base.photoCoverLegacy,
   photoCard:next?.photoCard||base.photoCard||null,
   photoCardLegacy:next?.photoCard?!!next.photoCardLegacy:!!base.photoCardLegacy,
-  photoState:next?.photoCover?'ready':(base.photoCover&&['loading','error'].includes(next?.photoState)?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading'))),
+  photoState:next?.photoCover?'ready':(base.photoCover&&['loading','error','empty'].includes(next?.photoState)?'ready':(next?.photoState||(next?.extrasState==='ready'?'empty':next?.extrasState==='error'?'error':base.photoState||'loading'))),
   itemsState:next?.itemsState||(Array.isArray(next?.items)?'ready':base.itemsState||'loading'),
   offersState:next?.offersState||(Array.isArray(next?.offers)?'ready':base.offersState||'loading'),
   extrasState:next?.extrasState||base.extrasState||'loading',
