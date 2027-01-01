@@ -17,6 +17,7 @@ export function createControlHome(shared) {
         ['#business-recommendations-admin','علاقات الأنشطة والترشيحات','list']
       ]},
       {title:'جودة المحتوى',items:[
+        ['#content-reviews-admin','مراجعة المحتوى الموحدة','clipboard-check'],
         ['#ratings-admin','تقييمات الأنشطة','star'],
         ['#admin-news-create','إنشاء خبر إداري','plus'],
         ['#moderate/community_posts/pending/0/news','مراجعة أخبار المنطقة','clipboard-list'],
