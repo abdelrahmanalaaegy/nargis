@@ -7,20 +7,24 @@ BEGIN
 END
 $roles$;
 
-CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS nargis_private;
-CREATE TABLE auth.users(id uuid PRIMARY KEY);
-CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
-LANGUAGE sql STABLE AS $$
- SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$$;
+DO $auth_fixture$
+BEGIN
+ IF to_regclass('auth.users') IS NULL OR to_regprocedure('auth.uid()') IS NULL THEN
+  RAISE EXCEPTION 'Supabase auth schema is required for this isolated test';
+ END IF;
+END
+$auth_fixture$;
+SET ROLE supabase_auth_admin;
+INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+VALUES
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','authenticated','authenticated','review-owner@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','authenticated','authenticated','review-admin@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','authenticated','authenticated','review-other@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+ON CONFLICT(id) DO NOTHING;
+RESET ROLE;
 CREATE OR REPLACE FUNCTION nargis_private.require_active_session() RETURNS void
-LANGUAGE plpgsql AS $$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'active session required' USING ERRCODE='42501'; END IF; END $$;
-
-INSERT INTO auth.users(id) VALUES
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
- ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
- ('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+LANGUAGE plpgsql AS $ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'active session required' USING ERRCODE='42501'; END IF; END $;
 
 CREATE TABLE public.areas(id text PRIMARY KEY,name text NOT NULL);
 INSERT INTO public.areas VALUES ('n1','النرجس 1'),('n2','النرجس 2');
@@ -56,7 +60,7 @@ CREATE TABLE public.offers(
  title text NOT NULL,description text NOT NULL,price numeric(12,2) NOT NULL,old_price numeric(12,2),
  starts_at timestamptz NOT NULL,ends_at timestamptz,until_sold_out boolean NOT NULL DEFAULT false,
  status text NOT NULL DEFAULT 'approved',merchant_deleted_at timestamptz,
- merchant_enabled boolean NOT NULL DEFAULT true,review_revision bigint NOT NULL DEFAULT 1
+ merchant_enabled boolean NOT NULL DEFAULT true,review_reason text,review_revision bigint NOT NULL DEFAULT 1
 );
 CREATE TABLE public.entity_photos(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),business_id uuid,post_id uuid,
