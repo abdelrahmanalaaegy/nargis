@@ -297,7 +297,7 @@ begin
 end
 $labels$;
 
-create or replace function public.admin_content_review_feed_v1(p_limit integer default 50)
+create or replace function public.admin_content_review_feed_v1(p_limit integer default 25,p_offset integer default 0)
 returns jsonb
 language plpgsql
 stable
@@ -346,7 +346,7 @@ begin
       and exists(select 1 from public.businesses b where b.id=r.business_id and b.deleted_at is null and b.status<>'suspended')
       and (r.entity_type<>'offer' or exists(select 1 from public.offers o where o.id=r.entity_id and o.merchant_deleted_at is null and o.status<>'suspended'))
     order by r.submitted_at desc,r.id
-    limit greatest(1,least(coalesce(p_limit,25),25))
+    limit greatest(1,least(coalesce(p_limit,25),25)) offset greatest(0,coalesce(p_offset,0))
   ) q;
   return v_rows;
 end
@@ -614,7 +614,7 @@ $function$;
 
 revoke all on function nargis_private.content_review_business_labels_v1(uuid,jsonb) from public,anon,authenticated;
 revoke all on function public.merchant_submit_content_review_v1(text,uuid,jsonb,jsonb,text,bigint) from public,anon,authenticated;
-revoke all on function public.admin_content_review_feed_v1(integer) from public,anon,authenticated;
+revoke all on function public.admin_content_review_feed_v1(integer,integer) from public,anon,authenticated;
 revoke all on function public.merchant_content_review_feed_v1() from public,anon,authenticated;
 revoke all on function public.admin_decide_content_review_v1(uuid,text,text,bigint) from public,anon,authenticated;
 revoke all on function public.merchant_create_business_review_v1(jsonb,jsonb,text) from public,anon,authenticated;
