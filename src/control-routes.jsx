@@ -6,6 +6,7 @@ import {useRoleHomeFeed} from './role-home-feed.jsx';
 export function createControlRoutes(shared) {
   const {applications,referenceArt,Icon,ContentSkeleton,LazyRoute}=shared;
 const controlLinks=[
+  ['#content-reviews-admin','مراجعة المحتوى الموحدة','clipboard-check',['businesses']],
   ['#moderate/businesses/pending/0','الأنشطة','shop',['businesses']],
   ['#moderate/catalog_items/all/0','المنتجات والمنيو','package',['catalog_items']],
   ['#moderate/offers/all/0','العروض','tag',['offers']],
@@ -22,6 +23,7 @@ const controlLinks=[
   let homePromise;
   const loadHome=()=>homePromise ||= import('./control-home-workspace.jsx').then(m=>m.createControlHome({useRoleHomeFeed,applications,referenceArt,Icon,ContentSkeleton,controlLinks}));
   const ControlHome=React.lazy(()=>loadHome().then(Component=>({default:Component})));
+  const AdminContentReview=React.lazy(()=>import('./content-review-workspace.jsx').then(m=>({default:m.AdminContentReview})));
   const AdminSections=React.lazy(()=>import('./admin-sections.jsx'));
   const AdminImportantPlaces=React.lazy(()=>import('./important-places.jsx').then(m=>({default:m.AdminImportantPlaces})));
   const BusinessRecommendationsAdmin=React.lazy(()=>import('./business-recommendations-admin.jsx'));
