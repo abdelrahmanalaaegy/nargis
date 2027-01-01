@@ -121,7 +121,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
 
   const submit=async e=>{
     e.preventDefault();
-    if(saving||partialSaved)return;
+    if(saving)return;
     const allErrors=[1,2,3,4].reduce((all,stepNumber)=>({...all,...collectStepErrors(stepNumber)}),{});
     setErrors(allErrors);
     for(let stepNumber=1;stepNumber<=4;stepNumber++){const stepErrors=collectStepErrors(stepNumber);if(Object.keys(stepErrors).length){focusValidationError(stepErrors);return;}}
