@@ -9,6 +9,7 @@ function reportTargetLink17(r,names){const keys={business_id:'businesses',post_i
 
 const moderationTables={
  businesses:{label:'الأنشطة',key:'id',fields:'id,name,description,status,created_at,public_location,hours_text,service_mode,public_phone,area_id,category_id,business_subcategories(name)'},
+ catalog_items:{label:'المنتجات والخدمات',key:'id',fields:'id,business_id,name,description,status,created_at,kind,price,available'},
  offers:{label:'العروض',key:'id',fields:'id,business_id,title,description,status,created_at,price,old_price,starts_at,ends_at,merchant_enabled,merchant_deleted_at,until_sold_out'},
  community_posts:{label:'المنشورات',key:'id',fields:'id,title,description,status,closed,created_at,kind,area_id,price,source,contact_phone,expires_at'},
  request_replies:{label:'الردود',key:'id',fields:'id,post_id,business_id,message,status,created_at,price'},
