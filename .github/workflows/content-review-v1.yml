@@ -57,7 +57,11 @@ jobs:
       - run: npm ci
       - name: Run complete Node test suite
         run: npm test
-      - name: Build Resident, Business, and Admin
+      - name: Build Resident, Business, and Admin (non-deployable CI configuration)
+        env:
+          NARGIS_PHONE_STAGING: '1'
+          NARGIS_PHONE_STAGING_URL: 'https://tvjghotcgsdzafnkeudn.supabase.co'
+          NARGIS_PHONE_STAGING_KEY: 'sb_publishable_ci_build_only_placeholder_000000000000'
         run: npm run build
 
   isolated-postgres-17:
