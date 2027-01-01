@@ -84,3 +84,9 @@ test('a transient photo request error keeps an already visible activity cover',a
  assert.equal(value.photoCover,'data:image/png;base64,old');
  assert.equal(value.photoState,'ready');
 });
+
+test('activity detail cache is isolated across auth and demo changes',()=>{
+ const source=fs.readFileSync('src/resident-store-workspace.jsx','utf8');
+ assert.match(source,/nargis-auth-changed',\(\)=>\{residentStoreCoverCache\.clear\(\);residentStoreAggregateCache\.clear\(\);\}/);
+ assert.match(source,/nargis-demo-change',\(\)=>\{residentStoreCoverCache\.clear\(\);residentStoreAggregateCache\.clear\(\);\}/);
+});
