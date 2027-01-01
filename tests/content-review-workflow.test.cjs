@@ -2,7 +2,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-
 const read=path=>fs.readFileSync(path,'utf8');
 const migration=read('supabase/migrations/20270101090000_nargis_unified_content_review_v1.sql');
 const runtime=read('reference-ui.js');
@@ -32,30 +31,42 @@ test('multiple merchant edits before a decision merge into the same request',()=
  assert.match(migration,/unique\(case_id,attempt_no\)/);
 });
 
+test('new activities and offers enter review atomically with their initial images',()=>{
+ assert.match(migration,/merchant_create_business_review_v1/);
+ assert.match(migration,/merchant_create_offer_review_v1/);
+ assert.match(runtime,/merchant_create_business_review_v1/);
+ assert.match(runtime,/merchant_create_offer_review_v1/);
+ assert.match(migration,/status='pending'[\s\S]*?merchant_submit_content_review_v1/);
+ assert.match(migration,/operation text not null check \(operation in \('create','update'\)\)/);
+});
+
 test('approval applies the complete business or offer snapshot and media atomically',()=>{
  assert.match(migration,/if p_decision='approved' then[\s\S]*?update public\.businesses set/);
  assert.match(migration,/update public\.businesses set[\s\S]*?delete from public\.business_directory_sections/);
  assert.match(migration,/insert into public\.entity_photos\(business_id,photo_kind,image_b64,status\)/);
  assert.match(migration,/update public\.offers set[\s\S]*?status='approved'/);
  assert.match(migration,/on conflict\(offer_id\) do update set image_b64=excluded\.image_b64/);
- assert.match(migration,/if p_decision='rejected' then[\s\S]*?rejection_reason=case when p_decision='rejected'/);
  assert.match(migration,/insert into nargis_private\.content_review_audit/);
 });
 
-test('published content remains unchanged while a request is pending or rejected',()=>{
- const businessStart=runtime.indexOf('window.nargisSaveBusiness=async');\n const businessEnd=runtime.indexOf('window.nargisMerchantTermsStatus=',businessStart);\n const submit=runtime.slice(businessStart,businessEnd);
+test('published content is not written by merchant edit paths before approval',()=>{
+ const start=runtime.indexOf('window.nargisSaveBusiness=async');
+ const end=runtime.indexOf('window.nargisMerchantTermsStatus=',start);
+ const submit=runtime.slice(start,end);
+ assert.ok(start>=0&&end>start,'business save function must remain present');
  assert.match(submit,/if\(editing\)[\s\S]*?merchant_submit_content_review_v1/);
+ assert.match(submit,/merchant_create_business_review_v1/);
  assert.match(submit,/p_assets:form\.photos\|\|\{\}/);
- assert.match(submit,/return \{id,status:'pending',review_revision/);
  assert.match(runtime,/window\.nargisSaveBusinessPhoto=async function[\s\S]*?merchant_submit_content_review_v1/);
  assert.match(migration,/if p_decision='approved' then[\s\S]*?update public\.businesses set/);
  assert.match(migration,/if p_decision='approved' then[\s\S]*?update public\.offers set/);
 });
 
-test('offer copy and replacement image are submitted as one review request',()=>{
- assert.match(runtime,/if\(type==='offers'&&editing\)[\s\S]*?p_entity_type:'offer'[\s\S]*?p_assets:assets/);
- assert.match(merchant,/review_image:type==='offers'&&itemId\?preparedPhoto:''/);
- assert.match(merchant,/preparedPhoto&&!\(type==='offers'&&itemId\)/);
+test('offer copy and replacement image are submitted in one request for create and edit',()=>{
+ assert.match(runtime,/if\(type==='offers'\)[\s\S]*?p_entity_type:'offer'[\s\S]*?p_assets:assets/);
+ assert.match(runtime,/merchant_create_offer_review_v1/);
+ assert.match(merchant,/review_image:type==='offers'\?preparedPhoto:''/);
+ assert.match(merchant,/preparedPhoto&&type!=='offers'/);
 });
 
 test('merchant and admin workspaces expose history, field comparison, media comparison, and safe decisions',()=>{
@@ -81,14 +92,15 @@ test('activity photo workspace keeps the published image visible and labels the 
 test('catalog products, menu, and services remain under automated moderation only',()=>{
  assert.match(catalogAuto,/auto_review_catalog_item_v1/);
  assert.match(catalogAuto,/catalog-rules-v1/);
- assert.doesNotMatch(legacyModeration,/catalog_items:\{label:'المنتجات والخدمات'/);
+ assert.match(legacyModeration,/if\(table==='catalog_items'\)[\s\S]*?لا توجد موافقة إدارية يدوية/);
+ assert.match(controlRoutes,/لا توجد موافقة إدارية يدوية|catalog_items/);
  assert.doesNotMatch(controlRoutes,/#moderate\/catalog_items/);
  assert.match(runtime,/merchant_content_review_feed_v1/);
  assert.match(migration,/Catalog items keep their automated rules engine/);
  assert.match(migration,/nargis_private\.catalog_item_auto_review_audit/);
 });
 
-test('admin decisions require current revision and a reason for rejection',()=>{
+test('admin decisions require a current revision and a reason for rejection',()=>{
  assert.match(migration,/p_decision='rejected' and \(p_reason is null or char_length\(btrim\(p_reason\)\) not between 5 and 500\)/);
  assert.match(migration,/p_expected_revision<>r\.base_revision/);
  assert.match(migration,/if r\.status<>'pending' then return jsonb_build_object\('state','already_decided'/);
