@@ -258,14 +258,14 @@ function listingPhotoKeyV5(kind){return kind==='product'?'catalog_id':kind==='of
 window.nargisListingPhotoV5=async function(kind,id,owner=false,{signal,forceRefresh=false}={}){
  const key=listingPhotoKeyV5(kind);if(!key||!validId(id)||demoOn())return null;
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
- const params={select:'id,image_b64,status,review_revision',[key]:'eq.'+id,limit:'1'};
+ const params={select:owner?'id,image_b64,status,review_revision,review_reason':'id,image_b64,status,review_revision',[key]:'eq.'+id,limit:'1'};
  if(!owner)params.status='eq.approved';
  const [row]=await api.rest('listing_photos_v5',params,{signal,forceRefresh});
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  if(!row)return null;
  const src=photoDataURL(row.image_b64);
  if(!src)throw Error('Invalid listing photo data');
- return {id:row.id,src,status:row.status,revision:row.review_revision};
+ return {id:row.id,src,status:row.status,revision:row.review_revision,review_reason:row.review_reason||''};
 };
 window.nargisPrepareListingPhotoV5=async file=>photoDataURL(await compressPhoto(file));
 window.nargisSaveListingPhotoV5=async function(kind,id,src){

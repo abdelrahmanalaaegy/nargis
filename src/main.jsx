@@ -15,6 +15,7 @@ import './vibrant-v2.css';
 
 import './visual-lock.css';
 import './visual-lock-inner.css';
+if(document.body.dataset.appRole==='control')import('./review-snapshot.css');
 
 import {installNavigation,restoreNavigationPosition} from './navigation-core.jsx';
 import './smart-navigation.css';
