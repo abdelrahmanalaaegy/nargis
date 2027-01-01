@@ -47,7 +47,8 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
   const editParts=routeHash.slice(1).split('/');
   const focusField=editParts[2]||'';
-  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const submissionId=(()=>{try{return routeHash.startsWith('#edit-submission/')?(decodeURIComponent(editParts[1]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(editParts[1]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{},mallOptions:[]});
   const [mallSuggestion,setMallSuggestion]=useState('');
@@ -68,10 +69,10 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
-    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,public_phone:data.business.public_phone||window.nargisMerchantContactPhone||'',contact_consent:data.business.contact_consent===true,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
+    window.nargisBusinessFormData(editId,{signal:controller.signal,submissionId}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,public_phone:data.business.public_phone||window.nargisMerchantContactPhone||'',contact_consent:data.business.contact_consent===true,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
-  },[active,ready,editId,attempt]);
+  },[active,ready,editId,submissionId,attempt]);
   useEffect(()=>{if(state!=='ready'||!focusField||!['name','category_id','subcategory_id','description','public_location','hours_text','service_mode','public_phone','image'].includes(focusField))return;if(focusField==='image'){const details=formRef.current?.querySelector('.business-optional-details');if(details)details.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=formRef.current?.querySelector('[data-review-photo="cover"]');target?.focus();target?.scrollIntoView({block:'center',behavior:'smooth'});}));return;}const target=formRef.current?.querySelector('[name="'+focusField+'"]');if(target){const details=target.closest('details:not([open])');if(details)details.open=true;target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,focusField]);
   const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{Cc}]+/gu,'').toLowerCase();
   useEffect(()=>{
@@ -131,7 +132,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     for(let stepNumber=1;stepNumber<=4;stepNumber++){const stepErrors=collectStepErrors(stepNumber);if(Object.keys(stepErrors).length){focusValidationError(stepErrors);return;}}
     setSaving(true);setNotice('');
     try{
-      const photos={};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){
+      const photos={...(form.moderation_photos||{})};for(const kind of ['cover','card'])if(photoFiles[kind])photos[kind]=await encodeActivityPhoto(photoFiles[kind],kind);const saved=await window.nargisSaveBusiness(editId,{...form,original_name:originalName,compliance_issues:nameIssue,photos});if(location.hash===routeHash){
         window.nargisSuccessV51?.(saved?.status==='approved'?'تم حفظ النشاط ونشر التعديلات':'تم حفظ النشاط. تابع حالته');
         setNotice('تم حفظ النشاط. تابع حالة النشر من أنشطتي.');
         location.hash='#mine';
@@ -155,7 +156,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   };
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
-    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>{form.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {form.review_reason}</p>:null}
+    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'أي تعديل على بيانات النشاط أو صوره يُرسل للمراجعة قبل نشره.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>{form.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {form.review_reason}</p>:null}
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
     
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}

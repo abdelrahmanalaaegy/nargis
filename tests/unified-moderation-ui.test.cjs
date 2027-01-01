@@ -46,7 +46,7 @@ test('admin queue loads submission history and makes one atomic approve or rejec
  assert.match(admin,/سبب الرفض \(إلزامي عند الرفض\)/);
  assert.match(admin,/اعتماد البيانات والصور معًا/);
  assert.match(admin,/رفض الطلب بالكامل/);
- assert.match(admin,/history=rows\.filter\(x=>x\.group_id===row\.group_id\)/);
+ assert.match(admin,/loadHistory=async row/);
  assert.match(routes,/#unified-moderation/);
  assert.doesNotMatch(routes,/#moderate\/(?:catalog_items|offers)\/all\/0/);
 });
@@ -56,4 +56,37 @@ test('submission approval applies business mall fields atomically and retains pu
  assert.match(migration,/mall_place_id=case when s\.proposed_data \? 'mall_place_id'/);
  assert.match(migration,/moderation_current_data_snapshot_v1\(s\.entity_type,s\.entity_id\) is distinct from s\.previous_data/);
  assert.match(migration,/moderation_current_photo_snapshot_v1\(s\.entity_type,s\.entity_id\) is distinct from s\.previous_photos/);
+});
+
+test('merchant can track and resubmit rejected submissions while preserving the original group',()=>{
+ assert.match(runtime,/moderation_submissions_v1'.*status:'in\.\(pending,rejected\)'/s);
+ assert.match(runtime,/window\.nargisMerchantSubmissionData=async function/);
+ assert.match(runtime,/window\.nargisResubmitModerationV1=async function/);
+ assert.match(runtime,/p_group_id:groupId\|\|null/);
+ assert.match(merchant,/submissionId/);
+ assert.match(merchant,/moderation_group_id/);
+ assert.match(routes,/#edit-submission\//);
+ assert.match(routes,/#submission\//);
+});
+test('admin queue filters pending rows, paginates, and loads group history on demand',()=>{
+ const queue=block(runtime,'window.nargisAdminModerationQueueV1=async function','window.nargisAdminModerationHistoryV1');
+ assert.match(queue,/status:'eq\.pending'/);
+ assert.match(queue,/limit:'50'/);
+ assert.match(queue,/offset:String\(safeOffset\)/);
+ assert.match(runtime,/window\.nargisAdminModerationHistoryV1=async function/);
+ assert.match(admin,/loadHistory=async row/);
+ assert.match(admin,/load\(page\+1\)/);
+});
+test('all unified moderation SECURITY DEFINER write functions require active sessions',()=>{
+ for(const [schema,name] of [['nargis_private.','apply_moderation_submission_v1'],['public.','submit_moderation_submission_v1'],['public.','decide_moderation_submission_v1']]){
+  const start=migration.indexOf('FUNCTION '+schema+name);
+  assert.ok(start>=0,name+' definition must exist');
+  const body=migration.slice(start,migration.indexOf('$function$;',start)+11);
+  assert.ok(body.indexOf('perform nargis_private.require_active_session();')>body.indexOf('begin'),name+' must guard before work');
+ }
+ const fixture=fs.readFileSync('tests/sql/unified-moderation-v1-fixture.sql','utf8');
+ const assertions=fs.readFileSync('tests/sql/unified-moderation-v1-assertions.sql','utf8');
+ assert.match(fixture,/create or replace function nargis_private\.require_active_session/);
+ assert.match(assertions,/revoked owner session unexpectedly submitted content/);
+ assert.match(assertions,/revoked admin session unexpectedly executed/);
 });

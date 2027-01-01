@@ -307,6 +307,53 @@ begin
 end
 $stale_revision$;
 
+do $active_session_guards$
+declare
+  v_owner constant uuid:='00000000-0000-0000-0000-000000000001';
+  v_admin constant uuid:='00000000-0000-0000-0000-000000000002';
+  v_result jsonb;
+  v_submission uuid;
+  v_failed boolean;
+begin
+  perform set_config('request.jwt.claim.sub',v_owner::text,true);
+  update nargis_private.test_active_sessions set active=false where user_id=v_owner;
+  v_failed:=false;
+  begin
+    perform public.submit_moderation_submission_v1('businesses',null,null,null,
+      jsonb_build_object('name','Session Guard Shop','description','A complete proposed activity description.','category_id','shops','area_id','n1','public_phone','01012345678','contact_consent',true,'service_mode','contact','subcategory_id',null),
+      '{}'::jsonb);
+  exception when insufficient_privilege then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'revoked owner session unexpectedly submitted content'; end if;
+  update nargis_private.test_active_sessions set active=true where user_id=v_owner;
+
+  v_result:=public.submit_moderation_submission_v1('businesses',null,null,null,
+    jsonb_build_object('name','Session Guard Shop','description','A complete proposed activity description.','category_id','shops','area_id','n1','public_phone','01012345678','contact_consent',true,'service_mode','contact','subcategory_id',null),
+    '{}'::jsonb);
+  v_submission:=(v_result->>'submission_id')::uuid;
+  if v_submission is null or v_result->>'status'<>'pending' then raise exception 'active owner session could not create a test submission'; end if;
+
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  update nargis_private.test_active_sessions set active=false where user_id=v_admin;
+  foreach v_result in array array[jsonb_build_object('decision','approve'),jsonb_build_object('decision','reject')] loop
+    v_failed:=false;
+    begin
+      perform public.decide_moderation_submission_v1(v_submission,v_result->>'decision',case when v_result->>'decision'='reject' then 'سبب اختبار رفض الجلسة.' else null end);
+    exception when insufficient_privilege then v_failed:=true;
+    end;
+    if not v_failed then raise exception 'revoked admin session unexpectedly executed %',v_result->>'decision'; end if;
+  end loop;
+  v_failed:=false;
+  begin
+    perform nargis_private.apply_moderation_submission_v1(v_submission,false);
+  exception when insufficient_privilege then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'revoked session unexpectedly called internal apply function'; end if;
+  update nargis_private.test_active_sessions set active=true where user_id=v_admin;
+  perform public.decide_moderation_submission_v1(v_submission,'reject','سبب اختبار بعد استعادة الجلسة.');
+end
+$active_session_guards$;
+
 -- The tables are owner/admin readable only; authenticated clients cannot write around the RPCs.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);

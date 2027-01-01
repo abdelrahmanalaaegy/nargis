@@ -371,13 +371,16 @@ window.nargisFavoriteBusinessIds=async function(ids,{signal}={}) {
 window.nargisRoleHomeFeed=async function(role,{signal}={}){
  const user=await api.sessionUser({timeoutMs:10000,diagnosticScope:role==='control'?'admin-review':'role-home'});if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}if(!user)return {state:'signed-out'};
  if(role==='business'){
-  const [profile,rows]=await Promise.all([
+  const [profile,rows,submissionRows]=await Promise.all([
    api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{timeoutMs:10000,signal}),
-   api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal})
+   api.rest('businesses',{select:'id,name,status,category_id,area_id,paused,deleted_at',owner_id:'eq.'+user.id,order:'created_at.asc,id.asc',limit:'100'},{timeoutMs:10000,signal}),
+   api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,status,proposed_data,rejection_reason,submitted_at',owner_id:'eq.'+user.id,status:'in.(pending,rejected)',order:'submitted_at.desc,id.desc',limit:'100'},{timeoutMs:10000,signal})
   ]);
   if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
   if(signal?.aborted){const e=new Error('Request cancelled');e.name='AbortError';e.code='NARGIS_ABORTED';throw e;}
-  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null}))};
+  const latestByGroup=new Map();for(const row of submissionRows||[])if(row.group_id&&!latestByGroup.has(row.group_id))latestByGroup.set(row.group_id,row);
+  const submissions=[...latestByGroup.values()].map(row=>({id:String(row.id),groupId:String(row.group_id),attemptNo:Number(row.attempt_no)||1,entityType:String(row.entity_type),entityId:row.entity_id||null,businessId:row.business_id||null,status:String(row.status),title:String(row.proposed_data?.name||row.proposed_data?.title||'طلب جديد'),rejectionReason:String(row.rejection_reason||''),submittedAt:row.submitted_at}));
+  return {state:'ready',businesses:rows.map(row=>({id:String(row.id),name:String(row.name||''),status:String(row.status||''),paused:!!row.paused,area:areaName(row.area_id),category:catName(row.category_id),deletedAt:row.deleted_at||null})),submissions};
  }
  const rows=await api.rpc('admin_queue_counts',{}, {timeoutMs:5000,diagnosticScope:'admin-review',signal});if(!Array.isArray(rows)||!rows.length)return {state:'unauthorized'};const queue=Object.fromEntries((rows||[]).map(row=>[String(row.entity_type),Math.max(0,Number(row.total)||0)]));const total=Object.values(queue).reduce((sum,count)=>sum+count,0);
  return {state:'ready',queue,total};
@@ -714,7 +717,8 @@ function normalizeBusinessSocialLinks(value){
  if(whatsappPhone){if(!/^01[0125][0-9]{8}$/.test(whatsappPhone))throw Error('أدخل رقم واتساب مصري صحيحًا.');result.whatsapp_phone=whatsappPhone;}
  return result;
 }
-window.nargisBusinessFormData=async function(id='',{signal}={}){
+function ensureBusinessFormActive(signal){if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});}
+window.nargisBusinessFormData=async function(id='',{signal,submissionId=''}={}){
  const user=await api.user();if(!user)return {state:'signed-out'};if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const [profile,references,mallOptions]=await Promise.all([
   api.rest('profiles',{select:'display_name,contact_phone,area_id,building_number',id:'eq.'+user.id,limit:'1'},{signal}),
@@ -722,11 +726,14 @@ window.nargisBusinessFormData=async function(id='',{signal}={}){
   api.rpc('mall_directory_options_v1',{}, {signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return [];})
  ]);
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!profileComplete02(profile[0],'business'))return {state:'profile-required'};
+ let moderationSubmission=null;
+ if(submissionId){if(!validId(submissionId))return {state:'error'};const submissions=await api.rest('moderation_submissions_v1',{select:'id,group_id,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,rejection_reason',id:'eq.'+submissionId,owner_id:'eq.'+user.id,limit:'1'},{signal});ensureBusinessFormActive(signal);moderationSubmission=submissions[0];if(!moderationSubmission||moderationSubmission.entity_type!=='businesses'||moderationSubmission.status!=='rejected')return {state:'unavailable'};}
  const allowed=new Set(['shops','grocery','food','beauty','services','home_services','homebiz','delivery','health','education','games','car_services']);
  const {directorySections,categoryRows,specialties,directoryMap}=references;
  const activeIds=new Set(directorySections.map(x=>x.id)),businessTypes=categoryRows.filter(row=>allowed.has(row.id)&&activeIds.has(row.id)).map(row=>[row.id,row.name]),modes={...serviceModes12};
  let business={name:'',category_id:'shops',subcategory_id:'',area_id:region.value==='n2'?'n2':'n1',description:'',public_location:'',hours_text:'',service_mode:'contact',public_phone:String(profile[0]?.contact_phone||''),social_links:{facebook:'',instagram:'',tiktok:'',youtube:'',website:'',whatsapp_group:'',whatsapp_phone:''},contact_consent:false,directory_section_ids:['shops'],mall_place_id:null};
  if(id){if(!validId(id))return {state:'error'};const rows=await api.rest('businesses',{select:'id,name,category_id,subcategory_id,area_id,description,public_location,hours_text,service_mode,public_phone,social_links,mall_place_id,status,review_reason,deleted_at',id:'eq.'+id,owner_id:'eq.'+user.id,limit:'1'},{signal});if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});if(!rows.length||rows[0].status==='suspended'||rows[0].deleted_at)return {state:'error'};business={...business,...rows[0],contact_consent:true};const [memberships,complianceRows,photoRows]=await Promise.all([api.rpc('get_business_directory_sections',{p_business_id:id},{signal}),api.rpc('get_my_business_compliance_v1',{}, {signal}).catch(error=>{if(signal?.aborted||error?.name==='AbortError'||error?.code==='NARGIS_ABORTED')throw error;return []; }),api.rest('entity_photos',{select:'photo_kind,image_b64,status,created_at',business_id:'eq.'+id,photo_kind:'in.(card,cover)',status:'eq.approved',order:'created_at.desc,id.desc',limit:'10'},{signal})]);if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});business.directory_section_ids=(memberships||[]).map(row=>row.section_id).filter(sectionId=>activeIds.has(sectionId));const compliance=(Array.isArray(complianceRows)?complianceRows:[]).find(row=>String(row.business_id)===String(id));business.complianceIssues=Array.isArray(compliance?.issue_codes)?compliance.issue_codes:[];business.activity_photos={};for(const photo of photoRows||[]){if(['card','cover'].includes(photo.photo_kind)&&!business.activity_photos[photo.photo_kind]){const src=photoDataURL(photo.image_b64);if(src)business.activity_photos[photo.photo_kind]={src};}}if(business.complianceIssues.includes('category_inactive')){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];business.subcategory_id='';}else if(business.complianceIssues.includes('specialty_missing_or_inactive'))business.subcategory_id='';}
+ else if(moderationSubmission){business={...business,...moderationSubmission.proposed_data,contact_consent:true,moderation_group_id:moderationSubmission.group_id,moderation_photos:moderationSubmission.proposed_photos||{},review_reason:moderationSubmission.rejection_reason||''};business.activity_photos={};for(const [kind,value] of Object.entries(business.moderation_photos||{})){if(['cover','card'].includes(kind)){const src=photoDataURL(value);if(src)business.activity_photos[kind]={src};}}}
  else{const draft=storage.get('nargis-preview-draft',{});if(draft&&typeof draft==='object')business={...business,name:typeof draft.name==='string'?draft.name.slice(0,40):'',description:typeof draft.description==='string'?draft.description.slice(0,500):'',category_id:allowed.has(draft.category_id)?draft.category_id:'shops',area_id:['n1','n2'].includes(draft.area_id)?draft.area_id:business.area_id};}
  if(!id&&!businessTypes.some(row=>row[0]===business.category_id)){business.category_id=businessTypes[0]?.[0]||'';business.directory_section_ids=business.category_id?[business.category_id]:[];}
  if(id&&business.category_id&&!businessTypes.some(row=>row[0]===business.category_id))businessTypes.push([business.category_id,catName(business.category_id)]);
@@ -772,8 +779,8 @@ window.nargisSaveBusiness=async function(id,form){
  const activeIds=new Set(activeSections.map(x=>x.id));
  payload.directory_section_ids=[...new Set([payload.category_id,...mappedSections.map(x=>x.section_id)])].filter(x=>activeIds.has(x)).slice(0,3);
  const photos={};for(const kind of ['cover','card'])if(form.photos?.[kind])photos[kind]=form.photos[kind];
- const result=await window.nargisSubmitModerationV1('businesses',id||null,id||null,payload,photos);
- if(!editing){try{storage.set('nargis-preview-draft',{});}catch{}}
+ const result=await window.nargisSubmitModerationV1('businesses',id||null,id||null,payload,{...(form.moderation_photos||{}),...photos},form.moderation_group_id||null);
+ if(!editing&&!form.moderation_group_id){try{storage.set('nargis-preview-draft',{});}catch{}}
  return {...result,status:result.status,review_status:result.status};
 };
 
@@ -899,7 +906,24 @@ window.nargisDeleteBusinessPermanentlyV1=async function({businessId,confirmation
 };
 
 // Smart navigation and bounded advertising; all writes remain subject to database RLS.
-window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,proposedData,photos={}) {
+window.nargisMerchantSubmissionData=async function(submissionId,{signal}={}){
+ if(!validId(submissionId))return {state:'unavailable'};
+ const user=await api.user();if(!user)return {state:'signed-out'};
+ const rows=await api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,rejection_reason,submitted_at',id:'eq.'+submissionId,owner_id:'eq.'+user.id,limit:'1'},{signal,forceRefresh:true});
+ if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
+ if(!rows.length)return {state:'unavailable'};
+ const row=rows[0];
+ const history=await api.rest('moderation_submissions_v1',{select:'id,attempt_no,status,rejection_reason,submitted_at,decided_at',group_id:'eq.'+row.group_id,owner_id:'eq.'+user.id,order:'attempt_no.asc',limit:'100'},{signal,forceRefresh:true});
+ return {state:'ready',row,history:Array.isArray(history)?history:[]};
+};
+window.nargisResubmitModerationV1=async function(submissionId,proposedData,photos={}){
+ if(!validId(submissionId))throw Error('طلب المراجعة غير صالح.');
+ const user=await api.user();if(!user)throw Error('سجّل الدخول قبل إعادة الإرسال.');
+ const rows=await api.rest('moderation_submissions_v1',{select:'id,group_id,entity_type,entity_id,business_id,status,owner_id',id:'eq.'+submissionId,owner_id:'eq.'+user.id,status:'eq.rejected',limit:'1'},{forceRefresh:true});
+ const row=rows[0];if(!row)throw Error('يمكن تعديل الطلب بعد رفضه فقط. حدّث الصفحة وتأكد من حالته.');
+ return window.nargisSubmitModerationV1(row.entity_type,row.entity_id,row.business_id,proposedData,photos,row.group_id);
+};
+window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,proposedData,photos={},groupId=null) {
  if(demoOn()||!api.hasSession())throw Error('سجّل الدخول قبل إرسال التعديلات.');
  const user=await api.user();if(!user)throw Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
  const normalized={};
@@ -910,7 +934,7 @@ window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,pr
   normalized[kind]=raw;
  }
  const raw=await api.rpc('submit_moderation_submission_v1',{
-  p_entity_type:entityType,p_entity_id:entityId||null,p_business_id:businessId||null,p_group_id:null,
+  p_entity_type:entityType,p_entity_id:entityId||null,p_business_id:businessId||null,p_group_id:groupId||null,
   p_proposed_data:proposedData,p_proposed_photos:normalized
  },{timeoutMs:20000,diagnosticScope:'unified-moderation-submit'});
  const result=Array.isArray(raw)?raw[0]:raw;
@@ -918,17 +942,23 @@ window.nargisSubmitModerationV1=async function(entityType,entityId,businessId,pr
  if(result.status==='approved')window.dispatchEvent(new Event('nargis-data-cache-invalidated'));
  return {...result,id:result.entity_id||null};
 };
-window.nargisAdminModerationQueueV1=async function({signal}={}) {
+window.nargisAdminModerationQueueV1=async function({signal,offset=0}={}) {
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
  const user=await api.user();if(!user)return {state:'signed-out'};
  const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
  if(!admins.length)return {state:'unauthorized'};
- const rows=await api.rest('moderation_submissions_v1',{
-  select:'id,group_id,attempt_no,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,previous_data,previous_photos,auto_review_status,auto_review_reason,rejection_reason,submitted_at,decided_at,decided_by',
-  order:'submitted_at.asc,id.asc',limit:'300'
- },{signal,forceRefresh:true});
+ const safeOffset=Number.isSafeInteger(Number(offset))?Math.max(0,Math.min(100000,Number(offset))):0;
+ const rows=await api.rest('moderation_submissions_v1',{select:'id,group_id,attempt_no,entity_type,entity_id,business_id,owner_id,status,proposed_data,proposed_photos,previous_data,previous_photos,auto_review_status,auto_review_reason,rejection_reason,submitted_at,decided_at,decided_by',status:'eq.pending',order:'submitted_at.asc,id.asc',limit:'50',offset:String(safeOffset)},{signal,forceRefresh:true});
  if(signal?.aborted)throw Object.assign(new Error('Request cancelled'),{name:'AbortError',code:'NARGIS_ABORTED'});
- return {state:'ready',rows:Array.isArray(rows)?rows:[]};
+ return {state:'ready',rows:Array.isArray(rows)?rows:[],hasMore:Array.isArray(rows)&&rows.length===50,offset:safeOffset};
+};
+window.nargisAdminModerationHistoryV1=async function(groupId,{signal}={}){
+ if(!validId(groupId))throw Error('سجل المحاولات غير صالح.');
+ const user=await api.user();if(!user)return {state:'signed-out'};
+ const admins=await api.rest('admin_members',{select:'user_id',user_id:'eq.'+user.id,limit:'1'},{signal});
+ if(!admins.length)return {state:'unauthorized'};
+ const rows=await api.rest('moderation_submissions_v1',{select:'id,attempt_no,status,rejection_reason,submitted_at,decided_at,decided_by',group_id:'eq.'+groupId,order:'attempt_no.asc',limit:'100'},{signal,forceRefresh:true});
+ return Array.isArray(rows)?rows:[];
 };
 window.nargisDecideModerationV1=async function(submissionId,decision,rejectionReason='') {
  if(!validId(submissionId)||!['approve','reject'].includes(decision))throw Error('قرار المراجعة غير صالح.');

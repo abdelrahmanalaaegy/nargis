@@ -277,6 +277,7 @@ declare
   v_status text;
   v_until boolean;
 begin
+  perform nargis_private.require_active_session();
   select * into s from public.moderation_submissions_v1 where id=p_submission_id for update;
   if not found or s.status<>'pending' then
     raise exception 'submission is not pending' using errcode='55000';
@@ -510,6 +511,7 @@ declare
   v_key text;
   v_value jsonb;
 begin
+  perform nargis_private.require_active_session();
   if v_owner is null then raise exception 'authentication required' using errcode='42501'; end if;
   if p_entity_type is null or p_entity_type not in ('businesses','catalog_items','offers')
      or p_proposed_data is null or jsonb_typeof(p_proposed_data)<>'object'
@@ -685,6 +687,7 @@ declare
   s public.moderation_submissions_v1%rowtype;
   v_entity_id uuid;
 begin
+  perform nargis_private.require_active_session();
   if (select auth.uid()) is null or not exists(
     select 1 from public.admin_members a where a.user_id=(select auth.uid())
   ) then raise exception 'admin membership required' using errcode='42501'; end if;
