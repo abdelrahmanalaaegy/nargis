@@ -39,10 +39,17 @@ async function openAt(browser, date, viewport = { width: 390, height: 844 }, acc
   }, { value: date, account, blockStorage });
   const page = await context.newPage();
   if (focusRestore) {
-    await page.route('**/tests/visual/resident-new-year-preview.html', route => route.fulfill({
-      status: 200, contentType: 'text/html',
-      body: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Focus restore test</title></head><body data-app-role="resident"><button id="focus-origin" autofocus>Previous focus</button><main class="resident-new-year-preview"><div id="root"></div></main><section id="offers-ui"><h2>العروض</h2></section><script type="module" src="./resident-new-year-preview.jsx"></script></body></html>'
-    }));
+    await page.route('**/tests/visual/resident-new-year-preview.html', async route => {
+      // Fetch Vite's transformed HTML so the React Refresh preamble remains intact.
+      const response = await route.fetch();
+      const html = await response.text();
+      const marker = '<main class="resident-new-year-preview">';
+      if (!html.includes(marker)) throw new Error('Focus-restore fixture could not find the preview main element');
+      await route.fulfill({
+        response,
+        body: html.replace(marker, '<button id="focus-origin" autofocus>Previous focus</button>' + marker)
+      });
+    });
   }
   const errors = [], externalRequests = [];
   page.on('pageerror', error => errors.push(error.message));
