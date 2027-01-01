@@ -13,6 +13,57 @@ const roles = [
 ];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function installDirectoryDiagnostics(page) {
+  await page.addInitScript(() => {
+    window.__NARGIS_TEST_DIAGNOSTICS__ = true;
+    window.__nargisDirectoryPageCalls = [];
+    let implementation;
+    Object.defineProperty(window, 'nargisDirectoryPage', {
+      configurable: true,
+      get() {
+        if (typeof implementation !== 'function') return implementation;
+        return async (...args) => {
+          const options = args[0] || {};
+          const entry = { phase: 'called', options: { q: options.q || '', cat: options.cat || '', sort: options.sort || 'auto', page: options.page || 0, area: options.area || 'all' } };
+          window.__nargisDirectoryPageCalls.push(entry);
+          try {
+            const result = await implementation.apply(window, args);
+            entry.phase = 'resolved';
+            entry.result = { demo: result?.demo ?? null, items: Array.isArray(result?.items) ? result.items.length : null, hasMore: result?.hasMore ?? null, extrasState: result?.extrasState ?? null };
+            return result;
+          } catch (error) {
+            entry.phase = 'rejected';
+            entry.error = String(error?.stack || error);
+            throw error;
+          }
+        };
+      },
+      set(value) { implementation = value; }
+    });
+  });
+}
+
+async function collectDirectoryDiagnostics(page, stage, observed, consoleErrors, pageErrors, requestFailures) {
+  const state = await page.evaluate(() => ({
+    shell: window.__nargisResidentShellDiagnostics || null,
+    role: document.body.dataset.appRole || null,
+    bodyAttributes: { booting: document.body.hasAttribute('data-booting'), reactShellReady: document.body.hasAttribute('data-react-shell-ready') },
+    hash: location.hash,
+    demoMode: localStorage.getItem('nargis-demo'),
+    region: document.querySelector('#region')?.value || null,
+    directoryPageType: typeof window.nargisDirectoryPage,
+    directoryCalls: window.__nargisDirectoryPageCalls || [],
+    directoryMounted: !!document.querySelector('.resident-directory'),
+    directoryText: (document.querySelector('.resident-directory')?.innerText || '').slice(0, 1200),
+    routeStageText: (document.querySelector('.resident-route-stage')?.innerText || '').slice(0, 600),
+    resultGridCount: document.querySelectorAll('.resident-directory .directory-result-grid').length,
+    cardCount: document.querySelectorAll('.resident-directory .resident-business-card').length,
+    discoveryResources: performance.getEntriesByType('resource').map(x => x.name).filter(x => /resident-discovery-v2|resident-directory-workspace/.test(x))
+  }));
+  return { stage, state, observedRequests: observed.slice(-50), consoleErrors: [...consoleErrors], pageErrors: [...pageErrors], requestFailures: [...requestFailures] };
+}
+
+
 function mime(file) {
   const ext = path.extname(file).toLowerCase();
   return ({
@@ -125,6 +176,11 @@ async function measureResidentJourney(browser, origin) {
     hasTouch: true
   });
   const page = await context.newPage();
+  const consoleErrors = [], pageErrors = [], requestFailures = [];
+  page.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', request => requestFailures.push({ url: request.url(), failure: request.failure()?.errorText || 'unknown' }));
+  await installDirectoryDiagnostics(page);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', {
@@ -256,9 +312,21 @@ async function measureResidentJourney(browser, origin) {
 
   try {
     await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForSelector('.resident-business-card', { timeout: 20000 });
+    try {
+      await page.waitForSelector('.resident-business-card', { timeout: 20000 });
+    } catch (error) {
+      const diagnostics = await collectDirectoryDiagnostics(page, 'performance-home-card', observed, consoleErrors, pageErrors, requestFailures);
+      process.stderr.write('PERFORMANCE RESIDENT DIAGNOSTICS ' + JSON.stringify(diagnostics) + '\\n');
+      throw error;
+    }
     await page.evaluate(() => { location.hash = '#directory-ui'; });
-    await page.waitForSelector('.resident-directory .directory-result-grid .resident-business-card', { timeout: 20000 });
+    try {
+      await page.waitForSelector('.resident-directory .directory-result-grid .resident-business-card', { timeout: 20000 });
+    } catch (error) {
+      const diagnostics = await collectDirectoryDiagnostics(page, 'performance-directory-card', observed, consoleErrors, pageErrors, requestFailures);
+      process.stderr.write('PERFORMANCE RESIDENT DIAGNOSTICS ' + JSON.stringify(diagnostics) + '\\n');
+      throw error;
+    }
     await sleep(180);
 
     const searchStartIndex = observed.length;

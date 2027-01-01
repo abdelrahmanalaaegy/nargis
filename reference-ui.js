@@ -264,7 +264,8 @@ window.nargisListingPhotoV5=async function(kind,id,owner=false,{signal,forceRefr
  if(signal?.aborted){const error=new Error('Request cancelled');error.name='AbortError';error.code='NARGIS_ABORTED';throw error;}
  if(!row)return null;
  const src=photoDataURL(row.image_b64);
- return src?{id:row.id,src,status:row.status,revision:row.review_revision}:null;
+ if(!src)throw Error('Invalid listing photo data');
+ return {id:row.id,src,status:row.status,revision:row.review_revision};
 };
 window.nargisPrepareListingPhotoV5=async file=>photoDataURL(await compressPhoto(file));
 window.nargisSaveListingPhotoV5=async function(kind,id,src){
@@ -561,7 +562,7 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
   const cursor=directoryCursorFor(cursors,source,safePage);
   if(cursor===false){rememberDirectoryCursor(cursors,source,safePage,[]);return [];}
   const p=queryParams(table,{q:table==='catalog_items'&&productIntent?'':term,area:scope,cat:safeCat,cursor});p.status='eq.approved';p['businesses.status']='eq.approved';p['businesses.paused']='eq.false';p['businesses.deleted_at']='is.null';p['businesses.mall_place_id']='is.null';p.limit='25';
-  const rows=await api.rest(table,p,{signal});rememberDirectoryCursor(cursors,source,safePage,rows);return rows;
+  const rows=await api.rest(table,p,{signal});if(!stillCurrent()||signal?.aborted)return [];rememberDirectoryCursor(cursors,source,safePage,rows);return rows;
  };
  const placesQuery=async()=>{
   if(safeCat)return [];
@@ -576,6 +577,7 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
    p.or='(updated_at.lt.'+cursor.updated_at+',and(updated_at.eq.'+cursor.updated_at+',id.gt.'+cursor.id+'))';
   }
   const rows=await api.rest('important_places',p,{public:true,signal});
+  if(!stillCurrent()||signal?.aborted)return [];
   const visible=rows.slice(0,24),last=visible[visible.length-1];
   if(rows.length>24&&last)cursors.places[safePage+1]={updated_at:last.updated_at,id:last.id};
   else cursors.places[safePage+1]=false;
@@ -587,17 +589,18 @@ window.nargisDirectoryPage=async function({q='',cat='',sort='auto',page=0,area='
   if(cursor===false)return [];
   const p={select:'id,kind,area_id,title,description,created_at',status:'eq.approved',closed:'eq.false',expires_at:'gt.'+new Date().toISOString(),...smartSearchV51(term,['title','description']),order:'created_at.desc,id.asc',limit:'25'};
   if(scope!=='all')p.area_id='eq.'+scope;if(cursor)nargisApplyCursorParams(p,cursor,'id');
-  const rows=await api.rest('community_posts',p,{signal});rememberDirectoryCursor(cursors,'posts',safePage,rows);return rows;
+  const rows=await api.rest('community_posts',p,{signal});if(!stillCurrent()||signal?.aborted)return [];rememberDirectoryCursor(cursors,'posts',safePage,rows);return rows;
  };
  const secondaryPromise=Promise.all([listingQuery('catalog_items','products'),listingQuery('offers','offers'),postQuery(),placesQuery()]).then(value=>({value}),error=>({error}));
  const shops=await shopsPromise;
  if(!stillCurrent())return null;
  rememberDirectoryCursor(cursors,'businesses',safePage,shops);
  const rankedShops=smartSearchRankV51(shops,term,['name','description']);
- const loadExtras=async()=>{
+ const loadExtras=async({signal:extraSignal}={})=>{
+  if(extraSignal?.aborted)return null;
   const settled=await secondaryPromise;
   if(settled.error)throw settled.error;
-  if(!stillCurrent()||signal?.aborted)return null;
+  if(!stillCurrent()||signal?.aborted||extraSignal?.aborted)return null;
   const [products,offers,posts,places]=settled.value;
   const rankedProducts=smartSearchRankV51(products,term,['name','description']);
   const rankedOffers=smartSearchRankV51(offers,term,['title','description']);
