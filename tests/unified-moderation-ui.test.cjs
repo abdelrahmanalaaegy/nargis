@@ -5,6 +5,7 @@ const runtime=fs.readFileSync('reference-ui.js','utf8');
 const merchant=fs.readFileSync('src/business-workspace.jsx','utf8');
 const admin=fs.readFileSync('src/unified-moderation-admin.jsx','utf8');
 const routes=fs.readFileSync('src/control-routes.jsx','utf8');
+const businessRoutes=fs.readFileSync('src/business-routes.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261231120000_nargis_unified_moderation_submissions_v1.sql','utf8');
 
 function block(source,startMarker,endMarker){
@@ -71,8 +72,8 @@ test('merchant can track and resubmit rejected submissions while preserving the 
  assert.match(runtime,/moderation_business_id:moderationSubmission\.business_id/);
  assert.match(runtime,/const targetId=id\|\|form\.moderation_entity_id/);
  assert.match(runtime,/targetBusinessId\|\|null/);
- assert.match(routes,/#edit-submission\//);
- assert.match(routes,/#submission\//);
+ assert.match(businessRoutes,/#edit-submission\//);
+ assert.match(businessRoutes,/#submission\//);
 });
 test('admin queue filters pending rows, paginates, and loads group history on demand',()=>{
  const queue=block(runtime,'window.nargisAdminModerationQueueV1=async function','window.nargisAdminModerationHistoryV1');
