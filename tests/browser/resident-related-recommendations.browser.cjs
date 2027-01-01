@@ -248,7 +248,6 @@ async function waitForServer() {
     await page.evaluate(id => { location.hash = '#store/' + id; }, storeId);
     await page.waitForFunction(() => document.querySelector('.resident-store h1')?.textContent?.includes('نشاط اختبار التوصيات'));
     await page.waitForTimeout(500);
-    process.stdout.write('MALL SCENARIO DEBUG '+JSON.stringify({mallSource,servedBusinessFixtures,businessRequests:businessRequests.slice(-4),rpcRequests:rpcRequests.slice(-5),trace:await page.evaluate(()=>window.__recommendationTestTrace||null),relatedCount:await page.locator('.resident-related-section').count()})+'\\n');
     assert.equal(await page.locator('.resident-related-section').count(), 0, 'mall-linked source activity must not show ordinary related-business recommendations');
     assert.equal(servedBusinessFixtures.at(-1)?.mallSource, true, 'mall scenario must actually load a mall-linked source fixture');
     assert.equal(rpcRequests.length, rpcCountBeforeMall, 'mall-linked source must not call the ordinary recommendations RPC; requests=' + JSON.stringify(rpcRequests));
