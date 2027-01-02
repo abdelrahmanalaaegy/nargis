@@ -25,7 +25,7 @@ grant select on public.admin_members to authenticated;
 create table public.important_places(
  id uuid primary key default gen_random_uuid(),category text not null,name text not null,description text not null default '',
  address text not null,phone text,latitude double precision,longitude double precision,
- image_data_url text,schedule jsonb not null default '[]'::jsonb,hours_text text not null default '',
+ image_data_url text,has_image boolean not null default false,schedule jsonb not null default '[]'::jsonb,hours_text text not null default '',
  is_active boolean not null default true,sort_order integer not null default 100,updated_at timestamptz not null default now()
 );
 alter table public.important_places enable row level security;
