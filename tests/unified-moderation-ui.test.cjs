@@ -15,16 +15,16 @@ function block(source,startMarker,endMarker){
 }
 
 test('business edit deep links extract only the entity id and preserve focus suffixes',()=>{
- assert.match(merchant,/routeHash\.startsWith\('#edit\\/'\)\?\(decodeURIComponent\(routeHash\.slice\(6\)\.split\('\/'\)\[0\]/);
- assert.match(merchant,/const focusField=editParts\[2\]\|\|''/);
+ assert.ok(merchant.includes("routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6).split('/')[0]||'')||'__invalid__')"));
+ assert.ok(merchant.includes("const focusField=editParts[2]||'';"));
  const idFromRoute=route=>route.startsWith('#edit/')?decodeURIComponent(route.slice(6).split('/')[0]||''):'';
+ const focusFromRoute=route=>route.slice(1).split('/')[2]||'';
  for(const field of ['name','image','description','public_phone']){
-  assert.equal(idFromRoute('#edit/123e4567-e89b-12d3-a456-426614174000/'+field),'123e4567-e89b-12d3-a456-426614174000');
-  assert.equal('#edit/123e4567-e89b-12d3-a456-426614174000/'+field.slice(0), '#edit/123e4567-e89b-12d3-a456-426614174000/'+field);
-  assert.equal(('#edit/123e4567-e89b-12d3-a456-426614174000/'+field).slice(1).split('/')[2],field);
+  const route='#edit/123e4567-e89b-12d3-a456-426614174000/'+field;
+  assert.equal(idFromRoute(route),'123e4567-e89b-12d3-a456-426614174000');
+  assert.equal(focusFromRoute(route),field);
  }
 });
-
 test('merchant activity create and edit submit proposed fields and both activity photos in one RPC',()=>{
  const save=block(runtime,'window.nargisSaveBusiness=async function','window.nargisMerchantTermsStatus');
  assert.match(save,/nargisSubmitModerationV1\('businesses',targetId\|\|null,targetBusinessId\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
