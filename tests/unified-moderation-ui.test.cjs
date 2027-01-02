@@ -141,5 +141,5 @@ test('admin decisions restart pending pagination so offset shifts cannot skip su
  const followingPage=remaining.slice(50,100);
  assert.equal(refreshedFirstPage[49],'submission-51');
  assert.equal(followingPage[0],'submission-52');
- assert.ok(!followingPage.includes('submission-52')===false);
+ assert.ok(!followingPage.includes('submission-51'));
 });
