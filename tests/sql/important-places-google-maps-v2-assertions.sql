@@ -17,7 +17,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 select public.important_place_save_v2(
  null,'pharmacy','Test Pharmacy','Verified place','Main Street',null,
- 'https://maps.app.goo.gl/AbCdEf123456','[]'::text,null,'Daily',true,10
+ 'https://maps.app.goo.gl/AbCdEf123456',null,'[]'::jsonb,'Daily',true,10
 );
 do $save$
 declare v_id uuid;
@@ -37,14 +37,14 @@ declare v_failed boolean:=false;
 begin
  begin
   perform public.important_place_save_v2(null,'pharmacy','Bad URL','Bad','Street',null,
-   'https://google.com.attacker.invalid/maps','[]'::jsonb,null,'',true,10);
+   'https://google.com.attacker.invalid/maps',null,'[]'::jsonb,'',true,10);
  exception when sqlstate '22023' then v_failed:=true;
  end;
  if not v_failed then raise exception 'lookalike Google Maps host was accepted'; end if;
  v_failed:=false;
  begin
   perform public.important_place_save_v2(null,'pharmacy','HTTP URL','Bad','Street',null,
-   'http://google.com/maps','[]'::jsonb,null,'',true,10);
+   'http://google.com/maps',null,'[]'::jsonb,'',true,10);
  exception when sqlstate '22023' then v_failed:=true;
  end;
  if not v_failed then raise exception 'non-HTTPS Google Maps URL was accepted'; end if;
@@ -59,7 +59,7 @@ declare v_failed boolean:=false;
 begin
  begin
   perform public.important_place_save_v2(null,'pharmacy','Non Admin','Bad','Street',null,
-   'https://www.google.com/maps/place/Test','[]'::jsonb,null,'',true,10);
+   'https://www.google.com/maps/place/Test',null,'[]'::jsonb,'',true,10);
  exception when insufficient_privilege then v_failed:=true;
  end;
  if not v_failed then raise exception 'non-admin user saved an important place'; end if;
@@ -75,7 +75,7 @@ declare v_failed boolean:=false;
 begin
  begin
   perform public.important_place_save_v2(null,'pharmacy','Revoked Session','Bad','Street',null,
-   'https://www.google.com/maps/place/Test','[]'::jsonb,null,'',true,10);
+   'https://www.google.com/maps/place/Test',null,'[]'::jsonb,'',true,10);
  exception when insufficient_privilege then v_failed:=true;
  end;
  if not v_failed then raise exception 'revoked session saved an important place'; end if;
