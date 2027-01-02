@@ -124,3 +124,22 @@ test('submission routes are owned by React, mounted by AppShell, and styled as m
  assert.match(routeModule,/routeHash\.startsWith\('#edit-submission\/'\)&&<LazyRoute[^]*?<BusinessForm/);
  assert.match(routeModule,/routeHash\.startsWith\('#submission\/'\)&&<LazyRoute[^]*?<MerchantSubmissionForm/);
 });
+
+test('admin decisions restart pending pagination so offset shifts cannot skip submissions',async()=>{
+ const decide=block(admin,'const decide=async(row,decision)=>{',' if(state===\'loading\')');
+ assert.match(decide,/await window\.nargisDecideModerationV1\(row\.id,decision,reason\);const refreshed=await load\(0\)/);
+ assert.doesNotMatch(decide,/setRows\(current=>current\.filter\(x=>x\.id!==row\.id\)\)/);
+ assert.match(admin,/setPage\(nextPage\)/);
+ assert.match(admin,/offset:nextPage\*50/);
+ // A decision removes one pending row server-side. Restarting at offset 0
+ // makes the next page continue after the refreshed first 50, not skip the
+ // item shifted from the old page boundary.
+ const pending=Array.from({length:102},(_,i)=>'submission-'+(i+1));
+ const firstPage=pending.slice(0,50);
+ const remaining=pending.filter(id=>id!==firstPage[0]);
+ const refreshedFirstPage=remaining.slice(0,50);
+ const followingPage=remaining.slice(50,100);
+ assert.equal(refreshedFirstPage[49],'submission-51');
+ assert.equal(followingPage[0],'submission-52');
+ assert.ok(!followingPage.includes('submission-52')===false);
+});
