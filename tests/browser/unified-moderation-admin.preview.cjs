@@ -33,7 +33,7 @@ async function waitForServer(){for(let i=0;i<80;i++){try{const r=await fetch(ori
    window.__queueRows=rows;
    let realQueue,realDecision;
    Object.defineProperty(window,'nargisAdminModerationQueueV1',{configurable:true,get:()=>async()=>({state:'ready',rows:window.__queueRows}),set:fn=>{realQueue=fn;}});
-   Object.defineProperty(window,'nargisDecideModerationV1',{configurable:true,get:()=>async(id,decision,reason)=>{window.__decisions.push({id,decision,reason});return {status:decision==='approve'?'approved':'rejected'};},set:fn=>{realDecision=fn;}});
+   Object.defineProperty(window,'nargisDecideModerationV1',{configurable:true,get:()=>async(id,decision,reason)=>{window.__decisions.push({id,decision,reason});window.__queueRows=window.__queueRows.filter(row=>row.id!==id);return {status:decision==='approve'?'approved':'rejected'};},set:fn=>{realDecision=fn;}});
   },{userId,businessId,submissionA,submissionB,image});
   const page=await context.newPage(),errors=[],supabaseRequests=[];
   page.on('pageerror',e=>errors.push(e.message));
