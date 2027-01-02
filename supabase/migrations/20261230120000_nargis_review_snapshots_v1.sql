@@ -30,6 +30,17 @@ create policy moderation_review_snapshots_admin_read_v1
     where a.user_id = (select auth.uid())
   ));
 
+-- Snapshot history is sensitive review evidence: admin membership alone is not
+-- sufficient when the caller's device session has been revoked.
+create policy moderation_review_snapshots_active_session_guard_v1
+  on public.moderation_review_snapshots_v1
+  as restrictive
+  for select to authenticated
+  using (nargis_private.is_account_access_allowed(
+    (select auth.uid()),
+    (select nullif(((select auth.jwt())->>'session_id'),'')::uuid)
+  ));
+
 create index if not exists moderation_review_snapshots_entity_v1_idx
   on public.moderation_review_snapshots_v1(entity_type, entity_id, submitted_at desc);
 
