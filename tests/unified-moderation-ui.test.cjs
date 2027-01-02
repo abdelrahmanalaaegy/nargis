@@ -108,3 +108,19 @@ test('all unified moderation SECURITY DEFINER write functions require active ses
  assert.match(assertions,/revoked owner session unexpectedly submitted content/);
  assert.match(assertions,/revoked admin session unexpectedly executed/);
 });
+
+test('submission routes are owned by React, mounted by AppShell, and styled as merchant React routes',()=>{
+ const main=fs.readFileSync('src/main.jsx','utf8');
+ const ownership=block(main,'window.nargisReactOwnsRoute=()=>','export function mountNargisApp');
+ const shell=block(main,'function AppShell(','window.nargisReactOwnsRoute=()=>');
+ const routeModule=fs.readFileSync('src/business-routes.jsx','utf8');
+ for(const route of ['#edit-submission/','#submission/']){
+  assert.ok(ownership.includes("hash.startsWith('"+route+"')"),route+' must be owned by the business React router');
+  assert.ok(shell.includes("routeHash.startsWith('"+route+"')"),route+' must receive merchant-main-react styling');
+  assert.ok(shell.includes('businessReactRoute&&<main'), 'AppShell must mount BusinessRoutes only through the ownership gate');
+  assert.ok(routeModule.includes("routeHash.startsWith('"+route+"')"),route+' must map to a rendered React route');
+ }
+ assert.match(shell,/businessReactRoute&&<main[^]*?<BusinessRoutes routeHash=\{routeHash\}/);
+ assert.match(routeModule,/routeHash\.startsWith\('#edit-submission\/'\)&&<LazyRoute[^]*?<BusinessForm/);
+ assert.match(routeModule,/routeHash\.startsWith\('#submission\/'\)&&<LazyRoute[^]*?<MerchantSubmissionForm/);
+});
