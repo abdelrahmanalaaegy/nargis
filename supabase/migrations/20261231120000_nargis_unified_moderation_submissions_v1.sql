@@ -66,6 +66,26 @@ create policy moderation_submissions_admin_read_v1
   on public.moderation_submissions_v1 for select to authenticated
   using (exists(select 1 from public.admin_members a where a.user_id=(select auth.uid())));
 
+-- Owner/admin history reads must also be bound to the currently active device session.
+-- Keep this policy RESTRICTIVE so it ANDs with the permissive owner/admin policies above.
+drop policy if exists moderation_submission_groups_active_session_guard_v1 on public.moderation_submission_groups_v1;
+create policy moderation_submission_groups_active_session_guard_v1
+  on public.moderation_submission_groups_v1
+  as restrictive for select to authenticated
+  using (nargis_private.is_account_access_allowed(
+    (select auth.uid()),
+    (select nullif(((select auth.jwt())->>'session_id'),'')::uuid)
+  ));
+
+drop policy if exists moderation_submissions_active_session_guard_v1 on public.moderation_submissions_v1;
+create policy moderation_submissions_active_session_guard_v1
+  on public.moderation_submissions_v1
+  as restrictive for select to authenticated
+  using (nargis_private.is_account_access_allowed(
+    (select auth.uid()),
+    (select nullif(((select auth.jwt())->>'session_id'),'')::uuid)
+  ));
+
 -- A single pure rules engine is shared by the catalog trigger and submission intake.
 create or replace function nargis_private.evaluate_catalog_item_proposal_v1(
   p_business_id uuid,
