@@ -23,10 +23,10 @@ function diffRows(before,after){
 export default function UnifiedModerationAdmin({ready=true}){
  const [state,setState]=useState('loading'),[rows,setRows]=useState([]),[reasons,setReasons]=useState({}),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[page,setPage]=useState(0),[hasMore,setHasMore]=useState(false),[histories,setHistories]=useState({}),[historyBusy,setHistoryBusy]=useState('');
  const load=useCallback(async(nextPage=0)=>{
-  if(!ready||typeof window.nargisAdminModerationQueueV1!=='function')return;
+  if(!ready||typeof window.nargisAdminModerationQueueV1!=='function')return false;
   setState('loading');
-  try{const result=await window.nargisAdminModerationQueueV1({offset:nextPage*50});if(result.state!=='ready'){setState(result.state);return;}setRows(result.rows||[]);setPage(nextPage);setHasMore(result.hasMore===true);setState('ready');}
-  catch{setState('error');}
+  try{const result=await window.nargisAdminModerationQueueV1({offset:nextPage*50});if(result.state!=='ready'){setState(result.state);return false;}setRows(result.rows||[]);setPage(nextPage);setHasMore(result.hasMore===true);setState('ready');return true;}
+  catch{setState('error');return false;}
  },[ready]);
  useEffect(()=>{load(0);},[load]);
  const pending=useMemo(()=>rows,[rows]);
@@ -42,7 +42,7 @@ export default function UnifiedModerationAdmin({ready=true}){
   const reason=String(reasons[row.id]||'').trim();
   if(decision==='reject'&&!reason){setNotice('سبب الرفض مطلوب قبل تنفيذ القرار.');return;}
   setBusy(row.id);setNotice('');
-  try{await window.nargisDecideModerationV1(row.id,decision,reason);setRows(current=>current.filter(x=>x.id!==row.id));setNotice(decision==='approve'?'تم اعتماد الطلب وبياناته وصوره معًا.':'تم رفض الطلب مع حفظ سبب الرفض.');}
+  try{await window.nargisDecideModerationV1(row.id,decision,reason);const refreshed=await load(0);setNotice(refreshed?(decision==='approve'?'تم اعتماد الطلب وبياناته وصوره معًا.':'تم رفض الطلب مع حفظ سبب الرفض.'):'تم تنفيذ القرار، لكن تعذر تحديث القائمة. استخدم تحديث القائمة قبل متابعة الصفحات.');}
   catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ القرار. حدّث القائمة وحاول مرة أخرى.')||'تعذر تنفيذ القرار. حدّث القائمة وحاول مرة أخرى.');}
   finally{setBusy('');}
  };
