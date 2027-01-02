@@ -37,6 +37,19 @@ begin
 end $$;
 revoke all on function nargis_private.require_active_session() from public,anon,authenticated;
 
+-- Mirrors the production restrictive RLS session predicate used on account data.
+create or replace function nargis_private.is_account_access_allowed(p_user_id uuid,p_session_id uuid)
+returns boolean
+language sql stable security definer set search_path=''
+as $function$
+  select p_user_id is not null and p_session_id is not null and exists(
+    select 1 from nargis_private.test_active_sessions s
+    where s.user_id=p_user_id and s.session_id=p_session_id and s.active
+  )
+$function$;
+revoke all on function nargis_private.is_account_access_allowed(uuid,uuid) from public,anon;
+grant execute on function nargis_private.is_account_access_allowed(uuid,uuid) to authenticated;
+
 
 create table public.admin_members(user_id uuid primary key references auth.users(id),created_at timestamptz default now());
 grant select on public.admin_members to authenticated;
