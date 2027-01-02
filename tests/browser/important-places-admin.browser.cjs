@@ -22,8 +22,7 @@ const places = [{
   description: 'وصف تجريبي للتأكد من ظهور التفاصيل.',
   address: 'شارع تجريبي، النرجس 1',
   phone: '01012345678',
-  latitude: 29.99,
-  longitude: 31.11,
+  google_maps_url: 'https://maps.google.com/?q=29.99,31.11',
   hours_text: 'يوميًا من 9 ص إلى 10 م',
   schedule: [{ day: 'sat', start: '09:00', end: '17:00', location: 'النرجس 1' }],
   is_active: true,
@@ -60,7 +59,7 @@ function rpcResult(name, args) {
   rpcCalls.push({ name, args });
   if (name === 'important_places_admin_feed_v1') return places.map(row => ({ ...row }));
   if (name === 'mall_admin_feed_v1') return { venues: venues.map(row => ({ ...row })), suggestions: suggestions.map(row => ({ ...row })) };
-  if (name === 'important_place_save_v1') {
+  if (name === 'important_place_save_v2') {
     const row = {
       id: args.p_id || placeId,
       category: args.p_category,
@@ -68,8 +67,7 @@ function rpcResult(name, args) {
       description: args.p_description,
       address: args.p_address,
       phone: args.p_phone,
-      latitude: args.p_latitude,
-      longitude: args.p_longitude,
+      google_maps_url: args.p_google_maps_url,
       hours_text: args.p_hours_text,
       schedule: args.p_schedule,
       is_active: args.p_is_active,
@@ -177,16 +175,20 @@ function rpcResult(name, args) {
     await page.getByRole('heading', { name: 'صيدلية اختبار التفاعل' }).waitFor({ state: 'visible' });
     await page.getByText('شارع تجريبي، النرجس 1', { exact: true }).waitFor();
     await page.getByText('جدول المرور أو المواعيد', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'فتح الموقع على Google Maps' }).waitFor({ state: 'visible' });
+    assert.equal(await page.getByLabel('خط العرض').count(), 0, 'latitude input must be removed');
+    assert.equal(await page.getByLabel('خط الطول').count(), 0, 'longitude input must be removed');
     await page.getByRole('button', { name: 'تعديل البيانات' }).click();
     await page.getByLabel('اسم المكان').fill('صيدلية تم تعديلها');
+    await page.getByLabel('رابط الموقع على Google Maps').fill('https://maps.google.com/?q=29.98,31.10');
     await page.getByRole('button', { name: 'حفظ المكان' }).click();
     await page.getByRole('heading', { name: 'صيدلية تم تعديلها' }).waitFor({ state: 'visible' });
-    assert.ok(rpcCalls.some(call => call.name === 'important_place_save_v1' && call.args.p_name === 'صيدلية تم تعديلها'),
+    assert.ok(rpcCalls.some(call => call.name === 'important_place_save_v2' && call.args.p_name === 'صيدلية تم تعديلها' && call.args.p_google_maps_url === 'https://maps.google.com/?q=29.98,31.10'),
       'place edit must submit through the existing protected save RPC');
 
     await page.getByRole('button', { name: 'إيقاف المكان' }).click();
     await page.getByText('موقوف عن الظهور', { exact: true }).waitFor();
-    assert.ok(rpcCalls.some(call => call.name === 'important_place_save_v1' && call.args.p_is_active === false),
+    assert.ok(rpcCalls.some(call => call.name === 'important_place_save_v2' && call.args.p_is_active === false),
       'visibility action must submit the existing save RPC with inactive state');
 
     await page.getByRole('button', { name: /العودة إلى الصيدليات/ }).click();

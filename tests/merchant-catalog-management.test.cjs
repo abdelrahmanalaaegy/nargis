@@ -13,11 +13,11 @@ const merchantWriteGrantsMigration=fs.readFileSync('supabase/migrations/20261224
 const photoOwnerPolicyMigration=fs.readFileSync('supabase/migrations/20261224120000_nargis_listing_photo_owner_policy_definer_v1.sql','utf8');
 
 test('merchant edits preserve the existing catalog publication state',()=>{
- assert.match(runtime,/body:editing\?\{\.\.\.payload,status:'pending'\}/);
+ assert.match(runtime,/window\.nargisSubmitModerationV1\(type,itemId\|\|null,businessId,payload,photos\)/);
  assert.match(migration,/preserve_catalog_item_owner_status/);
  assert.match(migration,/new\.status := old\.status/);
  assert.match(migration,/status in \('pending','approved'\)/);
- assert.match(runtime,/endpoint:'\/rest\/v1\/'\+type/);
+ assert.match(runtime,/p_entity_type:entityType,p_entity_id:entityId\|\|null,p_business_id:businessId\|\|null/);
 });
 
 test('merchant product removal is owner-scoped, confirmed, and preserves linked reports',()=>{
@@ -38,7 +38,7 @@ test('listing photos can be replaced or removed by their owning merchant',()=>{
  assert.match(migration,/listing_photo_owner_delete_v5/);
  assert.match(photos,/حذف الصورة/);
  assert.match(photos,/window\.nargisDeleteListingPhotoV5\(kind,id\)/);
- assert.match(workspace,/ListingPhotoEditor key=\{type\+itemId\} kind="product" id=\{itemId\}/);
+ assert.doesNotMatch(workspace,/ListingPhotoEditor key=\{type\+itemId\} kind="product" id=\{itemId\}/);
  assert.match(workspace,/itemId\?null:<><label className="field">صورة المنتج/);
 });
 
@@ -55,8 +55,8 @@ test('product image preparation fits the whole image and compresses locally with
 
 test('pending products can receive a photo without becoming public before approval',()=>{
  assert.match(workspace,/صورة المنتج/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('product',saved\.id,preparedPhoto\)/);
- assert.match(workspace,/تعذر حفظ الصورة\. المنتج محفوظ ولن نكرر إرساله/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
+ assert.match(workspace,/تم إرسال بيانات المنتج وصورته معًا للمراجعة/);
  assert.match(migration,/c\.status in \('pending','approved'\)/);
  assert.match(softDeleteMigration,/c\.merchant_deleted_at is null/);
 });
@@ -85,7 +85,7 @@ test('merchant cannot expose a pending or rejected product photo to the public',
 test('merchant product photo editor has a visible contain preview and no technical guidance paragraph',()=>{
  assert.match(photos,/listing-photo-preview-frame-v5/);
  assert.match(photos,/listing-photo-preview-v5/);
- assert.match(runtime,/body:old\?\{image_b64:data\}:\{\[key\]:id,image_b64:data,status:'approved'\}/);
+ assert.match(runtime,/body:old\?\{image_b64:data,status:'pending',review_reason:null\}:\{\[key\]:id,image_b64:data,status:'pending'\}/);
  assert.doesNotMatch(photos,/استخدم صورة حقيقية تملك حق نشرها/);
 });
 
@@ -120,7 +120,7 @@ test('photo save and delete execute minimal writes then verify with an uncached 
  const windowMock={nargisListingPhotoV5:async()=>{
   reads++;
   if(reads===1)return null;
-  return {id:'photo-1',status:'approved',revision:2};
+  return {id:'photo-1',status:'pending',revision:2};
  }};
  const api={hasSession:()=>true,rest:async(...args)=>{writes.push(args);}};
  const compile=source=>new Function('window','api','listingPhotoKeyV5','validId','demoOn','photoDataURL',source+';return window;');
@@ -209,22 +209,19 @@ test('merchant offer form selects, previews, and saves a photo with the offer in
  assert.match(workspace,/offer-photo-inline-v1/);
  assert.match(workspace,/offerPhotoInputRef/);
  assert.match(workspace,/prepareSquareListingPhoto\(offerPhotoFile\)/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('offer',saved\.id,preparedPhoto\)/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
  assert.match(workspace,/صورة العرض/);
- assert.match(workspace,/تم حفظ بيانات العرض، لكن الصورة لم تُحفظ/);
- assert.match(workspace,/إعادة حفظ الصورة فقط/);
- assert.match(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
+ assert.match(workspace,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
+ assert.doesNotMatch(workspace,/إعادة حفظ الصورة فقط/);
+ assert.doesNotMatch(workspace,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
  assert.doesNotMatch(workspace,/type==='offers'&&itemId&&item\.status==='approved'\?<ListingPhotoEditor/);
 });
 
-test('pending offer photo retry never resubmits offer data',()=>{
- const start=workspace.indexOf('const retryOfferPhoto=async()=>');
- const end=workspace.indexOf('\n  const submit=async e=>',start);
- assert.ok(start>=0&&end>start);
- const retry=workspace.slice(start,end);
- assert.match(retry,/nargisSaveListingPhotoV5\('offer',savedItemId,prepared\)/);
- assert.doesNotMatch(retry,/nargisSaveBusinessItem/);
- assert.match(workspace,/disabled=\{saving\|\|deletingItem\|\|\(type==='offers'&&Boolean\(savedItemId\)\)\}/);
+test('offer data and its optional photo are submitted in one moderation request',()=>{
+ const submit=workspace.slice(workspace.indexOf('const submit=async e=>'),workspace.indexOf('const changeOfferState=async(row,action)=>'));
+ assert.match(submit,/nargisSaveBusinessItem\(type,businessId,itemId,item,preparedPhoto\?\{image:preparedPhoto\}:\{\}\)/);
+ assert.doesNotMatch(submit,/nargisSaveListingPhotoV5/);
+ assert.doesNotMatch(workspace,/const retryOfferPhoto=async/);
 });
 
 test('pending offer photo owner policy does not change public offer-photo visibility',()=>{

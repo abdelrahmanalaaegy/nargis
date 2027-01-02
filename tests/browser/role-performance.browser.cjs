@@ -67,7 +67,7 @@ async function inspectRole(browser, role, path) {
           const result = {
             state: 'ready',
             total: 4,
-            queue: { businesses: 2, catalog_items: 0, offers: 1, community_posts: 0, request_replies: 0, business_verifications: 0, reports: 1, moderation_appeals: 0, account_requests: 0, entity_photos: 0 }
+            queue: { moderation_submissions_v1: 3, community_posts: 0, request_replies: 0, business_verifications: 0, reports: 1, moderation_appeals: 0, account_requests: 0, entity_photos: 0 }
           };
           window.__adminFeedResolvedAt = performance.now();
           return result;
@@ -235,7 +235,7 @@ async function inspectRole(browser, role, path) {
         openActionWhiteSpace: getComputedStyle(document.querySelector('.control-queue-open')).whiteSpace
       }));
       assert.equal(adminData.visibleTotal, '٤', 'admin summary should render the returned queue total');
-      assert.equal(adminData.visibleQueueCards, 3, 'only the three admin moderation queues with positive pending counts should render; zero-count queues must stay hidden');
+      assert.equal(adminData.visibleQueueCards, 2, 'the unified moderation queue and the positive report queue should render once; zero-count queues must stay hidden');
        assert.equal(adminData.openAction, 'فتح القائمة', 'each queue card must expose its open action');
        assert.equal(adminData.openActionWhiteSpace, 'nowrap', 'the open action must not wrap on mobile');
       assert.ok(adminData.feedStartedAt > 0 && adminData.feedResolvedAt >= adminData.feedStartedAt, 'admin feed timing should be captured');
@@ -258,7 +258,7 @@ async function inspectRole(browser, role, path) {
        const repeatedOpen=await page.evaluate(()=>({feedCalls:window.__adminFeedCalls||0,total:document.querySelector('.control-live-total b')?.textContent||null,queueCards:document.querySelectorAll('.control-queue-grid .control-queue').length}));
        assert.equal(repeatedOpen.feedCalls,21,'initial admin load plus 20 returns must each trigger a background refresh');
        assert.equal(repeatedOpen.total,'٤','cached admin summary remains available after every return');
-       assert.equal(repeatedOpen.queueCards,3,'cached moderation queue keeps only the three queues with positive pending counts after every return');
+       assert.equal(repeatedOpen.queueCards,2,'cached moderation queue keeps only the unified moderation and positive report queues after every return');
        assert.ok(Math.max(...repeatedOpenTimes)<1500,'each cached return must avoid a second data wait: '+JSON.stringify(repeatedOpenTimes));
        adminData.repeatedOpenMaxMs=Math.max(...repeatedOpenTimes);
        adminData.repeatedOpenFeedCalls=repeatedOpen.feedCalls;

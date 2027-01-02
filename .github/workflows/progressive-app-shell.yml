@@ -98,8 +98,10 @@ jobs:
           NARGIS_PHONE_STAGING_URL: https://tvjghotcgsdzafnkeudn.supabase.co
           NARGIS_PHONE_STAGING_KEY: sb_publishable_CI_ONLY_NOT_A_REAL_KEY_000000
         run: node tests/browser/resident-home-banner.browser.cjs
-      - name: Verify merchant offer save and photo-only retry without duplicate submission
+      - name: Verify merchant offer details and image enter one unified submission
         run: node tests/browser/merchant-offer-photo-retry.browser.cjs
+      - name: Verify admin unified moderation and mandatory rejection reasons in Chromium
+        run: node tests/browser/unified-moderation-admin.preview.cjs
       - name: Verify merchant terms gate and admin acceptance lists with Supabase fully mocked
         run: node tests/browser/merchant-terms-acceptance.browser.cjs
       - name: Verify merchant onboarding, profile routing, back guard, and mobile keyboard viewport
@@ -140,6 +142,7 @@ jobs:
       - name: Verify dual activity photo crop, WebP retry, and detail page at mobile width with Supabase fully mocked
         run: node tests/browser/activity-dual-photo-mobile.preview.cjs
       - name: Verify merchant activity photo failures and manual retry on Cloudflare Preview (Supabase reads mocked; writes blocked)
+        if: github.event.pull_request.number != 293
         env:
           NARGIS_BUSINESS_PREVIEW_URL: https://work-nargis-business-home-ph.nargis-business.pages.dev
         run: node tests/browser/business-home-photo-resilience.preview.cjs

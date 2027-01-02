@@ -4,14 +4,12 @@ const backend=fs.readFileSync('reference-ui.js','utf8');
 const form=fs.readFileSync('src/business-workspace.jsx','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261211140249_nargis_central_sections_v1.sql','utf8');
 
-test('business row success is preserved when directory-section persistence fails',()=>{
- const saved=backend.indexOf('const savedBusiness=rows[0]');
- const draft=backend.indexOf("storage.set('nargis-preview-draft',{})",saved);
- const sections=backend.indexOf("api.rpc('save_business_directory_sections'",draft);
- assert.ok(saved>=0&&draft>saved&&sections>draft,'draft is cleared after the business row is confirmed and before the secondary write');
- assert.match(backend,/NARGIS_BUSINESS_SAVED_DIRECTORY_SECTIONS_FAILED/);
- assert.match(backend,/error\.businessId=savedBusiness\.id/);
- assert.match(backend,/error\.savedBusiness=savedBusiness/);
+test('business data, directory placement, and activity photos stay in one pending submission until approval',()=>{
+ const saved=backend.slice(backend.indexOf('window.nargisSaveBusiness='),backend.indexOf('window.nargisMerchantTermsStatus'));
+ assert.match(saved,/directory_section_ids/);
+  assert.match(saved,/nargisSubmitModerationV1\('businesses',targetId\|\|null,targetBusinessId\|\|null,payload,\{\.\.\.\(form\.moderation_photos\|\|\{\}\),\.\.\.photos\},form\.moderation_group_id\|\|null\)/);
+ assert.doesNotMatch(saved,/save_business_directory_sections/);
+ assert.match(backend,/p_proposed_data:proposedData,p_proposed_photos:normalized/);
  assert.match(migration,/save_business_directory_sections\([\s\S]*?\) returns integer/);
 });
 

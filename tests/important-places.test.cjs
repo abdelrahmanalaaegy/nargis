@@ -20,7 +20,7 @@ test('important places admin is exposed only in the control route and protected 
  assert.match(adminHome,/#important-places-admin/);
  assert.match(roleGuard,/'important-places-admin'/);
  assert.match(runtime,/important_places_admin_feed_v1/);
- assert.match(runtime,/important_place_save_v1/);
+ assert.match(runtime,/important_place_save_v2/);
 });
 test('public API returns active places only and admin mutation is validated',()=>{
  assert.match(runtime,/is_active:'eq\.true'/);
@@ -124,4 +124,22 @@ test('mall administration is nested in its own category and mall records have a 
  assert.match(mallAdmin,/إضافة مول/);
  assert.match(mallAdmin,/window\.nargisMallAdminSave/);
  assert.match(mallAdmin,/window\.nargisMallSuggestionDecision/);
+});
+
+test('important places use validated Google Maps links instead of coordinates',()=>{
+ assert.match(runtime,/google_maps_url/);
+ assert.match(runtime,/important_place_save_v2/);
+ assert.match(runtime,/maps\\.app\\.goo\\.gl/);
+ assert.doesNotMatch(runtime,/p_latitude:place\\.latitude/);
+ assert.doesNotMatch(runtime,/p_longitude:place\\.longitude/);
+ assert.match(ui,/رابط الموقع على Google Maps/);
+ assert.doesNotMatch(ui,/خط العرض|خط الطول/);
+});
+
+test('Google Maps save RPC validates the link and keeps the existing admin-only write guard',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20270102090000_nargis_important_places_google_maps_v2.sql','utf8');
+ assert.ok(migration.includes('add column if not exists google_maps_url'));
+ assert.ok(migration.includes('require_active_session'));
+ assert.ok(migration.includes('google_maps_url !~*'));
+ assert.ok(runtime.includes('p_google_maps_url:mapsUrl||null'));
 });

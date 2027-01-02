@@ -1,0 +1,78 @@
+name: NARGIS review snapshots and Google Maps — isolated PostgreSQL 17
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261230120000_nargis_review_snapshots_v1.sql'
+      - 'supabase/migrations/20270102090000_nargis_important_places_google_maps_v2.sql'
+      - 'tests/sql/review-snapshots-v1-fixture.sql'
+      - 'tests/sql/review-snapshots-v1-assertions.sql'
+      - 'tests/sql/important-places-google-maps-v2-fixture.sql'
+      - 'tests/sql/important-places-google-maps-v2-assertions.sql'
+      - '.github/workflows/nargis-review-snapshots-google-maps-postgres17.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-snapshots:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify isolated PostgreSQL 17
+        run: docker exec "${{ job.services.postgres.id }}" psql -U postgres -d postgres -Atc "SELECT version();" | grep -q 'PostgreSQL 17'
+      - name: Build disposable snapshot schema
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/review-snapshots-v1-fixture.sql
+      - name: Apply review snapshots migration
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261230120000_nargis_review_snapshots_v1.sql
+      - name: Verify snapshots, image evidence, and revoked-session RLS
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/review-snapshots-v1-assertions.sql
+
+  important-places-google-maps:
+    if: github.repository == 'abdelrahmanalaaegy/nargis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify isolated PostgreSQL 17
+        run: docker exec "${{ job.services.postgres.id }}" psql -U postgres -d postgres -Atc "SELECT version();" | grep -q 'PostgreSQL 17'
+      - name: Build disposable important-places schema
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/important-places-google-maps-v2-fixture.sql
+      - name: Apply Google Maps migration
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20270102090000_nargis_important_places_google_maps_v2.sql
+      - name: Verify RPC persistence, URL validation, admin membership, and session guards
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/sql/important-places-google-maps-v2-assertions.sql

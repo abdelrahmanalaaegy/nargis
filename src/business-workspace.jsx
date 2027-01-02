@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './business-activity-photos.css';
-import {ListingPhoto,ListingPhotoEditor,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
+import {ListingPhoto,prepareSquareListingPhoto} from './listing-photo-v5.jsx';
 import SpecialtyPicker, {BusinessCategoryGuide} from './business-specialty-picker.jsx';
 async function encodeActivityPhoto(file,kind){
  if(!file||!String(file.type||'').startsWith('image/')||file.size>8*1024*1024)throw Error('اختر صورة مدعومة لا يزيد حجمها عن 8 ميجابايت.');
@@ -36,7 +36,7 @@ function ActivityPhotoField({kind,label,file,saved,onFile,onReset}){
  const preview=useActivityPhotoPreview(file),inputRef=useRef(null),src=preview||saved?.src||'';
  return <div className="business-activity-photo-field">
   <span><b>{label}</b><small>مقاس مربع 1:1 · WebP تلقائيًا</small></span>
-  <input ref={inputRef} type="file" accept="image/*" aria-label={label} onChange={event=>{if(onFile(event.target.files?.[0]||null)===false)event.currentTarget.value='';}}/>
+  <input ref={inputRef} type="file" data-review-photo={kind} accept="image/*" aria-label={label} onChange={event=>{if(onFile(event.target.files?.[0]||null)===false)event.currentTarget.value='';}}/>
   <small>{file?.name||(saved?.src?'توجد صورة محفوظة — اختر صورة جديدة للتعديل':'لم يتم اختيار صورة')}</small>
   {src?<div className="business-activity-photo-preview"><img src={src} alt={'معاينة '+label}/></div>:<div className="business-activity-photo-empty">لا توجد صورة</div>}
   {file?<button type="button" className="btn secondary business-activity-photo-reset" onClick={()=>{if(inputRef.current)inputRef.current.value='';onReset();}}>إلغاء اختيار الصورة</button>:null}
@@ -45,7 +45,10 @@ function ActivityPhotoField({kind,label,file,saved,onFile,onReset}){
 
 export function BusinessForm({active,ready,routeHash,shared}) {
   const {Icon}=shared;
-  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6))||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const editParts=routeHash.slice(1).split('/');
+  const focusField=editParts[2]||'';
+  const submissionId=(()=>{try{return routeHash.startsWith('#edit-submission/')?(decodeURIComponent(routeHash.slice(17).split('/')[0]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
+  const editId=(()=>{try{return routeHash.startsWith('#edit/')?(decodeURIComponent(routeHash.slice(6).split('/')[0]||'')||'__invalid__'):'';}catch{return '__invalid__';}})();
   const [state,setState]=useState('loading');
   const [config,setConfig]=useState({categories:[],specialties:[],directorySections:[],directoryMap:[],modes:{},mallOptions:[]});
   const [mallSuggestion,setMallSuggestion]=useState('');
@@ -66,10 +69,11 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   useEffect(()=>{
     if(!active||!ready||typeof window.nargisBusinessFormData!=='function')return;
     let cancelled=false;const controller=new AbortController();setState('loading');setNotice('');setPartialSaved(false);
-    window.nargisBusinessFormData(editId,{signal:controller.signal}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,public_phone:data.business.public_phone||window.nargisMerchantContactPhone||'',contact_consent:data.business.contact_consent===true,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
+    window.nargisBusinessFormData(editId,{signal:controller.signal,submissionId}).then(data=>{if(cancelled||controller.signal.aborted)return;if(data.state!=='ready'){setState(data.state||'error');return;}setConfig({categories:data.categories,specialties:data.specialties,directorySections:data.directorySections||[],directoryMap:data.directoryMap||[],modes:data.modes,mallOptions:data.mallOptions||[]});setForm({...data.business,public_phone:data.business.public_phone||window.nargisMerchantContactPhone||'',contact_consent:data.business.contact_consent===true,original_name:data.business.name||'',original_category_id:data.business.category_id||'',original_subcategory_id:data.business.subcategory_id||'',original_area_id:data.business.area_id||'',original_mall_place_id:data.business.mall_place_id||null});setOriginalName(data.business.name||'');setPhotoFiles({cover:null,card:null});setMallSuggestion('');setMallSuggestionNotice('');setNameIssue(data.business.complianceIssues||[]);setState('ready');})
       .catch(error=>{if(!cancelled&&!controller.signal.aborted&&error?.code!=='NARGIS_ABORTED'&&error?.name!=='AbortError')setState('error');});
     return()=>{cancelled=true;controller.abort();};
-  },[active,ready,editId,attempt]);
+  },[active,ready,editId,submissionId,attempt]);
+  useEffect(()=>{if(state!=='ready'||!focusField||!['name','category_id','subcategory_id','description','public_location','hours_text','service_mode','public_phone','image'].includes(focusField))return;if(focusField==='image'){const details=formRef.current?.querySelector('.business-optional-details');if(details)details.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=formRef.current?.querySelector('[data-review-photo="cover"]');target?.focus();target?.scrollIntoView({block:'center',behavior:'smooth'});}));return;}const target=formRef.current?.querySelector('[name="'+focusField+'"]');if(target){const details=target.closest('details:not([open])');if(details)details.open=true;target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,focusField]);
   const normalizeBusinessName=value=>String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىي]/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'').replace(/[\s\p{P}\p{Cc}]+/gu,'').toLowerCase();
   useEffect(()=>{
     const name=String(form.name||'').trim();
@@ -152,7 +156,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
   };
   return <div className="business-form-page">
     <a className="form-back" href="#mine">‹ رجوع لأنشطتي</a>
-    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId?'التعديلات العادية تظهر فورًا للنشاط المعتمد. تغييرات هوية النشاط تحتاج مراجعة.':'اعتماد النشاط لأول مرة فقط، ثم يمكنك النشر مباشرة.'}</p></header>
+    <header className="business-form-heading"><small>النرجس بيزنس</small><h1>{editId||submissionId?'تعديل النشاط':'أضف نشاطك'}</h1><p>{editId||submissionId?'أي تعديل على بيانات النشاط أو صوره يُرسل للمراجعة قبل نشره.':'أرسل بيانات نشاطك للمراجعة، وسيظهر في الدليل بعد اعتماده.'}</p></header>{form.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {form.review_reason}</p>:null}{form.moderation_history?.length>1?<details className="panel"><summary>سجل المحاولات السابقة ({form.moderation_history.length})</summary><ol>{form.moderation_history.map(item=><li key={item.id}>المحاولة {item.attempt_no}: {item.status==='approved'?'معتمدة':item.status==='rejected'?'مرفوضة':'قيد المراجعة'} {item.rejection_reason||''}</li>)}</ol></details>:null}
     {state==='loading'?<div className="business-form-skeleton" aria-label="جاري تجهيز النموذج"><i/><i/><i/><i/></div>:null}
     
     {state==='signed-out'?<section className="role-home-message"><b>سجّل الدخول لإضافة نشاط</b><p>لازم تستخدم حسابك قبل إرسال البيانات للمراجعة.</p><a className="btn" href="#account">تسجيل الدخول</a></section>:null}
@@ -186,7 +190,7 @@ export function BusinessForm({active,ready,routeHash,shared}) {
       </div>
       <details className="ux-fold business-optional-details"><summary><span className="lock-form-section"><Icon name="image" size={20}/><span>إضافات اختيارية: الصور والعنوان ومواعيد العمل</span></span><small>تقدر تضيفها الآن أو بعدين</small></summary><div className="business-form-step" data-step="3">
         <div className="lock-form-section"><Icon name="image" size={20}/><h2>صور النشاط والعنوان</h2></div>
-              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>كل صور النشاط مربعة 1:1، وتظهر مباشرة بعد الحفظ دون مراجعة منفصلة.</p><ActivityPhotoField kind="cover" label="صورة الكوفر" file={photoFiles.cover} saved={form.activity_photos?.cover} onFile={file=>selectActivityPhoto('cover',file)} onReset={()=>setPhotoFiles(current=>({...current,cover:null}))}/><ActivityPhotoField kind="card" label="صورة النشاط في البحث" file={photoFiles.card} saved={form.activity_photos?.card} onFile={file=>selectActivityPhoto('card',file)} onReset={()=>setPhotoFiles(current=>({...current,card:null}))}/></section>
+              <section className="business-activity-photos" aria-label="صور النشاط"><h3>صور النشاط</h3><p>أرسل صور النشاط للمراجعة؛ لن تظهر الصورة الجديدة للسكان إلا بعد اعتماد الإدارة.</p><ActivityPhotoField kind="cover" label="صورة الكوفر" file={photoFiles.cover} saved={form.activity_photos?.cover} onFile={file=>selectActivityPhoto('cover',file)} onReset={()=>setPhotoFiles(current=>({...current,cover:null}))}/><ActivityPhotoField kind="card" label="صورة النشاط في البحث" file={photoFiles.card} saved={form.activity_photos?.card} onFile={file=>selectActivityPhoto('card',file)} onReset={()=>setPhotoFiles(current=>({...current,card:null}))}/></section>
               <section className="business-form-address"><div className="lock-form-section"><Icon name="home" size={20}/><h3>العنوان ومواعيد العمل</h3></div><div className="business-form-row"><label className="field">عنوان أو معلم عام <small>اختياري</small><input name="public_location" maxLength="120" value={form.public_location||''} onChange={e=>set('public_location',e.target.value)} placeholder="مثال: بجوار ميدان معروف"/></label><label className="field">مواعيد العمل <small>اختياري</small><input name="hours_text" maxLength="120" value={form.hours_text||''} onChange={e=>set('hours_text',e.target.value)} placeholder="مثال: يوميًا من 10 ص إلى 8 م"/></label></div></section>
       </div></details>
       <div className="business-form-step" data-step="4">
@@ -207,9 +211,20 @@ export function BusinessForm({active,ready,routeHash,shared}) {
     </form>:null}
   </div>;
 }
+function merchantRepairFocusV1(reason,type){
+ const value=String(reason||'');
+ if(!value)return '';
+ if(/صورة/.test(value))return 'image';
+ if(/اسم|مكرر/.test(value))return type==='offers'?'title':'name';
+ if(/وصف/.test(value))return 'description';
+ if(/سعر/.test(value))return 'price';
+ if(/تصنيف/.test(value))return 'kind';
+ return '';
+}
 export function BusinessManage({active,ready,routeHash,shared}) {
   const {Icon,ReferenceCategoryArt,businessState}=shared;
   const parts=routeHash.slice(1).split('/');
+  const focusField=parts[4]||'';
   const mode=parts[0]==='manage'?'manage':parts[0]==='item'?'item':'';
   const type=mode==='item'?(parts[1]==='offers'||parts[1]==='catalog_items'?parts[1]:'__invalid__'):'catalog_items';
   const businessId=(()=>{try{return decodeURIComponent(mode==='manage'?parts[1]||'':parts[2]||'');}catch{return '__invalid__';}})();
@@ -245,6 +260,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
   const deleteConfirmRef=useRef(null);
   const deleteTriggerRef=useRef(null);
   const deleteWasOpen=useRef(false);
+  useEffect(()=>{if(state!=='ready'||mode!=='item'||!focusField||focusField==='image'&&type==='catalog_items')return;const target=document.querySelector('[data-review-field="'+focusField+'"]');if(target){target.focus();target.scrollIntoView({block:'center',behavior:'smooth'});}},[state,mode,focusField,type,itemId]);
   useEffect(()=>{
     setActiveTab('overview');
     setSettingsView('main');
@@ -311,40 +327,19 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     }catch(error){setDeleteNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر تنفيذ العملية. حاول مرة أخرى.')||'تعذر تنفيذ العملية. حاول مرة أخرى.');}
     finally{setDeleteBusy(false);}
   };
-  const retryOfferPhoto=async()=>{
-    if(type!=='offers'||!savedItemId||!offerPhotoFile||saving)return;
-    setSaving(true);setNotice('');
-    try{
-      const prepared=await prepareSquareListingPhoto(offerPhotoFile);
-      await window.nargisSaveListingPhotoV5('offer',savedItemId,prepared);
-      window.nargisSuccessV51?.('تم حفظ صورة العرض');
-      setOfferPhotoFile(null);if(offerPhotoInputRef.current)offerPhotoInputRef.current.value='';
-      setSavedItemId('');setNotice('تم حفظ صورة العرض بنجاح.');
-      if(location.hash===routeHash)location.hash='#manage/'+encodeURIComponent(businessId);
-    }catch(error){setNotice(window.nargisSafeUiErrorMessage?.(error,'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.')||'تعذر حفظ الصورة. جرّب مرة أخرى دون إعادة إرسال العرض.');}
-    finally{setSaving(false);}
-  };
   const submit=async e=>{
     e.preventDefault();if(saving||(type==='offers'&&savedItemId))return;
     setSaving(true);setNotice('');
     try{
       const preparedPhoto=type==='catalog_items'&&productPhotoFile?await prepareSquareListingPhoto(productPhotoFile):type==='offers'&&offerPhotoFile?await prepareSquareListingPhoto(offerPhotoFile):'';
-      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item);
-      if(preparedPhoto){
-        if(!saved?.id)throw Error('تم حفظ البيانات لكن تعذر تأكيد رقم السجل لحفظ الصورة. افتح السجل من القائمة للتحقق.');
-        try{if(type==='offers')await window.nargisSaveListingPhotoV5('offer',saved.id,preparedPhoto);else await window.nargisSaveListingPhotoV5('product',saved.id,preparedPhoto);}
-        catch(photoError){
-          setSavedItemId(saved.id);setSavedItemStatus(saved.status||'');
-          setNotice(type==='offers'?'تم حفظ بيانات العرض، لكن الصورة لم تُحفظ. العرض لن يُرسل مرة ثانية؛ اضغط «إعادة حفظ الصورة فقط».':'تم حفظ بيانات المنتج، لكن تعذر حفظ الصورة. المنتج محفوظ ولن نكرر إرساله. افتح تعديل المنتج وأعد اختيار الصورة فقط.');
-          setSaving(false);return;
-        }
-      }
+      const saved=await window.nargisSaveBusinessItem(type,businessId,itemId,item,preparedPhoto?{image:preparedPhoto}:{});
+      setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'pending');
       if(location.hash===routeHash){
         if(!itemId&&type==='catalog_items'){
           setSavedItemId(saved?.id||'');setSavedItemStatus(saved?.status||'');
           setItem({name:'',title:'',kind:'product',description:'',price:'',old_price:'',available:true,starts_at:'',ends_at:''});
           setProductPhotoFile(null);if(productPhotoInputRef.current)productPhotoInputRef.current.value='';
-          setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم حفظ المنتج وصورته وإرسالهما للمراجعة. يمكنك إضافة منتج آخر الآن.');
+          setNotice(saved?.status==='approved'?'تم حفظ المنتج وصورته بنجاح. أضف المنتج التالي مباشرة.':'تم إرسال بيانات المنتج وصورته معًا للمراجعة. يمكنك إضافة منتج آخر الآن.');
           setSaving(false);return;
         }
         window.nargisSuccessV51?.(saved?.status==='approved'?'تم النشر بنجاح':type==='offers'?'تم حفظ العرض وصورته':'تم حفظ المنتج أو الخدمة. تابع حالته');
@@ -379,7 +374,7 @@ export function BusinessManage({active,ready,routeHash,shared}) {
     {state==='unavailable'?<section className="role-home-message"><b>النشاط غير متاح لهذه العملية</b><p>تأكد من ملكية النشاط أو حالة اعتماده.</p><a className="btn secondary" href="#mine">العودة لأنشطتي</a></section>:null}
     {state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل بيانات النشاط</b><p>تحقق من الاتصال وحاول مرة أخرى.</p><button className="btn secondary" type="button" onClick={()=>setAttempt(x=>x+1)}>حاول مرة تانية</button></section>:null}
     {state==='ready'&&mode==='manage'?<>
-      <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {deleted?'محذوف من دليل السكان':businessState[data.business?.status]||data.business?.status}</small><h1>{window.nargisSafeUiText?.(data.business?.name)||data.business?.name}</h1><p>{window.nargisSafeUiText?.(data.business?.description)||data.business?.description}</p>{deleted?<p className="notice">النشاط مخفي عن السكان. بياناته ومنتجاته محفوظة ويمكنك استعادته.</p>:null}<div className="business-manage-actions">{!deleted&&data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}</div></header>
+      <header className="business-manage-heading"><small>{data.business?.area_id==='n2'?'النرجس 2':'النرجس 1'} · {deleted?'محذوف من دليل السكان':businessState[data.business?.status]||data.business?.status}</small><h1>{window.nargisSafeUiText?.(data.business?.name)||data.business?.name}</h1><p>{window.nargisSafeUiText?.(data.business?.description)||data.business?.description}</p>{data.business?.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {data.business.review_reason} <a href={'#edit/'+encodeURIComponent(businessId)+'/'+(/صورة/.test(data.business.review_reason)?'image':/اسم/.test(data.business.review_reason)?'name':/وصف/.test(data.business.review_reason)?'description':/تصنيف/.test(data.business.review_reason)?'category_id':/تواصل/.test(data.business.review_reason)?'public_phone':'name')}>تعديل النشاط ومعالجة السبب</a></p>:null}{deleted?<p className="notice">النشاط مخفي عن السكان. بياناته ومنتجاته محفوظة ويمكنك استعادته.</p>:null}<div className="business-manage-actions">{!deleted&&data.business?.status==='approved'?<><a className="btn" href={`#item/catalog_items/${encodeURIComponent(businessId)}`}>إضافة منتج</a><a className="btn business-offer-cta" href={`#item/offers/${encodeURIComponent(businessId)}`}>إنشاء عرض</a></>:null}</div></header>
       <nav className="business-activity-tabs" aria-label="أقسام النشاط">{[['overview','نظرة عامة'],['products','المنتجات'],['offers','العروض'],['settings','الإعدادات']].map(([key,label])=><button type="button" key={key} className={activeTab===key?'is-active':''} aria-pressed={activeTab===key} onClick={()=>{setActiveTab(key);if(key==='settings')setSettingsView('main');}}>{label}</button>)}</nav>
       {activeTab==='overview'&&!deleted&&<section className="lock-tools" aria-label="أدوات النشاط"><h2>أدوات النشاط</h2><div className="lock-tools-grid">
         {data.business?.status==='approved'?<><a href={`#merchant-inbox/${encodeURIComponent(businessId)}/0`}><Icon name="list" size={21}/><span>طلبات الجيران</span></a><a href={`#merchant05/${encodeURIComponent(businessId)}`}><Icon name="check" size={21}/><span>التوثيق والولاء</span></a></>:null}
@@ -414,31 +409,29 @@ export function BusinessManage({active,ready,routeHash,shared}) {
         {deleteConfirmOpen?<div className="merchant-confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteConfirmOpen(false)}}><section className="merchant-confirm-sheet" ref={deleteConfirmRef} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="merchant-confirm-title" aria-describedby="merchant-confirm-description"><span className="merchant-confirm-icon">!</span><h2 id="merchant-confirm-title">{deleted?'تأكيد استعادة النشاط':'تأكيد إخفاء النشاط'}</h2><p id="merchant-confirm-description">{deleted?'سيعود النشاط للظهور وفق حالته الحالية وسيظل خاضعًا لقواعد النشر المعتادة.':'سيختفي النشاط من دليل السكان وتتوقف حملاته المرتبطة. لن تُحذف المنتجات أو العروض أو السجلات، ويمكنك استعادته لاحقًا.'}</p><div className="merchant-confirm-actions"><button type="button" className="btn secondary" disabled={deleteBusy} onClick={()=>setDeleteConfirmOpen(false)}>إلغاء</button><button type="button" className={deleted?'btn merchant-restore-button':'btn merchant-danger-button'} disabled={deleteBusy} onClick={toggleBusinessVisibility}>{deleteBusy?'جارٍ التنفيذ…':deleted?'تأكيد الاستعادة':'تأكيد الإخفاء'}</button></div></section></div>:null}
       </section>}
       {activeTab==='products'&&!deleted&&<><div className="role-home-section-title"><div><small>محتوى مرتبط بهذا النشاط</small><h2>المنتجات والمنيو والخدمات</h2></div></div>
-      {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} owner fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{window.nargisSafeUiText?.(row.name)||row.name}</b><div className="managed-item-meta"><span className="managed-item-kind">{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'}</span><span className={`business-state state-${row.status||'unknown'}`}>{itemStatusLabel(row.status)}</span>{row.available===false?<span className="business-state state-unavailable">غير متاح</span>:null}</div><p>{row.description}</p>{row.review_reason?<p className="business-form-status" role="status">سبب القرار: {row.review_reason}</p>:null}</div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف منتجات أو خدمات بعد اعتماد النشاط.</p></section>}
+      {data.items?.length?<div className="managed-items">{data.items.map(row=><article className="managed-item" key={row.id}><ListingPhoto className="managed-item-icon" kind="product" id={row.id} owner fallback={<ReferenceCategoryArt name={row.kind==='service'?'tools':row.kind==='menu'?'bowl':'store'}/>}/><div><b>{window.nargisSafeUiText?.(row.name)||row.name}</b><div className="managed-item-meta"><span className="managed-item-kind">{row.kind==='menu'?'منيو':row.kind==='service'?'خدمة':'منتج'}</span><span className={`business-state state-${row.status||'unknown'}`}>{itemStatusLabel(row.status)}</span>{row.available===false?<span className="business-state state-unavailable">غير متاح</span>:null}</div><p>{row.description}</p>{row.review_reason?<p className="business-form-status" role="status">سبب القرار: {row.review_reason}</p>:null}</div><div className="managed-item-side"><strong>{money(row.price)}</strong>{row.status!=='suspended'?<a href={`#item/catalog_items/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}/${merchantRepairFocusV1(row.review_reason,'catalog_items')}`}>تعديل</a>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد منتجات أو خدمات بعد</b><p>أضف منتجات أو خدمات بعد اعتماد النشاط.</p></section>}
       </>}{activeTab==='offers'&&!deleted&&<><div className="role-home-section-title"><div><small>بيانات العروض الفعلية</small><h2>العروض</h2></div></div>
-      {data.offers?.length?<div className="managed-items">{data.offers.map(row=><article className="managed-item managed-offer-item" key={row.id}><ListingPhoto className="managed-item-icon offer" kind="offer" id={row.id} owner fallback={<ReferenceCategoryArt name="offer"/>}/><div><b>{window.nargisSafeUiText?.(row.title)||row.title}</b><div className="managed-item-meta"><span className={`business-state state-${row.status||'unknown'}`}>{businessState[row.status]||row.status}</span>{row.merchant_deleted_at?<span className="business-state state-unavailable">محذوف من نشاطك</span>:row.merchant_enabled===false?<span className="business-state state-unavailable">موقوف بواسطة النشاط</span>:null}{row.until_sold_out?<span className="managed-item-kind">حتى نفاد الكمية</span>:row.ends_at?<span className="managed-item-kind">حتى {new Date(row.ends_at).toLocaleDateString('ar-EG')}</span>:null}</div><p>{row.description}</p></div><div className="managed-item-side"><strong>{money(row.price)}</strong>{!row.merchant_deleted_at&&row.status!=='suspended'?<><a href={`#item/offers/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}`}>تعديل</a><button type="button" className="btn secondary" disabled={Boolean(offerActionId)} onClick={()=>changeOfferState(row,row.merchant_enabled===false?'enable':'pause')}>{offerActionId===row.id?'جارٍ التنفيذ…':row.merchant_enabled===false?'تشغيل العرض':'إيقاف العرض'}</button><button type="button" className="btn merchant-danger-button" disabled={Boolean(offerActionId)} onClick={()=>changeOfferState(row,'delete')}>حذف العرض</button></>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد عروض بعد</b><p>أضف عرضًا بعد اعتماد النشاط.</p></section>}{offerActionNotice?<p className="business-form-status" role="status">{offerActionNotice}</p>:null}</>}
+      {data.offers?.length?<div className="managed-items">{data.offers.map(row=><article className="managed-item managed-offer-item" key={row.id}><ListingPhoto className="managed-item-icon offer" kind="offer" id={row.id} owner fallback={<ReferenceCategoryArt name="offer"/>}/><div><b>{window.nargisSafeUiText?.(row.title)||row.title}</b><div className="managed-item-meta"><span className={`business-state state-${row.status||'unknown'}`}>{businessState[row.status]||row.status}</span>{row.merchant_deleted_at?<span className="business-state state-unavailable">محذوف من نشاطك</span>:row.merchant_enabled===false?<span className="business-state state-unavailable">موقوف بواسطة النشاط</span>:null}{row.until_sold_out?<span className="managed-item-kind">حتى نفاد الكمية</span>:row.ends_at?<span className="managed-item-kind">حتى {new Date(row.ends_at).toLocaleDateString('ar-EG')}</span>:null}</div><p>{row.description}</p>{row.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {row.review_reason}</p>:null}</div><div className="managed-item-side"><strong>{money(row.price)}</strong>{!row.merchant_deleted_at&&row.status!=='suspended'?<><a href={`#item/offers/${encodeURIComponent(businessId)}/${encodeURIComponent(row.id)}/${merchantRepairFocusV1(row.review_reason,'offers')}`}>تعديل</a><button type="button" className="btn secondary" disabled={Boolean(offerActionId)} onClick={()=>changeOfferState(row,row.merchant_enabled===false?'enable':'pause')}>{offerActionId===row.id?'جارٍ التنفيذ…':row.merchant_enabled===false?'تشغيل العرض':'إيقاف العرض'}</button><button type="button" className="btn merchant-danger-button" disabled={Boolean(offerActionId)} onClick={()=>changeOfferState(row,'delete')}>حذف العرض</button></>:null}</div></article>)}</div>:<section className="role-home-message"><b>لا توجد عروض بعد</b><p>أضف عرضًا بعد اعتماد النشاط.</p></section>}{offerActionNotice?<p className="business-form-status" role="status">{offerActionNotice}</p>:null}</>}
     </>:null}
     {state==='ready'&&mode==='item'?<>
       <header className="business-form-heading"><small>{data.business?.name}</small><h1>{type==='offers'?(itemId?'تعديل العرض':'إنشاء عرض'):(itemId?'تعديل المنتج أو الخدمة':'إضافة منتج أو خدمة')}</h1><p>{type==='catalog_items'?'سيقيّم النظام المنتج تلقائيًا قبل ظهوره للسكان. الحالات غير المحسومة فقط تُحال للإدارة.':'ينشر العرض وفق قواعد النشر المعتادة.'}</p></header>{type==='catalog_items'&&itemId&&item.status?<section className="role-home-message" role="status"><b>{itemStatusLabel(item.status)}</b>{item.review_reason?<p>{item.review_reason}</p>:item.status==='pending'?<p>لن يظهر المنتج للسكان قبل اكتمال التقييم.</p>:null}</section>:null}
-      <form className="business-form-card" onSubmit={submit} onInvalid={e=>{e.preventDefault();setNotice(e.target.validationMessage||'راجع البيانات المطلوبة.');e.target.focus();}}>
-        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input required minLength="2" maxLength={type==='offers'?50:100} value={(type==='offers'?item.title:item.name)??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value.slice(0,type==='offers'?50:100))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">اكتب اسمًا واضحًا ومختصرًا · {(item.title||'').length}/50 حرف</small>:null}</label>
-        {type==='catalog_items'?<label className="field">نوع المنتج أو الخدمة<select value={item.kind||'product'} onChange={e=>set('kind',e.target.value)}><option value="product">منتج</option><option value="menu">منيو</option><option value="service">خدمة</option></select></label>:null}
-        <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength={type==='offers'?140:500} value={item.description||''} onChange={e=>set('description',e.target.value.slice(0,type==='offers'?140:500))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">وصف مختصر يوضح أهم ميزة · {(item.description||'').length}/140 حرف</small>:null}</label>
-        <div className="business-form-row"><label className="field">السعر بالجنيه<input type="number" min="0" max="9999999999" step="0.01" required={type==='offers'} value={item.price??''} onChange={e=>set('price',e.target.value)}/></label>{type==='offers'?<label className="field">السعر السابق <small>اختياري</small><input type="number" min="0" max="9999999999" step="0.01" value={item.old_price??''} onChange={e=>set('old_price',e.target.value)}/></label>:null}</div>
+      {item.review_reason?<p className="business-form-status" role="status">سبب قرار الإدارة: {item.review_reason}</p>:null}<form className="business-form-card" onSubmit={submit} onInvalid={e=>{e.preventDefault();setNotice(e.target.validationMessage||'راجع البيانات المطلوبة.');e.target.focus();}}>
+        <label className="field">{type==='offers'?'اسم العرض':'اسم المنتج أو الخدمة'}<input data-review-field={type==='offers'?'title':'name'} required minLength="2" maxLength={type==='offers'?50:100} value={(type==='offers'?item.title:item.name)??''} onChange={e=>set(type==='offers'?'title':'name',e.target.value.slice(0,type==='offers'?50:100))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">اكتب اسمًا واضحًا ومختصرًا · {(item.title||'').length}/50 حرف</small>:null}</label>
+        {type==='catalog_items'?<label className="field">نوع المنتج أو الخدمة<select data-review-field="kind" value={item.kind||'product'} onChange={e=>set('kind',e.target.value)}><option value="product">منتج</option><option value="menu">منيو</option><option value="service">خدمة</option></select></label>:null}
+        <label className="field">الوصف {type==='offers'?null:<small>اختياري</small>}<textarea data-review-field="description" minLength={type==='offers'?5:undefined} required={type==='offers'} maxLength={type==='offers'?140:500} value={item.description||''} onChange={e=>set('description',e.target.value.slice(0,type==='offers'?140:500))}/>{type==='offers'?<small className="offer-field-counter-v1" aria-live="polite">وصف مختصر يوضح أهم ميزة · {(item.description||'').length}/140 حرف</small>:null}</label>
+        <div className="business-form-row"><label className="field">السعر بالجنيه<input data-review-field="price" type="number" min="0" max="9999999999" step="0.01" required={type==='offers'} value={item.price??''} onChange={e=>set('price',e.target.value)}/></label>{type==='offers'?<label className="field">السعر السابق <small>اختياري</small><input type="number" min="0" max="9999999999" step="0.01" value={item.old_price??''} onChange={e=>set('old_price',e.target.value)}/></label>:null}</div>
         {type==='offers'?<>
           <section className="offer-photo-inline-v1" aria-label="صورة العرض">
             <b>صورة العرض <small>اختياري · JPG أو PNG أو WebP أو HEIC · حتى 20 ميجابايت</small></b>
             <div className="offer-photo-inline-preview-v1">{offerPhotoPreview?<img src={offerPhotoPreview} alt="معاينة صورة العرض"/>:itemId?<ListingPhoto className="offer-photo-saved-v1" kind="offer" id={itemId} owner fallback={<ReferenceCategoryArt name="offer"/>}/>:<ReferenceCategoryArt name="offer"/>}</div>
-            <label className="field">اختيار صورة<input ref={offerPhotoInputRef} type="file" accept="image/*,.heic,.heif" onChange={e=>setOfferPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>
+            <label className="field">اختيار صورة<input ref={offerPhotoInputRef} data-review-field="image" type="file" accept="image/*,.heic,.heif" onChange={e=>setOfferPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>
             <small>{offerPhotoFile?.name||'يمكنك معاينة الصورة قبل حفظ العرض.'}</small>
           </section>
           <div className="v5-offer-period"><b>مدة العرض</b><div className="actions">{[1,3,7].map(days=><button key={days} type="button" className="btn secondary" onClick={()=>setItem(current=>{const start=new Date(current.starts_at);const valid=Number.isFinite(+start)?start:new Date();return {...current,until_sold_out:false,starts_at:valid.toISOString(),ends_at:new Date(+valid+days*86400000).toISOString()}})}>{days===1?'يوم':days===3?'3 أيام':'أسبوع'}</button>)}</div>{Number(item.old_price)>Number(item.price)&&Number(item.old_price)>0&&item.price!==''?<p role="status">خصم {Math.round((1-Number(item.price)/Number(item.old_price))*100)}٪</p>:null}</div><label className="business-consent"><input type="checkbox" checked={item.until_sold_out===true} onChange={e=>setItem(current=>({...current,until_sold_out:e.target.checked,ends_at:e.target.checked?'':current.ends_at}))}/><span>العرض مستمر حتى نفاد الكمية</span></label><div className="business-form-row"><label className="field">بداية العرض<input type="datetime-local" required value={dateValue(item.starts_at)} onChange={e=>set('starts_at',e.target.value)}/></label><label className="field">نهاية العرض<input type="datetime-local" required={!item.until_sold_out} disabled={item.until_sold_out} value={item.until_sold_out?'':dateValue(item.ends_at)} onChange={e=>set('ends_at',e.target.value)}/></label></div>{item.until_sold_out?<p className="business-form-status">سيظل العرض ظاهرًا حتى توقفه أو تحذفه من قائمة عروضك.</p>:null}</>:<>{itemId?null:<><label className="field">صورة المنتج <small>اختياري · JPG أو PNG أو WebP أو HEIC · حتى 20 ميجابايت</small><input ref={productPhotoInputRef} type="file" accept="image/*,.heic,.heif" onChange={e=>setProductPhotoFile(e.target.files?.[0]||null)} disabled={saving}/></label>{productPhotoFile?<p className="business-form-status" role="status">الصورة المختارة: {productPhotoFile.name} — هتتحفظ مع بيانات المنتج بنفس الضغطة.</p>:null}</>}<label className="business-consent"><input type="checkbox" checked={item.available!==false} onChange={e=>set('available',e.target.checked)}/><span>المنتج أو الخدمة متاح للجمهور</span></label></>}
         <button className="btn business-submit" type="submit" disabled={saving||deletingItem||(type==='offers'&&Boolean(savedItemId))}>{saving?'جارٍ الحفظ…':type==='offers'?(itemId?'حفظ العرض':'حفظ العرض'):(itemId?'حفظ التعديلات':'حفظ المنتج')}</button>
-        {type==='offers'&&savedItemId&&offerPhotoFile?<button className="btn secondary" type="button" disabled={saving} onClick={retryOfferPhoto}>{saving?'جارٍ حفظ الصورة…':'إعادة حفظ الصورة فقط'}</button>:null}
         {itemId&&type==='catalog_items'?<button className="btn merchant-danger-button" type="button" disabled={saving||deletingItem} onClick={deleteCurrentItem}>{deletingItem?'جارٍ حذف المنتج…':'حذف المنتج'}</button>:null}<p className="business-form-status" role="status" aria-live="polite">{notice||itemDeleteNotice}</p>
       </form>
       {type==='catalog_items'&&!itemId&&savedItemId?<section className="business-saved-product-next"><b>المنتج السابق محفوظ {savedItemStatus==='approved'?'وصورته محفوظة':'وصورته مرفقة بطلب المراجعة'}</b><a className="btn secondary" href={'#item/catalog_items/'+encodeURIComponent(businessId)+'/'+encodeURIComponent(savedItemId)}>تعديل المنتج السابق</a></section>:null}
-      {type==='catalog_items'&&itemId?<ListingPhotoEditor key={type+itemId} kind="product" id={itemId}/>:null}
     </>:null}
   </div>;
 }

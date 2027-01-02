@@ -57,6 +57,15 @@ export function createBusinessHome(shared) {
       {feed.state==='error'?<section className="role-home-message" role="status"><b>تعذر تحميل أنشطتك</b><p>{feed.message||'تحقق من الاتصال وحاول مرة أخرى.'}</p><button className="btn secondary" type="button" onClick={retry}>إعادة المحاولة</button></section>:null}
       {feed.state==='signed-out'||feed.state==='unauthorized'?login:null}
       
+      {feed.state==='ready'&&(feed.submissions||[]).length?<>
+        <section className="merchant-section-heading merchant-home-section-heading"><div><h2>طلباتك للمراجعة</h2><p>تابع حالة الطلبات وأسباب الرفض، وأعد إرسال الطلب بعد التصحيح.</p></div></section>
+        <div className="owned-businesses merchant-home-businesses">{feed.submissions.map(row=><article className="panel merchant-submission-entry" key={row.id}>
+          <div className="owned-business-copy"><small>{row.entityType==='businesses'?'نشاط':row.entityType==='offers'?'عرض':'منتج أو خدمة'} · محاولة {row.attemptNo}</small><b>{row.title}</b>
+          <span className={`business-state state-${row.status}`}>{row.status==='pending'?'قيد المراجعة':'يحتاج تعديلًا'}</span>
+          {row.rejectionReason?<p role="status">سبب الرفض: {row.rejectionReason}</p>:null}</div>
+          {row.status==='rejected'?<a className="btn secondary" href={row.entityType==='businesses'?'#edit-submission/'+encodeURIComponent(row.id):'#submission/'+encodeURIComponent(row.id)}>تصحيح وإعادة الإرسال</a>:<small>سيظهر قرار الإدارة هنا.</small>}
+        </article>)}</div>
+      </>:null}
       {feed.state==='ready'?<>
         <section className="merchant-section-heading merchant-home-section-heading"><div><h2>أنشطتك</h2><p>{businesses.length?'اختار النشاط اللي عايز تشتغل عليه':'ابدأ بإضافة أول نشاط ليظهر هنا'}</p></div></section>
         {businesses.length?<>

@@ -43,7 +43,8 @@ test('existing merchant write and data integrations remain wired',()=>{
   for(const api of ['nargisBusinessFormData','nargisSaveBusiness','nargisBusinessManageFeed','nargisBusinessItemFormData','nargisSaveBusinessItem'])assert.ok(business.includes(api),api);
   for(const api of ['nargisGrowthRead','nargisGrowthRequest','nargisGrowthAccept','nargisMerchantDemand','nargisMerchantSearchInterest'])assert.ok(growth.includes(api),api);
   for(const api of ['nargisRatingFeedback','nargisRatingQualityMetrics','nargisReplyRating'])assert.ok(ratings.includes(api),api);
-  assert.match(business,/ListingPhotoEditor/);
+  assert.doesNotMatch(business,/ListingPhotoEditor/);
+  assert.match(business,/nargisSaveBusinessItem/);
 });
 
 test('dashboard indicators are derived from the authenticated live feed only',()=>{
