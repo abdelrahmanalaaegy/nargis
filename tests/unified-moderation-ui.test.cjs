@@ -20,7 +20,8 @@ test('business edit deep links extract only the entity id and preserve focus suf
  const idFromRoute=route=>route.startsWith('#edit/')?decodeURIComponent(route.slice(6).split('/')[0]||''):'';
  for(const field of ['name','image','description','public_phone']){
   assert.equal(idFromRoute('#edit/123e4567-e89b-12d3-a456-426614174000/'+field),'123e4567-e89b-12d3-a456-426614174000');
-  assert.equal('#edit/123e4567-e89b-12d3-a456-426614174000/'+field.slice(1).split('/')[2],field);
+  assert.equal('#edit/123e4567-e89b-12d3-a456-426614174000/'+field.slice(0), '#edit/123e4567-e89b-12d3-a456-426614174000/'+field);
+  assert.equal(('#edit/123e4567-e89b-12d3-a456-426614174000/'+field).slice(1).split('/')[2],field);
  }
 });
 
