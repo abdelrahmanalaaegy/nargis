@@ -388,3 +388,25 @@ begin
 end
 $admin_rls$;
 reset role;
+
+
+-- Revoked owner sessions must lose access to both owner history surfaces.
+update nargis_private.test_active_sessions
+set active=false
+where user_id='00000000-0000-0000-0000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $revoked_owner_history_rls$
+begin
+  if (select count(*) from public.moderation_submissions_v1 where owner_id=auth.uid())<>0 then
+    raise exception 'revoked owner session can still read submission history';
+  end if;
+  if (select count(*) from public.moderation_submission_groups_v1 where owner_id=auth.uid())<>0 then
+    raise exception 'revoked owner session can still read submission groups';
+  end if;
+end
+$revoked_owner_history_rls$;
+reset role;
+update nargis_private.test_active_sessions
+set active=true
+where user_id='00000000-0000-0000-0000-000000000001';
